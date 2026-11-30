@@ -1,0 +1,30 @@
+services:
+  quadillar-liveview:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: quadillar-liveview:latest
+    container_name: quadillar-liveview
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: "0.0.0.0"
+      REQUIRE_SUPABASE_AUTH: "${REQUIRE_SUPABASE_AUTH:-false}"
+      DIRECTOR_ACTION_PIN: "${DIRECTOR_ACTION_PIN:-4220}"
+      SITE_ENGINEER_PIN: "${SITE_ENGINEER_PIN:-1122}"
+      AUDITOR_ACCESS_PIN: "${AUDITOR_ACCESS_PIN:-3344}"
+      IOT_INGRESS_SECRET: "${IOT_INGRESS_SECRET:-local-wispr-hackathon-hmac-32bytes}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+      GOOGLE_GENERATIVE_AI_API_KEY: "${GOOGLE_GENERATIVE_AI_API_KEY:-}"
+      DEEPSEEK_API_KEY: "${DEEPSEEK_API_KEY:-}"
+      GROQ_API_KEY: "${GROQ_API_KEY:-}"
+      NVIDIA_API_KEY: "${NVIDIA_API_KEY:-}"
+      OPENROUTER_API_KEY: "${OPENROUTER_API_KEY:-}"
+      NEXT_PUBLIC_SUPABASE_URL: "${NEXT_PUBLIC_SUPABASE_URL:-}"
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: "${NEXT_PUBLIC_SUPABASE_ANON_KEY:-}"
+      SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY:-}"
+      UPSTASH_REDIS_REST_URL: "${UPSTASH_REDIS_REST_URL:-}"
+      UPSTASH_REDIS_REST_TOKEN: "${UPSTASH_REDIS_REST_TOKEN:-}"
+    restart: unless-stopped

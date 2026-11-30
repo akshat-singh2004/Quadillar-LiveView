@@ -1,9 +1,11 @@
 node_modules
 .next
 .git
-.vercel
 .env
 .env.*
-scripts/archive
+!.env.example
+npm-debug.log*
+playwright-report
+test-results
 *.log
-.tmp_*
+tmp
