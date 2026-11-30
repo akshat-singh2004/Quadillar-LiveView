@@ -24,6 +24,12 @@ export function GovernorGlobalBar() {
           </span>
           <span className="hidden md:inline text-zinc-500">•</span>
           <Link
+          href="/voice"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 transition shrink-0"
+        >
+          <span>●</span> Wispr Voice Hub
+        </Link>
+        <Link
             href="/finance/ra-bills"
             className="hidden md:inline text-zinc-300 hover:text-white underline-offset-2 hover:underline"
           >
