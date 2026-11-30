@@ -42,11 +42,13 @@ interface GroundApiResponse {
       detectedLanguage?: string;
       englishSummary?: string;
       challanNo?: string;
-      concreteGrade?: string;
-      billedVolumeM3?: number;
-      batchPlantVolumeM3?: number;
-      cementKgPerM3?: number;
-      waterCementRatio?: number;
+      claimedGradeMpa?: number;
+      challanVolumeM3?: number;
+      plcBatchVolumeM3?: number;
+      weighbridgeNetKg?: number;
+      plcCementKg?: number;
+      plcWaterCementRatio?: number;
+      inSituEstimatedMpa?: number;
       confidencePct?: number;
     };
     ifcRecord?: {
@@ -65,7 +67,9 @@ interface GroundApiResponse {
       discrepancies?: Array<{
         code: string;
         severity?: string;
-        message?: string;
+        explanation?: string;
+        expected?: string;
+        observed?: string;
       }>;
     };
   };
@@ -710,19 +714,19 @@ export default function WisprVoiceCommandHubPage() {
                   <div className="p-2 rounded bg-zinc-950 border border-zinc-800/80">
                     <dt className="text-[10px] text-zinc-500 uppercase">Mix Grade</dt>
                     <dd className="font-mono text-zinc-100 mt-0.5">
-                      {g?.extraction?.concreteGrade || "M40"}
+                      {g?.extraction?.claimedGradeMpa ? `M${g.extraction.claimedGradeMpa}` : "—"}
                     </dd>
                   </div>
                   <div className="p-2 rounded bg-zinc-950 border border-zinc-800/80">
                     <dt className="text-[10px] text-zinc-500 uppercase">Billed Vol</dt>
                     <dd className="font-mono text-zinc-100 mt-0.5">
-                      {g?.extraction?.billedVolumeM3 ?? "—"} m³
+                      {g?.extraction?.challanVolumeM3 ?? "—"} m³
                     </dd>
                   </div>
                   <div className="p-2 rounded bg-zinc-950 border border-zinc-800/80">
                     <dt className="text-[10px] text-zinc-500 uppercase">Plant Slip</dt>
                     <dd className="font-mono text-zinc-100 mt-0.5">
-                      {g?.extraction?.batchPlantVolumeM3 ?? "—"} m³
+                      {g?.extraction?.plcBatchVolumeM3 ?? "—"} m³
                     </dd>
                   </div>
                 </dl>
@@ -785,8 +789,8 @@ export default function WisprVoiceCommandHubPage() {
                         <span className="text-[11px] font-mono font-bold text-rose-400">
                           {d.code}
                         </span>
-                        {d.message && (
-                          <p className="text-xs text-zinc-300 mt-0.5">{d.message}</p>
+                        {(d.explanation || d.observed) && (
+                          <p className="text-xs text-zinc-300 mt-0.5">{d.explanation || d.observed}</p>
                         )}
                       </div>
                       <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 shrink-0">

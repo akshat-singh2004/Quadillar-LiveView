@@ -156,7 +156,7 @@ export function extractGroundTruthDeterministic(
   const bimBinding = resolveBimZoneBinding(text, options?.defaultZoneId || "BIT-4-TG03");
 
   // 1. Challan & Vehicle Plate
-  const challanMatch = text.match(/\b((?:CHLN|INV|DC)[A-Z0-9-]{2,24})\b/i);
+  const challanMatch = text.match(/\b((?:CHLN|CH|INV|DC)-[A-Z0-9-]{2,24}|(?:CHLN|INV|DC)[A-Z0-9-]{2,24})\b/i);
   const challanNo = challanMatch ? challanMatch[1].toUpperCase() : "CHLN-FIELD-VERN-01";
   if (challanMatch) signals.push(`Challan=${challanNo}`);
 
@@ -171,21 +171,40 @@ export function extractGroundTruthDeterministic(
   const claimedGradeMpa = gradeMatches[0] ?? 50;
   if (gradeMatches.length > 0) signals.push(`Grade=M${claimedGradeMpa}`);
 
-  // 3. Challan Volume (m3 / cum / घन मीटर)
-  const volMatch =
-    text.match(
-      /(?:challan|billed|bill|pour|volume|चालान|मात्रा)[^\d]{0,28}(\d+(?:\.\d+)?)\s*(?:m3|m³|cum|cubic\s*meters?|घन\s*मीटर)/i
-    ) || text.match(/(\d+(?:\.\d+)?)\s*(?:m3|m³|cum|cubic\s*meters?|घन\s*मीटर)/i);
+  // 3. Challan Volume (m3 / cum / घन मीटर / क्यूबिक मीटर) with self-correction priority
+  const VOL_UNIT = "(?:m3|m³|cum|cubic\\s*meters?|घन\\s*मीटर|क्यूबिक\\s*मीटर)";
+  const selfCorrectVolMatch = text.match(
+    new RegExp("(?:asli|actual|final|nahi|galat\\s*tha)[^.;\\n]{0,48}?(\\d+(?:\\.\\d+)?)\\s*" + VOL_UNIT, "i")
+  );
+  const billedSuffixVolMatch = text.match(
+    new RegExp("(\\d+(?:\\.\\d+)?)\\s*" + VOL_UNIT + "[^.;\\n]{0,18}?(?:bill|billed|बिल)", "i")
+  );
+  const challanPrefixVolMatch = text.match(
+    new RegExp("(?:challan|billed|bill|pour|volume|चालान|मात्रा)[^\\d]{0,28}(\\d+(?:\\.\\d+)?)\\s*" + VOL_UNIT, "i")
+  );
+  const genericVolMatch = text.match(new RegExp("(\\d+(?:\\.\\d+)?)\\s*" + VOL_UNIT, "i"));
+  const volMatch = selfCorrectVolMatch || billedSuffixVolMatch || challanPrefixVolMatch || genericVolMatch;
   const challanVolumeM3 = volMatch ? Number(volMatch[1]) : VANGUARD_CLEAN_POUR_FIXTURE.challanVolumeM3;
   if (volMatch) signals.push(`ChallanVol=${challanVolumeM3}m3`);
 
-  // 4. Weighbridge Net Weight (kg / ton) or Weighbridge Derived Volume
-  let weighbridgeNetKg = Math.round(challanVolumeM3 * 2400);
+  // 3B. Spoken Batching Plant / PLC Volume (e.g., "batching plant se sirf 30 cum aaya", "प्लांट स्लिप 22 क्यूबिक मीटर")
+  const plcBatchVolMatch = text.match(
+    new RegExp(
+      "(?:batching\\s*plant|plant\\s*slip|plant\\s*se|plc\\s*se|प्लांट\\s*स्लिप|प्लांट\\s*से)[^\\d.;\\n]{0,28}(\\d+(?:\\.\\d+)?)\\s*" +
+        VOL_UNIT,
+      "i"
+    )
+  );
+  const plcBatchVolumeM3 = plcBatchVolMatch ? Number(plcBatchVolMatch[1]) : challanVolumeM3;
+  if (plcBatchVolMatch) signals.push(`PlcBatchVol=${plcBatchVolumeM3}m3`);
+
+  // 4. Weighbridge Net Weight (kg / ton) or Weighbridge / Plant Derived Volume
+  let weighbridgeNetKg = Math.round(plcBatchVolumeM3 * 2400);
   const wbWeightMatch = text.match(
-    /(?:weighbridge|kanta|kaanta|weight|wazan|कांटा|वजन)[^\d]{0,28}(\d+(?:\.\d+)?)\s*(kg|kgs|ton|tons|tonne|mt)\b/i
+    /(?:weighbridge|kanta|kaanta|weight|wazan|कांटा|वज़न)[^\d]{0,28}(\d+(?:\.\d+)?)\s*(kg|kgs|ton|tons|tonne|mt)\b/i
   );
   const wbVolMatch = text.match(
-    /(?:weighbridge|kanta|kaanta|कांटा)[^\d]{0,28}(\d+(?:\.\d+)?)\s*(?:m3|m³|cum|घन\s*मीटर)/i
+    new RegExp("(?:weighbridge|kanta|kaanta|कांटा)[^\\d]{0,28}(\\d+(?:\\.\\d+)?)\\s*" + VOL_UNIT, "i")
   );
   if (wbWeightMatch) {
     const val = Number(wbWeightMatch[1]);
@@ -206,16 +225,26 @@ export function extractGroundTruthDeterministic(
     : Math.round(challanVolumeM3 * 8.4);
   if (claimedBagsMatch) signals.push(`ClaimedCement=${claimedCementBags}bags`);
 
-  // 6. Actual PLC Cement (kg or bags)
+  // 6. Actual PLC Cement (per-m3 kg, total kg/bags, or Hindi/Hinglish qualitative shortage)
   let plcCementKg = claimedCementBags * 50;
+  const cementPerCumMatch = text.match(
+    /(?:cement|सीमेंट)[^\d.;\n]{0,16}(\d+(?:\.\d+)?)\s*kg\s*(?:per\s*(?:cum|m3|m³)|\/\s*(?:cum|m3|m³))/i
+  );
   const plcCementMatch = text.match(
     /(?:plc|plant|actual|sirf|only|डाला|सिर्फ|प्लांट)[^\d]{0,32}(\d+(?:\.\d+)?)\s*(kg|kgs|bags?|bori|बोरी)/i
   );
-  if (plcCementMatch) {
+  const qualitativeCementShort = /(?:cement\s*kam|सीमेंट\s*कम|short\s*cement)/i.test(text);
+  if (cementPerCumMatch) {
+    plcCementKg = Math.round(Number(cementPerCumMatch[1]) * plcBatchVolumeM3);
+    signals.push(`PlcCement=${plcCementKg}kg`);
+  } else if (plcCementMatch) {
     const val = Number(plcCementMatch[1]);
     const unit = plcCementMatch[2].toLowerCase();
     plcCementKg = unit.startsWith("kg") ? Math.round(val) : Math.round(val * 50);
     signals.push(`PlcCement=${plcCementKg}kg`);
+  } else if (qualitativeCementShort) {
+    plcCementKg = Math.round(claimedCementBags * 50 * 0.78);
+    signals.push(`PlcCementShortage=${plcCementKg}kg`);
   }
 
   // 7. Water-Cement Ratio (numeric OR Hinglish/Hindi water-addition flag)
@@ -259,7 +288,7 @@ export function extractGroundTruthDeterministic(
     claimedGradeMpa,
     claimedCementBags,
     weighbridgeNetKg,
-    plcBatchVolumeM3: challanVolumeM3,
+    plcBatchVolumeM3,
     plcCementKg,
     plcWaterCementRatio,
     bimDesignVolumeM3: challanVolumeM3,
