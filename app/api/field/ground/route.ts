@@ -29,6 +29,22 @@ import {
 } from "@/lib/domain/portfolioRegistry";
 import { ingestFieldEvidencePacket } from "@/lib/repositories/fieldEvidenceRepo";
 import { appendGovernorEvent } from "@/lib/repositories/eventLedgerRepo";
+import { EXTREME_TG03_FIXTURE } from "@/lib/engines/molecularGovernor";
+import { getGovernorState, saveGovernorState } from "@/lib/repositories/governorRepo";
+import { evaluateWindLatch } from "@/lib/server/windLatchStore";
+
+function extractSpokenWindSpeedMs(text: string): number | undefined {
+  const t = text || "";
+  const msMatch = t.match(/(?:wind|hawa|gust|anemometer|हवा)[^\d.;\n]{0,20}(\d+(?:\.\d+)?)\s*(?:m\/?s|mps)/i)
+    || t.match(/(\d+(?:\.\d+)?)\s*(?:m\/?s|mps)/i);
+  if (msMatch) return Number(msMatch[1]);
+  const kmhMatch = t.match(/(?:wind|hawa|gust|हवा)[^\d.;\n]{0,20}(\d+(?:\.\d+)?)\s*(?:km\/?h|kmph)/i);
+  if (kmhMatch) return Math.round((Number(kmhMatch[1]) / 3.6) * 10) / 10;
+  if (/(?:hawa\s*tez|tez\s*hawa|aandhi|toofan|crane\s*roko|crane\s*band|wind\s*lockout|आंधी|तेज़\s*हवा|क्रेन\s*रोको)/i.test(t)) {
+    return 19.2;
+  }
+  return undefined;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -177,6 +193,18 @@ export async function POST(req: NextRequest) {
     storageMode: string;
   } | null = null;
 
+  let backendSync: {
+    updated: boolean;
+    action: string;
+    storageMode?: string;
+    revision?: number;
+    snapshotHttpStatus?: number;
+    frozenInr?: number;
+    windLatchActive: boolean;
+    latchedWindMs: number;
+    reason?: string;
+  } | null = null;
+
   let ledgerReceipt: {
     seq: number;
     chainHash: string;
@@ -257,6 +285,54 @@ export async function POST(req: NextRequest) {
       storageMode: appended.storageMode,
       eventType: appended.event.eventType,
     };
+
+    // Fail-safe backend dispatch: auto-freeze escrow & trip crane wind latch on hazards,
+    // never auto-release money or clear safety interlocks from voice alone.
+    const spokenWindMs = extractSpokenWindSpeedMs(effectiveTranscript);
+    const windEval = evaluateWindLatch(project.projectId, spokenWindMs, false);
+    const shouldEscalate =
+      grounded.triangulation.httpStatus === 422 || windEval.latch.active;
+
+    if (shouldEscalate) {
+      const currentGov = await getGovernorState(project.projectId);
+      const nextWindMs = Math.max(
+        Number(currentGov.input.windSpeedMs || 0),
+        Number(windEval.effectiveWindMs || 0),
+        windEval.latch.active ? 19.2 : EXTREME_TG03_FIXTURE.windSpeedMs
+      );
+      const savedGov = await saveGovernorState({
+        projectId: project.projectId,
+        mode: "stress-test",
+        revision: Date.now(),
+        input: {
+          ...EXTREME_TG03_FIXTURE,
+          projectId: project.projectId,
+          zoneId: grounded.ifcRecord.zoneId,
+          windSpeedMs: nextWindMs,
+        },
+      });
+      backendSync = {
+        updated: true,
+        action: windEval.latch.active
+          ? "AUTO_CRANE_LOCKOUT_AND_ESCROW_HOLD"
+          : "AUTO_ESCROW_HOLD_422",
+        storageMode: savedGov.storageMode,
+        revision: savedGov.revision,
+        snapshotHttpStatus: savedGov.snapshot.escrow.httpStatus,
+        frozenInr: savedGov.snapshot.escrow.frozenInr,
+        windLatchActive: windEval.latch.active,
+        latchedWindMs: windEval.latch.latchedPeakWindMs,
+      };
+    } else {
+      backendSync = {
+        updated: false,
+        action: "LEDGER_LOGGED_NO_AUTO_RELEASE",
+        windLatchActive: windEval.latch.active,
+        latchedWindMs: windEval.latch.latchedPeakWindMs,
+        reason:
+          "Fail-safe policy: voice logs compliant pours to BSA Sec 63 ledger, but never auto-releases active holds or safety latches without Director sign-off.",
+      };
+    }
   }
 
   return jsonOk(
@@ -270,6 +346,7 @@ export async function POST(req: NextRequest) {
       grounded,
       evidenceReceipt,
       ledgerReceipt,
+      backendSync,
     },
     commitToLedger ? 201 : 200,
     {
