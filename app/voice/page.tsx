@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  AudioLines,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
@@ -14,11 +15,13 @@ import {
   Mic,
   MicOff,
   Paperclip,
+  Radio,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Square,
   X,
 } from "lucide-react";
 
@@ -41,8 +44,6 @@ interface GroundApiResponse {
       claimedGradeMpa?: number;
       challanVolumeM3?: number;
       plcBatchVolumeM3?: number;
-      plcWaterCementRatio?: number;
-      inSituEstimatedMpa?: number;
     };
     ifcRecord?: {
       ifcClass?: string;
@@ -67,6 +68,17 @@ interface GroundApiResponse {
     chainHash: string;
     storageMode: string;
   } | null;
+  backendSync?: {
+    updated: boolean;
+    action: string;
+    storageMode?: string;
+    revision?: number;
+    snapshotHttpStatus?: number;
+    frozenInr?: number;
+    windLatchActive: boolean;
+    latchedWindMs: number;
+    reason?: string;
+  } | null;
 }
 
 interface SessionEntry {
@@ -78,6 +90,7 @@ interface SessionEntry {
   httpStatus: number;
   holdInr: number;
   committed: boolean;
+  backendAction?: string;
 }
 
 const PRESETS: VernacularPreset[] = [
@@ -86,6 +99,12 @@ const PRESETS: VernacularPreset[] = [
     shortLabel: "Hinglish Fraud · TG-03",
     transcript:
       "Sir Tower A transfer girder BIT-4-TG03 mein M40 pour chal raha tha, challan CH-4092 mein 42 cum bill kiya hai par batching plant se sirf 30 cum aaya, M30 mix lag raha hai, cement 310 kg per cum aur water cement ratio 0.56 hai.",
+  },
+  {
+    presetId: "crane-wind",
+    shortLabel: "Wind Lockout · 19.5 m/s",
+    transcript:
+      "Emergency alert BIT-4-TG03 pe hawa tez hai 19.5 m/s chal rahi hai, tower crane roko aur challan CH-4105 36 cum M40 pour hold karo.",
   },
   {
     presetId: "hindi-devanagari",
@@ -124,48 +143,63 @@ export default function WisprVoiceCommandHubPage() {
   const [challanFileName, setChallanFileName] = useState<string | null>(null);
   const [role, setRole] = useState<"SITE_ENGINEER" | "DIRECTOR">("SITE_ENGINEER");
   const [pin, setPin] = useState<string>("1122");
-  const [autoEvaluate, setAutoEvaluate] = useState<boolean>(true);
+  const [autoSyncBackend, setAutoSyncBackend] = useState<boolean>(true);
   const [showOptions, setShowOptions] = useState<boolean>(false);
   const [showHistory, setShowHistory] = useState<boolean>(false);
   const [dictationPulse, setDictationPulse] = useState<boolean>(false);
   const [isListening, setIsListening] = useState<boolean>(false);
+  const [isRecordingAudio, setIsRecordingAudio] = useState<boolean>(false);
   const [speechLang, setSpeechLang] = useState<"hi-IN" | "en-IN">("hi-IN");
   const [loadingMode, setLoadingMode] = useState<"idle" | "evaluate" | "commit">("idle");
   const [result, setResult] = useState<GroundApiResponse | null>(null);
   const [bsaHeaderHash, setBsaHeaderHash] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [sessionLog, setSessionLog] = useState<SessionEntry[]>([]);
 
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const recognitionRef = useRef<any>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevLenRef = useRef<number>(PRESETS[0].transcript.length);
 
   useEffect(() => {
-    runGrounding(PRESETS[0].transcript, false);
+    runGrounding({ overrideTranscript: PRESETS[0].transcript, commitToLedger: false });
     return () => {
       if (debounceRef.current) clearTimeout(debounceRef.current);
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch {}
-      }
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
+      try {
+        mediaRecorderRef.current?.stop();
+      } catch {}
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function runGrounding(overrideTranscript?: string, commitToLedger = false) {
-    const text = (overrideTranscript ?? transcript).trim();
-    if (!text && !challanImageDataUrl) {
-      setErrorMsg("Hold your Wispr Flow hotkey to dictate or pick a sample chip below.");
+  async function runGrounding(opts?: {
+    overrideTranscript?: string;
+    audioDataUrl?: string | null;
+    commitToLedger?: boolean;
+    fallbackPreviewOn401?: boolean;
+  }) {
+    const text = (opts?.overrideTranscript ?? transcript).trim();
+    const audioPayload = opts?.audioDataUrl ?? null;
+    const wantCommit = opts?.commitToLedger ?? false;
+
+    if (!text && !challanImageDataUrl && !audioPayload) {
+      setErrorMsg("Dictate via Wispr Flow, record audio, or pick a sample chip.");
       return;
     }
 
     setErrorMsg(null);
-    setLoadingMode(commitToLedger ? "commit" : "evaluate");
+    setNoticeMsg(null);
+    setLoadingMode(wantCommit ? "commit" : "evaluate");
+
     try {
       const headers: Record<string, string> = { "Content-Type": "application/json" };
-      if (commitToLedger) {
+      if (wantCommit) {
         headers["x-operator-role"] = role;
         headers["x-operator-pin"] = pin;
       }
@@ -175,14 +209,29 @@ export default function WisprVoiceCommandHubPage() {
         headers,
         body: JSON.stringify({
           projectId,
-          transcript: text,
+          transcript: text || undefined,
           challanImageDataUrl,
-          commitToLedger,
+          audioDataUrl: audioPayload,
+          commitToLedger: wantCommit,
           role,
-          pin: commitToLedger ? pin : undefined,
-          actor: "Wispr Flow Field Hub",
+          pin: wantCommit ? pin : undefined,
+          actor: audioPayload ? "Live Audio Auto-Sync" : "Wispr Flow Auto-Sync",
         }),
       });
+
+      // Graceful preview fallback if an unauthenticated visitor hits strict production 401 during auto-sync
+      if (res.status === 401 && wantCommit && opts?.fallbackPreviewOn401) {
+        setNoticeMsg(
+          "Strict prod auth active — ran live preview (sign in or use local Docker sandbox to auto-commit)."
+        );
+        await runGrounding({
+          overrideTranscript: text,
+          audioDataUrl: audioPayload,
+          commitToLedger: false,
+          fallbackPreviewOn401: false,
+        });
+        return;
+      }
 
       const bsaHash = res.headers.get("x-bsa-sec63-hash");
       const data: GroundApiResponse = await res.json();
@@ -190,7 +239,7 @@ export default function WisprVoiceCommandHubPage() {
       if (!res.ok || !data.ok) {
         setErrorMsg(
           data.error ||
-            `HTTP ${res.status}: Sign in for strict production sealing, or run Ground & Triangulate in preview.`
+            `HTTP ${res.status}: Sign in for production sealing, or run Ground & Check in preview.`
         );
         if (data.grounded) setResult(data);
         return;
@@ -198,6 +247,11 @@ export default function WisprVoiceCommandHubPage() {
 
       setResult(data);
       setBsaHeaderHash(bsaHash || data.ledgerReceipt?.chainHash || null);
+
+      // Immediately refresh GovernorGlobalBar & War Room context when backend state updates
+      if (data.committed) {
+        window.dispatchEvent(new Event("focus"));
+      }
 
       const g = data.grounded;
       setSessionLog((prev) =>
@@ -208,12 +262,13 @@ export default function WisprVoiceCommandHubPage() {
               hour: "2-digit",
               minute: "2-digit",
             }),
-            transcript: text,
+            transcript: text || "[Audio Clip Grounded]",
             ifcClass: g?.ifcRecord?.ifcClass || "IfcElement",
             zoneId: g?.ifcRecord?.zoneId || "—",
             httpStatus: g?.triangulation?.httpStatus ?? 200,
             holdInr: g?.triangulation?.recommendedEscrowHoldInr ?? 0,
             committed: Boolean(data.committed),
+            backendAction: data.backendSync?.action,
           },
           ...prev,
         ].slice(0, 6)
@@ -231,13 +286,18 @@ export default function WisprVoiceCommandHubPage() {
     setTranscript(nextVal);
     setActivePresetId("");
 
+    // Detect Wispr Flow burst dictation injection (> 8 chars) and auto-sync backend
     if (delta >= 8) {
       setDictationPulse(true);
-      setTimeout(() => setDictationPulse(false), 1600);
-      if (autoEvaluate) {
-        if (debounceRef.current) clearTimeout(debounceRef.current);
-        debounceRef.current = setTimeout(() => runGrounding(nextVal, false), 600);
-      }
+      setTimeout(() => setDictationPulse(false), 1800);
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        runGrounding({
+          overrideTranscript: nextVal,
+          commitToLedger: autoSyncBackend,
+          fallbackPreviewOn401: true,
+        });
+      }, 600);
     }
   }
 
@@ -277,14 +337,69 @@ export default function WisprVoiceCommandHubPage() {
     rec.onerror = () => setIsListening(false);
     rec.onend = () => {
       setIsListening(false);
-      if (autoEvaluate && textareaRef.current?.value.trim()) {
-        runGrounding(textareaRef.current.value.trim(), false);
+      const val = textareaRef.current?.value.trim();
+      if (val) {
+        runGrounding({
+          overrideTranscript: val,
+          commitToLedger: autoSyncBackend,
+          fallbackPreviewOn401: true,
+        });
       }
     };
 
     recognitionRef.current = rec;
     setIsListening(true);
     rec.start();
+  }
+
+  async function toggleAudioClipRecording() {
+    if (isRecordingAudio) {
+      mediaRecorderRef.current?.stop();
+      setIsRecordingAudio(false);
+      return;
+    }
+
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setErrorMsg("Microphone capture unavailable in this browser.");
+      return;
+    }
+
+    setErrorMsg(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
+      const rec = new MediaRecorder(stream, { mimeType });
+      audioChunksRef.current = [];
+
+      rec.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, { type: mimeType });
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === "string") {
+            setDictationPulse(true);
+            setTimeout(() => setDictationPulse(false), 1800);
+            runGrounding({
+              overrideTranscript: transcript,
+              audioDataUrl: reader.result,
+              commitToLedger: autoSyncBackend,
+              fallbackPreviewOn401: true,
+            });
+          }
+        };
+        reader.readAsDataURL(blob);
+      };
+
+      mediaRecorderRef.current = rec;
+      rec.start();
+      setIsRecordingAudio(true);
+    } catch {
+      setErrorMsg("Microphone permission denied.");
+    }
   }
 
   function handleChallanUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -299,7 +414,7 @@ export default function WisprVoiceCommandHubPage() {
   }
 
   const g = result?.grounded;
-  const isHold = (g?.triangulation?.httpStatus ?? 200) === 422;
+  const isHold = (g?.triangulation?.httpStatus ?? 200) === 422 || Boolean(result?.backendSync?.windLatchActive);
   const trustPct = g?.triangulation?.trustScorePct ?? 100;
   const holdInr = g?.triangulation?.recommendedEscrowHoldInr ?? 0;
   const clause42Inr = g?.triangulation?.recommendedClause42PenaltyInr ?? 0;
@@ -314,7 +429,7 @@ export default function WisprVoiceCommandHubPage() {
           <div>
             <div className="flex items-center gap-2 text-[11px] font-mono tracking-wide text-cyan-400">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>WISPR FLOW · VERNACULAR VOICE-TO-BIM</span>
+              <span>WISPR FLOW · HANDS-FREE VOICE-TO-BACKEND OS</span>
             </div>
             <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-white mt-0.5">
               Speak in Hindi, Hinglish, or English
@@ -346,19 +461,39 @@ export default function WisprVoiceCommandHubPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           {/* LEFT PANE: Quiet Dictation Surface (5 cols) */}
           <div className="lg:col-span-5 rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden flex flex-col">
-            <div className="px-4 py-3 border-b border-zinc-800/80 flex items-center justify-between">
+            <div className="px-4 py-3 border-b border-zinc-800/80 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    dictationPulse || isListening ? "bg-emerald-400 animate-ping" : "bg-cyan-400"
+                    dictationPulse || isListening || isRecordingAudio
+                      ? "bg-emerald-400 animate-ping"
+                      : "bg-cyan-400"
                   }`}
                 />
                 <span className="text-xs font-medium text-zinc-200">
-                  {dictationPulse ? "Wispr Flow Input Captured" : "Dictation Canvas"}
+                  {isRecordingAudio
+                    ? "Recording Audio..."
+                    : dictationPulse
+                    ? "Voice Synced to Backend"
+                    : "Dictation Canvas"}
                 </span>
               </div>
-              <div className="flex items-center gap-3 text-[11px] font-mono text-zinc-500">
-                <span>{wordCount}w</span>
+
+              <div className="flex items-center gap-2.5 text-[11px] font-mono">
+                <button
+                  type="button"
+                  onClick={() => setAutoSyncBackend((v) => !v)}
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border transition ${
+                    autoSyncBackend
+                      ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
+                      : "bg-zinc-950 text-zinc-400 border-zinc-800"
+                  }`}
+                  title="Automatically seal & update live backend governor on voice/audio input"
+                >
+                  <Radio className="w-3 h-3" />
+                  {autoSyncBackend ? "Auto-Sync ON" : "Preview Only"}
+                </button>
+                <span className="text-zinc-500">{wordCount}w</span>
                 {transcript && (
                   <button
                     type="button"
@@ -370,7 +505,7 @@ export default function WisprVoiceCommandHubPage() {
                     }}
                     className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200 transition"
                   >
-                    <RotateCcw className="w-3 h-3" /> Clear
+                    <RotateCcw className="w-3 h-3" />
                   </button>
                 )}
               </div>
@@ -382,7 +517,7 @@ export default function WisprVoiceCommandHubPage() {
                 value={transcript}
                 onChange={(e) => handleTranscriptChange(e.target.value)}
                 rows={7}
-                placeholder="Focus here, press your Wispr Flow hotkey, and speak naturally in Hindi, Hinglish, or English..."
+                placeholder="Focus here, press your Wispr Flow hotkey, and speak in Hindi, Hinglish, or English — hazards auto-freeze escrow & update the live War Room..."
                 className="w-full bg-transparent text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:outline-none resize-none"
               />
 
@@ -402,7 +537,11 @@ export default function WisprVoiceCommandHubPage() {
                           setActivePresetId(p.presetId);
                           setTranscript(p.transcript);
                           prevLenRef.current = p.transcript.length;
-                          runGrounding(p.transcript, false);
+                          runGrounding({
+                            overrideTranscript: p.transcript,
+                            commitToLedger: autoSyncBackend,
+                            fallbackPreviewOn401: true,
+                          });
                         }}
                         className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
                           active
@@ -422,7 +561,7 @@ export default function WisprVoiceCommandHubPage() {
                 <button
                   type="button"
                   disabled={loadingMode !== "idle"}
-                  onClick={() => runGrounding(undefined, false)}
+                  onClick={() => runGrounding({ commitToLedger: false })}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 text-xs font-semibold transition disabled:opacity-50"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -431,16 +570,16 @@ export default function WisprVoiceCommandHubPage() {
                 <button
                   type="button"
                   disabled={loadingMode !== "idle"}
-                  onClick={() => runGrounding(undefined, true)}
+                  onClick={() => runGrounding({ commitToLedger: true })}
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition disabled:opacity-50"
                 >
                   <Lock className="w-3.5 h-3.5" />
-                  {loadingMode === "commit" ? "Sealing..." : "Seal Proof"}
+                  {loadingMode === "commit" ? "Syncing..." : "Seal & Sync"}
                 </button>
               </div>
             </div>
 
-            {/* Quiet Bottom Utility Strip (Progressive Disclosure) */}
+            {/* Quiet Bottom Utility Strip */}
             <div className="px-4 py-2.5 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
               <div className="flex items-center gap-3">
                 <button
@@ -451,12 +590,28 @@ export default function WisprVoiceCommandHubPage() {
                   }`}
                 >
                   {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                  {isListening ? "Stop Mic" : "Mic"}
+                  {isListening ? "Stop" : "Speech"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleAudioClipRecording}
+                  className={`inline-flex items-center gap-1 hover:text-zinc-100 transition ${
+                    isRecordingAudio ? "text-rose-400 font-medium" : ""
+                  }`}
+                  title="Record raw site audio clip directly to Gemini multimodal backend"
+                >
+                  {isRecordingAudio ? (
+                    <Square className="w-3 h-3 fill-current" />
+                  ) : (
+                    <AudioLines className="w-3.5 h-3.5" />
+                  )}
+                  {isRecordingAudio ? "Send Audio" : "Audio"}
                 </button>
 
                 <label className="inline-flex items-center gap-1 hover:text-zinc-100 cursor-pointer transition">
                   <Paperclip className="w-3.5 h-3.5" />
-                  <span className="max-w-[120px] truncate">{challanFileName || "Challan"}</span>
+                  <span className="max-w-[90px] truncate">{challanFileName || "Challan"}</span>
                   <input type="file" accept="image/*" onChange={handleChallanUpload} className="hidden" />
                 </label>
                 {challanImageDataUrl && (
@@ -467,7 +622,6 @@ export default function WisprVoiceCommandHubPage() {
                       setChallanFileName(null);
                     }}
                     className="text-rose-400 hover:text-rose-300"
-                    title="Remove attachment"
                   >
                     <X className="w-3 h-3" />
                   </button>
@@ -486,9 +640,9 @@ export default function WisprVoiceCommandHubPage() {
             </div>
 
             {showOptions && (
-              <div className="px-4 py-3 border-t border-zinc-800/70 grid grid-cols-2 gap-2.5 text-[11px] bg-zinc-950/40">
+              <div className="px-4 py-3 border-t border-zinc-800/70 grid grid-cols-3 gap-2 text-[11px] bg-zinc-950/40">
                 <label className="space-y-1">
-                  <span className="text-zinc-500 font-mono">Seal Role</span>
+                  <span className="text-zinc-500 font-mono">Role</span>
                   <select
                     value={role}
                     onChange={(e) => {
@@ -503,7 +657,7 @@ export default function WisprVoiceCommandHubPage() {
                   </select>
                 </label>
                 <label className="space-y-1">
-                  <span className="text-zinc-500 font-mono">Operator PIN</span>
+                  <span className="text-zinc-500 font-mono">PIN</span>
                   <input
                     type="password"
                     value={pin}
@@ -512,24 +666,15 @@ export default function WisprVoiceCommandHubPage() {
                   />
                 </label>
                 <label className="space-y-1">
-                  <span className="text-zinc-500 font-mono">Mic Locale</span>
+                  <span className="text-zinc-500 font-mono">Locale</span>
                   <select
                     value={speechLang}
                     onChange={(e) => setSpeechLang(e.target.value as "hi-IN" | "en-IN")}
                     className="w-full px-2 py-1 rounded-md bg-zinc-900 border border-zinc-800 font-mono text-zinc-200"
                   >
-                    <option value="hi-IN">hi-IN (Hindi/Hinglish)</option>
-                    <option value="en-IN">en-IN (English)</option>
+                    <option value="hi-IN">hi-IN</option>
+                    <option value="en-IN">en-IN</option>
                   </select>
-                </label>
-                <label className="flex items-end pb-1 gap-2 text-zinc-300 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={autoEvaluate}
-                    onChange={(e) => setAutoEvaluate(e.target.checked)}
-                    className="rounded border-zinc-700"
-                  />
-                  Auto-run on paste
                 </label>
               </div>
             )}
@@ -541,6 +686,11 @@ export default function WisprVoiceCommandHubPage() {
               <div className="rounded-xl bg-rose-500/10 border border-rose-500/35 px-3.5 py-2.5 text-xs text-rose-300 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4 shrink-0" />
                 <span>{errorMsg}</span>
+              </div>
+            )}
+            {noticeMsg && (
+              <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 text-xs text-amber-300">
+                {noticeMsg}
               </div>
             )}
 
@@ -563,7 +713,11 @@ export default function WisprVoiceCommandHubPage() {
                         }`}
                       >
                         HTTP {g?.triangulation?.httpStatus ?? 200} ·{" "}
-                        {isHold ? "ESCROW HOLD" : "COMPLIANT"}
+                        {result?.backendSync?.windLatchActive
+                          ? `CRANE WIND LOCK (${result.backendSync.latchedWindMs} m/s)`
+                          : isHold
+                          ? "ESCROW HOLD"
+                          : "COMPLIANT"}
                       </span>
                       <span className="text-xs font-mono text-zinc-400">
                         Trust {trustPct}%
@@ -600,7 +754,7 @@ export default function WisprVoiceCommandHubPage() {
                 </div>
               </div>
 
-              {/* 2. Hairline Telemetry & IFC Strip (Zero Inner Boxes) */}
+              {/* 2. Hairline Telemetry & IFC Strip */}
               <div className="grid grid-cols-2 sm:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-zinc-800/80 text-xs">
                 <div className="px-4 py-3">
                   <div className="text-[10px] font-mono uppercase text-zinc-500">IFC Element</div>
@@ -671,19 +825,31 @@ export default function WisprVoiceCommandHubPage() {
                 )}
               </div>
 
-              {/* 4. BSA Section 63 Proof Footer */}
+              {/* 4. BSA Section 63 + Live Backend Sync Footer */}
               <div className="px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[11px] font-mono">
                 <div className="flex items-center gap-2 min-w-0">
                   <Lock className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                   <span className="text-zinc-500 shrink-0">BSA Sec 63:</span>
                   <span className="text-zinc-300 truncate">
-                    {bsaHeaderHash || "Preview mode — click Seal Proof to mint SHA-256 hash"}
+                    {bsaHeaderHash || "Preview mode — dictate or click Seal & Sync"}
                   </span>
                 </div>
-                {result?.ledgerReceipt && (
-                  <span className="text-emerald-400 shrink-0">
-                    SEQ #{result.ledgerReceipt.seq} · SEALED
+                {result?.backendSync ? (
+                  <span
+                    className={`shrink-0 ${
+                      result.backendSync.updated ? "text-emerald-400" : "text-cyan-400"
+                    }`}
+                  >
+                    {result.backendSync.updated
+                      ? `LIVE OS SYNCED · ${result.backendSync.action}`
+                      : "LOGGED · NO AUTO-RELEASE"}
                   </span>
+                ) : (
+                  result?.ledgerReceipt && (
+                    <span className="text-emerald-400 shrink-0">
+                      SEQ #{result.ledgerReceipt.seq} · SEALED
+                    </span>
+                  )
                 )}
               </div>
             </div>
