@@ -88,6 +88,30 @@ interface SessionEntry {
   backendAction?: string;
 }
 
+const WISPR_FIELD_SCENARIOS = [
+  {
+    id: "theft-422",
+    label: "Hinglish Short-Pour (422 Hold)",
+    badge: "FRAUD",
+    transcript:
+      "Tower A Level 3 Transfer Girder TG-03 mein RMC challan CH-8841 aaya hai, M40 grade bol rahe hain par plant PLC pe sirf 5.4 cubic meter batch hua jabki bill 7.5 cubic meter ka hai aur slump ke liye extra pani milaya gaya hai.",
+  },
+  {
+    id: "wind-lock",
+    label: "Crane Wind Alert (18.4 m/s)",
+    badge: "IS 875",
+    transcript:
+      "Tower Crane 01 pe anemometer reading 18.4 m/s cross kar gayi hai, TG-03 deck pe tez hawa chal rahi hai, hoisting immediately lock karo.",
+  },
+  {
+    id: "compliant-200",
+    label: "Verified Pour (200 OK)",
+    badge: "PASS",
+    transcript:
+      "Tower A Level 3 Transfer Girder TG-03 challan CH-8849 M40 concrete 6.0 cubic meter billed aur 6.0 cubic meter batching plant PLC se verified hai, cement 410 kg per cubic meter, water cement ratio 0.40, sab IS 456 compliant hai.",
+  },
+];
+
 function formatInr(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
   return new Intl.NumberFormat("en-IN", {
@@ -97,13 +121,11 @@ function formatInr(amount: number): string {
   }).format(safe);
 }
 
-export default function FieldIntakePage() {
+export default function WisprFlowHubPage() {
   const { activeProjectId, allProjects, selectProject } = useActiveProject();
-  const [projectId, setProjectId] = useState<string>(activeProjectId || "GOMTI-NAGAR-PH1-FITOUT");
-
-  useEffect(() => {
-    if (activeProjectId) setProjectId(activeProjectId);
-  }, [activeProjectId]);
+  const [projectId, setProjectId] = useState<string>(
+    activeProjectId || "GOMTI-NAGAR-PH1-FITOUT"
+  );
   const [transcript, setTranscript] = useState<string>("");
   const [challanImageDataUrl, setChallanImageDataUrl] = useState<string | null>(null);
   const [challanFileName, setChallanFileName] = useState<string | null>(null);
@@ -129,6 +151,10 @@ export default function FieldIntakePage() {
   const audioChunksRef = useRef<Blob[]>([]);
 
   useEffect(() => {
+    if (activeProjectId) setProjectId(activeProjectId);
+  }, [activeProjectId]);
+
+  useEffect(() => {
     return () => {
       try {
         recognitionRef.current?.stop();
@@ -150,7 +176,7 @@ export default function FieldIntakePage() {
     const wantCommit = opts?.commitToLedger ?? false;
 
     if (!text && !challanImageDataUrl && !audioPayload) {
-      setErrorMsg("Record a field voice note, enter site details, or attach a challan photo.");
+      setErrorMsg("Dictate via Wispr Flow, record site audio, or attach a challan photo.");
       return;
     }
 
@@ -176,13 +202,13 @@ export default function FieldIntakePage() {
           commitToLedger: wantCommit,
           role,
           pin: wantCommit ? pin : undefined,
-          actor: audioPayload ? "Field Audio Intake" : "Field Voice Intake",
+          actor: audioPayload ? "Wispr Flow Audio Intake" : "Wispr Flow Field Hub",
         }),
       });
 
       if (res.status === 401 && wantCommit && opts?.fallbackPreviewOn401) {
         setNoticeMsg(
-          "Sign in with your project account to seal records to the live ledger. Showing verification preview."
+          "Showing live triangulation preview. Sign in or unlock Operator PIN in Options to seal directly to the ledger."
         );
         await runGrounding({
           overrideTranscript: text,
@@ -236,6 +262,17 @@ export default function FieldIntakePage() {
     }
   }
 
+  function triggerScenario(text: string) {
+    setTranscript(text);
+    setCapturePulse(true);
+    setTimeout(() => setCapturePulse(false), 1400);
+    void runGrounding({
+      overrideTranscript: text,
+      commitToLedger: autoSyncBackend,
+      fallbackPreviewOn401: true,
+    });
+  }
+
   function toggleBrowserSpeech() {
     if (isListening) {
       try {
@@ -248,7 +285,7 @@ export default function FieldIntakePage() {
     const w = window as unknown as Record<string, any>;
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRec) {
-      setErrorMsg("Live speech transcription is unavailable in this browser — use Record Audio instead.");
+      setErrorMsg("Live speech transcription is unavailable in this browser — use Wispr Flow keyboard or Record Audio.");
       return;
     }
 
@@ -274,7 +311,7 @@ export default function FieldIntakePage() {
       if (val) {
         setCapturePulse(true);
         setTimeout(() => setCapturePulse(false), 1600);
-        runGrounding({
+        void runGrounding({
           overrideTranscript: val,
           commitToLedger: autoSyncBackend,
           fallbackPreviewOn401: true,
@@ -318,7 +355,7 @@ export default function FieldIntakePage() {
           if (typeof reader.result === "string") {
             setCapturePulse(true);
             setTimeout(() => setCapturePulse(false), 1600);
-            runGrounding({
+            void runGrounding({
               overrideTranscript: transcript,
               audioDataUrl: reader.result,
               commitToLedger: autoSyncBackend,
@@ -359,17 +396,17 @@ export default function FieldIntakePage() {
   const wordCount = transcript.trim() ? transcript.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="min-h-[calc(100vh-5rem)] p-4 md:p-6">
-      <div className="max-w-6xl mx-auto space-y-5">
-        {/* Compact 1-Row Header */}
+    <div className="min-h-[calc(100vh-5rem)] p-3 sm:p-4 md:p-6">
+      <div className="max-w-6xl mx-auto space-y-4">
+        {/* Compact Header */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-zinc-800/80">
           <div>
             <div className="flex items-center gap-2 text-[11px] font-mono tracking-wide text-cyan-400">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>QUADILLAR LIVEVIEW · FIELD INTAKE</span>
+              <span>WISPR FLOW · QUADILLAR FIELD HUB</span>
             </div>
-            <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-white mt-0.5">
-              Multimodal Site Capture & BIM Grounding
+            <h1 className="text-lg sm:text-xl md:text-2xl font-semibold tracking-tight text-white mt-0.5">
+              Voice-First Vernacular BIM Grounding & Escrow Interlock
             </h1>
           </div>
 
@@ -380,7 +417,7 @@ export default function FieldIntakePage() {
                 setProjectId(e.target.value);
                 selectProject(e.target.value);
               }}
-              className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 focus:outline-none focus:border-cyan-500"
+              className="flex-1 sm:flex-none px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 focus:outline-none focus:border-cyan-500"
             >
               {allProjects.map((p) => (
                 <option key={p.projectId} value={p.projectId}>
@@ -390,7 +427,7 @@ export default function FieldIntakePage() {
             </select>
             <Link
               href="/closeout/verify-dossier"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 hover:border-cyan-500 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-medium text-zinc-200 hover:border-cyan-500 transition shrink-0"
             >
               <FileCheck2 className="w-3.5 h-3.5 text-cyan-400" />
               Verify Proof
@@ -399,31 +436,31 @@ export default function FieldIntakePage() {
           </div>
         </div>
 
-        {/* Clean 2-Pane Split */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT PANE: Mobile-First Field Capture Surface (5 cols) */}
+        {/* 2-Pane Responsive Split */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* LEFT PANE: Wispr Flow Mobile & Desktop Dictation Surface (5 cols) */}
           <div className="lg:col-span-5 rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden flex flex-col">
             <div className="px-4 py-3 border-b border-zinc-800/80 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className={`w-2 h-2 rounded-full ${
+                  className={`w-2 h-2 rounded-full shrink-0 ${
                     capturePulse || isListening || isRecordingAudio
                       ? "bg-emerald-400 animate-ping"
                       : "bg-cyan-400"
                   }`}
                 />
-                <span className="text-xs font-medium text-zinc-200">
+                <span className="text-xs font-medium text-zinc-200 truncate">
                   {isRecordingAudio
                     ? "Recording Field Audio..."
                     : isListening
                     ? "Listening..."
                     : capturePulse
-                    ? "Synced to Backend"
-                    : "Field Log Input"}
+                    ? "Wispr Synced to OS"
+                    : "Wispr Flow Dictation Input"}
                 </span>
               </div>
 
-              <div className="flex items-center gap-2.5 text-[11px] font-mono">
+              <div className="flex items-center gap-2 text-[11px] font-mono shrink-0">
                 <button
                   type="button"
                   onClick={() => setAutoSyncBackend((v) => !v)}
@@ -432,10 +469,10 @@ export default function FieldIntakePage() {
                       ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
                       : "bg-zinc-950 text-zinc-400 border-zinc-800"
                   }`}
-                  title="Automatically seal & enforce fail-safe holds on incoming field reports"
+                  title="Automatically seal and enforce fail-safe holds on incoming Wispr Flow reports"
                 >
                   <Radio className="w-3 h-3" />
-                  {autoSyncBackend ? "Auto-Sync ON" : "Preview Only"}
+                  {autoSyncBackend ? "Auto-Sync ON" : "Preview"}
                 </button>
                 <span className="text-zinc-500">{wordCount}w</span>
                 {transcript && (
@@ -446,7 +483,7 @@ export default function FieldIntakePage() {
                       textareaRef.current?.focus();
                     }}
                     className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200 transition"
-                    title="Clear input"
+                    title="Clear transcript"
                   >
                     <RotateCcw className="w-3 h-3" />
                   </button>
@@ -454,8 +491,8 @@ export default function FieldIntakePage() {
               </div>
             </div>
 
-            <div className="p-4 space-y-4">
-              {/* Mobile-First Capture Bar: Record Audio, Dictate Speech, or Snap Challan */}
+            <div className="p-4 space-y-3.5">
+              {/* Mobile-First Capture Bar */}
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
@@ -525,17 +562,46 @@ export default function FieldIntakePage() {
                 ref={textareaRef}
                 value={transcript}
                 onChange={(e) => setTranscript(e.target.value)}
-                rows={7}
-                placeholder="Record a voice note, dictate, or type a site update in Hindi, Hinglish, or English (e.g., zone, challan no., grade, billed vs. plant/weighbridge figures, or wind alerts)..."
-                className="w-full bg-transparent text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:outline-none resize-none"
+                rows={6}
+                placeholder="Tap here and speak with Wispr Flow keyboard (mobile) or Wispr Flow hotkey (desktop) in Hindi, Hinglish, or English — e.g. TG-03 challan volume mismatch, cement grade, or crane wind alert..."
+                className="w-full rounded-xl bg-zinc-950/60 border border-zinc-800/90 p-3 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500/60 resize-none"
               />
+
+              {/* Quick Vernacular Field Test Triggers */}
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                  Quick Hinglish Site Scenarios
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {WISPR_FIELD_SCENARIOS.map((sc) => (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      disabled={loadingMode !== "idle"}
+                      onClick={() => triggerScenario(sc.transcript)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-cyan-500/50 text-[11px] text-zinc-300 hover:text-white transition disabled:opacity-50"
+                    >
+                      <span
+                        className={`text-[9px] font-mono font-bold px-1 py-0.5 rounded ${
+                          sc.badge === "PASS"
+                            ? "bg-emerald-500/15 text-emerald-400"
+                            : "bg-rose-500/15 text-rose-400"
+                        }`}
+                      >
+                        {sc.badge}
+                      </span>
+                      <span>{sc.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
 
               {/* Primary Action Row */}
               <div className="flex items-center gap-2 pt-2 border-t border-zinc-800/70">
                 <button
                   type="button"
                   disabled={loadingMode !== "idle"}
-                  onClick={() => runGrounding({ commitToLedger: false })}
+                  onClick={() => void runGrounding({ commitToLedger: false })}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 text-xs font-semibold transition disabled:opacity-50"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
@@ -544,7 +610,7 @@ export default function FieldIntakePage() {
                 <button
                   type="button"
                   disabled={loadingMode !== "idle"}
-                  onClick={() => runGrounding({ commitToLedger: true })}
+                  onClick={() => void runGrounding({ commitToLedger: true })}
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition disabled:opacity-50"
                 >
                   <Lock className="w-3.5 h-3.5" />
@@ -626,7 +692,7 @@ export default function FieldIntakePage() {
 
             <div className="rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden divide-y divide-zinc-800/80">
               {/* 1. Verdict & Financial Exposure */}
-              <div className="p-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 <div className="flex items-start gap-3">
                   {!hasResult ? (
                     <Sparkles className="w-5 h-5 text-zinc-500 shrink-0 mt-0.5" />
@@ -647,7 +713,7 @@ export default function FieldIntakePage() {
                         }`}
                       >
                         {!hasResult
-                          ? "AWAITING FIELD REPORT"
+                          ? "AWAITING WISPR DICTATION"
                           : `HTTP ${g?.triangulation?.httpStatus ?? 200} · ${
                               result?.backendSync?.windLatchActive
                                 ? `CRANE WIND LOCK (${result.backendSync.latchedWindMs} m/s)`
@@ -667,7 +733,7 @@ export default function FieldIntakePage() {
                     </div>
                     <p className="text-sm text-zinc-300 leading-snug">
                       {g?.extraction?.englishSummary ||
-                        "Record site audio, dictate in Hindi/Hinglish/English, or attach a delivery challan to triangulate against IFC BIM and project governance rules."}
+                        "Dictate in Hindi, Hinglish, or English via Wispr Flow or tap a site scenario to triangulate against IFC BIM, batching plant PLC, and escrow rules."}
                     </p>
                   </div>
                 </div>
@@ -733,7 +799,7 @@ export default function FieldIntakePage() {
               <div className="p-4 space-y-2.5">
                 <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-wider text-zinc-500">
                   <span>5-Way Triangulation ({discrepancies.length} Findings)</span>
-                  <span className="truncate max-w-[200px]">
+                  <span className="truncate max-w-[180px]">
                     BIM: {g?.ifcRecord?.globalId || "—"}
                   </span>
                 </div>
