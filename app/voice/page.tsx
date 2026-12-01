@@ -25,12 +25,6 @@ import {
   X,
 } from "lucide-react";
 
-interface VernacularPreset {
-  presetId: string;
-  shortLabel: string;
-  transcript: string;
-}
-
 interface GroundApiResponse {
   ok: boolean;
   committed?: boolean;
@@ -93,39 +87,6 @@ interface SessionEntry {
   backendAction?: string;
 }
 
-const PRESETS: VernacularPreset[] = [
-  {
-    presetId: "hinglish-fraud",
-    shortLabel: "Hinglish Fraud · TG-03",
-    transcript:
-      "Sir Tower A transfer girder BIT-4-TG03 mein M40 pour chal raha tha, challan CH-4092 mein 42 cum bill kiya hai par batching plant se sirf 30 cum aaya, M30 mix lag raha hai, cement 310 kg per cum aur water cement ratio 0.56 hai.",
-  },
-  {
-    presetId: "crane-wind",
-    shortLabel: "Wind Lockout · 19.5 m/s",
-    transcript:
-      "Emergency alert BIT-4-TG03 pe hawa tez hai 19.5 m/s chal rahi hai, tower crane roko aur challan CH-4105 36 cum M40 pour hold karo.",
-  },
-  {
-    presetId: "hindi-devanagari",
-    shortLabel: "Hindi Devanagari · Raft",
-    transcript:
-      "राफ्ट फाउंडेशन RAFT-FND-01 पर चालान CH-8812 में M35 कंक्रीट के लिए 28 क्यूबिक मीटर बिल हुआ है, लेकिन प्लांट स्लिप 22 क्यूबिक मीटर की है और सीमेंट कम है।",
-  },
-  {
-    presetId: "self-correction",
-    shortLabel: "Self-Correction · Slab",
-    transcript:
-      "Arre bhaiya SLAB-L04-S02 pe pehle 12 cum bola tha, galat tha, asli challan CH-5120 mein 42 cum bill hai jabki plant se 34 cum nikla hai, M40 grade check karwana.",
-  },
-  {
-    presetId: "clean-slab",
-    shortLabel: "Clean Pour · HTTP 200",
-    transcript:
-      "Tower Slab pour complete on CHLN-CLEAN-108 vehicle UP32-AB-1102. Challan 38 m3 M50 with 320 bags cement. Weighbridge weight 91200 kg, PLC actual 16000 kg cement, w/c 0.40, rebound strength 52.4 MPa.",
-  },
-];
-
 function formatInr(amount: number): string {
   const safe = Number.isFinite(amount) ? Math.max(0, Math.round(amount)) : 0;
   return new Intl.NumberFormat("en-IN", {
@@ -135,10 +96,9 @@ function formatInr(amount: number): string {
   }).format(safe);
 }
 
-export default function WisprVoiceCommandHubPage() {
+export default function FieldIntakePage() {
   const [projectId, setProjectId] = useState<string>("VANGUARD-LKO-01");
-  const [activePresetId, setActivePresetId] = useState<string>(PRESETS[0].presetId);
-  const [transcript, setTranscript] = useState<string>(PRESETS[0].transcript);
+  const [transcript, setTranscript] = useState<string>("");
   const [challanImageDataUrl, setChallanImageDataUrl] = useState<string | null>(null);
   const [challanFileName, setChallanFileName] = useState<string | null>(null);
   const [role, setRole] = useState<"SITE_ENGINEER" | "DIRECTOR">("SITE_ENGINEER");
@@ -146,7 +106,7 @@ export default function WisprVoiceCommandHubPage() {
   const [autoSyncBackend, setAutoSyncBackend] = useState<boolean>(true);
   const [showOptions, setShowOptions] = useState<boolean>(false);
   const [showHistory, setShowHistory] = useState<boolean>(false);
-  const [dictationPulse, setDictationPulse] = useState<boolean>(false);
+  const [capturePulse, setCapturePulse] = useState<boolean>(false);
   const [isListening, setIsListening] = useState<boolean>(false);
   const [isRecordingAudio, setIsRecordingAudio] = useState<boolean>(false);
   const [speechLang, setSpeechLang] = useState<"hi-IN" | "en-IN">("hi-IN");
@@ -161,13 +121,9 @@ export default function WisprVoiceCommandHubPage() {
   const recognitionRef = useRef<any>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const prevLenRef = useRef<number>(PRESETS[0].transcript.length);
 
   useEffect(() => {
-    runGrounding({ overrideTranscript: PRESETS[0].transcript, commitToLedger: false });
     return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
       try {
         recognitionRef.current?.stop();
       } catch {}
@@ -175,7 +131,6 @@ export default function WisprVoiceCommandHubPage() {
         mediaRecorderRef.current?.stop();
       } catch {}
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function runGrounding(opts?: {
@@ -189,7 +144,7 @@ export default function WisprVoiceCommandHubPage() {
     const wantCommit = opts?.commitToLedger ?? false;
 
     if (!text && !challanImageDataUrl && !audioPayload) {
-      setErrorMsg("Dictate via Wispr Flow, record audio, or pick a sample chip.");
+      setErrorMsg("Record a field voice note, enter site details, or attach a challan photo.");
       return;
     }
 
@@ -215,14 +170,13 @@ export default function WisprVoiceCommandHubPage() {
           commitToLedger: wantCommit,
           role,
           pin: wantCommit ? pin : undefined,
-          actor: audioPayload ? "Live Audio Auto-Sync" : "Wispr Flow Auto-Sync",
+          actor: audioPayload ? "Field Audio Intake" : "Field Voice Intake",
         }),
       });
 
-      // Graceful preview fallback if an unauthenticated visitor hits strict production 401 during auto-sync
       if (res.status === 401 && wantCommit && opts?.fallbackPreviewOn401) {
         setNoticeMsg(
-          "Strict prod auth active — ran live preview (sign in or use local Docker sandbox to auto-commit)."
+          "Sign in with your project account to seal records to the live ledger. Showing verification preview."
         );
         await runGrounding({
           overrideTranscript: text,
@@ -237,10 +191,7 @@ export default function WisprVoiceCommandHubPage() {
       const data: GroundApiResponse = await res.json();
 
       if (!res.ok || !data.ok) {
-        setErrorMsg(
-          data.error ||
-            `HTTP ${res.status}: Sign in for production sealing, or run Ground & Check in preview.`
-        );
+        setErrorMsg(data.error || `HTTP ${res.status}: Unable to process field intake.`);
         if (data.grounded) setResult(data);
         return;
       }
@@ -248,7 +199,6 @@ export default function WisprVoiceCommandHubPage() {
       setResult(data);
       setBsaHeaderHash(bsaHash || data.ledgerReceipt?.chainHash || null);
 
-      // Immediately refresh GovernorGlobalBar & War Room context when backend state updates
       if (data.committed) {
         window.dispatchEvent(new Event("focus"));
       }
@@ -262,7 +212,7 @@ export default function WisprVoiceCommandHubPage() {
               hour: "2-digit",
               minute: "2-digit",
             }),
-            transcript: text || "[Audio Clip Grounded]",
+            transcript: text || "[Field Audio Note]",
             ifcClass: g?.ifcRecord?.ifcClass || "IfcElement",
             zoneId: g?.ifcRecord?.zoneId || "—",
             httpStatus: g?.triangulation?.httpStatus ?? 200,
@@ -271,33 +221,12 @@ export default function WisprVoiceCommandHubPage() {
             backendAction: data.backendSync?.action,
           },
           ...prev,
-        ].slice(0, 6)
+        ].slice(0, 8)
       );
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Network error calling /api/field/ground");
     } finally {
       setLoadingMode("idle");
-    }
-  }
-
-  function handleTranscriptChange(nextVal: string) {
-    const delta = nextVal.length - prevLenRef.current;
-    prevLenRef.current = nextVal.length;
-    setTranscript(nextVal);
-    setActivePresetId("");
-
-    // Detect Wispr Flow burst dictation injection (> 8 chars) and auto-sync backend
-    if (delta >= 8) {
-      setDictationPulse(true);
-      setTimeout(() => setDictationPulse(false), 1800);
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => {
-        runGrounding({
-          overrideTranscript: nextVal,
-          commitToLedger: autoSyncBackend,
-          fallbackPreviewOn401: true,
-        });
-      }, 600);
     }
   }
 
@@ -313,8 +242,7 @@ export default function WisprVoiceCommandHubPage() {
     const w = window as unknown as Record<string, any>;
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRec) {
-      setErrorMsg("Browser speech unavailable — focus the box and use your Wispr Flow hotkey.");
-      textareaRef.current?.focus();
+      setErrorMsg("Live speech transcription is unavailable in this browser — use Record Audio instead.");
       return;
     }
 
@@ -331,7 +259,6 @@ export default function WisprVoiceCommandHubPage() {
       }
       if (combined.trim()) {
         setTranscript(combined.trim());
-        prevLenRef.current = combined.trim().length;
       }
     };
     rec.onerror = () => setIsListening(false);
@@ -339,6 +266,8 @@ export default function WisprVoiceCommandHubPage() {
       setIsListening(false);
       const val = textareaRef.current?.value.trim();
       if (val) {
+        setCapturePulse(true);
+        setTimeout(() => setCapturePulse(false), 1600);
         runGrounding({
           overrideTranscript: val,
           commitToLedger: autoSyncBackend,
@@ -360,7 +289,7 @@ export default function WisprVoiceCommandHubPage() {
     }
 
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setErrorMsg("Microphone capture unavailable in this browser.");
+      setErrorMsg("Microphone capture is unavailable in this browser.");
       return;
     }
 
@@ -381,8 +310,8 @@ export default function WisprVoiceCommandHubPage() {
         const reader = new FileReader();
         reader.onload = () => {
           if (typeof reader.result === "string") {
-            setDictationPulse(true);
-            setTimeout(() => setDictationPulse(false), 1800);
+            setCapturePulse(true);
+            setTimeout(() => setCapturePulse(false), 1600);
             runGrounding({
               overrideTranscript: transcript,
               audioDataUrl: reader.result,
@@ -414,7 +343,9 @@ export default function WisprVoiceCommandHubPage() {
   }
 
   const g = result?.grounded;
-  const isHold = (g?.triangulation?.httpStatus ?? 200) === 422 || Boolean(result?.backendSync?.windLatchActive);
+  const hasResult = Boolean(g);
+  const isHold =
+    (g?.triangulation?.httpStatus ?? 200) === 422 || Boolean(result?.backendSync?.windLatchActive);
   const trustPct = g?.triangulation?.trustScorePct ?? 100;
   const holdInr = g?.triangulation?.recommendedEscrowHoldInr ?? 0;
   const clause42Inr = g?.triangulation?.recommendedClause42PenaltyInr ?? 0;
@@ -429,10 +360,10 @@ export default function WisprVoiceCommandHubPage() {
           <div>
             <div className="flex items-center gap-2 text-[11px] font-mono tracking-wide text-cyan-400">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>WISPR FLOW · HANDS-FREE VOICE-TO-BACKEND OS</span>
+              <span>QUADILLAR LIVEVIEW · FIELD INTAKE</span>
             </div>
             <h1 className="text-xl md:text-2xl font-semibold tracking-tight text-white mt-0.5">
-              Speak in Hindi, Hinglish, or English
+              Multimodal Site Capture & BIM Grounding
             </h1>
           </div>
 
@@ -459,23 +390,25 @@ export default function WisprVoiceCommandHubPage() {
 
         {/* Clean 2-Pane Split */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-          {/* LEFT PANE: Quiet Dictation Surface (5 cols) */}
+          {/* LEFT PANE: Mobile-First Field Capture Surface (5 cols) */}
           <div className="lg:col-span-5 rounded-2xl bg-zinc-900 border border-zinc-800 overflow-hidden flex flex-col">
             <div className="px-4 py-3 border-b border-zinc-800/80 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span
                   className={`w-2 h-2 rounded-full ${
-                    dictationPulse || isListening || isRecordingAudio
+                    capturePulse || isListening || isRecordingAudio
                       ? "bg-emerald-400 animate-ping"
                       : "bg-cyan-400"
                   }`}
                 />
                 <span className="text-xs font-medium text-zinc-200">
                   {isRecordingAudio
-                    ? "Recording Audio..."
-                    : dictationPulse
-                    ? "Voice Synced to Backend"
-                    : "Dictation Canvas"}
+                    ? "Recording Field Audio..."
+                    : isListening
+                    ? "Listening..."
+                    : capturePulse
+                    ? "Synced to Backend"
+                    : "Field Log Input"}
                 </span>
               </div>
 
@@ -488,7 +421,7 @@ export default function WisprVoiceCommandHubPage() {
                       ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
                       : "bg-zinc-950 text-zinc-400 border-zinc-800"
                   }`}
-                  title="Automatically seal & update live backend governor on voice/audio input"
+                  title="Automatically seal & enforce fail-safe holds on incoming field reports"
                 >
                   <Radio className="w-3 h-3" />
                   {autoSyncBackend ? "Auto-Sync ON" : "Preview Only"}
@@ -499,11 +432,10 @@ export default function WisprVoiceCommandHubPage() {
                     type="button"
                     onClick={() => {
                       setTranscript("");
-                      setActivePresetId("");
-                      prevLenRef.current = 0;
                       textareaRef.current?.focus();
                     }}
                     className="inline-flex items-center gap-1 text-zinc-400 hover:text-zinc-200 transition"
+                    title="Clear input"
                   >
                     <RotateCcw className="w-3 h-3" />
                   </button>
@@ -512,52 +444,83 @@ export default function WisprVoiceCommandHubPage() {
             </div>
 
             <div className="p-4 space-y-4">
+              {/* Mobile-First Capture Bar: Record Audio, Dictate Speech, or Snap Challan */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={toggleAudioClipRecording}
+                  className={`flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl border text-xs font-medium transition ${
+                    isRecordingAudio
+                      ? "bg-rose-500/15 text-rose-300 border-rose-500/40"
+                      : "bg-zinc-950/60 text-zinc-200 border-zinc-800 hover:border-cyan-500/40"
+                  }`}
+                >
+                  {isRecordingAudio ? (
+                    <Square className="w-3.5 h-3.5 fill-current" />
+                  ) : (
+                    <AudioLines className="w-3.5 h-3.5 text-cyan-400" />
+                  )}
+                  {isRecordingAudio ? "Send" : "Audio"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={toggleBrowserSpeech}
+                  className={`flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl border text-xs font-medium transition ${
+                    isListening
+                      ? "bg-rose-500/15 text-rose-300 border-rose-500/40"
+                      : "bg-zinc-950/60 text-zinc-200 border-zinc-800 hover:border-cyan-500/40"
+                  }`}
+                >
+                  {isListening ? (
+                    <MicOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Mic className="w-3.5 h-3.5 text-cyan-400" />
+                  )}
+                  {isListening ? "Stop" : "Dictate"}
+                </button>
+
+                <label className="flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 text-xs font-medium text-zinc-200 hover:border-cyan-500/40 cursor-pointer transition">
+                  <Paperclip className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span className="truncate">{challanFileName || "Challan"}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleChallanUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {challanImageDataUrl && (
+                <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 text-[11px] font-mono text-zinc-300">
+                  <span className="truncate">Attached: {challanFileName}</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChallanImageDataUrl(null);
+                      setChallanFileName(null);
+                    }}
+                    className="text-rose-400 hover:text-rose-300 ml-2"
+                    title="Remove challan photo"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               <textarea
                 ref={textareaRef}
                 value={transcript}
-                onChange={(e) => handleTranscriptChange(e.target.value)}
+                onChange={(e) => setTranscript(e.target.value)}
                 rows={7}
-                placeholder="Focus here, press your Wispr Flow hotkey, and speak in Hindi, Hinglish, or English — hazards auto-freeze escrow & update the live War Room..."
+                placeholder="Record a voice note, dictate, or type a site update in Hindi, Hinglish, or English (e.g., zone, challan no., grade, billed vs. plant/weighbridge figures, or wind alerts)..."
                 className="w-full bg-transparent text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:outline-none resize-none"
               />
 
-              {/* Compact 1-Line Preset Chips */}
-              <div className="space-y-1.5 pt-2 border-t border-zinc-800/70">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Quick Site Samples
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {PRESETS.map((p) => {
-                    const active = activePresetId === p.presetId;
-                    return (
-                      <button
-                        key={p.presetId}
-                        type="button"
-                        onClick={() => {
-                          setActivePresetId(p.presetId);
-                          setTranscript(p.transcript);
-                          prevLenRef.current = p.transcript.length;
-                          runGrounding({
-                            overrideTranscript: p.transcript,
-                            commitToLedger: autoSyncBackend,
-                            fallbackPreviewOn401: true,
-                          });
-                        }}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${
-                          active
-                            ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/40"
-                            : "bg-transparent text-zinc-400 border-zinc-800 hover:text-zinc-200 hover:border-zinc-700"
-                        }`}
-                      >
-                        {p.shortLabel}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
               {/* Primary Action Row */}
-              <div className="flex items-center gap-2 pt-1">
+              <div className="flex items-center gap-2 pt-2 border-t border-zinc-800/70">
                 <button
                   type="button"
                   disabled={loadingMode !== "idle"}
@@ -574,60 +537,16 @@ export default function WisprVoiceCommandHubPage() {
                   className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition disabled:opacity-50"
                 >
                   <Lock className="w-3.5 h-3.5" />
-                  {loadingMode === "commit" ? "Syncing..." : "Seal & Sync"}
+                  {loadingMode === "commit" ? "Sealing..." : "Seal & Sync"}
                 </button>
               </div>
             </div>
 
-            {/* Quiet Bottom Utility Strip */}
-            <div className="px-4 py-2.5 border-t border-zinc-800/80 flex items-center justify-between gap-2 text-[11px] text-zinc-400">
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={toggleBrowserSpeech}
-                  className={`inline-flex items-center gap-1 hover:text-zinc-100 transition ${
-                    isListening ? "text-rose-400 font-medium" : ""
-                  }`}
-                >
-                  {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-                  {isListening ? "Stop" : "Speech"}
-                </button>
-
-                <button
-                  type="button"
-                  onClick={toggleAudioClipRecording}
-                  className={`inline-flex items-center gap-1 hover:text-zinc-100 transition ${
-                    isRecordingAudio ? "text-rose-400 font-medium" : ""
-                  }`}
-                  title="Record raw site audio clip directly to Gemini multimodal backend"
-                >
-                  {isRecordingAudio ? (
-                    <Square className="w-3 h-3 fill-current" />
-                  ) : (
-                    <AudioLines className="w-3.5 h-3.5" />
-                  )}
-                  {isRecordingAudio ? "Send Audio" : "Audio"}
-                </button>
-
-                <label className="inline-flex items-center gap-1 hover:text-zinc-100 cursor-pointer transition">
-                  <Paperclip className="w-3.5 h-3.5" />
-                  <span className="max-w-[90px] truncate">{challanFileName || "Challan"}</span>
-                  <input type="file" accept="image/*" onChange={handleChallanUpload} className="hidden" />
-                </label>
-                {challanImageDataUrl && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setChallanImageDataUrl(null);
-                      setChallanFileName(null);
-                    }}
-                    className="text-rose-400 hover:text-rose-300"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
-
+            {/* Collapsible Operator Options */}
+            <div className="px-4 py-2.5 border-t border-zinc-800/80 flex items-center justify-between text-[11px] text-zinc-400">
+              <span className="font-mono text-zinc-500">
+                Role: {role} · {speechLang}
+              </span>
               <button
                 type="button"
                 onClick={() => setShowOptions((v) => !v)}
@@ -698,7 +617,9 @@ export default function WisprVoiceCommandHubPage() {
               {/* 1. Verdict & Financial Exposure */}
               <div className="p-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
                 <div className="flex items-start gap-3">
-                  {isHold ? (
+                  {!hasResult ? (
+                    <Sparkles className="w-5 h-5 text-zinc-500 shrink-0 mt-0.5" />
+                  ) : isHold ? (
                     <ShieldAlert className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
                   ) : (
                     <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
@@ -707,30 +628,35 @@ export default function WisprVoiceCommandHubPage() {
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         className={`text-[11px] font-mono font-semibold px-2 py-0.5 rounded-md ${
-                          isHold
+                          !hasResult
+                            ? "bg-zinc-800 text-zinc-400"
+                            : isHold
                             ? "bg-rose-500/15 text-rose-300"
                             : "bg-emerald-500/15 text-emerald-300"
                         }`}
                       >
-                        HTTP {g?.triangulation?.httpStatus ?? 200} ·{" "}
-                        {result?.backendSync?.windLatchActive
-                          ? `CRANE WIND LOCK (${result.backendSync.latchedWindMs} m/s)`
-                          : isHold
-                          ? "ESCROW HOLD"
-                          : "COMPLIANT"}
+                        {!hasResult
+                          ? "AWAITING FIELD REPORT"
+                          : `HTTP ${g?.triangulation?.httpStatus ?? 200} · ${
+                              result?.backendSync?.windLatchActive
+                                ? `CRANE WIND LOCK (${result.backendSync.latchedWindMs} m/s)`
+                                : isHold
+                                ? "ESCROW HOLD"
+                                : "COMPLIANT"
+                            }`}
                       </span>
-                      <span className="text-xs font-mono text-zinc-400">
-                        Trust {trustPct}%
-                      </span>
+                      {hasResult && (
+                        <span className="text-xs font-mono text-zinc-400">Trust {trustPct}%</span>
+                      )}
                       {g?.extraction?.detectedLanguage && (
                         <span className="text-[11px] font-mono text-zinc-500">
                           · {g.extraction.detectedLanguage}
                         </span>
                       )}
                     </div>
-                    <p className="text-sm text-zinc-200 leading-snug">
+                    <p className="text-sm text-zinc-300 leading-snug">
                       {g?.extraction?.englishSummary ||
-                        "Speak or select a site sample to ground telemetry against IFC BIM."}
+                        "Record site audio, dictate in Hindi/Hinglish/English, or attach a delivery challan to triangulate against IFC BIM and project governance rules."}
                     </p>
                   </div>
                 </div>
@@ -741,10 +667,14 @@ export default function WisprVoiceCommandHubPage() {
                   </div>
                   <div
                     className={`text-2xl font-mono font-bold tracking-tight ${
-                      holdInr > 0 ? "text-rose-400" : "text-emerald-400"
+                      !hasResult
+                        ? "text-zinc-500"
+                        : holdInr > 0
+                        ? "text-rose-400"
+                        : "text-emerald-400"
                     }`}
                   >
-                    {formatInr(holdInr)}
+                    {hasResult ? formatInr(holdInr) : "—"}
                   </div>
                   {clause42Inr > 0 && (
                     <div className="text-[11px] font-mono text-amber-400 mt-0.5">
@@ -797,7 +727,11 @@ export default function WisprVoiceCommandHubPage() {
                   </span>
                 </div>
 
-                {discrepancies.length === 0 ? (
+                {!hasResult ? (
+                  <div className="text-xs text-zinc-500 py-1">
+                    No active inspection in this session.
+                  </div>
+                ) : discrepancies.length === 0 ? (
                   <div className="flex items-center gap-2 text-xs text-emerald-400 py-1">
                     <CheckCircle2 className="w-4 h-4 shrink-0" />
                     Volume, grade, cement dosage, and water-cement ratio verified compliant.
@@ -805,7 +739,10 @@ export default function WisprVoiceCommandHubPage() {
                 ) : (
                   <div className="divide-y divide-zinc-800/70">
                     {discrepancies.map((d, idx) => (
-                      <div key={`${d.code}-${idx}`} className="py-2 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                      <div
+                        key={`${d.code}-${idx}`}
+                        className="py-2 first:pt-0 last:pb-0 flex items-start justify-between gap-3"
+                      >
                         <div className="min-w-0">
                           <span className="text-[11px] font-mono font-semibold text-rose-400">
                             {d.code}
@@ -831,7 +768,7 @@ export default function WisprVoiceCommandHubPage() {
                   <Lock className="w-3.5 h-3.5 text-zinc-500 shrink-0" />
                   <span className="text-zinc-500 shrink-0">BSA Sec 63:</span>
                   <span className="text-zinc-300 truncate">
-                    {bsaHeaderHash || "Preview mode — dictate or click Seal & Sync"}
+                    {bsaHeaderHash || "Ready to mint SHA-256 chain hash on Seal & Sync"}
                   </span>
                 </div>
                 {result?.backendSync ? (
@@ -866,15 +803,26 @@ export default function WisprVoiceCommandHubPage() {
                     <History className="w-3.5 h-3.5" />
                     Session History ({sessionLog.length})
                   </span>
-                  {showHistory ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                  {showHistory ? (
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  )}
                 </button>
                 {showHistory && (
                   <div className="px-4 pb-3 divide-y divide-zinc-800/70 border-t border-zinc-800/70">
                     {sessionLog.map((item) => (
-                      <div key={item.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                      <div
+                        key={item.id}
+                        className="py-2 flex items-center justify-between gap-3 text-xs"
+                      >
                         <div className="min-w-0 flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-zinc-500 shrink-0">{item.timestamp}</span>
-                          <span className="font-mono text-[11px] text-cyan-400 shrink-0">{item.ifcClass}</span>
+                          <span className="font-mono text-[11px] text-zinc-500 shrink-0">
+                            {item.timestamp}
+                          </span>
+                          <span className="font-mono text-[11px] text-cyan-400 shrink-0">
+                            {item.ifcClass}
+                          </span>
                           <span className="text-zinc-300 truncate">{item.transcript}</span>
                         </div>
                         <span
