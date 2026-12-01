@@ -1,6 +1,6 @@
 # Quadillar LiveView — Vernacular Voice-to-BIM Construction Governance OS
 
-**Built for the Wispr × Scaler Hackathon ("Build for the way India talks")**
+**Built for the Quadillar LiveView ("Build for the way India talks")**
 
 **Live Production Deployment:** https://www.quadillarcontech.me  
 **Team:** Quadillar ConTech Pvt. Ltd. — Akshat Singh Rathore (Founder & CEO) & Aryan Singh (Co-Founder & CMO)
@@ -9,7 +9,7 @@
 
 Indian construction sites run on spoken Hindi, Hinglish, and regional dialects—not English ERP forms. That reporting gap leaks 5–12% of project cost to unverified billing padding, grade dilution, cement short-batching, and undocumented delays.
 
-Quadillar LiveView turns natural spoken field updates dictated via **Wispr Flow** (Hindi, Devanagari, Hinglish, or English) directly into **IFC BIM-grounded records, 5-way fraud triangulation, latching crane safety interlocks, and Bharatiya Sakshya Adhiniyam (BSA) Section 63 cryptographic proof**.
+Quadillar LiveView turns natural spoken field updates dictated via **Field Voice Intake** (Hindi, Devanagari, Hinglish, or English) directly into **IFC BIM-grounded records, 5-way fraud triangulation, latching crane safety interlocks, and Bharatiya Sakshya Adhiniyam (BSA) Section 63 cryptographic proof**.
 
 ## 1-Command Quickstart (`docker compose up`)
 
@@ -21,7 +21,7 @@ cd Quadillar-LiveView
 docker compose up --build
 ```
 
-Open **http://localhost:3000** — and open **http://localhost:3000/voice** for the Wispr Flow Vernacular Field Command Hub.
+Open **http://localhost:3000** — and open **http://localhost:3000/voice** for the Field Voice Intake Vernacular Field Command Hub.
 
 ### Local Development (without Docker)
 
@@ -35,7 +35,7 @@ npm run dev
 
 | Stage | Capability | Codebase Source |
 | :--- | :--- | :--- |
-| **1. Vernacular Voice-to-BIM** | Grounds Hindi, Devanagari, Hinglish, and English dictation via Wispr Flow into IFC elements (`IfcBeam`, `IfcSlab`, `IfcColumn`, `IfcFooting`), resolves self-corrections, and rejects non-construction chatter. | `lib/domain/vernacularGroundingEngine.ts`, `app/api/field/ground/route.ts` |
+| **1. Vernacular Voice-to-BIM** | Grounds Hindi, Devanagari, Hinglish, and English dictation via Field Voice Intake into IFC elements (`IfcBeam`, `IfcSlab`, `IfcColumn`, `IfcFooting`), resolves self-corrections, and rejects non-construction chatter. | `lib/domain/vernacularGroundingEngine.ts`, `app/api/field/ground/route.ts` |
 | **2. 5-Way Triangulation & Salami-Drift** | Cross-checks BIM volume, batching plant, weighbridge, cube strength, and billing; freezes escrow (`HTTP 422`) on ghost billing and slow-bleed rolling-window micro-padding. | `lib/domain/triangulationEngine.ts`, `lib/domain/salamiDriftDetector.ts` |
 | **3. Latching Safety Interlocks** | Enforces IS 875 Part 3 tower crane wind lockout (>= 15.0 m/s) with stateful hysteresis latching until explicit manual clearance. | `lib/engines/molecularGovernor.ts`, `lib/server/windLatchStore.ts` |
 | **4. HMAC IoT Ingress** | Hardware-ready webhook gateway (`x-iot-signature` + replay guard + sensor bounds quarantine) for weighbridges, batching PLCs, anemometers, and crane LMIs. | `lib/domain/iotTelemetryBridge.ts`, `app/api/telemetry/ingress/route.ts` |
