@@ -32,6 +32,7 @@ import { appendGovernorEvent } from "@/lib/repositories/eventLedgerRepo";
 import { EXTREME_TG03_FIXTURE } from "@/lib/engines/molecularGovernor";
 import { getGovernorState, saveGovernorState } from "@/lib/repositories/governorRepo";
 import { evaluateWindLatch } from "@/lib/server/windLatchStore";
+import { syncMilestoneFromVoiceGrounding, type MilestoneSyncResult } from "@/lib/server/milestoneVoiceSync";
 
 function extractSpokenWindSpeedMs(text: string): number | undefined {
   const t = text || "";
@@ -205,6 +206,8 @@ export async function POST(req: NextRequest) {
     reason?: string;
   } | null = null;
 
+  let milestoneSync: MilestoneSyncResult | null = null;
+
   let ledgerReceipt: {
     seq: number;
     chainHash: string;
@@ -333,6 +336,18 @@ export async function POST(req: NextRequest) {
           "Fail-safe policy: voice logs compliant pours to BSA Sec 63 ledger, but never auto-releases active holds or safety latches without Director sign-off.",
       };
     }
+
+    milestoneSync = await syncMilestoneFromVoiceGrounding({
+      rawProjectId: String(body.projectId || "GOMTI-NAGAR-PH1-FITOUT"),
+      ifcClass: grounded.ifcRecord.ifcClass,
+      zoneId: grounded.ifcRecord.zoneId,
+      httpStatus: grounded.triangulation.httpStatus,
+      recommendedEscrowHoldInr: grounded.triangulation.recommendedEscrowHoldInr,
+      discrepancyCodes: grounded.ifcRecord.discrepancyCodes,
+      windLatchActive: windEval.latch.active,
+      latchedWindMs: windEval.latch.latchedPeakWindMs,
+      chainHash: appended.event.chainHash,
+    });
   }
 
   return jsonOk(
@@ -347,6 +362,7 @@ export async function POST(req: NextRequest) {
       evidenceReceipt,
       ledgerReceipt,
       backendSync,
+      milestoneSync,
     },
     commitToLedger ? 201 : 200,
     {
