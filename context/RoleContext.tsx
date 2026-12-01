@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 
 export type RoleId = any;
 export type ProjectTier = any;
@@ -28,6 +28,9 @@ export interface RoleContextType {
   [key: string]: any;
 }
 
+const ACTIVE_PROJECT_COOKIE = 'quadillar_active_project';
+const PROJECT_CHANGE_EVENT = 'quadillar:project-changed';
+
 const DEFAULT_ROLE = {
   id: 'PMC_LEAD',
   label: 'PMC Lead / Superintending Engineer',
@@ -35,9 +38,9 @@ const DEFAULT_ROLE = {
 };
 
 const DEFAULT_PROJECT: ProjectContextData = {
-  id: "GOMTI-NAGAR-PH1-FITOUT",
-  project_id: "GOMTI-NAGAR-PH1-FITOUT",
-  project_name: 'Project 01 / Core Shell',
+  id: 'GOMTI-NAGAR-PH1-FITOUT',
+  project_id: 'GOMTI-NAGAR-PH1-FITOUT',
+  project_name: 'Quadillar Live Site 01',
   tier: 'COMMERCIAL',
 };
 
@@ -54,7 +57,55 @@ const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<any>(DEFAULT_ROLE);
-  const [project, setProject] = useState<ProjectContextData>(DEFAULT_PROJECT);
+  const [project, setProjectState] = useState<ProjectContextData>(DEFAULT_PROJECT);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      const m = document.cookie.match(
+        new RegExp(`(?:^|; )${ACTIVE_PROJECT_COOKIE}=([^;]+)`)
+      );
+      if (m?.[1]) {
+        const pid = decodeURIComponent(m[1]);
+        setProjectState((prev) => ({
+          ...prev,
+          id: pid,
+          project_id: pid,
+        }));
+      }
+    }
+
+    const onProjectChanged = (ev: Event) => {
+      const detail = (ev as CustomEvent).detail || {};
+      if (!detail.projectId) return;
+      setProjectState((prev) => ({
+        ...prev,
+        id: detail.projectId,
+        project_id: detail.projectId,
+        project_name: detail.projectName || prev.project_name,
+      }));
+    };
+
+    window.addEventListener(PROJECT_CHANGE_EVENT, onProjectChanged);
+    return () => window.removeEventListener(PROJECT_CHANGE_EVENT, onProjectChanged);
+  }, []);
+
+  const setProject = (next: any) => {
+    if (!next) return;
+    const pid = next.project_id || next.id || DEFAULT_PROJECT.project_id;
+    const pname = next.project_name || next.name || DEFAULT_PROJECT.project_name;
+    setProjectState({
+      ...DEFAULT_PROJECT,
+      ...next,
+      id: pid,
+      project_id: pid,
+      project_name: pname,
+    });
+    if (typeof document !== 'undefined') {
+      document.cookie = `${ACTIVE_PROJECT_COOKIE}=${encodeURIComponent(
+        pid
+      )}; path=/; max-age=2592000; SameSite=Lax`;
+    }
+  };
 
   const setRole = (r: any) => {
     if (typeof r === 'string') {
