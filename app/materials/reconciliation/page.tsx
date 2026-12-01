@@ -3,16 +3,19 @@ import React from "react";
 import { ReconcileMaterialModal } from "@/components/materials/ReconcileMaterialModal";
 import { OptimizeBbsModal } from "@/components/materials/OptimizeBbsModal";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProjectServer } from "@/lib/server/activeProject";
 import { Box, Layers, Scissors, ShieldAlert, CheckCircle2, AlertTriangle } from "lucide-react";
 
 export default async function MaterialReconciliationPage() {
   const supabase = await createClient();
 
-  const { data: projectRow } = await supabase
-    .from("projects")
-    .select("project_id, project_name")
-    .eq("project_id", "GOMTI-NAGAR-PH1-FITOUT")
-    .maybeSingle();
+  const activeProject = await resolveActiveProjectServer();
+  const projectRow = {
+    project_id: activeProject.projectId,
+    project_code: activeProject.projectCode,
+    project_name: activeProject.projectName,
+    contract_value: activeProject.contractValue,
+  };
 
 
   const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";

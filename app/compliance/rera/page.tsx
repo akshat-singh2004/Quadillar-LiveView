@@ -1,17 +1,20 @@
 import React from "react";
 import { RERAReportGenerator } from "@/components/compliance/RERAReportGenerator";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProjectServer } from "@/lib/server/activeProject";
 import type { StatutoryApproval } from "@/types/construction";
 
 export default async function RERAPage() {
   const supabase = await createClient();
 
   // 1. Resolve Active Project Context & Baseline Budget
-  const { data: projectRow } = await supabase
-    .from("projects")
-    .select("project_id, project_code, project_name, contract_value")
-    .eq("project_id", "GOMTI-NAGAR-PH1-FITOUT")
-    .maybeSingle();
+  const activeProject = await resolveActiveProjectServer();
+  const projectRow = {
+    project_id: activeProject.projectId,
+    project_code: activeProject.projectCode,
+    project_name: activeProject.projectName,
+    contract_value: activeProject.contractValue,
+  };
 
 
   const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
