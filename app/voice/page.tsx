@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useActiveProject } from "@/context/ProjectContext";
 import {
   AlertTriangle,
   AudioLines,
@@ -97,7 +98,12 @@ function formatInr(amount: number): string {
 }
 
 export default function FieldIntakePage() {
-  const [projectId, setProjectId] = useState<string>("VANGUARD-LKO-01");
+  const { activeProjectId, allProjects, selectProject } = useActiveProject();
+  const [projectId, setProjectId] = useState<string>(activeProjectId || "GOMTI-NAGAR-PH1-FITOUT");
+
+  useEffect(() => {
+    if (activeProjectId) setProjectId(activeProjectId);
+  }, [activeProjectId]);
   const [transcript, setTranscript] = useState<string>("");
   const [challanImageDataUrl, setChallanImageDataUrl] = useState<string | null>(null);
   const [challanFileName, setChallanFileName] = useState<string | null>(null);
@@ -370,12 +376,17 @@ export default function FieldIntakePage() {
           <div className="flex items-center gap-2">
             <select
               value={projectId}
-              onChange={(e) => setProjectId(e.target.value)}
+              onChange={(e) => {
+                setProjectId(e.target.value);
+                selectProject(e.target.value);
+              }}
               className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-200 focus:outline-none focus:border-cyan-500"
             >
-              <option value="VANGUARD-LKO-01">VANGUARD-LKO-01</option>
-              <option value="SUMMIT-NOIDA-02">SUMMIT-NOIDA-02</option>
-              <option value="HAZRATGANJ-03">HAZRATGANJ-03</option>
+              {allProjects.map((p) => (
+                <option key={p.projectId} value={p.projectId}>
+                  {p.projectId}
+                </option>
+              ))}
             </select>
             <Link
               href="/closeout/verify-dossier"

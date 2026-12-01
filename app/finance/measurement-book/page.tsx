@@ -2,6 +2,7 @@ import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedData
 import React from "react";
 import { AddMeasurementLineModal } from "@/components/billing/AddMeasurementLineModal";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProjectServer } from "@/lib/server/activeProject";
 import { Calculator, CheckCircle2, XCircle, ShieldCheck, Printer, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { toggleAeTestCheck, deleteMeasurementEntry } from "@/app/actions/emb-actions";
@@ -9,12 +10,13 @@ import { toggleAeTestCheck, deleteMeasurementEntry } from "@/app/actions/emb-act
 export default async function MeasurementBookPage() {
   const supabase = await createClient();
 
-  const { data: projectRow } = await supabase
-    .from("projects")
-    .select("project_id, project_name, contract_value")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const activeProject = await resolveActiveProjectServer();
+  const projectRow = {
+    project_id: activeProject.projectId,
+    project_code: activeProject.projectCode,
+    project_name: activeProject.projectName,
+    contract_value: activeProject.contractValue,
+  };
 
   const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
   const projectName = projectRow?.project_name || "Gomti Nagar Extension Commercial Hub Ph-1";

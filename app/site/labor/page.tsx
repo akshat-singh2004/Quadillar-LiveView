@@ -3,18 +3,20 @@ import React from "react";
 import { RegisterWorkerModal } from "@/components/labor/RegisterWorkerModal";
 import { SimulateTurnstilePunchModal } from "@/components/labor/SimulateTurnstilePunchModal";
 import { createClient } from "@/lib/supabase/server";
+import { resolveActiveProjectServer } from "@/lib/server/activeProject";
 import { BocwLaborEngine, RegisteredWorker, TurnstilePunch } from "@/lib/labor/bocw-engine";
 import { Users, ShieldCheck, ShieldAlert, Radio, Clock, Fingerprint, Landmark } from "lucide-react";
 
 export default async function LaborMusterPage() {
   const supabase = await createClient();
 
-  const { data: projectRow } = await supabase
-    .from("projects")
-    .select("project_id, project_name")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const activeProject = await resolveActiveProjectServer();
+  const projectRow = {
+    project_id: activeProject.projectId,
+    project_code: activeProject.projectCode,
+    project_name: activeProject.projectName,
+    contract_value: activeProject.contractValue,
+  };
 
   const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
   const projectName = projectRow?.project_name || "Gomti Nagar Extension Commercial Hub Ph-1";
