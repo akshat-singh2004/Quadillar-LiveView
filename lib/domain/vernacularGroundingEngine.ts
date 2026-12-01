@@ -7,7 +7,7 @@ import {
 } from "@/lib/domain/triangulationEngine";
 
 export type SupportedLanguageCode = "hi-IN" | "hi-Latn" | "en-IN";
-export type IfcStructuralClass = "IfcBeam" | "IfcColumn" | "IfcSlab" | "IfcFooting";
+export type IfcStructuralClass = "IfcBeam" | "IfcColumn" | "IfcSlab" | "IfcFooting" | "IfcWall";
 
 export interface BimZoneBinding {
   zoneId: string;
@@ -35,6 +35,7 @@ export interface GroundedFieldExtraction {
   extractionSignals: string[];
   hasRequiredConstructionSignal: boolean;
   droppedNoiseHints: string[];
+  structuralDefects?: string[];
 }
 
 export interface VernacularGroundingResult {
@@ -135,6 +136,14 @@ export function resolveBimZoneBinding(text: string, fallbackZoneId = "BIT-4-TG03
       bimGlobalId: "3S4Lb$p9X2Zq7NOew3SL8c",
       ifcClass: "IfcSlab",
       elementLabel: "Level 4 Post-Tensioned Deck Slab",
+    };
+  }
+  if (/(wall|deewal|deewar|diwal|diwar|shear\s*wall|masonry|brickwork|blockwork|partition|दीवार|दीवाल)/i.test(t)) {
+    return {
+      zoneId: "WALL-L03-W04",
+      bimGlobalId: "4W9Wl$m6K3Rt1NOew3WL2d",
+      ifcClass: "IfcWall",
+      elementLabel: "Level 3 Structural Shear / Masonry Wall W04",
     };
   }
 
@@ -251,7 +260,7 @@ export function extractGroundTruthDeterministic(
   let plcWaterCementRatio = 0.4;
   const wcMatch = text.match(/(?:w\s*\/\s*c|water[\s-]*cement|wc)[^\d]{0,16}(0\.\d{2})/i);
   const waterAdulteration =
-    /(?:paani\s*zyada|pani\s*zyada|paani\s*mila|pani\s*mila|excess\s*water|water\s*added|पानी\s*ज्यादा|पानी\s*मिला)/i.test(
+    /(?:paani|pani|water|पानी)[^.\n]{0,24}(?:zyada|jyada|extra|mila|daal|dal|add|ज्यादा|मिला|डाल)|(?:zyada|jyada|extra|excess|ज्यादा)[^.\n]{0,12}(?:paani|pani|water|पानी)/i.test(
       text
     );
   if (wcMatch) {
@@ -260,6 +269,33 @@ export function extractGroundTruthDeterministic(
   } else if (waterAdulteration) {
     plcWaterCementRatio = 0.56;
     signals.push("WaterAdulterationFlag->W/C=0.56");
+  }
+
+  // 7B. Qualitative Structural Defects, Dry Curing Failure & Explicit Payment Hold
+  const structuralDefects: string[] = [];
+  if (
+    /(?:crack|cracks|cracked|cracking|darar|daraar|tadak|honeycomb|spalling|delaminat|bulg|segregat|seepage|leakage|दरार|क्रैक|हनीकॉम्ब)/i.test(
+      text
+    )
+  ) {
+    structuralDefects.push("STRUCTURAL_CRACK_OR_DEFECT");
+    signals.push("Defect=STRUCTURAL_CRACK_OR_DEFECT");
+  }
+  if (
+    /(?:sookh|sukh|sukha|dry\s*cur|completely\s*dry|not\s*cured|curing\s*(?:nahi|fail|miss|skip|kam)|tarai\s*(?:nahi|kam)|सूख|तराई\s*नहीं|क्योरिंग)/i.test(
+      text
+    )
+  ) {
+    structuralDefects.push("CURING_FAILURE_DRY_SURFACE");
+    signals.push("Defect=CURING_FAILURE_DRY_SURFACE");
+  }
+  if (
+    /(?:payment\s*rok|rokna\s*padega|hold\s*payment|stop\s*payment|stop\s*work|kaam\s*rok|freeze\s*bill|पेमेंट\s*रोक|काम\s*रोक)/i.test(
+      text
+    )
+  ) {
+    structuralDefects.push("ENGINEER_PAYMENT_HOLD_FLAG");
+    signals.push("Action=ENGINEER_PAYMENT_HOLD_FLAG");
   }
 
   // 8. In-Situ / Rebound / Core Strength (MPa)
@@ -294,8 +330,9 @@ export function extractGroundTruthDeterministic(
     bimDesignVolumeM3: challanVolumeM3,
     inSituEstimatedMpa,
     extractionSignals: signals,
-    hasRequiredConstructionSignal: signals.length >= 2,
+    hasRequiredConstructionSignal: signals.length >= 2 || structuralDefects.length >= 1,
     droppedNoiseHints,
+    structuralDefects,
   };
 }
 
@@ -378,6 +415,7 @@ export function evaluateVernacularGrounding(params: {
     plcWaterCementRatio: e.plcWaterCementRatio,
     bimDesignVolumeM3: e.bimDesignVolumeM3,
     inSituEstimatedMpa: e.inSituEstimatedMpa,
+    structuralDefects: e.structuralDefects || [],
   };
 
   const triangulation = evaluateFiveWayTriangulation(triInput);

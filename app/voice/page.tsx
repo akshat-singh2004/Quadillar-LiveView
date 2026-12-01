@@ -601,7 +601,7 @@ export default function WisprFlowHubPage() {
                 <button
                   type="button"
                   disabled={loadingMode !== "idle"}
-                  onClick={() => void runGrounding({ commitToLedger: false })}
+                  onClick={() => void runGrounding({ commitToLedger: autoSyncBackend, fallbackPreviewOn401: true })}
                   className="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 text-xs font-semibold transition disabled:opacity-50"
                 >
                   <Sparkles className="w-3.5 h-3.5" />

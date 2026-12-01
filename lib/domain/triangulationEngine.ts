@@ -17,6 +17,9 @@ export type DiscrepancyCode =
   | "WATER_CEMENT_BREACH"
   | "CEMENT_SHORTAGE_CLAUSE42"
   | "TELEMETRY_QUARANTINE_FAULT"
+  | "STRUCTURAL_DEFECT_NCR"
+  | "CURING_FAILURE_DEFECT"
+  | "ENGINEER_STOP_PAYMENT_HOLD"
   | "INSUFFICIENT_FIELD_SIGNAL";
 
 export interface TriangulationInput {
@@ -37,6 +40,7 @@ export interface TriangulationInput {
   coreTempPeakC?: number;
   concreteRatePerM3Inr?: number;
   cementRatePerBagInr?: number;
+  structuralDefects?: string[];
 }
 
 export interface TriangulationDiscrepancy {
@@ -274,21 +278,24 @@ export function evaluateFiveWayTriangulation(input: TriangulationInput): Triangu
     });
   }
 
-  // Cross-Check 5: Batching PLC Water-Cement Ratio
+  // Cross-Check 5: Batching PLC Water-Cement Ratio (IS 456 Table 5 hard hold)
   const maxWc = claimedGradeMpa >= 40 ? 0.45 : 0.5;
   if (triage.valid && plcWaterCementRatio > maxWc) {
     const wcVarPct = round2(((plcWaterCementRatio - maxWc) / maxWc) * 100);
-    penaltyScore += 15;
+    const holdRatio = plcWaterCementRatio >= maxWc + 0.05 ? 1.0 : 0.35;
+    const wcHoldInr = Math.max(75000, Math.round(challanVolumeM3 * concreteRate * holdRatio));
+    recommendedEscrowHoldInr = Math.max(recommendedEscrowHoldInr, wcHoldInr);
+    penaltyScore += 32;
     discrepancies.push({
       code: "WATER_CEMENT_BREACH",
-      severity: "HIGH",
-      signalsCompared: ["Batching Plant PLC", "IS 456 Table 5 Durability Cap"],
+      severity: "CRITICAL",
+      signalsCompared: ["Field / Batching Plant W/C", "IS 456 Table 5 Durability Cap"],
       expected: `w/c <= ${maxWc.toFixed(2)}`,
-      observed: `w/c = ${plcWaterCementRatio.toFixed(2)}`,
+      observed: `w/c = ${plcWaterCementRatio.toFixed(2)} (+${wcVarPct}% excess water)`,
       variancePct: wcVarPct,
-      financialRiskInr: 0,
-      standardRef: "IS 456:2000 Table 5",
-      explanation: `Excess water-cement ratio (${plcWaterCementRatio}) compromises M${claimedGradeMpa} durability and compressive strength.`,
+      financialRiskInr: wcHoldInr,
+      standardRef: "IS 456:2000 Table 5 & Cl. 17.4",
+      explanation: `Excess water-cement ratio (${plcWaterCementRatio}) compromises M${claimedGradeMpa} durability and compressive strength; escrow hold of ₹${wcHoldInr.toLocaleString("en-IN")} enforced pending core verification.`,
     });
   }
 
@@ -314,7 +321,60 @@ export function evaluateFiveWayTriangulation(input: TriangulationInput): Triangu
     });
   }
 
-  recommendedEscrowHoldInr = Math.max(0, Number.isFinite(recommendedEscrowHoldInr) ? recommendedEscrowHoldInr : 0);
+  // Cross-Check 7: Qualitative Field Inspection Defects (Cracks, Dry Curing, Stop-Payment Flag)
+  const defectSet = new Set((input.structuralDefects || []).map((d) => String(d).toUpperCase()));
+  if (defectSet.has("STRUCTURAL_CRACK_OR_DEFECT")) {
+    const crackHoldInr = Math.max(150000, Math.round(challanVolumeM3 * concreteRate * 0.5));
+    recommendedEscrowHoldInr = Math.max(recommendedEscrowHoldInr, crackHoldInr);
+    penaltyScore += 45;
+    discrepancies.push({
+      code: "STRUCTURAL_DEFECT_NCR",
+      severity: "CRITICAL",
+      signalsCompared: ["Field Visual / Voice Inspection", "IS 456 Structural Integrity Standard"],
+      expected: "Zero surface cracking, honeycombing, or delamination",
+      observed: `Active structural crack / surface defect reported on ${input.zoneId}`,
+      variancePct: 100,
+      financialRiskInr: crackHoldInr,
+      standardRef: "IS 456:2000 Cl. 17 & CPWD Structural NCR Interlock",
+      explanation: `Field engineer reported visible cracking/defect on ${input.zoneId}; billing locked (₹${crackHoldInr.toLocaleString("en-IN")}) pending NDT inspection and structural remediation.`,
+    });
+  }
+
+  if (defectSet.has("CURING_FAILURE_DRY_SURFACE")) {
+    const curingHoldInr = Math.max(75000, Math.round(challanVolumeM3 * concreteRate * 0.25));
+    recommendedEscrowHoldInr = Math.max(recommendedEscrowHoldInr, curingHoldInr);
+    penaltyScore += 25;
+    discrepancies.push({
+      code: "CURING_FAILURE_DEFECT",
+      severity: "CRITICAL",
+      signalsCompared: ["Site Curing Moisture Observation", "IS 456 Cl. 13.5 Moist Curing Rule"],
+      expected: "Continuous moist curing (min 7-10 days, zero dry shrinkage)",
+      observed: `Prematurely dried / uncured concrete surface reported on ${input.zoneId}`,
+      variancePct: 100,
+      financialRiskInr: curingHoldInr,
+      standardRef: "IS 456:2000 Cl. 13.5 (Curing & Shrinkage Control)",
+      explanation: `Element ${input.zoneId} dried prematurely without adequate curing, risking shrinkage cracks and strength loss; ₹${curingHoldInr.toLocaleString("en-IN")} held in escrow.`,
+    });
+  }
+
+  if (defectSet.has("ENGINEER_PAYMENT_HOLD_FLAG") && recommendedEscrowHoldInr === 0) {
+    const stopHoldInr = Math.max(100000, Math.round(challanVolumeM3 * concreteRate * 0.35));
+    recommendedEscrowHoldInr = Math.max(recommendedEscrowHoldInr, stopHoldInr);
+    penaltyScore += 30;
+    discrepancies.push({
+      code: "ENGINEER_STOP_PAYMENT_HOLD",
+      severity: "CRITICAL",
+      signalsCompared: ["Site Engineer Stop-Payment Instruction", "Escrow Release Gate"],
+      expected: "Clear site engineer sign-off before RA bill certification",
+      observed: `Explicit payment hold requested by site engineer on ${input.zoneId}`,
+      variancePct: 100,
+      financialRiskInr: stopHoldInr,
+      standardRef: "Quadillar Escrow Governance & FIDIC Cl. 14.6",
+      explanation: `Site engineer requested payment hold on ${input.zoneId}; automated ₹${stopHoldInr.toLocaleString("en-IN")} escrow freeze applied.`,
+    });
+  }
+
+    recommendedEscrowHoldInr = Math.max(0, Number.isFinite(recommendedEscrowHoldInr) ? recommendedEscrowHoldInr : 0);
   recommendedClause42PenaltyInr = Math.max(
     0,
     Number.isFinite(recommendedClause42PenaltyInr) ? recommendedClause42PenaltyInr : 0

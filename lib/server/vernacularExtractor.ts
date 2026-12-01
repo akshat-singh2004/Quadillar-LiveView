@@ -26,6 +26,7 @@ const EXTRACTION_RESPONSE_SCHEMA = {
     plcCementKg: { type: "NUMBER" },
     plcWaterCementRatio: { type: "NUMBER" },
     inSituEstimatedMpa: { type: "NUMBER" },
+    structuralDefects: { type: "ARRAY", items: { type: "STRING" } },
   },
   required: [
     "detectedLanguage",
@@ -103,7 +104,9 @@ export async function extractVernacularFieldReport(params: {
         "Extract Indian construction site pour & concrete challan governance metrics into JSON.",
         "Input may be Hindi Devanagari, Hinglish, English, a paper RMC challan photo, or a site voice clip.",
         "Convert metric tons to kg (1 ton = 1000 kg) and 50 kg bags to kg when reporting plcCementKg.",
-        "If water adulteration ('paani zyada' / 'पानी ज्यादा') is reported without a number, set plcWaterCementRatio to 0.56.",
+        "If water adulteration ('paani zyada' / 'paani daal diya' / 'पानी ज्यादा') is reported without a number, set plcWaterCementRatio to 0.56.",
+        "Always populate structuralDefects with matching enum tags when mentioned: STRUCTURAL_CRACK_OR_DEFECT (cracks/darar/honeycomb/spalling), CURING_FAILURE_DRY_SURFACE (sookh chuka/dry curing/no curing), ENGINEER_PAYMENT_HOLD_FLAG (payment rokna/hold payment/stop work).",
+        "Set zoneHint accurately including wall/deewal, slab/chhat, column, footing/raft, or girder/TG-03.",
         `Project: ${params.projectId}. Default zone: ${params.defaultZoneId || "BIT-4-TG03"}.`,
         params.transcript ? `Transcript: ${params.transcript}` : "Transcript: (see attached media)",
       ].join("\n"),
@@ -200,12 +203,23 @@ export async function extractVernacularFieldReport(params: {
           weighbridgeNetKg: posNum(parsed.weighbridgeNetKg, baseline.weighbridgeNetKg),
           plcBatchVolumeM3: posNum(parsed.plcBatchVolumeM3, baseline.plcBatchVolumeM3 !== baseline.challanVolumeM3 ? baseline.plcBatchVolumeM3 : challanVolumeM3),
           plcCementKg: posNum(parsed.plcCementKg, baseline.plcCementKg),
-          plcWaterCementRatio: posNum(parsed.plcWaterCementRatio, baseline.plcWaterCementRatio),
+          plcWaterCementRatio: Math.max(
+            posNum(parsed.plcWaterCementRatio, baseline.plcWaterCementRatio),
+            baseline.plcWaterCementRatio > 0.45 ? baseline.plcWaterCementRatio : 0
+          ),
           bimDesignVolumeM3: challanVolumeM3,
           inSituEstimatedMpa: posNum(parsed.inSituEstimatedMpa, baseline.inSituEstimatedMpa),
           extractionSignals: [...baseline.extractionSignals, `AI=${model}`],
           hasRequiredConstructionSignal: true,
           droppedNoiseHints: baseline.droppedNoiseHints,
+          structuralDefects: Array.from(
+            new Set([
+              ...(baseline.structuralDefects || []),
+              ...(Array.isArray(parsed.structuralDefects)
+                ? parsed.structuralDefects.map((d) => String(d).trim().toUpperCase()).filter(Boolean)
+                : []),
+            ])
+          ),
         },
       };
     } catch {
