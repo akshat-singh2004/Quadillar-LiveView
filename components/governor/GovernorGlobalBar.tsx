@@ -27,7 +27,7 @@ export function GovernorGlobalBar() {
           href="/voice"
           className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 transition shrink-0"
         >
-          <span>●</span> Field Intake
+          <span>●</span> Wispr Flow Hub
         </Link>
         <Link
             href="/finance/ra-bills"

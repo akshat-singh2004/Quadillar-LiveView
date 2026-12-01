@@ -63,7 +63,7 @@ const NAVIGATION_SECTIONS: NavSection[] = [
   {
     title: "2. Field Telemetry & Labor",
     items: [
-      { label: "Field Voice Intake", href: "/voice", icon: Activity },
+      { label: "Wispr Flow Hub", href: "/voice", icon: Activity },
       { label: "Daily Progress Report (DPR)", href: "/site/dpr", icon: FileText },
       { label: "Gate Inward & Weighbridge", href: "/site/gate-inward", icon: Truck },
       { label: "Plant & Machinery (P&M)", href: "/operations/plant-machinery", icon: Wrench },
