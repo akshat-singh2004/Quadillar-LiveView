@@ -4,6 +4,8 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "@/context/SidebarContext";
+import { useActiveRole } from "@/context/RoleContext";
+import { canAccessRoute } from "@/lib/rbac/pilotRoles";
 import { 
   Compass,
   Layers,
@@ -61,6 +63,7 @@ const NAVIGATION_SECTIONS: NavSection[] = [
   {
     title: "2. Field Telemetry & Labor",
     items: [
+      { label: "Field Voice Intake", href: "/voice", icon: Activity },
       { label: "Daily Progress Report (DPR)", href: "/site/dpr", icon: FileText },
       { label: "Gate Inward & Weighbridge", href: "/site/gate-inward", icon: Truck },
       { label: "Plant & Machinery (P&M)", href: "/operations/plant-machinery", icon: Wrench },
@@ -117,6 +120,11 @@ export function Sidebar() {
     setMobileOpen(false);
   }, [pathname]);
   const { isExpanded, toggleSidebar } = useSidebar();
+  const { roleId, rolePolicy } = useActiveRole();
+  const visibleSections = NAVIGATION_SECTIONS.map((sec) => ({
+    ...sec,
+    items: sec.items.filter((item) => canAccessRoute(roleId, item.href)),
+  })).filter((sec) => sec.items.length > 0);
   const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
 
   const toggleSection = (title: string) => {
@@ -148,7 +156,7 @@ export function Sidebar() {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
-              {NAVIGATION_SECTIONS.map((section) => (
+              {visibleSections.map((section) => (
                 <div key={section.title} className="space-y-1">
                   <div className="px-2 text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500">
                     {section.title}
@@ -175,7 +183,8 @@ export function Sidebar() {
                 </div>
               ))}
             </div>
-            <div className="p-3 border-t border-zinc-800 bg-zinc-950">
+            {rolePolicy.canManageSettings && (
+<div className="p-3 border-t border-zinc-800 bg-zinc-950">
               <Link
                 href="/settings"
                 onClick={() => setMobileOpen(false)}
@@ -185,6 +194,7 @@ export function Sidebar() {
                 <span>System Settings & Limits</span>
               </Link>
             </div>
+)}
           </aside>
         </div>
       )}
@@ -233,7 +243,7 @@ export function Sidebar() {
 
       {/* NAVIGATION SECTIONS */}
       <div className="flex-1 overflow-y-auto p-2.5 space-y-3.5 scrollbar-thin scrollbar-thumb-zinc-800 overflow-x-hidden">
-        {NAVIGATION_SECTIONS.map((sec) => {
+        {visibleSections.map((sec) => {
           const isCollapsed = collapsedSections[sec.title];
 
           return (
@@ -286,7 +296,8 @@ export function Sidebar() {
         })}
       </div>
 {/* SYSTEM GOVERNANCE & SETTINGS LINK */}
-      <div className="p-3 border-t border-zinc-800 bg-zinc-950/80">
+      {rolePolicy.canManageSettings && (
+<div className="p-3 border-t border-zinc-800 bg-zinc-950/80">
         <a
           href="/settings"
           className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-mono font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition group"
@@ -295,6 +306,7 @@ export function Sidebar() {
           <span>System Settings &amp; Limits</span>
         </a>
       </div>
+)}
     
     </aside>
     </>
