@@ -10,9 +10,9 @@ export default async function RERAPage() {
   const { data: projectRow } = await supabase
     .from("projects")
     .select("project_id, project_code, project_name, contract_value")
-    .order("created_at", { ascending: false })
-    .limit(1)
+    .eq("project_id", "GOMTI-NAGAR-PH1-FITOUT")
     .maybeSingle();
+
 
   const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
   const projectCode = projectRow?.project_code || "GOMTI-PH1";

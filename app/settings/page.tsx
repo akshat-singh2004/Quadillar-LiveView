@@ -28,6 +28,7 @@ type SettingsTab =
   | "agent_daemons"
   | "evidentiary_65b"
   | "rera_profile"
+  | "notifications"
   | "ground_truth";
 
 interface SystemSettingsState {
@@ -246,6 +247,8 @@ export default function SystemSettingsConsole() {
           { id: "agent_daemons", label: "3. Agent Governors", icon: Cpu },
           { id: "evidentiary_65b", label: "4. BSA Section 63 Vault", icon: FileCheck },
           { id: "rera_profile", label: "5. RERA & Municipal", icon: Building2 },
+          { id: "notifications", label: "6. Alert Channels", icon: Radio },
+          { id: "ground_truth", label: "7. Ground Truth", icon: Lock },
         ].map((tab) => {
           const Icon = tab.icon;
           const active = activeTab === tab.id;
@@ -267,12 +270,6 @@ export default function SystemSettingsConsole() {
       </nav>
 
       {/* TAB CONTENT PANELS */}
-      <div className="w-full">
-      </div>
-
-      <div className="w-full">
-        <NotificationChannelsPanel />
-      </div>
 
       <main className="space-y-6">
         {/* DOMAIN 1: HSE & ENGINEERING BOUNDARIES */}
@@ -649,7 +646,14 @@ export default function SystemSettingsConsole() {
           </div>
         )}
 
-        {/* DOMAIN 6: GROUND TRUTH ENFORCER */}
+        {/* DOMAIN 6: ALERT CHANNELS & DEVICE NOTIFICATIONS */}
+        {activeTab === "notifications" && (
+          <div className="w-full">
+            <NotificationChannelsPanel />
+          </div>
+        )}
+
+        {/* DOMAIN 7: GROUND TRUTH ENFORCER */}
         {activeTab === "ground_truth" && (
           <div className="space-y-4 rounded-xl border border-rose-950/60 bg-zinc-900/40 p-6">
             <div className="flex items-center justify-between border-b border-zinc-800 pb-3">
