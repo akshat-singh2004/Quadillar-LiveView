@@ -198,7 +198,7 @@ export async function extractVernacularFieldReport(params: {
           claimedGradeMpa: posNum(parsed.claimedGradeMpa, baseline.claimedGradeMpa),
           claimedCementBags: posNum(parsed.claimedCementBags, baseline.claimedCementBags),
           weighbridgeNetKg: posNum(parsed.weighbridgeNetKg, baseline.weighbridgeNetKg),
-          plcBatchVolumeM3: challanVolumeM3,
+          plcBatchVolumeM3: posNum(parsed.plcBatchVolumeM3, baseline.plcBatchVolumeM3 !== baseline.challanVolumeM3 ? baseline.plcBatchVolumeM3 : challanVolumeM3),
           plcCementKg: posNum(parsed.plcCementKg, baseline.plcCementKg),
           plcWaterCementRatio: posNum(parsed.plcWaterCementRatio, baseline.plcWaterCementRatio),
           bimDesignVolumeM3: challanVolumeM3,
