@@ -161,7 +161,7 @@ export function UnifiedHeader() {
             title="Fire a live multi-ray LiDAR/IR/GPR edge telemetry packet into the BSA Section 63 ledger"
           >
             <Zap className="w-3 h-3" />
-            <span className="hidden sm:inline">{bursting ? "STREAMING..." : "IOT BURST"}</span><span className="sm:hidden">{bursting ? "..." : "IOT"}</span>
+            <span className="hidden sm:inline"><span className="hidden sm:inline">{bursting ? "STREAMING..." : "IOT BURST"}</span><span className="sm:hidden">{bursting ? "..." : "IOT"}</span></span><span className="sm:hidden">{bursting ? "..." : "IOT"}</span>
           </button>
         )}
 
