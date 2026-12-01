@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useActiveProject } from "@/context/ProjectContext";
+import { supabase } from "@/lib/supabaseClient";
 import {
   AlertTriangle,
   AudioLines,
@@ -62,6 +63,15 @@ interface GroundApiResponse {
     seq: number;
     chainHash: string;
     storageMode: string;
+  } | null;
+  milestoneSync?: {
+    updated: boolean;
+    milestoneId?: string;
+    sequenceLabel?: string;
+    title?: string;
+    nextStatus?: string;
+    gateName?: string;
+    reason?: string;
   } | null;
   backendSync?: {
     updated: boolean;
@@ -189,6 +199,13 @@ export default function WisprFlowHubPage() {
       if (wantCommit) {
         headers["x-operator-role"] = role;
         headers["x-operator-pin"] = pin;
+        try {
+          const { data: sessionData } = await supabase.auth.getSession();
+          const token = sessionData?.session?.access_token;
+          if (token) {
+            headers["Authorization"] = `Bearer ${token}`;
+          }
+        } catch {}
       }
 
       const res = await fetch("/api/field/ground", {
@@ -848,6 +865,16 @@ export default function WisprFlowHubPage() {
                     {bsaHeaderHash || "Ready to mint SHA-256 chain hash on Seal & Sync"}
                   </span>
                 </div>
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                {result?.milestoneSync?.updated && (
+                  <Link
+                    href="/milestones"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/35 text-rose-300 hover:bg-rose-500/25 transition"
+                  >
+                    <span>MILESTONE LOCKED · {result.milestoneSync.sequenceLabel}</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                )}
                 {result?.backendSync ? (
                   <span
                     className={`shrink-0 ${
@@ -865,6 +892,7 @@ export default function WisprFlowHubPage() {
                     </span>
                   )
                 )}
+                </div>
               </div>
             </div>
 
