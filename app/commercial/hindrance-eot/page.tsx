@@ -10,12 +10,12 @@ export default async function HindranceEotPage() {
   const { data: projectRow } = await supabase
     .from("projects")
     .select("project_id, project_name")
-    .order("created_at", { ascending: false })
-    .limit(1)
+    .eq("project_id", "GOMTI-NAGAR-PH1-FITOUT")
     .maybeSingle();
 
+
   const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
-  const projectName = "PRJ-01: Project Vanguard Commercial Hub (UP-LDA-VANGUARD-CAMPUS)";
+  const projectName = projectRow?.project_name || "Quadillar Live Site 01";
 
   // Fetch hindrances and EOT claim dossiers
   const [hindranceRes, eotRes] = await Promise.all([
