@@ -1,4 +1,4 @@
-const CACHE_NAME = "quadillar-liveview-v3-wispr-r2";
+const CACHE_NAME = "quadillar-liveview-v4-prod";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
