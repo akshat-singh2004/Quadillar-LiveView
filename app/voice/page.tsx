@@ -98,7 +98,7 @@ interface SessionEntry {
   backendAction?: string;
 }
 
-const WISPR_FIELD_SCENARIOS = [
+const FIELD_TEST_SCENARIOS = [
   {
     id: "theft-422",
     label: "Hinglish Short-Pour (422 Hold)",
@@ -131,7 +131,7 @@ function formatInr(amount: number): string {
   }).format(safe);
 }
 
-export default function WisprFlowHubPage() {
+export default function FieldVoiceIntakePage() {
   const { activeProjectId, allProjects, selectProject } = useActiveProject();
   const [projectId, setProjectId] = useState<string>(
     activeProjectId || "GOMTI-NAGAR-PH1-FITOUT"
@@ -186,7 +186,7 @@ export default function WisprFlowHubPage() {
     const wantCommit = opts?.commitToLedger ?? false;
 
     if (!text && !challanImageDataUrl && !audioPayload) {
-      setErrorMsg("Dictate via Wispr Flow, record site audio, or attach a challan photo.");
+      setErrorMsg("Dictate, record site audio, or attach a challan photo.");
       return;
     }
 
@@ -219,7 +219,7 @@ export default function WisprFlowHubPage() {
           commitToLedger: wantCommit,
           role,
           pin: wantCommit ? pin : undefined,
-          actor: audioPayload ? "Wispr Flow Audio Intake" : "Wispr Flow Field Hub",
+          actor: audioPayload ? "Field Audio Intake" : "Field Voice Intake",
         }),
       });
 
@@ -302,7 +302,7 @@ export default function WisprFlowHubPage() {
     const w = window as unknown as Record<string, any>;
     const SpeechRec = w.SpeechRecognition || w.webkitSpeechRecognition;
     if (!SpeechRec) {
-      setErrorMsg("Live speech transcription is unavailable in this browser — use Wispr Flow keyboard or Record Audio.");
+      setErrorMsg("Live speech transcription is unavailable in this browser — type directly or use Record Audio.");
       return;
     }
 
@@ -420,7 +420,7 @@ export default function WisprFlowHubPage() {
           <div>
             <div className="flex items-center gap-2 text-[11px] font-mono tracking-wide text-cyan-400">
               <Sparkles className="w-3.5 h-3.5" />
-              <span>WISPR FLOW · QUADILLAR FIELD HUB</span>
+              <span>QUADILLAR LIVEVIEW · FIELD INTAKE</span>
             </div>
             <h1 className="text-lg sm:text-xl md:text-2xl font-semibold tracking-tight text-white mt-0.5">
               Voice-First Vernacular BIM Grounding & Escrow Interlock
@@ -472,8 +472,8 @@ export default function WisprFlowHubPage() {
                     : isListening
                     ? "Listening..."
                     : capturePulse
-                    ? "Wispr Synced to OS"
-                    : "Wispr Flow Dictation Input"}
+                    ? "Synced to LiveView OS"
+                    : "Field Log Input"}
                 </span>
               </div>
 
@@ -486,7 +486,7 @@ export default function WisprFlowHubPage() {
                       ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/35"
                       : "bg-zinc-950 text-zinc-400 border-zinc-800"
                   }`}
-                  title="Automatically seal and enforce fail-safe holds on incoming Wispr Flow reports"
+                  title="Automatically seal and enforce fail-safe holds on incoming field reports"
                 >
                   <Radio className="w-3 h-3" />
                   {autoSyncBackend ? "Auto-Sync ON" : "Preview"}
@@ -580,7 +580,7 @@ export default function WisprFlowHubPage() {
                 value={transcript}
                 onChange={(e) => setTranscript(e.target.value)}
                 rows={6}
-                placeholder="Tap here and speak with Wispr Flow keyboard (mobile) or Wispr Flow hotkey (desktop) in Hindi, Hinglish, or English — e.g. TG-03 challan volume mismatch, cement grade, or crane wind alert..."
+                placeholder="Record a voice note, dictate, or type a site update in Hindi, Hinglish, or English — e.g. TG-03 challan volume mismatch, cement grade, wall cracks, or crane wind alert..."
                 className="w-full rounded-xl bg-zinc-950/60 border border-zinc-800/90 p-3 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500/60 resize-none"
               />
 
@@ -590,7 +590,7 @@ export default function WisprFlowHubPage() {
                   Quick Hinglish Site Scenarios
                 </div>
                 <div className="flex flex-wrap gap-1.5">
-                  {WISPR_FIELD_SCENARIOS.map((sc) => (
+                  {FIELD_TEST_SCENARIOS.map((sc) => (
                     <button
                       key={sc.id}
                       type="button"
@@ -730,7 +730,7 @@ export default function WisprFlowHubPage() {
                         }`}
                       >
                         {!hasResult
-                          ? "AWAITING WISPR DICTATION"
+                          ? "AWAITING FIELD REPORT"
                           : `HTTP ${g?.triangulation?.httpStatus ?? 200} · ${
                               result?.backendSync?.windLatchActive
                                 ? `CRANE WIND LOCK (${result.backendSync.latchedWindMs} m/s)`
@@ -750,7 +750,7 @@ export default function WisprFlowHubPage() {
                     </div>
                     <p className="text-sm text-zinc-300 leading-snug">
                       {g?.extraction?.englishSummary ||
-                        "Dictate in Hindi, Hinglish, or English via Wispr Flow or tap a site scenario to triangulate against IFC BIM, batching plant PLC, and escrow rules."}
+                        "Dictate in Hindi, Hinglish, or English or tap a site scenario to triangulate against IFC BIM, batching plant PLC, and escrow rules."}
                     </p>
                   </div>
                 </div>

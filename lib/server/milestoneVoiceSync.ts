@@ -128,13 +128,13 @@ export async function syncMilestoneFromVoiceGrounding(params: {
   const existingGates = Array.isArray(target.hold_gates) ? [...target.hold_gates] : [];
   const primaryCode = params.windLatchActive
     ? `CRANE_WIND_LOCK_${params.latchedWindMs}MS`
-    : params.discrepancyCodes[0] || "WISPR_FIELD_HOLD_422";
-  const gateId = `wispr-${primaryCode.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32)}`;
+    : params.discrepancyCodes[0] || "FIELD_VOICE_HOLD_422";
+  const gateId = `field-voice-${primaryCode.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 32)}`;
   const holdSuffix =
     params.recommendedEscrowHoldInr > 0
       ? ` (${formatInrCompact(params.recommendedEscrowHoldInr)} Hold)`
       : "";
-  const gateName = `Wispr Voice Hold: ${primaryCode.replace(/_/g, " ")}${holdSuffix}`;
+  const gateName = `Field Voice Hold: ${primaryCode.replace(/_/g, " ")}${holdSuffix}`;
   const shortHash = (params.chainHash || "BSA-SEC63").slice(0, 12);
 
   const newGate = {
