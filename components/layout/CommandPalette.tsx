@@ -29,6 +29,7 @@ export function CommandPalette() {
       { id: "nav-home", label: "Command Center", group: "Command & Spatial", keywords: "home dashboard overview", href: "/" },
       { id: "nav-twin", label: "3D BIM Digital Twin", group: "Command & Spatial", keywords: "3d bim revit model spatial", href: "/site/digital-twin" },
       { id: "nav-360", label: "360° Reality Tour", group: "Command & Spatial", keywords: "360 tour walkthrough camera", href: "/site/360-tour" },
+      { id: "governance-hub", label: "Governance Hub (Phase 1-3 OS)", group: "Command & Spatial", keywords: "lidar deviation heatmap tolerance", href: "/quality/governance-hub" },
       { id: "nav-scan", label: "LiDAR Scan vs BIM", group: "Command & Spatial", keywords: "lidar deviation heatmap tolerance", href: "/quality/scan-vs-bim" },
       { id: "nav-dpr", label: "Site Report (DPR) & Offline Field Capture", group: "Field & Safety", keywords: "dpr capture photo sha256 offline 2g camera", href: "/site/dpr" },
       { id: "nav-qr", label: "Printable ₹5 Zone QR Anchor Stickers", group: "Field & Safety", keywords: "qr print sticker anchor foap", href: "/site/qr-anchors" },

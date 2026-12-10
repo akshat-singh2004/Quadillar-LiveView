@@ -3,6 +3,7 @@ import {
   groundTranscriptToBim,
   transcribeWithSarvamSaarasV4,
 } from "@/lib/governance/sarvamVoiceToBim";
+import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -10,8 +11,8 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const contentType = req.headers.get("content-type") || "";
+    let grounded;
 
-    // Mode 1: Multipart audio upload -> Sarvam Saaras V4 STT -> BIM Grounding
     if (contentType.includes("multipart/form-data")) {
       const form = await req.formData();
       const projectId = String(form.get("project_id") || "vanguard-tower-a");
@@ -24,21 +25,39 @@ export async function POST(req: NextRequest) {
       }
       const buf = Buffer.from(await file.arrayBuffer());
       const stt = await transcribeWithSarvamSaarasV4(buf, file.name, file.type, mode);
-      const grounded = groundTranscriptToBim(projectId, stt);
-      return NextResponse.json({ ok: true, grounded });
+      grounded = groundTranscriptToBim(projectId, stt);
+    } else {
+      const body = (await req.json()) as { project_id?: string; transcript?: string; language_code?: string };
+      if (!body?.transcript?.trim()) {
+        return NextResponse.json({ ok: false, error: "Provide multipart 'file' (audio) or JSON 'transcript'." }, { status: 400 });
+      }
+      grounded = groundTranscriptToBim(String(body.project_id || "vanguard-tower-a"), {
+        provider: "DIRECT_TEXT_INPUT",
+        transcript: body.transcript.trim(),
+        languageCode: String(body.language_code || "hi-IN"),
+      });
     }
 
-    // Mode 2: JSON transcript (for direct Hinglish/Hindi text testing or client-side STT)
-    const body = (await req.json()) as { project_id?: string; transcript?: string; language_code?: string };
-    if (!body?.transcript?.trim()) {
-      return NextResponse.json({ ok: false, error: "Provide multipart 'file' (audio) or JSON 'transcript'." }, { status: 400 });
-    }
-    const grounded = groundTranscriptToBim(String(body.project_id || "vanguard-tower-a"), {
-      provider: "DIRECT_TEXT_INPUT",
-      transcript: body.transcript.trim(),
-      languageCode: String(body.language_code || "hi-IN"),
+    const isHold = grounded.extracted.actionRequired === "HOLD_ESCROW_NCR";
+    const guid = grounded.bimGrounding.matchedGlobalIds[0] || grounded.extracted.ifcType;
+
+    const persistence = await persistGovernanceEvent({
+      projectId: grounded.projectId,
+      governor: "SARVAM-VOICE-BIM",
+      summary: `[${grounded.extracted.actionRequired}] ${grounded.extracted.defectCategory} on ${grounded.extracted.ifcType} (${guid}) • "${grounded.stt.transcript.slice(0, 180)}"`,
+      evidenceSha256: grounded.evidenceSha256,
+      lockEscrow: isHold,
+      ncrId: isHold ? `NCR-VOICE-${grounded.evidenceSha256.slice(0, 8).toUpperCase()}` : undefined,
+      bimZoneId: guid,
+      bitId: "BIT-3",
+      structuralElement: `${grounded.extracted.ifcType} (${guid}) — Vernacular Field Report`,
+      concreteGrade: grounded.extracted.concreteGrade || "M30",
+      isCodeClause: "IS 456:2000 Field Inspection / Sarvam Saaras V4",
+      withholdingLienInr: isHold ? 320000 : 0,
+      blockingReason: `${grounded.extracted.defectCategory}: ${grounded.stt.transcript}`,
     });
-    return NextResponse.json({ ok: true, grounded });
+
+    return NextResponse.json({ ok: true, grounded, persistence });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "Vernacular BIM logging failed." },
