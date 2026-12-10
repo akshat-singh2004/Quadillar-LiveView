@@ -48,3 +48,14 @@ next-env.d.ts
 .env.local
 
 .tmp_*.txt
+structvqa-factory/
+# Quadillar Python Workers & Local Artifacts
+bim-scan-worker/.venv/
+iot-plc-bridge/.venv/
+physical-twin-lab/.venv/
+bim-scan-worker/outputs/
+iot-plc-bridge/outputs/
+physical-twin-lab/captures/
+physical-twin-lab/telemetry/
+*.bak
+__pycache__/

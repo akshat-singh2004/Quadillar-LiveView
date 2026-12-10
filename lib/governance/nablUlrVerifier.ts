@@ -1,0 +1,221 @@
+import crypto from "node:crypto";
+
+export type NablUlrFormat =
+  | "LEGACY_4DIGIT_CERT_18CHAR"
+  | "CERT_4DIGIT_2026"
+  | "CERT_5DIGIT_TC"
+  | "NABL_2026_26CHAR";
+
+export interface NablUlrParseResult {
+  validFormat: boolean;
+  normalizedUlr: string;
+  format: NablUlrFormat | "INVALID";
+  certificateNo: string | null;
+  issueYear2Digit: number | null;
+  issueYearFull: number | null;
+  runningSerial: string | null;
+  scopeFlag: "F" | "P" | "UNSPECIFIED";
+  anomalies: string[];
+}
+
+export interface CubeAuditInput {
+  projectId: string;
+  elementGlobalId?: string;
+  elementTag: string;
+  ulrRawOrQrText: string;
+  reportDateIso: string; // e.g. "2026-12-08"
+  concreteGrade: string; // e.g. "M30", "M40", "M50"
+  testAgeDays: 7 | 28 | number;
+  cubeStrengthsMpa: number[]; // 3-cube set
+  claimedAccreditedLab?: boolean;
+}
+
+export interface NablCubeAuditVerdict {
+  timestampUtc: string;
+  projectId: string;
+  elementTag: string;
+  elementGlobalId: string | null;
+  ulr: NablUlrParseResult;
+  is456Check: {
+    grade: string;
+    fckMpa: number;
+    testAgeDays: number;
+    cubeStrengthsMpa: number[];
+    meanMpa: number;
+    minIndividualMpa: number;
+    requiredMeanMpa: number;
+    requiredMinIndividualMpa: number;
+    passed: boolean;
+    failures: string[];
+  };
+  gateDecision: "RELEASE_MILESTONE" | "HOLD_ESCROW_NCR";
+  fraudFlags: string[];
+  evidenceSha256: string;
+}
+
+// Official NABL ULR patterns (Legacy 18-char, TC-XXXXX 5-digit, and June 2026 26-char CAB format)
+const RE_NABL_2026_26 = /^(NABL[TCR]\d{2}\d{2}[A-Z]{2}\d{5})(\d{2})([0-9A-F]{8})([FP])?$/;
+const RE_TC_5DIGIT = /^((?:TC|CC|RC)\d{5})(\d{2})([0-9A-F])?([0-9A-F]{8})([FP])?$/;
+const RE_TC_4DIGIT_18 = /^((?:TC|CC|RC)\d{4})(\d{2})([0-9A-F])([0-9A-F]{8})([FP])$/;
+const RE_TC_4DIGIT_16 = /^((?:TC|CC|RC)\d{4})(\d{2})([0-9A-F]{8})([FP])?$/;
+
+export function extractUlrFromQrOrText(raw: string): string {
+  const cleaned = raw.trim().toUpperCase();
+  const urlMatch = cleaned.match(/ULR[^A-Z0-9]*([A-Z0-9]{16,27})/);
+  if (urlMatch?.[1]) return urlMatch[1];
+  const tokenMatch = cleaned.match(/\b((?:NABL[TCR]\d{4}[A-Z]{2}\d{7}[0-9A-F]{8}[FP]?)|(?:(?:TC|CC|RC)\d{6,7}[0-9A-F]{8,9}[FP]?))\b/);
+  if (tokenMatch?.[1]) return tokenMatch[1];
+  return cleaned.replace(/[^A-Z0-9]/g, "");
+}
+
+export function parseAndValidateNablUlr(rawInput: string, reportDateIso?: string): NablUlrParseResult {
+  const ulr = extractUlrFromQrOrText(rawInput);
+  const anomalies: string[] = [];
+
+  let format: NablUlrFormat | "INVALID" = "INVALID";
+  let certificateNo: string | null = null;
+  let yy: number | null = null;
+  let runningSerial: string | null = null;
+  let scopeFlag: "F" | "P" | "UNSPECIFIED" = "UNSPECIFIED";
+
+  let m: RegExpMatchArray | null = null;
+  if ((m = ulr.match(RE_NABL_2026_26))) {
+    format = "NABL_2026_26CHAR";
+    certificateNo = m[1];
+    yy = Number(m[2]);
+    runningSerial = m[3];
+    scopeFlag = (m[4] as "F" | "P" | undefined) ?? "UNSPECIFIED";
+  } else if ((m = ulr.match(RE_TC_5DIGIT))) {
+    format = "CERT_5DIGIT_TC";
+    certificateNo = `${m[1].slice(0, 2)}-${m[1].slice(2)}`;
+    yy = Number(m[2]);
+    runningSerial = m[4];
+    scopeFlag = (m[5] as "F" | "P" | undefined) ?? "UNSPECIFIED";
+  } else if ((m = ulr.match(RE_TC_4DIGIT_18))) {
+    format = "LEGACY_4DIGIT_CERT_18CHAR";
+    certificateNo = `${m[1].slice(0, 2)}-${m[1].slice(2)}`;
+    yy = Number(m[2]);
+    runningSerial = m[4];
+    scopeFlag = m[5] as "F" | "P";
+  } else if ((m = ulr.match(RE_TC_4DIGIT_16))) {
+    format = "CERT_4DIGIT_2026";
+    certificateNo = `${m[1].slice(0, 2)}-${m[1].slice(2)}`;
+    yy = Number(m[2]);
+    runningSerial = m[3];
+    scopeFlag = (m[4] as "F" | "P" | undefined) ?? "UNSPECIFIED";
+  } else {
+    anomalies.push(`Invalid NABL ULR structure ('${ulr || "EMPTY"}'): does not match NABL TC/CC/RC or 2026 CAB format.`);
+  }
+
+  const issueYearFull = yy !== null ? 2000 + yy : null;
+
+  if (runningSerial && /^0+$/.test(runningSerial)) {
+    anomalies.push("Forged ULR indicator: running report serial cannot be all zeros (00000000).");
+  }
+
+  if (reportDateIso && issueYearFull !== null) {
+    const parsed = Date.parse(reportDateIso);
+    if (Number.isNaN(parsed)) {
+      anomalies.push(`Invalid reportDateIso '${reportDateIso}'.`);
+    } else {
+      const repYear = new Date(parsed).getUTCFullYear();
+      if (repYear !== issueYearFull) {
+        anomalies.push(
+          `Year mismatch fraud alert: ULR encodes calendar year ${issueYearFull}, but report date is ${repYear}.`
+        );
+      }
+      if (parsed > Date.now() + 24 * 3600 * 1000) {
+        anomalies.push("Post-dated lab certificate detected (reportDateIso is in the future).");
+      }
+    }
+  }
+
+  if (scopeFlag === "P") {
+    anomalies.push("Partial-scope ULR ('P' suffix): contains non-accredited parameters; full NABL scope ('F') required for structural release.");
+  }
+
+  return {
+    validFormat: format !== "INVALID",
+    normalizedUlr: ulr,
+    format,
+    certificateNo,
+    issueYear2Digit: yy,
+    issueYearFull,
+    runningSerial,
+    scopeFlag,
+    anomalies,
+  };
+}
+
+function parseGradeFck(grade: string): number {
+  const m = grade.trim().toUpperCase().match(/M\s*(\d{2,3})/);
+  return m ? Number(m[1]) : 25;
+}
+
+export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict {
+  const ulr = parseAndValidateNablUlr(input.ulrRawOrQrText, input.reportDateIso);
+  const fraudFlags = [...ulr.anomalies];
+
+  if (input.claimedAccreditedLab !== false && !ulr.validFormat) {
+    fraudFlags.push("Missing verifiable NABL ULR on claimed accredited concrete test report.");
+  }
+
+  const fck = parseGradeFck(input.concreteGrade);
+  const cubes = input.cubeStrengthsMpa.filter((n) => Number.isFinite(n) && n > 0);
+  const meanMpa = cubes.length ? Number((cubes.reduce((a, b) => a + b, 0) / cubes.length).toFixed(2)) : 0;
+  const minIndividualMpa = cubes.length ? Number(Math.min(...cubes).toFixed(2)) : 0;
+
+  // IS 456:2000 Table 11 (28-day acceptance: mean >= fck + 3 MPa, individual >= fck - 3 MPa; 7-day indicative: >= 0.65 * fck)
+  const is28Day = input.testAgeDays >= 28;
+  const requiredMeanMpa = is28Day ? Number((fck + 3.0).toFixed(2)) : Number((fck * 0.65).toFixed(2));
+  const requiredMinIndividualMpa = is28Day ? Number((fck - 3.0).toFixed(2)) : Number((fck * 0.60).toFixed(2));
+
+  const failures: string[] = [];
+  if (cubes.length < 3) {
+    failures.push(`IS 456 Cl. 15.4 requires 3 cube specimens per sample (received ${cubes.length}).`);
+  }
+  if (cubes.length > 0) {
+    if (meanMpa < requiredMeanMpa) {
+      failures.push(`Mean strength ${meanMpa} MPa < IS 456 limit ${requiredMeanMpa} MPa for ${input.concreteGrade} (${input.testAgeDays}d).`);
+    }
+    if (minIndividualMpa < requiredMinIndividualMpa) {
+      failures.push(`Lowest individual cube ${minIndividualMpa} MPa < IS 456 floor ${requiredMinIndividualMpa} MPa.`);
+    }
+    const maxMpa = Math.max(...cubes);
+    if (meanMpa > 0 && ((maxMpa - minIndividualMpa) / meanMpa) > 0.15) {
+      failures.push(`Cube scatter exceeds ±15% of sample average (IS 456 Cl. 15.4 invalid sample).`);
+    }
+  }
+
+  const is456Passed = failures.length === 0;
+  const gateDecision: NablCubeAuditVerdict["gateDecision"] = is456Passed && fraudFlags.length === 0 ? "RELEASE_MILESTONE" : "HOLD_ESCROW_NCR";
+
+  const bodyWithoutHash = {
+    timestampUtc: new Date().toISOString(),
+    projectId: input.projectId,
+    elementTag: input.elementTag,
+    elementGlobalId: input.elementGlobalId ?? null,
+    ulr,
+    is456Check: {
+      grade: input.concreteGrade.toUpperCase(),
+      fckMpa: fck,
+      testAgeDays: input.testAgeDays,
+      cubeStrengthsMpa: cubes,
+      meanMpa,
+      minIndividualMpa,
+      requiredMeanMpa,
+      requiredMinIndividualMpa,
+      passed: is456Passed,
+      failures,
+    },
+    gateDecision,
+    fraudFlags,
+  };
+
+  const evidenceSha256 = crypto
+    .createHash("sha256")
+    .update(JSON.stringify(bodyWithoutHash))
+    .digest("hex");
+
+  return { ...bodyWithoutHash, evidenceSha256 };
+}

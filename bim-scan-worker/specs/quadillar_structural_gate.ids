@@ -1,0 +1,109 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ids xmlns="http://standards.buildingsmart.org/IDS" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://standards.buildingsmart.org/IDS http://standards.buildingsmart.org/IDS/1.0/ids.xsd">
+    <info>
+        <title>Quadillar LiveView — Pre-Construction Structural BIM Gate (IS 456 / ISO 19650)</title>
+        <copyright>Quadillar ConTech Pvt. Ltd.</copyright>
+        <version>1.0.0</version>
+        <description>Blocks incomplete Revit/IFC models before BOQ pricing, Scan-vs-BIM auditing, and escrow milestone linking.</description>
+        <author>akshat.rathore@quadillarcontech.me</author>
+        <purpose>Automated Pre-Construction BIM Governance Gate</purpose>
+    </info>
+    <specifications>
+        <specification name="STR-01: Structural Element Naming" ifcVersion="IFC2X3 IFC4 IFC4X3_ADD2" identifier="STR-01" description="All structural elements must have a non-empty Name for BOQ line-item and NCR linkage.">
+            <applicability minOccurs="0" maxOccurs="unbounded">
+                <entity>
+                    <name>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="IFCWALL" />
+                            <xs:enumeration value="IFCWALLSTANDARDCASE" />
+                            <xs:enumeration value="IFCCOLUMN" />
+                            <xs:enumeration value="IFCBEAM" />
+                            <xs:enumeration value="IFCSLAB" />
+                            <xs:enumeration value="IFCFOOTING" />
+                        </xs:restriction>
+                    </name>
+                </entity>
+            </applicability>
+            <requirements>
+                <attribute cardinality="required">
+                    <name>
+                        <simpleValue>Name</simpleValue>
+                    </name>
+                </attribute>
+            </requirements>
+        </specification>
+        <specification name="STR-02: Material Assignment Required" ifcVersion="IFC2X3 IFC4 IFC4X3_ADD2" identifier="STR-02" description="Every structural element must have an assigned IFC Material (e.g., M30 RCC, Clay Brick, AAC).">
+            <applicability minOccurs="0" maxOccurs="unbounded">
+                <entity>
+                    <name>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="IFCWALL" />
+                            <xs:enumeration value="IFCWALLSTANDARDCASE" />
+                            <xs:enumeration value="IFCCOLUMN" />
+                            <xs:enumeration value="IFCBEAM" />
+                            <xs:enumeration value="IFCSLAB" />
+                            <xs:enumeration value="IFCFOOTING" />
+                        </xs:restriction>
+                    </name>
+                </entity>
+            </applicability>
+            <requirements>
+                <material cardinality="required" />
+            </requirements>
+        </specification>
+        <specification name="STR-03: Wall Structural &amp; Envelope Metadata" ifcVersion="IFC2X3 IFC4 IFC4X3_ADD2" identifier="STR-03" description="Walls must declare LoadBearing and IsExternal in Pset_WallCommon to separate shear walls from infill partitions.">
+            <applicability minOccurs="0" maxOccurs="unbounded">
+                <entity>
+                    <name>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="IFCWALL" />
+                            <xs:enumeration value="IFCWALLSTANDARDCASE" />
+                        </xs:restriction>
+                    </name>
+                </entity>
+            </applicability>
+            <requirements>
+                <property cardinality="required">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>LoadBearing</simpleValue>
+                    </baseName>
+                </property>
+                <property cardinality="required">
+                    <propertySet>
+                        <simpleValue>Pset_WallCommon</simpleValue>
+                    </propertySet>
+                    <baseName>
+                        <simpleValue>IsExternal</simpleValue>
+                    </baseName>
+                </property>
+            </requirements>
+        </specification>
+        <specification name="STR-04: Spatial Building Storey Containment" ifcVersion="IFC2X3 IFC4 IFC4X3_ADD2" identifier="STR-04" description="Structural elements must be spatially contained in an IfcBuildingStorey for floor-gated escrow tracking.">
+            <applicability minOccurs="0" maxOccurs="unbounded">
+                <entity>
+                    <name>
+                        <xs:restriction base="xs:string">
+                            <xs:enumeration value="IFCWALL" />
+                            <xs:enumeration value="IFCWALLSTANDARDCASE" />
+                            <xs:enumeration value="IFCCOLUMN" />
+                            <xs:enumeration value="IFCBEAM" />
+                            <xs:enumeration value="IFCSLAB" />
+                        </xs:restriction>
+                    </name>
+                </entity>
+            </applicability>
+            <requirements>
+                <partOf relation="IFCRELCONTAINEDINSPATIALSTRUCTURE" cardinality="required">
+                    <entity>
+                        <name>
+                            <simpleValue>IFCBUILDINGSTOREY</simpleValue>
+                        </name>
+                    </entity>
+                </partOf>
+            </requirements>
+        </specification>
+    </specifications>
+</ids>
