@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 type VisionTaskType = "RECONSTRUCT_3D" | "AUDIT_4K_DEFECTS";
 
