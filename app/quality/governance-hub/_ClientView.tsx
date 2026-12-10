@@ -84,6 +84,7 @@ interface VisionBurstResponse {
   runtime_sec?: number;
   evidence_sha256?: string;
   ply_b64?: string;
+  persistence?: GovernancePersistenceResult | null;
 }
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -1095,6 +1096,7 @@ export default function GovernanceHubClient() {
                       <div className="font-semibold text-emerald-800 font-mono">
                         SUCCESS • {gpuResult.model} ({gpuResult.runtime_sec}s)
                       </div>
+                      <PersistencePill p={gpuResult.persistence} />
                       {gpuResult.point_count && (
                         <div className="text-slate-700">
                           Reconstructed <strong>{gpuResult.point_count.toLocaleString()}</strong> metric 3D points from{" "}
