@@ -35,6 +35,8 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Record<string, unknown>;
     const task = body?.task === "RECONSTRUCT_3D" ? "RECONSTRUCT_3D" : "AUDIT_4K_DEFECTS";
     const projectId = String(body?.project_id || body?.projectId || "vanguard-tower-a");
+    const unitId = String(body?.unit_id || "SITE-WIDE");
+    const gpsLock = body?.gps_lock ? ` @ GPS(${String(body.gps_lock)})` : "";
 
     const envKey = task === "RECONSTRUCT_3D" ? "MODAL_RECONSTRUCT_3D_URL" : "MODAL_AUDIT_4K_URL";
     const endpoint = (process.env[envKey] || "").trim();
@@ -107,8 +109,8 @@ export async function POST(req: NextRequest) {
 
     const summary =
       task === "RECONSTRUCT_3D"
-        ? `[MAPANYTHING-3D] Reconstructed ${Number(data.point_count ?? 0).toLocaleString("en-IN")} metric 3D points from ${Number(data.frames_processed ?? 0)} frames in ${data.runtime_sec ?? "?"}s (${data.model || "facebook/map-anything"})`
-        : `[VISION-4K-AUDIT] ${lockEscrow ? "DEFECT HOLD" : "CLEARED"} • ${Number(data.detections_count ?? 0)} detections across ${Number(data.tiles_processed ?? 1)} tile(s) in ${data.runtime_sec ?? "?"}s${topSevereLabels ? " • Severe: " + topSevereLabels : ""}`;
+        ? `[MAPANYTHING-3D | ${unitId}${gpsLock}] Reconstructed ${Number(data.point_count ?? 0).toLocaleString("en-IN")} metric 3D points from ${Number(data.frames_processed ?? 0)} frames in ${data.runtime_sec ?? "?"}s (${data.model || "facebook/map-anything"})`
+        : `[VISION-4K-AUDIT | ${unitId}${gpsLock}] ${lockEscrow ? "DEFECT HOLD" : "CLEARED"} • ${Number(data.detections_count ?? 0)} detections across ${Number(data.tiles_processed ?? 1)} tile(s) in ${data.runtime_sec ?? "?"}s${topSevereLabels ? " • Severe: " + topSevereLabels : ""}`;
 
     const persistence = await persistGovernanceEvent({
       projectId,
@@ -117,7 +119,7 @@ export async function POST(req: NextRequest) {
       evidenceSha256,
       lockEscrow,
       ncrId: lockEscrow ? `NCR-VIS4K-${evidenceSha256.slice(0, 8).toUpperCase()}` : undefined,
-      bimZoneId: "VISION-BURST-SITE",
+      bimZoneId: unitId,
       bitId: "BIT-5",
       structuralElement: "4K Surface Defect Inspection (OWL-ViT2)",
       concreteGrade: "M30",

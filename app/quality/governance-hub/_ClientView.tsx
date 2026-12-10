@@ -8,6 +8,7 @@ import type { EscrowDisbursementReceipt } from "@/lib/governance/razorpayxEscrow
 import type { UlipEwayAuditVerdict } from "@/lib/governance/ulipEwayVerifier";
 import type { MaturityGateVerdict } from "@/lib/governance/concreteMaturityGate";
 import type { GovernancePersistenceResult } from "@/lib/governance/supabaseGovernanceSink";
+import { parseMediaToVisualPacket, type ParsedVisualPacket } from "@/lib/vision/clientVisualParser";
 
 interface IdsFailedEntity {
   global_id: string;
@@ -87,15 +88,6 @@ interface VisionBurstResponse {
   persistence?: GovernancePersistenceResult | null;
 }
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(String(reader.result || ""));
-    reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
-    reader.readAsDataURL(file);
-  });
-}
-
 function PersistencePill({ p }: { p?: GovernancePersistenceResult | null }) {
   if (!p) return null;
   if (p.persistedEscrowGate) {
@@ -150,6 +142,10 @@ export default function GovernanceHubClient() {
   const [gpuFiles, setGpuFiles] = useState<File[]>([]);
   const [gpuLoading, setGpuLoading] = useState(false);
   const [gpuResult, setGpuResult] = useState<VisionBurstResponse | null>(null);
+  const [unitIdTag, setUnitIdTag] = useState("UNIT-A1-FACADE");
+  const [gpsTag, setGpsTag] = useState<string | null>(null);
+  const [parsedPacket, setParsedPacket] = useState<ParsedVisualPacket | null>(null);
+  const [parseBusy, setParseBusy] = useState(false);
 
   // Phase 2 State
   const [plcBundle, setPlcBundle] = useState<PlcAuditBundle | null>(null);
@@ -311,16 +307,70 @@ export default function GovernanceHubClient() {
     }
   };
 
+  const handleMediaSelection = async (files: File[]) => {
+    setGpuFiles(files);
+    setParsedPacket(null);
+    setGpuResult(null);
+    if (files.length === 0) return;
+    setParseBusy(true);
+    try {
+      const packet = await parseMediaToVisualPacket(files, {
+        maxFrames: gpuTask === "RECONSTRUCT_3D" ? 5 : 1,
+        maxSide: gpuTask === "RECONSTRUCT_3D" ? 768 : 1024,
+        jpegQuality: 0.82,
+      });
+      setParsedPacket(packet);
+    } catch (err) {
+      setGpuResult({ ok: false, error: err instanceof Error ? err.message : "Visual parser failed" });
+    } finally {
+      setParseBusy(false);
+    }
+  };
+
+  const lockGpsCoordinate = () => {
+    if (!navigator.geolocation) {
+      setGpsTag("GPS unavailable in browser");
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => setGpsTag(`${pos.coords.latitude.toFixed(5)}, ${pos.coords.longitude.toFixed(5)} (±${Math.round(pos.coords.accuracy)}m)`),
+      () => setGpsTag("GPS permission denied"),
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
   const runGpuBurst = async () => {
     if (gpuFiles.length === 0) return;
     setGpuLoading(true);
     setGpuResult(null);
     try {
-      const encoded = await Promise.all(gpuFiles.slice(0, 12).map(fileToDataUrl));
+      const packet =
+        parsedPacket ??
+        (await parseMediaToVisualPacket(gpuFiles, {
+          maxFrames: gpuTask === "RECONSTRUCT_3D" ? 5 : 1,
+          maxSide: gpuTask === "RECONSTRUCT_3D" ? 768 : 1024,
+          jpegQuality: 0.82,
+        }));
+      setParsedPacket(packet);
+
+      const frames = packet.keyframes.map((k) => k.dataUrl);
       const payload =
         gpuTask === "RECONSTRUCT_3D"
-          ? { task: "RECONSTRUCT_3D", project_id: "vanguard-tower-a", images_b64: encoded, max_points: 60000 }
-          : { task: "AUDIT_4K_DEFECTS", project_id: "vanguard-tower-a", image_b64: encoded[0] };
+          ? {
+              task: "RECONSTRUCT_3D",
+              project_id: "vanguard-tower-a",
+              unit_id: unitIdTag,
+              gps_lock: gpsTag,
+              images_b64: frames,
+              max_points: 45000,
+            }
+          : {
+              task: "AUDIT_4K_DEFECTS",
+              project_id: "vanguard-tower-a",
+              unit_id: unitIdTag,
+              gps_lock: gpsTag,
+              image_b64: frames[0],
+            };
 
       const res = await fetch("/api/vision/burst-dispatch", {
         method: "POST",
@@ -330,7 +380,7 @@ export default function GovernanceHubClient() {
       const json = (await res.json()) as VisionBurstResponse;
       setGpuResult(json);
     } catch (err) {
-      setGpuResult({ ok: false, error: err instanceof Error ? err.message : "GPU dispatch error" });
+      setGpuResult({ ok: false, error: err instanceof Error ? err.message : "Vision dispatch error" });
     } finally {
       setGpuLoading(false);
     }
@@ -1052,31 +1102,93 @@ export default function GovernanceHubClient() {
                 </button>
               </div>
 
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[10px] font-medium uppercase text-slate-500">
+                    Unit / Anchor ID (Disambiguates Identical Villas)
+                  </span>
+                  <input
+                    value={unitIdTag}
+                    onChange={(e) => setUnitIdTag(e.target.value)}
+                    placeholder="UNIT-A1-FACADE"
+                    className="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 font-mono text-slate-900 text-[11px]"
+                  />
+                </label>
+                <div className="flex flex-col gap-1">
+                  <span className="text-[10px] font-medium uppercase text-slate-500">Plot Geofence Lock</span>
+                  <button
+                    type="button"
+                    onClick={lockGpsCoordinate}
+                    className="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[11px] text-left truncate cursor-pointer"
+                  >
+                    {gpsTag ? `GPS: ${gpsTag}` : "Stamp Plot GPS Coordinates"}
+                  </button>
+                </div>
+              </div>
+
               <label className="flex flex-col gap-1">
                 <span className="text-[10px] font-medium uppercase text-slate-500">
                   {gpuTask === "RECONSTRUCT_3D"
-                    ? "Select 2–12 Phone Photos (Zero ArUco Markers Required)"
-                    : "Select High-Res Wall / Slab Photo for Tiled Defect & AAC/Brick Audit"}
+                    ? "Drop Walkaround Video (.mp4/.mov) or 2–20 Photos (Auto-Parsed Locally)"
+                    : "Drop Site Video or High-Res Photo (Sharpest Frame Auto-Selected)"}
                 </span>
                 <input
                   type="file"
-                  accept="image/*"
-                  multiple={gpuTask === "RECONSTRUCT_3D"}
-                  onChange={(e) => setGpuFiles(Array.from(e.target.files || []))}
+                  accept="image/*,video/*"
+                  multiple
+                  onChange={(e) => handleMediaSelection(Array.from(e.target.files || []))}
                   className="text-[11px] text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-slate-200 file:bg-slate-50 file:text-slate-700 hover:file:bg-slate-100"
                 />
               </label>
 
+              {parseBusy && (
+                <div className="text-[11px] font-mono text-slate-500">
+                  Running local Laplacian sharpness + parallax visual filter...
+                </div>
+              )}
+
+              {parsedPacket && (
+                <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1 text-[10px] font-mono text-slate-600">
+                    <span>
+                      Parsed <strong>{(parsedPacket.rawBytesTotal / (1024 * 1024)).toFixed(2)} MB</strong> →{" "}
+                      <strong className="text-emerald-700">
+                        {(parsedPacket.parsedBytesTotal / 1024).toFixed(0)} KB
+                      </strong>{" "}
+                      ({parsedPacket.compressionRatio}x smaller)
+                    </span>
+                    <span>
+                      {parsedPacket.keyframes.length}/{parsedPacket.candidateFramesScanned} sharpest keyframes •{" "}
+                      {parsedPacket.parseTimeMs}ms
+                    </span>
+                  </div>
+                  <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+                    {parsedPacket.keyframes.map((kf, idx) => (
+                      <div key={idx} className="shrink-0 w-16 space-y-0.5">
+                        <img
+                          src={kf.dataUrl}
+                          alt={`Keyframe ${idx + 1}`}
+                          className="w-16 h-12 object-cover rounded-md border border-slate-200"
+                        />
+                        <div className="text-[9px] font-mono text-slate-500 truncate">
+                          {kf.timestampSec !== null ? `${kf.timestampSec}s` : `#${idx + 1}`} • Δ{kf.parallaxDelta}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <button
                 type="button"
                 onClick={runGpuBurst}
-                disabled={gpuLoading || gpuFiles.length === 0}
+                disabled={gpuLoading || parseBusy || gpuFiles.length === 0}
                 className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white font-semibold cursor-pointer transition"
               >
                 {gpuLoading
-                  ? "Dispatching to Modal GPU..."
-                  : `Dispatch ${gpuFiles.length} Image(s) → ${
-                      gpuTask === "RECONSTRUCT_3D" ? "MapAnything L4 GPU" : "4K Defect T4 GPU"
+                  ? "Running Modal Inference..."
+                  : `Dispatch ${parsedPacket ? parsedPacket.keyframes.length : gpuFiles.length} Parsed Keyframe(s) → ${
+                      gpuTask === "RECONSTRUCT_3D" ? "MapAnything 3D" : "4K Defect Audit"
                     }`}
               </button>
 
