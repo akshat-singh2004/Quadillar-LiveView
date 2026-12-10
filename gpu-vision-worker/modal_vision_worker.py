@@ -107,7 +107,8 @@ if modal is not None:
 
     @app.function(
         image=recon_image,
-        gpu="L4",
+        cpu=4.0,
+        memory=12288,
         timeout=300,
         scaledown_window=60,
         volumes={"/root/.cache/huggingface": model_cache},
@@ -152,7 +153,7 @@ if modal is not None:
             model.eval()
 
             with torch.inference_mode():
-                preds = model.infer(views, memory_efficient_inference=True, use_amp=True, amp_dtype="bf16")
+                preds = model.infer(views, memory_efficient_inference=True, use_amp=False)
 
             all_pts, all_cols = [], []
             for pred in preds:
@@ -185,7 +186,8 @@ if modal is not None:
 
     @app.function(
         image=defect_image,
-        gpu="T4",
+        cpu=4.0,
+        memory=8192,
         timeout=180,
         scaledown_window=60,
         volumes={"/root/.cache/huggingface": model_cache},
