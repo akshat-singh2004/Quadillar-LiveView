@@ -23,6 +23,7 @@ const CLUSTERS: NavCluster[] = [
       { label: "3D Digital Twin", href: "/site/digital-twin" },
       { label: "360° Reality Tour", href: "/site/360-tour" },
       { label: "Site GIS & Radar", href: "/site/gis" },
+      { label: "Governance Hub", href: "/quality/governance-hub" },
       { label: "LiDAR Scan vs BIM", href: "/quality/scan-vs-bim" },
     ],
   },

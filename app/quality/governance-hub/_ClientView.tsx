@@ -132,6 +132,159 @@ export default function GovernanceHubClient() {
     ewayAudits: UlipEwayAuditVerdict[];
     maturityAudits: MaturityGateVerdict[];
   } | null>(null);
+  const [ulipBusy, setUlipBusy] = useState(false);
+  const [ulipSyncNote, setUlipSyncNote] = useState<string | null>(null);
+  const [loraBusy, setLoraBusy] = useState(false);
+  const [loraSyncNote, setLoraSyncNote] = useState<string | null>(null);
+
+  const runLiveUlipTest = async (fraudMode: boolean) => {
+    setUlipBusy(true);
+    setUlipSyncNote(null);
+    try {
+      const body = fraudMode
+        ? {
+            projectId: "vanguard-tower-a",
+            grnRef: "GRN-LIVE-FRAUD",
+            materialCategory: "TMT_STEEL",
+            hsnCode: "72142090",
+            supplierGstin: "09AAACQ4123D1Z5",
+            ewayBillNo: "421890441299",
+            ewayValidUntilUtc: "2026-12-09T23:59:00Z",
+            ewayDeclaredQtyKg: 18500,
+            ewayInvoiceValueInr: 1147000,
+            vehiclePlateNo: "UP32DN9014",
+            gateEntryUtc: "2026-12-10T06:00:00Z",
+            weighbridgeGrossKg: 21500,
+            weighbridgeTareKg: 6200,
+            vahanProfile: {
+              registrationNo: "UP32DN9014",
+              vehicleClass: "MGV 6-Wheeler",
+              gvwKg: 16200,
+              unladenKg: 6000,
+              fitnessValidUntilIso: "2027-04-15",
+              rcStatus: "ACTIVE",
+            },
+            fastagCrossings: [
+              { tollPlazaName: "Agra-Lucknow Expwy Fatehabad Toll", crossedAtUtc: "2026-12-10T05:15:00Z", distanceToSiteKm: 285 },
+            ],
+          }
+        : {
+            projectId: "vanguard-tower-a",
+            grnRef: "GRN-LIVE-VALID",
+            materialCategory: "TMT_STEEL",
+            hsnCode: "72142090",
+            supplierGstin: "09AAACQ4123D1Z5",
+            ewayBillNo: "421890441209",
+            ewayValidUntilUtc: "2026-12-15T18:00:00Z",
+            ewayDeclaredQtyKg: 14800,
+            ewayInvoiceValueInr: 917600,
+            vehiclePlateNo: "UP32KT4821",
+            gateEntryUtc: "2026-12-10T06:00:00Z",
+            weighbridgeGrossKg: 24720,
+            weighbridgeTareKg: 10000,
+            vahanProfile: {
+              registrationNo: "UP32KT4821",
+              vehicleClass: "HGV 10-Wheeler",
+              gvwKg: 25000,
+              unladenKg: 9800,
+              fitnessValidUntilIso: "2027-08-30",
+              rcStatus: "ACTIVE",
+            },
+            fastagCrossings: [
+              { tollPlazaName: "Nawabganj Toll Plaza NH-27", crossedAtUtc: "2026-12-10T04:40:00Z", distanceToSiteKm: 48 },
+            ],
+          };
+
+      const res = await fetch("/api/supply-chain/eway-ulip-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json()) as {
+        verdict?: UlipEwayAuditVerdict;
+        persistence?: { persistedLedger?: boolean; persistedEscrowGate?: boolean; ncrId?: string | null };
+      };
+      if (json.verdict) {
+        setPhase3Bundle((prev) => ({
+          ewayAudits: [json.verdict!, ...(prev?.ewayAudits || []).filter((x) => x.grnRef !== json.verdict!.grnRef)].slice(0, 3),
+          maturityAudits: prev?.maturityAudits || [],
+        }));
+      }
+      if (json.persistence) {
+        setUlipSyncNote(
+          json.persistence.persistedEscrowGate
+            ? `SUPABASE LOCKED: ${json.persistence.ncrId}`
+            : json.persistence.persistedLedger
+            ? "SUPABASE LEDGER SEALED (RELEASED)"
+            : "Evaluated locally (check Supabase env)"
+        );
+      }
+    } finally {
+      setUlipBusy(false);
+    }
+  };
+
+  const runLiveLoraTest = async (thermalShock: boolean) => {
+    setLoraBusy(true);
+    setLoraSyncNote(null);
+    try {
+      const body = thermalShock
+        ? {
+            projectId: "vanguard-tower-a",
+            pourId: "POUR-TG03-LIVE-SHOCK",
+            elementGlobalId: "0rh7bRO0L9fg1NzgGKU$Ut",
+            elementClass: "SLAB_BEAM_SOFFIT",
+            concreteGrade: "M50",
+            devEui: "a84041000181c209",
+            samples: [
+              { elapsedHours: 0, coreTempC: 31, surfaceTempC: 28 },
+              { elapsedHours: 18, coreTempC: 74.5, surfaceTempC: 48.0 },
+              { elapsedHours: 36, coreTempC: 66.0, surfaceTempC: 42.0 },
+            ],
+          }
+        : {
+            projectId: "vanguard-tower-a",
+            pourId: "POUR-L3-SLAB-LIVE",
+            elementGlobalId: "37GxndZsXCwBzM0QrdRDLo",
+            elementClass: "SLAB_BEAM_SOFFIT",
+            concreteGrade: "M30",
+            devEui: "a84041000181c201",
+            samples: [
+              { elapsedHours: 0, coreTempC: 29, surfaceTempC: 27 },
+              { elapsedHours: 24, coreTempC: 54, surfaceTempC: 41 },
+              { elapsedHours: 72, coreTempC: 38, surfaceTempC: 31 },
+              { elapsedHours: 120, coreTempC: 32, surfaceTempC: 28 },
+            ],
+          };
+
+      const res = await fetch("/api/telemetry/lorawan-maturity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json()) as {
+        verdict?: MaturityGateVerdict;
+        persistence?: { persistedLedger?: boolean; persistedEscrowGate?: boolean; ncrId?: string | null };
+      };
+      if (json.verdict) {
+        setPhase3Bundle((prev) => ({
+          ewayAudits: prev?.ewayAudits || [],
+          maturityAudits: [json.verdict!, ...(prev?.maturityAudits || []).filter((x) => x.pourId !== json.verdict!.pourId)].slice(0, 3),
+        }));
+      }
+      if (json.persistence) {
+        setLoraSyncNote(
+          json.persistence.persistedEscrowGate
+            ? `SUPABASE THERMAL LOCK: ${json.persistence.ncrId}`
+            : json.persistence.persistedLedger
+            ? "SUPABASE LEDGER SEALED (PERMIT APPROVED)"
+            : "Evaluated locally (check Supabase env)"
+        );
+      }
+    } finally {
+      setLoraBusy(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -1027,6 +1180,25 @@ export default function GovernanceHubClient() {
               </div>
               <span className="px-2 py-0.5 text-[10px] bg-slate-800 text-purple-300 rounded">4-Way Gate</span>
             </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => runLiveUlipTest(false)}
+                disabled={ulipBusy}
+                className="flex-1 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white font-bold text-[11px] cursor-pointer"
+              >
+                Live Test: Valid TMT
+              </button>
+              <button
+                type="button"
+                onClick={() => runLiveUlipTest(true)}
+                disabled={ulipBusy}
+                className="flex-1 py-1.5 rounded-lg bg-red-700 hover:bg-red-600 disabled:opacity-50 text-white font-bold text-[11px] cursor-pointer"
+              >
+                Live Test: 380 km/h Fraud
+              </button>
+            </div>
+            {ulipSyncNote && <div className="text-[10px] font-bold text-cyan-300">{ulipSyncNote}</div>}
             {!phase3Bundle?.ewayAudits?.length ? (
               <div className="text-slate-400">No E-Way/ULIP audits cached yet.</div>
             ) : (
@@ -1076,6 +1248,25 @@ export default function GovernanceHubClient() {
               </div>
               <span className="px-2 py-0.5 text-[10px] bg-slate-800 text-cyan-300 rounded">IS 456 Cl. 11</span>
             </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => runLiveLoraTest(false)}
+                disabled={loraBusy}
+                className="flex-1 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white font-bold text-[11px] cursor-pointer"
+              >
+                Live Test: M30 Ready
+              </button>
+              <button
+                type="button"
+                onClick={() => runLiveLoraTest(true)}
+                disabled={loraBusy}
+                className="flex-1 py-1.5 rounded-lg bg-amber-700 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-[11px] cursor-pointer"
+              >
+                Live Test: 74.5°C Shock
+              </button>
+            </div>
+            {loraSyncNote && <div className="text-[10px] font-bold text-cyan-300">{loraSyncNote}</div>}
             {!phase3Bundle?.maturityAudits?.length ? (
               <div className="text-slate-400">No LoRaWAN maturity streams cached yet.</div>
             ) : (
