@@ -58,3 +58,4 @@ iot-plc-bridge/outputs/
 physical-twin-lab/captures/
 physical-twin-lab/telemetry/
 *.bak
+__pycache__/
