@@ -1,0 +1,434 @@
+{
+  "timestamp_utc": "2026-12-10T05:39:21.259448+00:00",
+  "project_id": "vanguard-tower-a",
+  "ifc_file": "Building-Structural.ifc",
+  "scan_source": "SELF_TEST_UNALIGNED_SCAN",
+  "markerless_registration": {
+    "method": "FPFH_RANSAC + GRADUATED_TUKEY_ICP",
+    "fitness": 1.0,
+    "inlier_rmse_mm": 7.05
+  },
+  "tolerance_mm": 12.0,
+  "elements_audited": 16,
+  "failed_elements_count": 1,
+  "gate_decision": "HOLD_ESCROW_NCR",
+  "failed_global_ids": [
+    "37GxndZsXCwBzM0QrdRDLo"
+  ],
+  "planted_self_test_check": {
+    "global_id": "37GxndZsXCwBzM0QrdRDLo",
+    "ifc_type": "IfcWall",
+    "name": "house - inner wall",
+    "planted_bulge_mm": 28.0
+  },
+  "bcf_viewpoints": [
+    {
+      "bcf_version": "3.0-compatible",
+      "component_ifc_guid": "37GxndZsXCwBzM0QrdRDLo",
+      "title": "NCR Tolerance Breach: IfcWall (house - inner wall)",
+      "description": "P95 deviation 29.8mm / Max 34.1mm exceeds +/-12.0mm IS 456 limit.",
+      "defect_point_world_m": [
+        6.3727,
+        4.7659,
+        3.9491
+      ],
+      "design_point_world_m": [
+        6.3727,
+        4.8,
+        3.9491
+      ],
+      "perspective_camera": {
+        "camera_view_point": [
+          6.3727,
+          2.2659,
+          4.5491
+        ],
+        "camera_direction": [
+          0.0,
+          0.9724,
+          -0.2334
+        ],
+        "camera_up_vector": [
+          0.0,
+          0.0,
+          1.0
+        ],
+        "field_of_view": 60.0
+      }
+    }
+  ],
+  "all_elements": [
+    {
+      "global_id": "37GxndZsXCwBzM0QrdRDLo",
+      "ifc_type": "IfcWall",
+      "name": "house - inner wall",
+      "points_audited": 7394,
+      "p95_abs_deviation_mm": 29.84,
+      "max_abs_deviation_mm": 34.13,
+      "signed_p95_mm": 29.84,
+      "mean_signed_mm": 8.33,
+      "out_of_tolerance_pct": 29.7,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        6.3727,
+        4.8,
+        3.9491
+      ],
+      "actual_3d_m": [
+        6.3727,
+        4.7659,
+        3.9491
+      ],
+      "status": "NCR_FAIL"
+    },
+    {
+      "global_id": "0Lvk$Qa81D5et3l3a4S9Vk",
+      "ifc_type": "IfcBeam",
+      "name": "girder",
+      "points_audited": 565,
+      "p95_abs_deviation_mm": 4.2,
+      "max_abs_deviation_mm": 29.83,
+      "signed_p95_mm": -4.2,
+      "mean_signed_mm": -0.51,
+      "out_of_tolerance_pct": 2.7,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        6.9362,
+        4.9,
+        3.3386
+      ],
+      "actual_3d_m": [
+        6.9362,
+        4.9298,
+        3.3386
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "0rh7bRO0L9fg1NzgGKU$Ut",
+      "ifc_type": "IfcBeam",
+      "name": "girder",
+      "points_audited": 787,
+      "p95_abs_deviation_mm": 4.18,
+      "max_abs_deviation_mm": 30.43,
+      "signed_p95_mm": -4.18,
+      "mean_signed_mm": -0.03,
+      "out_of_tolerance_pct": 1.8,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        6.0278,
+        4.8294,
+        4.1828
+      ],
+      "actual_3d_m": [
+        6.0063,
+        4.8294,
+        4.2044
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "2fjJuPht9EIQaZQYZfC1Op",
+      "ifc_type": "IfcBeam",
+      "name": "girder",
+      "points_audited": 797,
+      "p95_abs_deviation_mm": 4.14,
+      "max_abs_deviation_mm": 29.7,
+      "signed_p95_mm": -4.14,
+      "mean_signed_mm": -0.37,
+      "out_of_tolerance_pct": 2.1,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        4.2396,
+        4.9863,
+        4.2568
+      ],
+      "actual_3d_m": [
+        4.2186,
+        4.9863,
+        4.2358
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "2ddLgAnQf4mBfh5IpUp54U",
+      "ifc_type": "IfcBeam",
+      "name": "girder",
+      "points_audited": 800,
+      "p95_abs_deviation_mm": 3.8,
+      "max_abs_deviation_mm": 30.21,
+      "signed_p95_mm": -3.8,
+      "mean_signed_mm": -0.43,
+      "out_of_tolerance_pct": 2.5,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        5.15,
+        4.929,
+        5.1197
+      ],
+      "actual_3d_m": [
+        5.1198,
+        4.929,
+        5.1197
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "3roxUKbVv98xiUcl22_T07",
+      "ifc_type": "IfcBeam",
+      "name": "girder",
+      "points_audited": 97,
+      "p95_abs_deviation_mm": 3.67,
+      "max_abs_deviation_mm": 5.15,
+      "signed_p95_mm": 3.67,
+      "mean_signed_mm": 0.23,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        7.7935,
+        8.3,
+        2.3036
+      ],
+      "actual_3d_m": [
+        7.7935,
+        8.2949,
+        2.3036
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "2F44QMqSH3TOkM$SZoqCBe",
+      "ifc_type": "IfcBuildingElementProxy",
+      "name": "origin",
+      "points_audited": 1317,
+      "p95_abs_deviation_mm": 3.59,
+      "max_abs_deviation_mm": 7.48,
+      "signed_p95_mm": -3.59,
+      "mean_signed_mm": 0.03,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        0.0,
+        0.5181,
+        0.4786
+      ],
+      "actual_3d_m": [
+        0.0075,
+        0.5181,
+        0.4786
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "3Fbgsvr8nAYfGs9y5keub0",
+      "ifc_type": "IfcChimney",
+      "name": "house - chimney",
+      "points_audited": 3867,
+      "p95_abs_deviation_mm": 3.57,
+      "max_abs_deviation_mm": 6.45,
+      "signed_p95_mm": 3.57,
+      "mean_signed_mm": -0.01,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        8.3886,
+        7.6,
+        0.5361
+      ],
+      "actual_3d_m": [
+        8.3886,
+        7.5935,
+        0.5361
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "3oNJ9yHi5FJuFnK8yg68Yt",
+      "ifc_type": "IfcWall",
+      "name": "house - outer wall - house front right",
+      "points_audited": 2248,
+      "p95_abs_deviation_mm": 3.57,
+      "max_abs_deviation_mm": 29.92,
+      "signed_p95_mm": 3.57,
+      "mean_signed_mm": -0.13,
+      "out_of_tolerance_pct": 0.4,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        7.1021,
+        4.8244,
+        3.2736
+      ],
+      "actual_3d_m": [
+        7.1233,
+        4.8244,
+        3.2948
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "0DyViLJJ175RvWQi1rE7a6",
+      "ifc_type": "IfcWall",
+      "name": "house - outer wall - house back",
+      "points_audited": 10234,
+      "p95_abs_deviation_mm": 3.56,
+      "max_abs_deviation_mm": 7.52,
+      "signed_p95_mm": -3.56,
+      "mean_signed_mm": 0.01,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        6.5455,
+        8.8,
+        -0.1168
+      ],
+      "actual_3d_m": [
+        6.5455,
+        8.8075,
+        -0.1168
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "0pFmhV8oD1dB40_b4pscr8",
+      "ifc_type": "IfcFooting",
+      "name": "house - foundation",
+      "points_audited": 8841,
+      "p95_abs_deviation_mm": 3.54,
+      "max_abs_deviation_mm": 9.05,
+      "signed_p95_mm": 3.54,
+      "mean_signed_mm": -0.02,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        3.1852,
+        4.3912,
+        -0.25
+      ],
+      "actual_3d_m": [
+        3.1852,
+        4.3912,
+        -0.2409
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "3SGBcf7Lv0r80vKtUCgOpf",
+      "ifc_type": "IfcWall",
+      "name": "house - outer wall - house front",
+      "points_audited": 7475,
+      "p95_abs_deviation_mm": 3.51,
+      "max_abs_deviation_mm": 8.09,
+      "signed_p95_mm": -3.51,
+      "mean_signed_mm": -0.01,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        4.178,
+        3.0,
+        0.7227
+      ],
+      "actual_3d_m": [
+        4.178,
+        3.0081,
+        0.7227
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "0fqX614OH1YO1Njdxms2$Q",
+      "ifc_type": "IfcBeam",
+      "name": "girder",
+      "points_audited": 379,
+      "p95_abs_deviation_mm": 3.41,
+      "max_abs_deviation_mm": 6.88,
+      "signed_p95_mm": -3.41,
+      "mean_signed_mm": 0.03,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        7.856,
+        5.5707,
+        2.311
+      ],
+      "actual_3d_m": [
+        7.8511,
+        5.5707,
+        2.3159
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "3Fit2Fad92zf2f6aWdJtF5",
+      "ifc_type": "IfcBuildingElementProxy",
+      "name": "geo-reference",
+      "points_audited": 195,
+      "p95_abs_deviation_mm": 3.1,
+      "max_abs_deviation_mm": 4.57,
+      "signed_p95_mm": 3.1,
+      "mean_signed_mm": 0.2,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        -28.1365,
+        -13.7557,
+        -1.295
+      ],
+      "actual_3d_m": [
+        -28.1365,
+        -13.7557,
+        -1.2904
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "38dURdIk57HPT_EckeLnt6",
+      "ifc_type": "IfcDiscreteAccessory",
+      "name": "beam shoe",
+      "points_audited": 64,
+      "p95_abs_deviation_mm": 2.47,
+      "max_abs_deviation_mm": 3.4,
+      "signed_p95_mm": 2.47,
+      "mean_signed_mm": 0.17,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        7.8034,
+        8.3557,
+        2.4055
+      ],
+      "actual_3d_m": [
+        7.8045,
+        8.3583,
+        2.4073
+      ],
+      "status": "PASS"
+    },
+    {
+      "global_id": "0kNW_gyKT7mgsI4WnaPU0I",
+      "ifc_type": "IfcDiscreteAccessory",
+      "name": "beam shoe",
+      "points_audited": 66,
+      "p95_abs_deviation_mm": 2.43,
+      "max_abs_deviation_mm": 9.45,
+      "signed_p95_mm": 2.43,
+      "mean_signed_mm": 0.39,
+      "out_of_tolerance_pct": 0.0,
+      "tolerance_mm": 12.0,
+      "anchor_3d_m": [
+        7.7426,
+        7.5841,
+        2.3447
+      ],
+      "actual_3d_m": [
+        7.735,
+        7.5841,
+        2.3503
+      ],
+      "status": "PASS"
+    }
+  ],
+  "heatmap_ply": "outputs\\deviation_heatmap.ply",
+  "snapshot_png": "outputs\\deviation_snapshot.png",
+  "runtime_sec": 0.44,
+  "evidence_sha256": "d30cd9b12cad2e69d2efc50c351848c2540a11f98ce908252dee485efbfd1721"
+}

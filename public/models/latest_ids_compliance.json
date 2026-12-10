@@ -1,0 +1,175 @@
+{
+  "timestamp_utc": "2026-12-10T05:50:56.481673+00:00",
+  "ifc_file": "Building-Structural.ifc",
+  "ifc_schema": "IFC4",
+  "ids_contract": "quadillar_structural_gate.ids",
+  "gate_decision": "REJECT_INCOMPLETE_BIM",
+  "specifications_passed": 2,
+  "specifications_total": 4,
+  "compliance_score_pct": 50.0,
+  "unique_failing_global_ids_count": 10,
+  "failing_global_ids": [
+    "0DyViLJJ175RvWQi1rE7a6",
+    "0Lvk$Qa81D5et3l3a4S9Vk",
+    "0fqX614OH1YO1Njdxms2$Q",
+    "0rh7bRO0L9fg1NzgGKU$Ut",
+    "2ddLgAnQf4mBfh5IpUp54U",
+    "2fjJuPht9EIQaZQYZfC1Op",
+    "37GxndZsXCwBzM0QrdRDLo",
+    "3SGBcf7Lv0r80vKtUCgOpf",
+    "3oNJ9yHi5FJuFnK8yg68Yt",
+    "3roxUKbVv98xiUcl22_T07"
+  ],
+  "specifications": [
+    {
+      "id": "STR-01: Structural Element Naming",
+      "name": "STR-01: Structural Element Naming",
+      "applicable_count": 11,
+      "passed": true,
+      "requirements": [
+        {
+          "requirement": "The Name shall be provided",
+          "passed": true,
+          "failed_count": 0,
+          "failed_elements": []
+        }
+      ]
+    },
+    {
+      "id": "STR-02: Material Assignment Required",
+      "name": "STR-02: Material Assignment Required",
+      "applicable_count": 11,
+      "passed": true,
+      "requirements": [
+        {
+          "requirement": "Shall have a material",
+          "passed": true,
+          "failed_count": 0,
+          "failed_elements": []
+        }
+      ]
+    },
+    {
+      "id": "STR-03: Wall Structural & Envelope Metadata",
+      "name": "STR-03: Wall Structural & Envelope Metadata",
+      "applicable_count": 4,
+      "passed": false,
+      "requirements": [
+        {
+          "requirement": "LoadBearing data shall be provided in the dataset Pset_WallCommon",
+          "passed": false,
+          "failed_count": 4,
+          "failed_elements": [
+            {
+              "global_id": "0DyViLJJ175RvWQi1rE7a6",
+              "ifc_type": "IfcWall",
+              "name": "house - outer wall - house back",
+              "reason": "The required property set does not exist"
+            },
+            {
+              "global_id": "3SGBcf7Lv0r80vKtUCgOpf",
+              "ifc_type": "IfcWall",
+              "name": "house - outer wall - house front",
+              "reason": "The required property set does not exist"
+            },
+            {
+              "global_id": "3oNJ9yHi5FJuFnK8yg68Yt",
+              "ifc_type": "IfcWall",
+              "name": "house - outer wall - house front right",
+              "reason": "The required property set does not exist"
+            },
+            {
+              "global_id": "37GxndZsXCwBzM0QrdRDLo",
+              "ifc_type": "IfcWall",
+              "name": "house - inner wall",
+              "reason": "The required property set does not exist"
+            }
+          ]
+        },
+        {
+          "requirement": "IsExternal data shall be provided in the dataset Pset_WallCommon",
+          "passed": false,
+          "failed_count": 4,
+          "failed_elements": [
+            {
+              "global_id": "0DyViLJJ175RvWQi1rE7a6",
+              "ifc_type": "IfcWall",
+              "name": "house - outer wall - house back",
+              "reason": "The required property set does not exist"
+            },
+            {
+              "global_id": "3SGBcf7Lv0r80vKtUCgOpf",
+              "ifc_type": "IfcWall",
+              "name": "house - outer wall - house front",
+              "reason": "The required property set does not exist"
+            },
+            {
+              "global_id": "3oNJ9yHi5FJuFnK8yg68Yt",
+              "ifc_type": "IfcWall",
+              "name": "house - outer wall - house front right",
+              "reason": "The required property set does not exist"
+            },
+            {
+              "global_id": "37GxndZsXCwBzM0QrdRDLo",
+              "ifc_type": "IfcWall",
+              "name": "house - inner wall",
+              "reason": "The required property set does not exist"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "STR-04: Spatial Building Storey Containment",
+      "name": "STR-04: Spatial Building Storey Containment",
+      "applicable_count": 10,
+      "passed": false,
+      "requirements": [
+        {
+          "requirement": "An element must have an IFCRELCONTAINEDINSPATIALSTRUCTURE relationship with an IFCBUILDINGSTOREY",
+          "passed": false,
+          "failed_count": 6,
+          "failed_elements": [
+            {
+              "global_id": "0fqX614OH1YO1Njdxms2$Q",
+              "ifc_type": "IfcBeam",
+              "name": "girder",
+              "reason": "The entity has a relationship with incorrect entities: \"IFCSITE\""
+            },
+            {
+              "global_id": "0rh7bRO0L9fg1NzgGKU$Ut",
+              "ifc_type": "IfcBeam",
+              "name": "girder",
+              "reason": "The entity has a relationship with incorrect entities: \"IFCSITE\""
+            },
+            {
+              "global_id": "3roxUKbVv98xiUcl22_T07",
+              "ifc_type": "IfcBeam",
+              "name": "girder",
+              "reason": "The entity has a relationship with incorrect entities: \"IFCSITE\""
+            },
+            {
+              "global_id": "0Lvk$Qa81D5et3l3a4S9Vk",
+              "ifc_type": "IfcBeam",
+              "name": "girder",
+              "reason": "The entity has a relationship with incorrect entities: \"IFCSITE\""
+            },
+            {
+              "global_id": "2ddLgAnQf4mBfh5IpUp54U",
+              "ifc_type": "IfcBeam",
+              "name": "girder",
+              "reason": "The entity has a relationship with incorrect entities: \"IFCSITE\""
+            },
+            {
+              "global_id": "2fjJuPht9EIQaZQYZfC1Op",
+              "ifc_type": "IfcBeam",
+              "name": "girder",
+              "reason": "The entity has a relationship with incorrect entities: \"IFCSITE\""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "evidence_sha256": "29bee38b620bd3e30d615813a278b7f3591ab497540c47624b4b9043bad31331"
+}

@@ -46,15 +46,165 @@ async function generateSHA256(str: string): Promise<string> {
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
+interface LiveBimAuditElement {
+  global_id: string;
+  ifc_type: string;
+  name: string;
+  points_audited: number;
+  p95_abs_deviation_mm: number;
+  max_abs_deviation_mm: number;
+  signed_p95_mm: number;
+  mean_signed_mm: number;
+  out_of_tolerance_pct: number;
+  tolerance_mm: number;
+  anchor_3d_m: [number, number, number];
+  actual_3d_m: [number, number, number];
+  status: string;
+}
+
+interface LiveBcfViewpoint {
+  bcf_version: string;
+  component_ifc_guid: string;
+  title: string;
+  description: string;
+  defect_point_world_m: [number, number, number];
+  design_point_world_m: [number, number, number];
+  perspective_camera: {
+    camera_view_point: [number, number, number];
+    camera_direction: [number, number, number];
+    camera_up_vector: [number, number, number];
+    field_of_view: number;
+  };
+}
+
+interface LiveBimAuditReport {
+  timestamp_utc: string;
+  project_id: string;
+  ifc_file: string;
+  scan_source: string;
+  markerless_registration: {
+    method: string;
+    fitness: number;
+    inlier_rmse_mm: number;
+  };
+  tolerance_mm: number;
+  elements_audited: number;
+  failed_elements_count: number;
+  gate_decision: "HOLD_ESCROW_NCR" | "RELEASE_MILESTONE";
+  failed_global_ids: string[];
+  bcf_viewpoints: LiveBcfViewpoint[];
+  all_elements: LiveBimAuditElement[];
+  evidence_sha256: string;
+  runtime_sec: number;
+}
+
+function mapIfcTypeToElementType(ifcType: string): PointCloudSamplePoint["elementType"] {
+  const t = ifcType.toUpperCase();
+  if (t.includes("COLUMN")) return "COLUMN";
+  if (t.includes("BEAM") || t.includes("MEMBER")) return "BEAM";
+  if (t.includes("SLAB") || t.includes("FOOTING") || t.includes("ROOF") || t.includes("PLATE")) return "SLAB";
+  return "WALL";
+}
+
 export default function ScanVsBimDeviationPage() {
   const [selectedScanStation, setSelectedScanStation] = useState<string>("STATION-TS-01");
   const [toleranceThresholdFilter, setToleranceThresholdFilter] = useState<"ALL" | "OUT_OF_TOLERANCE" | "WARNING">("ALL");
   const [isNotarizing, setIsNotarizing] = useState(false);
   const [sealedHash, setSealedHash] = useState<string | null>(null);
+  const [liveAudit, setLiveAudit] = useState<LiveBimAuditReport | null>(null);
+  const [pushingGate, setPushingGate] = useState(false);
+  const [pushResult, setPushResult] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/models/latest_bim_scan_audit.json", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: LiveBimAuditReport | null) => {
+        if (active && data && Array.isArray(data.all_elements) && data.all_elements.length > 0) {
+          setLiveAudit(data);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handlePushMarkerlessEscrow = async () => {
+    if (!liveAudit) return;
+    setPushingGate(true);
+    setPushResult(null);
+    try {
+      const wall_inspections: Record<string, {
+        delta_mm: number;
+        abs_delta_mm: number;
+        site_delta_m: number;
+        status: string;
+        tolerance_mm: number;
+        anchor_3d: number[];
+        actual_3d: number[];
+      }> = {};
+      const failed_elements: string[] = [];
+
+      for (const row of liveAudit.all_elements) {
+        const key = `${row.ifc_type}:${row.global_id}`;
+        wall_inspections[key] = {
+          delta_mm: row.signed_p95_mm,
+          abs_delta_mm: row.p95_abs_deviation_mm,
+          site_delta_m: Number((row.p95_abs_deviation_mm / 1000).toFixed(4)),
+          status: row.status,
+          tolerance_mm: row.tolerance_mm,
+          anchor_3d: row.anchor_3d_m,
+          actual_3d: row.actual_3d_m,
+        };
+        if (row.status === "NCR_FAIL") {
+          failed_elements.push(key);
+        }
+      }
+
+      let snapshot_data_url: string | undefined;
+      try {
+        const imgRes = await fetch("/models/latest_bim_scan_heatmap.png", { cache: "no-store" });
+        if (imgRes.ok) {
+          const blob = await imgRes.blob();
+          snapshot_data_url = await new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(String(reader.result || ""));
+            reader.readAsDataURL(blob);
+          });
+        }
+      } catch {
+        // Optional snapshot fallback
+      }
+
+      const res = await fetch("/api/physical-twin/ingest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          project_id: liveAudit.project_id || "vanguard-tower-a",
+          timestamp_utc: liveAudit.timestamp_utc,
+          source_mode: "IMAGE_AUDIT",
+          scale: "1:1",
+          tolerance_mm: liveAudit.tolerance_mm,
+          markers_locked: 0,
+          gate_decision: liveAudit.gate_decision,
+          failed_elements,
+          wall_inspections,
+          snapshot_data_url,
+        }),
+      });
+      const json = await res.json();
+      setPushResult(res.ok ? `INGESTED (${liveAudit.gate_decision}) • ${JSON.stringify(json).slice(0, 140)}` : `ERROR ${res.status}: ${json.error || "Failed"}`);
+    } catch (err) {
+      setPushResult(`ERROR: ${err instanceof Error ? err.message : "Network error"}`);
+    } finally {
+      setPushingGate(false);
+    }
+  };
 
   // 1. Raw Total Station / Terrestrial Laser Scanning (TLS) Point Dataset
   // Aligned to Project Vanguard's 10.3m x 10.9m x 15m coordinates
-  const sampleScanPoints: PointCloudSamplePoint[] = useMemo(() => [
+  const fallbackScanPoints: PointCloudSamplePoint[] = useMemo(() => [
     {
       id: "PTS-001",
       structuralElementTag: "COL-A1",
@@ -134,6 +284,47 @@ export default function ScanVsBimDeviationPage() {
       status: "IN_TOLERANCE"
     }
   ], []);
+
+  const sampleScanPoints: PointCloudSamplePoint[] = useMemo(() => {
+    if (!liveAudit?.all_elements?.length) return fallbackScanPoints;
+    return liveAudit.all_elements.map((el, idx) => {
+      const designMm: [number, number, number] = [
+        Math.round(el.anchor_3d_m[0] * 1000),
+        Math.round(el.anchor_3d_m[2] * 1000),
+        Math.round(el.anchor_3d_m[1] * 1000),
+      ];
+      const scanMm: [number, number, number] = [
+        Math.round(el.actual_3d_m[0] * 1000),
+        Math.round(el.actual_3d_m[2] * 1000),
+        Math.round(el.actual_3d_m[1] * 1000),
+      ];
+      const status: PointCloudSamplePoint["status"] =
+        el.status === "NCR_FAIL"
+          ? "OUT_OF_TOLERANCE_NCR"
+          : el.p95_abs_deviation_mm > el.tolerance_mm * 0.75
+          ? "WARNING_NEAR_LIMIT"
+          : "IN_TOLERANCE";
+      return {
+        id: `IFC-${String(idx + 1).padStart(3, "0")}`,
+        structuralElementTag: `${el.ifc_type} (${el.global_id})`,
+        elementType: mapIfcTypeToElementType(el.ifc_type),
+        designCoordMm: designMm,
+        scannedCoordMm: scanMm,
+        deviationDeltaMm: el.p95_abs_deviation_mm,
+        vectorDxMm: scanMm[0] - designMm[0],
+        vectorDyMm: scanMm[1] - designMm[1],
+        vectorDzMm: scanMm[2] - designMm[2],
+        toleranceLimitMm: el.tolerance_mm,
+        status,
+      };
+    });
+  }, [liveAudit, fallbackScanPoints]);
+
+  const worstElementLabel = useMemo(() => {
+    if (!sampleScanPoints.length) return "No scan data";
+    const worst = [...sampleScanPoints].sort((a, b) => b.deviationDeltaMm - a.deviationDeltaMm)[0];
+    return worst.structuralElementTag;
+  }, [sampleScanPoints]);
 
   // 2. Column Plumbness Inclinometer Schedule (IS 456 Cl. 20.1)
   const columnPlumbnessSchedule: ColumnVerticalityPlumbness[] = useMemo(() => [
@@ -221,10 +412,90 @@ export default function ScanVsBimDeviationPage() {
         <div className="flex items-center gap-2">
           <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs rounded-lg transition">← COMMAND CENTER</a>
           <a href="/site/digital-twin" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 text-xs rounded-lg transition">🏛️ 3D BIM TWIN</a>
+          <a href="/quality/governance-hub" className="px-3 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 text-xs rounded-lg transition">🛡️ GOVERNANCE HUB</a>
           <a href="/quality/ncr" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 text-xs rounded-lg transition">⚠️ NCR LIENS</a>
           <a href="/quality/pour-cards" className="px-3 py-1.5 bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-300 text-xs rounded-lg transition">🧪 POUR CARDS</a>
         </div>
       </div>
+
+      {/* Live Markerless IfcOpenShell + Open3D Worker Panel */}
+      {liveAudit && (
+        <div className="bg-slate-900/80 border border-cyan-500/40 rounded-xl p-4 grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+          <div className="lg:col-span-2 flex flex-col justify-between gap-3">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="px-2 py-0.5 text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 rounded">
+                  LIVE MARKERLESS SCAN-TO-BIM FEED
+                </span>
+                <span className={`px-2 py-0.5 text-[10px] font-bold rounded border ${
+                  liveAudit.gate_decision === "HOLD_ESCROW_NCR"
+                    ? "bg-red-500/20 text-red-300 border-red-500/40"
+                    : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+                }`}>
+                  GATE: {liveAudit.gate_decision}
+                </span>
+                <span className="text-[11px] text-slate-400">
+                  IFC: <strong className="text-white">{liveAudit.ifc_file}</strong> • Fit {liveAudit.markerless_registration.fitness.toFixed(3)} • ICP RMSE {liveAudit.markerless_registration.inlier_rmse_mm} mm
+                </span>
+              </div>
+              <div className="mt-2 text-[11px] text-slate-300">
+                SHA-256 Evidence: <span className="text-cyan-300 break-all">{liveAudit.evidence_sha256}</span>
+              </div>
+            </div>
+
+            {liveAudit.bcf_viewpoints.length > 0 && (
+              <div className="bg-slate-950/80 border border-red-500/30 rounded-lg p-3 space-y-1.5">
+                <div className="text-[10px] uppercase tracking-wider text-red-300 font-bold">
+                  BCF 3.0 Defect Viewpoints ({liveAudit.bcf_viewpoints.length})
+                </div>
+                {liveAudit.bcf_viewpoints.map((vp) => (
+                  <div key={vp.component_ifc_guid} className="text-[11px] text-slate-200 border-t border-slate-800/80 pt-1.5 first:border-t-0 first:pt-0">
+                    <div className="font-bold text-red-300">{vp.title} — GUID: {vp.component_ifc_guid}</div>
+                    <div className="text-slate-400">{vp.description}</div>
+                    <div className="text-[10px] text-cyan-400">
+                      Defect XYZ (m): [{vp.defect_point_world_m.join(", ")}] • Cam XYZ: [{vp.perspective_camera.camera_view_point.join(", ")}]
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                onClick={handlePushMarkerlessEscrow}
+                disabled={pushingGate}
+                className="px-3.5 py-2 rounded-lg bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-bold text-xs transition cursor-pointer"
+              >
+                {pushingGate ? "ENFORCING ESCROW GATE..." : "ENFORCE ESCROW GATE → SUPABASE (/api/physical-twin/ingest)"}
+              </button>
+              <a
+                href="/api/quality/bcf-export"
+                download
+                className="px-3.5 py-2 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold text-xs transition"
+              >
+                EXPORT REVIT .BCFZIP
+              </a>
+              {pushResult && <span className="text-[11px] text-amber-300 break-all">{pushResult}</span>}
+            </div>
+          </div>
+
+          <div className="bg-slate-950 border border-slate-800 rounded-lg p-2 flex flex-col justify-between">
+            <div className="text-[10px] text-slate-400 uppercase tracking-wider mb-1.5">
+              Deviation Heatmap (Isometric | Plan)
+            </div>
+            <img
+              src="/models/latest_bim_scan_heatmap.png"
+              alt="Markerless BIM Scan Deviation Heatmap"
+              className="w-full h-auto rounded border border-slate-800 object-contain"
+            />
+            <div className="text-[10px] text-slate-500 mt-1.5 flex justify-between">
+              <span className="text-emerald-400">■ ≤ {liveAudit.tolerance_mm}mm</span>
+              <span className="text-amber-400">■ 1.0–1.5× Tol</span>
+              <span className="text-red-400">■ NCR Fail</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Primary KPI Strip */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
@@ -237,7 +508,7 @@ export default function ScanVsBimDeviationPage() {
         <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
           <div className="text-[10px] text-slate-400 uppercase tracking-wider">MAX SPATIAL DELTA</div>
           <div className="text-xl font-bold text-red-400 mt-1 font-mono">+{maxObservedDeviationMm} mm</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Col C2 Top Plumb Drift</div>
+          <div className="text-[10px] text-slate-500 mt-0.5">{worstElementLabel}</div>
         </div>
 
         <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">

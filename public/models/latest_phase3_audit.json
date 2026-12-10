@@ -1,0 +1,128 @@
+{
+  "ewayAudits": [
+    {
+      "timestampUtc": "2026-12-10T06:10:44.933Z",
+      "projectId": "vanguard-tower-a",
+      "grnRef": "GRN-2026-0811",
+      "verificationMode": "DETERMINISTIC_TRIANGULATION",
+      "ewayBillNo": "421890441209",
+      "vehiclePlateNo": "UP32KT4821",
+      "materialCategory": "TMT_STEEL",
+      "triangulation": {
+        "gstinValid": true,
+        "ewayFormatValid": true,
+        "ewayActiveAtEntry": true,
+        "hsnMatched": true,
+        "netWeighbridgeKg": 14720,
+        "declaredQtyKg": 14800,
+        "shortfallKg": 80,
+        "shortfallPct": 0.54,
+        "vahanMaxPayloadKg": 15200,
+        "overloadKg": 0,
+        "lastFastagPlaza": "Nawabganj Toll Plaza NH-27",
+        "impliedTransitSpeedKmph": 36
+      },
+      "financialImpact": {
+        "invoiceValueInr": 917600,
+        "shortfallExposureInr": 4960,
+        "recommendedPaymentHoldInr": 0
+      },
+      "fraudFlags": [],
+      "gateDecision": "RELEASE_GRN_GATE",
+      "evidenceSha256": "b97f6b9c28149cb3310552efeb67503bce2358bdfd104333e44dd91698920e15"
+    },
+    {
+      "timestampUtc": "2026-12-10T06:10:44.933Z",
+      "projectId": "vanguard-tower-a",
+      "grnRef": "GRN-2026-0812",
+      "verificationMode": "DETERMINISTIC_TRIANGULATION",
+      "ewayBillNo": "421890441299",
+      "vehiclePlateNo": "UP32DN9014",
+      "materialCategory": "TMT_STEEL",
+      "triangulation": {
+        "gstinValid": true,
+        "ewayFormatValid": true,
+        "ewayActiveAtEntry": false,
+        "hsnMatched": true,
+        "netWeighbridgeKg": 15300,
+        "declaredQtyKg": 18500,
+        "shortfallKg": 3200,
+        "shortfallPct": 17.3,
+        "vahanMaxPayloadKg": 10200,
+        "overloadKg": 5300,
+        "lastFastagPlaza": "Agra-Lucknow Expwy Fatehabad Toll",
+        "impliedTransitSpeedKmph": 380
+      },
+      "financialImpact": {
+        "invoiceValueInr": 1147000,
+        "shortfallExposureInr": 198400,
+        "recommendedPaymentHoldInr": 1147000
+      },
+      "fraudFlags": [
+        "Expired or invalid E-Way Bill at gate entry (2026-12-10T06:00:00Z > validUntil 2026-12-09T23:59:00Z).",
+        "VAHAN ghost-capacity alert: E-Way Bill declares 18500 kg, exceeding VAHAN legal payload (10200 kg) by >15%.",
+        "VAHAN GVW overload: Weighbridge gross 21500 kg exceeds registered GVW 16200 kg by 5300 kg.",
+        "Material quantity shortfall: Weighbridge net 15300 kg vs E-Way Bill 18500 kg (3200 kg / 17.3% short).",
+        "Impossible FASTag transit physics: 285 km from 'Agra-Lucknow Expwy Fatehabad Toll' in 45 min requires 380 km/h (>85 km/h heavy-truck ceiling — cloned/recycled challan)."
+      ],
+      "gateDecision": "HOLD_PAYMENT_FRAUD_ALERT",
+      "evidenceSha256": "a090ac3daa269324c9f88abd6f6d82855702f6bc4600ec06848e2575d9123727"
+    }
+  ],
+  "maturityAudits": [
+    {
+      "timestampUtc": "2026-12-10T06:10:44.934Z",
+      "projectId": "vanguard-tower-a",
+      "pourId": "POUR-L3-SLAB-01",
+      "elementGlobalId": "37GxndZsXCwBzM0QrdRDLo",
+      "elementClass": "SLAB_BEAM_SOFFIT",
+      "devEui": "a84041000181c201",
+      "concreteGrade": "M30",
+      "fckMpa": 30,
+      "metrics": {
+        "curingAgeHours": 120,
+        "curingAgeDays": 5,
+        "nurseSaulMaturityDegCHr": 6138,
+        "estimatedStrengthMpa": 27.24,
+        "requiredStrippingMpa": 21,
+        "strengthRatioPct": 90.8,
+        "peakCoreTempC": 54,
+        "maxThermalDifferentialC": 13
+      },
+      "thermalAlerts": [],
+      "blockingReasons": [],
+      "deshutteringDecision": "APPROVE_DESHUTTERING",
+      "evidenceSha256": "eee82b9c193592a8d1235dc8dbf2cf1d12677e84e80736722ff3a02e23d56b74"
+    },
+    {
+      "timestampUtc": "2026-12-10T06:10:44.934Z",
+      "projectId": "vanguard-tower-a",
+      "pourId": "POUR-TG03-M50",
+      "elementGlobalId": "0rh7bRO0L9fg1NzgGKU$Ut",
+      "elementClass": "SLAB_BEAM_SOFFIT",
+      "devEui": "a84041000181c209",
+      "concreteGrade": "M50",
+      "fckMpa": 50,
+      "metrics": {
+        "curingAgeHours": 36,
+        "curingAgeDays": 1.5,
+        "nurseSaulMaturityDegCHr": 2574,
+        "estimatedStrengthMpa": 32.84,
+        "requiredStrippingMpa": 35,
+        "strengthRatioPct": 65.7,
+        "peakCoreTempC": 74.5,
+        "maxThermalDifferentialC": 26.5
+      },
+      "thermalAlerts": [
+        "DEF Thermal Risk: Peak core hydration temperature 74.5°C > 70.0°C ceiling (Delayed Ettringite Formation risk).",
+        "Thermal Cracking Differential: Core-to-surface ΔT = 26.5°C > 20.0°C limit (apply insulated curing blankets immediately)."
+      ],
+      "blockingReasons": [
+        "IS 456 Cl. 11.3.1 minimum curing hold: 36h elapsed < 72h floor for SLAB_BEAM_SOFFIT.",
+        "In-situ maturity strength 32.84 MPa < required stripping threshold 35 MPa (M50)."
+      ],
+      "deshutteringDecision": "THERMAL_CRACK_INTERVENTION",
+      "evidenceSha256": "2ebac40875d213f5ffb21a35443407c209e07c09ca291b2955d57905522905e5"
+    }
+  ]
+}

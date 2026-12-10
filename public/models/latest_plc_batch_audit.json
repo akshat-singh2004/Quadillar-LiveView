@@ -1,0 +1,87 @@
+{
+  "timestamp_utc": "2026-12-10T06:05:43.670668+00:00",
+  "project_id": "vanguard-tower-a",
+  "batches_audited": 2,
+  "held_batches": 1,
+  "total_escrow_hold_inr": 37200.0,
+  "batches": [
+    {
+      "timestamp_utc": "2026-12-10T06:05:43.311017+00:00",
+      "project_id": "vanguard-tower-a",
+      "protocol": "MODBUS_TCP_PLC_WEIGHBRIDGE",
+      "plc_endpoint": "127.0.0.1:5020",
+      "unit_id": 1,
+      "batch_id": "BATCH-0101",
+      "target_grade": "M30",
+      "plc_mix_per_m3": {
+        "cement_kg": 385.0,
+        "water_l": 162.0,
+        "agg_20mm_kg": 680.0,
+        "agg_10mm_kg": 450.0,
+        "sand_kg": 720.0,
+        "admixture_g": 3850.0,
+        "wc_ratio": 0.421,
+        "wet_density_kg_m3": 2400.8
+      },
+      "weighbridge_triangulation": {
+        "gross_kg": 24460.0,
+        "tare_kg": 10000.0,
+        "net_concrete_kg": 14460.0,
+        "challan_volume_m3": 6.0,
+        "actual_volume_m3": 6.02,
+        "volume_delta_m3": 0.02,
+        "ghost_shortfall_m3": 0.0,
+        "ghost_shortfall_pct": 0.0
+      },
+      "financial_impact": {
+        "rate_inr_per_m3": 6200.0,
+        "ghost_volume_theft_inr": 0.0,
+        "recommended_escrow_hold_inr": 0.0
+      },
+      "gate_decision": "RELEASE_POUR_PERMIT",
+      "violations": [],
+      "evidence_sha256": "19548675438617ee4fd38b54c36d63d2c58148a7d06f79a43285f186d0f07dc6"
+    },
+    {
+      "timestamp_utc": "2026-12-10T06:05:43.669678+00:00",
+      "project_id": "vanguard-tower-a",
+      "protocol": "MODBUS_TCP_PLC_WEIGHBRIDGE",
+      "plc_endpoint": "127.0.0.1:5021",
+      "unit_id": 1,
+      "batch_id": "BATCH-0102",
+      "target_grade": "M30",
+      "plc_mix_per_m3": {
+        "cement_kg": 310.0,
+        "water_l": 175.0,
+        "agg_20mm_kg": 700.0,
+        "agg_10mm_kg": 460.0,
+        "sand_kg": 750.0,
+        "admixture_g": 3100.0,
+        "wc_ratio": 0.565,
+        "wet_density_kg_m3": 2398.1
+      },
+      "weighbridge_triangulation": {
+        "gross_kg": 21520.0,
+        "tare_kg": 10000.0,
+        "net_concrete_kg": 11520.0,
+        "challan_volume_m3": 6.0,
+        "actual_volume_m3": 4.8,
+        "volume_delta_m3": -1.2,
+        "ghost_shortfall_m3": 1.2,
+        "ghost_shortfall_pct": 20.0
+      },
+      "financial_impact": {
+        "rate_inr_per_m3": 6200.0,
+        "ghost_volume_theft_inr": 7440.0,
+        "recommended_escrow_hold_inr": 37200.0
+      },
+      "gate_decision": "HOLD_ESCROW_NCR",
+      "violations": [
+        "IS 456 W/C breach: 0.565 > max 0.45 for M30 (water adulteration risk).",
+        "IS 456 Cement under-dosing: 310.0 kg/m3 < min 320.0 kg/m3 for M30.",
+        "Weighbridge Ghost Volume: Challan claims 6.00 m3, actual net mass 11520 kg = 4.80 m3 (1.20 m3 / 20.0% short)."
+      ],
+      "evidence_sha256": "2d191909093aa0f50b3d7997df09cea8a4aa3c5471e8200699d640cfa2d2b8b1"
+    }
+  ]
+}

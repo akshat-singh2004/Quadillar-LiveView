@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ArrowUpRight, ShieldCheck, Activity, Mic, Box, Camera, FileCheck, SlidersHorizontal, Play, Compass } from "lucide-react";
+import { ChevronDown, ArrowUpRight, ShieldCheck, Activity, Mic, Box, Camera, FileCheck, SlidersHorizontal, Play, Compass, AlertOctagon } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { VANGUARD_GENOME } from "@/lib/project/vanguardGenome";
 import { FieldGroundingRecord } from "@/lib/grounding/fieldGroundingSchema";
@@ -11,6 +11,7 @@ import WhatsAppFieldCommsDrawer from "@/components/field/WhatsAppFieldCommsDrawe
 import LiveWebcamSpoofScanner from "@/components/field/LiveWebcamSpoofScanner";
 import ComplianceCertificateModal from "@/components/commercial/ComplianceCertificateModal";
 import QualityEscrowKillSwitch from "@/components/commercial/QualityEscrowKillSwitch";
+import NCRDrawer from "@/components/quality/NCRDrawer";
 import ProvenancePill from "@/components/ui/ProvenancePill";
 import { useActiveProject } from "@/context/ProjectContext";
 import { useLiveviewTheme } from "@/lib/theme/liveviewTheme";
@@ -120,6 +121,7 @@ export default function MasterCommandCenterPage() {
 
   const [isFieldDrawerOpen, setIsFieldDrawerOpen] = useState<boolean>(false);
   const [isWhatsAppOpen, setIsWhatsAppOpen] = useState<boolean>(false);
+  const [isNcrDrawerOpen, setIsNcrDrawerOpen] = useState<boolean>(false);
   const [isHeaderToolsOpen, setIsHeaderToolsOpen] = useState<boolean>(false);
   const [isSpoofScannerOpen, setIsSpoofScannerOpen] = useState<boolean>(false);
   const [isCertModalOpen, setIsCertModalOpen] = useState<boolean>(false);
@@ -295,6 +297,16 @@ export default function MasterCommandCenterPage() {
           >
             <Mic className="w-3.5 h-3.5" />
             <span>Site Report</span>
+          </button>
+
+          <button
+            type="button"
+            data-quadmax-target="open-ncr-drawer"
+            onClick={() => setIsNcrDrawerOpen(true)}
+            className="px-3.5 py-2 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/45 text-rose-300 font-bold rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <AlertOctagon className="w-3.5 h-3.5" />
+            <span>NCR &amp; Holds</span>
           </button>
 
           <a
@@ -861,6 +873,12 @@ export default function MasterCommandCenterPage() {
         onFocusBimZone={(zoneId) =>
           router.push(`/site/digital-twin?zone=${encodeURIComponent(zoneId)}`)
         }
+      />
+
+      <NCRDrawer
+        isOpen={isNcrDrawerOpen}
+        onClose={() => setIsNcrDrawerOpen(false)}
+        projectId={activeProject.projectId}
       />
     
     </div>
