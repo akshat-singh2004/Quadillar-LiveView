@@ -394,7 +394,7 @@ hi_act = r_hi.get("grounded", {}).get("extracted", {}).get("actionRequired")
 in_dev = r_in.get("grounded", {}).get("extracted", {}).get("measuredDeviationMm")
 judge(
     "V1", "Devanagari Hindi ('दरार / हनीकॉम्बिंग') or Imperial '2.5 inch' Missed",
-    is_broken=(hi_act != "HOLD_ESCROW_NCR" or in_dev is None),
+    is_broken=(hi_act != "HOLD_ESCROW_NCR" or in_dev is None or abs(in_dev - 63.5) > 0.2),
     status=st_hi,
     detail=f"Devanagari action={hi_act} | '2.5 inch' parsed_mm={in_dev}",
     is_crash=(st_hi >= 500 or st_in >= 500),

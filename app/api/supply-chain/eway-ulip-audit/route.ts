@@ -4,14 +4,19 @@ import {
   EwayUlipAuditInput,
 } from "@/lib/governance/ulipEwayVerifier";
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
+import { parseJsonObject } from "@/lib/governance/parseJsonBody";
+import { claimAtomicLock } from "@/lib/governance/atomicClaimLock";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<EwayUlipAuditInput>;
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data as Partial<EwayUlipAuditInput>;
     const vp = body?.vahanProfile as Record<string, unknown> | undefined;
+
     if (
       typeof body?.projectId !== "string" || !body.projectId.trim() ||
       typeof body?.ewayBillNo !== "string" || !body.ewayBillNo.trim() ||
@@ -35,9 +40,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const normalizedProjectId = body.projectId.trim().toLowerCase();
+    const grnRef = String(body.grnRef || `GRN-${Date.now()}`).trim();
+
     const verdict = auditEwayBillWithUlip({
-      projectId: body.projectId.trim().toLowerCase(),
-      grnRef: String(body.grnRef || `GRN-${Date.now()}`),
+      projectId: normalizedProjectId,
+      grnRef,
       materialCategory: body.materialCategory || "TMT_STEEL",
       hsnCode: body.hsnCode,
       supplierGstin: body.supplierGstin,
@@ -59,6 +67,25 @@ export async function POST(req: NextRequest) {
       },
       fastagCrossings: Array.isArray(body.fastagCrossings) ? body.fastagCrossings : [],
     });
+
+    // N4 Atomic E-Way Bill Anti-Recycling Lock: same 12-digit EWB cannot clear two different GRNs
+    if (verdict.triangulation.ewayFormatValid && verdict.ewayBillNo) {
+      const ownerSig = `${normalizedProjectId}|${grnRef}`;
+      const claim = await claimAtomicLock({
+        namespace: "eway",
+        key: verdict.ewayBillNo,
+        ownerSignature: ownerSig,
+        metadata: { projectId: normalizedProjectId, grnRef, ewayBillNo: verdict.ewayBillNo },
+        allowSameOwner: true,
+      });
+      if (claim.status === "CONFLICT_FOREIGN_OWNER") {
+        verdict.fraudFlags.push(
+          `Recycled/replayed GSTN E-Way Bill '${verdict.ewayBillNo}' already consumed by '${claim.existingOwner}'.`
+        );
+        verdict.gateDecision = "HOLD_PAYMENT_FRAUD_ALERT";
+        verdict.financialImpact.recommendedPaymentHoldInr = Number(verdict.financialImpact.invoiceValueInr.toFixed(2));
+      }
+    }
 
     const isFraud = verdict.gateDecision === "HOLD_PAYMENT_FRAUD_ALERT";
     const persistence = await persistGovernanceEvent({

@@ -1,3 +1,4 @@
+import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { NextRequest, NextResponse } from "next/server";
 import { requestRfc3161Timestamp } from "@/lib/governance/rfc3161Timestamp";
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
@@ -7,7 +8,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as {
+    const __parsed = await parseJsonObject(req);
+    if (!__parsed.ok) return __parsed.response;
+    const body = __parsed.data as {
       projectId?: string;
       sha256Hex?: string;
       rawPayload?: string;

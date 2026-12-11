@@ -1,3 +1,4 @@
+import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
@@ -50,7 +51,9 @@ function isValidEncodedImage(raw: unknown): boolean {
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Record<string, unknown>;
+    const __parsed = await parseJsonObject(req);
+    if (!__parsed.ok) return __parsed.response;
+    const body = __parsed.data as Record<string, unknown>;
     const task = body?.task === "RECONSTRUCT_3D" ? "RECONSTRUCT_3D" : "AUDIT_4K_DEFECTS";
     const projectId = String(body?.project_id || body?.projectId || "unassigned-project").trim().toLowerCase();
 

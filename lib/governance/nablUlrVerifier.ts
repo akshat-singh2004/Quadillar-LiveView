@@ -204,13 +204,14 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
   // IS 456:2000 Amendment 4 Table 11 (Note 2 single-sample 28d: mean >= fck + 4.0 MPa, individual >= fck - 3.0 MPa; M15 uses fck + 3.0 / fck - 2.0)
   let requiredMeanMpa: number;
   let requiredMinIndividualMpa: number;
-  if (input.testAgeDays >= 28) {
+  // IS 456:2000 Amd. 4: only exact early checkpoints (<=3d, <=7d, <=14d) use reduced indicative ratios; >14d requires full 28-day compliance
+  if (input.testAgeDays > 14) {
     requiredMeanMpa = Number((fck + (fck >= 20 ? 4.0 : 3.0)).toFixed(2));
     requiredMinIndividualMpa = Number((fck - (fck >= 20 ? 3.0 : 2.0)).toFixed(2));
-  } else if (input.testAgeDays >= 14) {
+  } else if (input.testAgeDays > 7) {
     requiredMeanMpa = Number((fck * 0.85).toFixed(2));
     requiredMinIndividualMpa = Number((fck * 0.80).toFixed(2));
-  } else if (input.testAgeDays >= 7) {
+  } else if (input.testAgeDays > 3) {
     requiredMeanMpa = Number((fck * 0.65).toFixed(2));
     requiredMinIndividualMpa = Number((fck * 0.60).toFixed(2));
   } else {
@@ -222,8 +223,8 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
   if (!gradeParsed.valid) {
     failures.push(`Invalid IS 456 concrete grade '${input.concreteGrade}' (allowed M10–M100 in 5 MPa increments).`);
   }
-  if (!Number.isFinite(input.testAgeDays) || input.testAgeDays < 1 || input.testAgeDays > 365) {
-    failures.push(`Invalid concrete test age '${input.testAgeDays}' days (must be between 1 and 365 days).`);
+  if (!Number.isInteger(input.testAgeDays) || input.testAgeDays < 1 || input.testAgeDays > 365) {
+    failures.push(`Invalid concrete test age '${input.testAgeDays}' days (IS 456 requires an integer age between 1 and 365 days).`);
   }
   if (hasImpossibleCube) {
     failures.push("Physically impossible cube compressive strength detected (allowed range >0 to 150 MPa).");

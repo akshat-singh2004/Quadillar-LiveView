@@ -439,7 +439,7 @@ check(
 # Clean project disbursement with valid RFC 3161 proof
 st, r_esc_ok = post_json("/api/escrow-gate/razorpayx", {
     "projectId": CLEAN_ESCROW_PROJECT,
-    "milestoneId": "SDB-T5-RA-19",
+    "milestoneId": f"SDB-T5-RA-{int(time.time()) % 100000}",
     "milestoneLabel": "SDB Tower 5 Verified Release",
     "contractorName": "PSP Projects Ltd.",
     "fundAccountId": "fa_sdb_psp_001",

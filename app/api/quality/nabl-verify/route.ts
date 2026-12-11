@@ -1,14 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auditNablCubeReport, CubeAuditInput } from "@/lib/governance/nablUlrVerifier";
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
-import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
+import { parseJsonObject } from "@/lib/governance/parseJsonBody";
+import { claimAtomicLock } from "@/lib/governance/atomicClaimLock";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<CubeAuditInput>;
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data as Partial<CubeAuditInput>;
+
     if (
       typeof body?.projectId !== "string" || !body.projectId.trim() ||
       typeof body?.elementTag !== "string" || !body.elementTag.trim() ||
@@ -40,29 +44,21 @@ export async function POST(req: NextRequest) {
       claimedAccreditedLab: body.claimedAccreditedLab !== false,
     });
 
-    // H2 Anti-Photocopy Replay Check: detect reuse of same NABL ULR on a DIFFERENT element or project
-    const supabase = getSupabaseAdmin();
-    if (supabase && verdict.ulr.validFormat && verdict.ulr.normalizedUlr) {
-      const { data: priorRows } = await supabase
-        .from("section_65b_audit_ledger")
-        .select("project_id, synthesis_report")
-        .eq("primary_governor", "NABL-ULR-GATE")
-        .ilike("synthesis_report", `%ULR=${verdict.ulr.normalizedUlr}%`)
-        .limit(10);
-
-      if (Array.isArray(priorRows) && priorRows.length > 0) {
-        const expectedTagMarker = `] ${elementTag} (`;
-        const foreignReuse = priorRows.find(
-          (row) =>
-            String(row.project_id || "").toLowerCase() !== normalizedProjectId ||
-            !String(row.synthesis_report || "").includes(expectedTagMarker)
+    // N5 Atomic Anti-Photocopy Lock: PostgreSQL UNIQUE(project_id, seq) prevents parallel TOCTOU replay
+    if (verdict.ulr.validFormat && verdict.ulr.normalizedUlr) {
+      const ownerSig = `${normalizedProjectId}|${elementTag}`;
+      const claim = await claimAtomicLock({
+        namespace: "ulr",
+        key: verdict.ulr.normalizedUlr,
+        ownerSignature: ownerSig,
+        metadata: { projectId: normalizedProjectId, elementTag, ulr: verdict.ulr.normalizedUlr },
+        allowSameOwner: true,
+      });
+      if (claim.status === "CONFLICT_FOREIGN_OWNER") {
+        verdict.fraudFlags.push(
+          `Atomic photocopy/replay block: NABL ULR '${verdict.ulr.normalizedUlr}' is already bound to '${claim.existingOwner}'.`
         );
-        if (foreignReuse) {
-          verdict.fraudFlags.push(
-            `Photocopied/replayed NABL ULR '${verdict.ulr.normalizedUlr}' already sealed for another element/project (${foreignReuse.project_id}).`
-          );
-          verdict.gateDecision = "HOLD_ESCROW_NCR";
-        }
+        verdict.gateDecision = "HOLD_ESCROW_NCR";
       }
     }
 

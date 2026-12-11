@@ -1,3 +1,4 @@
+import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { NextRequest, NextResponse } from "next/server";
 import {
   groundTranscriptToBim,
@@ -27,7 +28,9 @@ export async function POST(req: NextRequest) {
       const stt = await transcribeWithSarvamSaarasV4(buf, file.name, file.type, mode);
       grounded = groundTranscriptToBim(projectId, stt);
     } else {
-      const body = (await req.json()) as { project_id?: unknown; transcript?: unknown; language_code?: unknown };
+      const __parsed = await parseJsonObject(req);
+    if (!__parsed.ok) return __parsed.response;
+    const body = __parsed.data as { project_id?: unknown; transcript?: unknown; language_code?: unknown };
       if (typeof body?.transcript !== "string" || !body.transcript.trim()) {
         return NextResponse.json({ ok: false, error: "Provide multipart 'file' (audio) or non-empty JSON string 'transcript'." }, { status: 400 });
       }

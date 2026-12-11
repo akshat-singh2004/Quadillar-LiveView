@@ -124,6 +124,7 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
   let minCoreTempC = 999;
   let maxThermalDiffC = 0;
   let validSurfaceSamples = 0;
+  let highHeatMissingSurfaceCount = 0;
 
   for (let i = 0; i < sorted.length; i++) {
     const cur = sorted[i];
@@ -133,6 +134,8 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
       validSurfaceSamples++;
       const diff = Math.abs(cur.coreTempC - cur.surfaceTempC);
       if (diff > maxThermalDiffC) maxThermalDiffC = diff;
+    } else if (cur.coreTempC >= 50.0) {
+      highHeatMissingSurfaceCount++;
     }
 
     if (i > 0) {
@@ -186,9 +189,9 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
       `Thermal Cracking Differential: Core-to-surface ΔT = ${maxThermalDiffC.toFixed(1)}°C > 20.0°C limit (apply insulated curing blankets immediately).`
     );
   }
-  if (peakCoreTempC >= 50.0 && validSurfaceSamples === 0) {
+  if (peakCoreTempC >= 50.0 && (validSurfaceSamples === 0 || highHeatMissingSurfaceCount > 0)) {
     thermalAlerts.push(
-      `Missing surface temperature sensor on elevated-heat pour (${peakCoreTempC.toFixed(1)}°C >= 50°C): cannot verify ΔT <= 20°C thermal-crack safety.`
+      `Missing surface temperature sensor during elevated-heat hydration (${peakCoreTempC.toFixed(1)}°C >= 50°C, ${highHeatMissingSurfaceCount} unmonitored peak sample(s)): cannot verify ΔT <= 20°C thermal-crack safety.`
     );
   }
   if (sorted.length > 0 && minCoreTempC <= 0.0) {
