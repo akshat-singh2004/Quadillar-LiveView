@@ -11,8 +11,26 @@ export default function SiteGisAndCraneRadarPage() {
   const [azimuth, setAzimuth] = useState<number>(VANGUARD_GENOME.craneTelemetry.azimuthDeg);
   const [showLidarSectors, setShowLidarSectors] = useState<boolean>(true);
 
+  const EMPTY_BIT_FALLBACK: ArchitecturalBitSpec = {
+    bitId: "BIT-1",
+    code: "SCALE-01",
+    name: "Clean Scale-Model Bench (No Zones Mapped)",
+    shortTitle: "Awaiting Scale-Model Capture or IFC Upload",
+    elevationLabel: "+0.00m RL",
+    elevationM: 0,
+    worldPos: [0, 0, 0],
+    dimensionsM: [0, 0, 0],
+    structuralSystem: "Unassigned",
+    mepSystem: "Unassigned",
+    architecturalSpec: "Clean baseline — awaiting capture",
+    completionPct: 0,
+    allocatedBudgetCr: 0,
+    status: "ACTIVE_EXECUTION",
+  };
   const selectedBit =
-    VANGUARD_GENOME.bits.find((b) => b.bitId === selectedBitId) || VANGUARD_GENOME.bits[1];
+    VANGUARD_GENOME.bits.find((b) => b.bitId === selectedBitId) ||
+    VANGUARD_GENOME.bits[0] ||
+    EMPTY_BIT_FALLBACK;
 
   // Map 3D worldPos [x, y, z] onto 600x420 SVG cadastral plot
   const toSvg = (wx: number, wz: number): [number, number] => [
@@ -125,7 +143,7 @@ export default function SiteGisAndCraneRadarPage() {
                 strokeDasharray="6 4"
               />
               <text x="54" y="42" fill="#64748b" fontSize="9" fontFamily="monospace">
-                GOMTI NAGAR EXTENSION CAMPUS BOUNDARY • AREA: 42,800 SQ.M
+                PHYSICAL SCALE-MODEL BENCH • CLEAN CADASTRAL GRID (0 MAPPED ZONES)
               </text>
 
               {/* 6 Architectural Bit Footprints */}

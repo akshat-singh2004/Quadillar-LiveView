@@ -81,7 +81,22 @@ export default function VolumetricRealityTourPage() {
 
   const activeBit =
     VANGUARD_GENOME.bits.find((b) => b.bitId === selectedBitId) ||
-    VANGUARD_GENOME.bits[1];
+    VANGUARD_GENOME.bits[0] || {
+      bitId: "BIT-1" as const,
+      code: "SCALE-01",
+      name: "Clean Scale-Model Bench (No Point Cloud Loaded)",
+      shortTitle: "Awaiting MapAnything .PLY or IFC",
+      elevationLabel: "+0.00m RL",
+      elevationM: 0,
+      worldPos: [0, 0, 0] as [number, number, number],
+      dimensionsM: [0, 0, 0] as [number, number, number],
+      structuralSystem: "Unassigned",
+      mepSystem: "Unassigned",
+      architecturalSpec: "Clean baseline — awaiting scan",
+      completionPct: 0,
+      allocatedBudgetCr: 0,
+      status: "ACTIVE_EXECUTION" as const,
+    };
 
   const zoneSnags = snags.filter((s) => s.bitId === selectedBitId);
   const activeSnag =
@@ -112,6 +127,12 @@ export default function VolumetricRealityTourPage() {
         if (child.geometry) child.geometry.dispose();
         if (child.material) child.material.dispose();
         group.remove(child);
+      }
+
+      if (VANGUARD_GENOME.bits.length === 0) {
+        const benchGrid = new THREE.GridHelper(24, 24, 0x334155, 0x1e293b);
+        group.add(benchGrid);
+        return;
       }
 
       const numPts = 28500;

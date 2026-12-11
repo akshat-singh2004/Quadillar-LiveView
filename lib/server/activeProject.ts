@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 
-export const CANONICAL_DEFAULT_PROJECT_ID = "GOMTI-NAGAR-PH1-FITOUT";
+export const CANONICAL_DEFAULT_PROJECT_ID = "scale-model-01";
 export const ACTIVE_PROJECT_COOKIE = "quadillar_active_project";
 
 export interface ResolvedActiveProject {
@@ -27,8 +27,8 @@ export async function resolveActiveProjectServer(): Promise<ResolvedActiveProjec
   if (data?.project_id) {
     return {
       projectId: data.project_id,
-      projectCode: data.project_code || "GOMTI-PH1",
-      projectName: data.project_name || "Quadillar Live Site 01",
+      projectCode: data.project_code || "SCALE-01",
+      projectName: data.project_name || "Physical Scale Model — Live Bench",
       contractValue: data.contract_value != null ? Number(data.contract_value) : 0,
     };
   }
@@ -41,8 +41,8 @@ export async function resolveActiveProjectServer(): Promise<ResolvedActiveProjec
 
   return {
     projectId: fallback?.project_id || CANONICAL_DEFAULT_PROJECT_ID,
-    projectCode: fallback?.project_code || "GOMTI-PH1",
-    projectName: fallback?.project_name || "Quadillar Live Site 01",
+    projectCode: fallback?.project_code || "SCALE-01",
+    projectName: fallback?.project_name || "Physical Scale Model — Live Bench",
     contractValue: fallback?.contract_value != null ? Number(fallback.contract_value) : 0,
   };
 }

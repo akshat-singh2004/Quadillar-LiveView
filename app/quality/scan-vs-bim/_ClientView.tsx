@@ -370,7 +370,7 @@ export default function ScanVsBimDeviationPage() {
   const handleSealScanVsBimAudit = async () => {
     setIsNotarizing(true);
     const timestamp = new Date().toLocaleTimeString();
-    const rawData = `VANGUARD_SCAN_BIM_${selectedScanStation}_MAXDEV_${maxObservedDeviationMm}_FF_${floorFlatnessResult.floorFlatnessFF}_FL_${floorFlatnessResult.floorLevelnessFL}_TIME_${timestamp}_${Date.now()}`;
+    const rawData = `SCALE_MODEL_SCAN_BIM_${selectedScanStation}_MAXDEV_${maxObservedDeviationMm}_FF_${floorFlatnessResult.floorFlatnessFF}_FL_${floorFlatnessResult.floorLevelnessFL}_TIME_${timestamp}_${Date.now()}`;
     const hash = await generateSHA256(rawData);
 
     setTimeout(async () => {
@@ -379,7 +379,7 @@ export default function ScanVsBimDeviationPage() {
 
       try {
         await supabase.from("section_65b_audit_ledger").insert({
-          project_id: "VANGUARD-COMMERCIAL-HUB",
+          project_id: "scale-model-01",
           primary_governor: "ARGUS-SPATIAL",
           synthesis_report: `SCAN-VS-BIM AS-BUILT NOTARIZED: Station: ${selectedScanStation} • Compliance Rate: ${complianceRatePct}% • Max Spatial Delta: ${maxObservedDeviationMm} mm (Column C2 Out of Tolerance) • ASTM E1155: FF ${floorFlatnessResult.floorFlatnessFF} / FL ${floorFlatnessResult.floorLevelnessFL}`,
           merkle_root_hash: hash

@@ -38,7 +38,7 @@ const FALLBACK_VR: VRSessionRecord = {
   id: "vr-fb-1",
   project_id: "PRJ-01-LIVE",
   session_code: "VR-IMM-009",
-  model_bim_urn: "urn:adsk.objects:os.object:model/quadillar_tower_lod400.ifc",
+  model_bim_urn: "",
   active_viewpoint: "Tower A - Level 14 Mechanical Core",
   headset_device: "Meta Quest 3 / WebXR Standalone",
   latency_ms: 14,

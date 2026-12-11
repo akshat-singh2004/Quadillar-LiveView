@@ -1137,7 +1137,7 @@ export default function DigitalTwinBimPage() {
         )}
 
         <div className="absolute bottom-3 right-3 z-10 text-[10px] text-zinc-400 bg-zinc-950/85 px-2.5 py-1 rounded-lg border border-zinc-800">
-          Revit LOD-400 Unified Engine • Click Any Partition, Ceiling, Pelmet, Door, MEP or Crane Part
+          Quadillar 3D Scale-Model Bench • Upload .IFC / .GLB / .GLTF to Inspect Meshes
         </div>
       </div>
     </div>

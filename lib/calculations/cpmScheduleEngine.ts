@@ -99,17 +99,18 @@ export function computeVanguardCpmNetwork(): WbsCpmActivity[] {
 
 export function computeVanguardEvmMetrics(): VanguardEvmSummary {
   const fin = VANGUARD_GENOME.financials;
-  const bacCr = fin.epcBaselineCr; // 864.50 Cr
-  const evCr = fin.certifiedToDateCr; // 534.26 Cr
-  const pvCr = 534.26; // On Baseline (0d float)
-  const acCr = +(evCr / fin.cpi).toFixed(2); // 526.88 Cr
+  const bacCr = fin.epcBaselineCr;
+  const evCr = fin.certifiedToDateCr;
+  const pvCr = fin.certifiedToDateCr;
+  const cpi = fin.cpi > 0 ? fin.cpi : 0;
+  const acCr = cpi > 0 ? +(evCr / cpi).toFixed(2) : 0;
   const svCr = +(evCr - pvCr).toFixed(2);
   const cvCr = +(evCr - acCr).toFixed(2);
-  const spi = +(evCr / pvCr).toFixed(3);
-  const cpi = fin.cpi;
-  const eacCr = +(bacCr / cpi).toFixed(2);
+  const spi = pvCr > 0 ? +(evCr / pvCr).toFixed(3) : 0;
+  const eacCr = cpi > 0 ? +(bacCr / cpi).toFixed(2) : 0;
   const vacCr = +(bacCr - eacCr).toFixed(2);
-  const tcpi = +((bacCr - evCr) / (bacCr - acCr)).toFixed(3);
+  const remBudget = bacCr - acCr;
+  const tcpi = remBudget > 0 ? +((bacCr - evCr) / remBudget).toFixed(3) : 0;
 
   return {
     bacCr,

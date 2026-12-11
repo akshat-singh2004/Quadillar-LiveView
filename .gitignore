@@ -59,3 +59,4 @@ physical-twin-lab/captures/
 physical-twin-lab/telemetry/
 *.bak
 __pycache__/
+_demo_archive/

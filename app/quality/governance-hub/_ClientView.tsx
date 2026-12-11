@@ -658,7 +658,7 @@ export default function GovernanceHubClient() {
               </span>
             </div>
             <div className="text-[11px] text-slate-500 mt-1 truncate font-mono">
-              {idsReport?.ifc_file || "Building-Structural.ifc"}
+              {idsReport?.ifc_file || "No IFC uploaded yet"}
             </div>
           </div>
 
