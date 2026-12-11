@@ -55,7 +55,8 @@ export async function persistGovernanceEvent(
   }
 
   const nowIso = new Date().toISOString();
-  let resolvedProjectId = input.projectId;
+  const normalizedInputPid = String(input.projectId || '').trim().toLowerCase();
+  let resolvedProjectId = normalizedInputPid;
   let persistedLedger = false;
   let persistedEscrowGate = false;
   let persistedChain = false;
@@ -63,7 +64,7 @@ export async function persistGovernanceEvent(
   const errors: string[] = [];
 
   try {
-    resolvedProjectId = await ensureProjectRowExists(supabase, input.projectId);
+    resolvedProjectId = await ensureProjectRowExists(supabase, normalizedInputPid);
   } catch (err) {
     errors.push(`project:${err instanceof Error ? err.message : "ensure_failed"}`);
   }

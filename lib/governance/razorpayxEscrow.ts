@@ -61,6 +61,12 @@ export async function executeGovernedRazorpayXPayout(
   if (!Number.isFinite(amountInr) || amountPaise < 100) {
     blockingReasons.push("Disbursement amount must be at least INR 1.00 (100 paise RazorpayX minimum).");
   }
+  if (!Number.isSafeInteger(amountPaise) || amountInr > 500_000_000) {
+    blockingReasons.push("Disbursement exceeds INR 50 Cr single-tranche escrow ceiling or safe-integer bounds.");
+  }
+  if (!/^fa_[a-zA-Z0-9_]{6,}$/.test(input.fundAccountId || "")) {
+    blockingReasons.push("Invalid or missing RazorpayX fundAccountId (must match fa_xxxxxx format).");
+  }
   if (input.gateStatus !== "CLEARED") {
     blockingReasons.push(`Escrow gate is ${input.gateStatus}; milestone cannot disburse until remediated and CLEARED.`);
   }
@@ -72,8 +78,8 @@ export async function executeGovernedRazorpayXPayout(
   if (input.openNcrIds.length > 0) {
     blockingReasons.push(`Open NCR hold(s) active: ${input.openNcrIds.join(", ")}.`);
   }
-  if (!/^[0-9a-f]{64}$/i.test(input.evidenceSha256 || "")) {
-    blockingReasons.push("Missing canonical 64-char SHA-256 verification digest (BSA Sec. 63 / IS 456 audit required).");
+  if (!/^[0-9a-f]{64}$/i.test(input.evidenceSha256 || "") || /^0{64}$/.test(input.evidenceSha256 || "")) {
+    blockingReasons.push("Missing or all-zero dummy SHA-256 verification digest (BSA Sec. 63 / IS 456 audit required).");
   }
 
   if (blockingReasons.length > 0) {

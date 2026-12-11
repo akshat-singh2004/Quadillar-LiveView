@@ -291,8 +291,9 @@ function eventToRow(event: GovernorLedgerEvent) {
 }
 
 async function fetchFullProjectEvents(
-  projectId: string
+  rawProjectId: string
 ): Promise<{ storageMode: StorageMode; events: GovernorLedgerEvent[] }> {
+  const projectId = String(rawProjectId || '').trim().toLowerCase();
   const supabase = getSupabaseAdmin();
   if (supabase) {
     try {
@@ -360,7 +361,9 @@ export async function appendGovernorEvent(params: {
   snapshotHash: string;
   recordedAtUtc?: string;
 }): Promise<{ storageMode: StorageMode; event: GovernorLedgerEvent }> {
-  return withProjectLedgerLock(params.projectId, async () => {
+  const normPid = String(params.projectId || '').trim().toLowerCase();
+  params = { ...params, projectId: normPid };
+  return withProjectLedgerLock(normPid, async () => {
     const supabase = getSupabaseAdmin();
     const maxAttempts = supabase ? 16 : 1;
 
@@ -432,7 +435,8 @@ export async function getAndVerifyProjectChain(
   simulatedTamperDemo: boolean;
   verification: ChainVerificationResult;
 }> {
-  const { storageMode, events } = await fetchFullProjectEvents(projectId);
+  const normPid = String(projectId || '').trim().toLowerCase();
+  const { storageMode, events } = await fetchFullProjectEvents(normPid);
   const working = events.map((e) => ({ ...e, diffJson: { ...e.diffJson } }));
 
   if (simulateTamper && working.length > 0) {
@@ -443,6 +447,6 @@ export async function getAndVerifyProjectChain(
   return {
     storageMode,
     simulatedTamperDemo: simulateTamper,
-    verification: verifyEventChain(projectId, working),
+    verification: verifyEventChain(normPid, working),
   };
 }

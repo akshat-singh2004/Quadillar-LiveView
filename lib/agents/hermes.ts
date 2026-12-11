@@ -47,9 +47,9 @@ export async function ensureProjectRowExists(
   supabase: SupabaseClient,
   rawProjectId?: string | null
 ): Promise<string> {
-  const trimmed = (rawProjectId || "").trim();
+  const trimmed = (rawProjectId || "").trim().toLowerCase();
   const canonicalId =
-    !trimmed || trimmed.toUpperCase() === "ALL_10"
+    !trimmed || trimmed === "all_10"
       ? DEFAULT_ACTIVE_PROJECT_ID
       : trimmed;
 
@@ -57,7 +57,6 @@ export async function ensureProjectRowExists(
     return canonicalId;
   }
 
-  // Fast path: check existing row
   const { data: existing } = await supabase
     .from("projects")
     .select("project_id")
@@ -69,41 +68,47 @@ export async function ensureProjectRowExists(
     return canonicalId;
   }
 
-  // Path 2: SECURITY DEFINER RPC (safe under anon key + RLS)
+  const uniqueCode = `${canonicalId.replace(/[^a-z0-9]/g, "").slice(0, 10)}-${canonicalId.slice(-5)}`.slice(0, 16);
+
   const { error: rpcError } = await supabase.rpc("ensure_project_exists", {
     p_project_id: canonicalId,
     p_project_name: canonicalId,
-    p_project_code: canonicalId.slice(0, 16),
+    p_project_code: uniqueCode,
     p_contract_value: 0,
   });
 
-  if (!rpcError) {
+  if (!rpcError || rpcError.code === "23505" || /duplicate key/i.test(rpcError.message || "")) {
     VERIFIED_PROJECT_IDS.add(canonicalId);
     return canonicalId;
   }
 
-  // Path 3: Direct upsert fallback
   const { error: upsertError } = await supabase.from("projects").upsert(
     {
       project_id: canonicalId,
       project_name: canonicalId,
-      project_code: canonicalId.slice(0, 16),
+      project_code: uniqueCode,
       contract_value: 0,
-      committed_capital: 0,
-      tier: "COMMERCIAL",
-      active_stage: "EXECUTION",
-      status: "ACTIVE",
-      gcc_protocol: "CPWD Works Manual / FIDIC Red Book",
     },
-    { onConflict: "project_id", ignoreDuplicates: true }
+    { onConflict: "project_id" }
   );
 
-  if (!upsertError) {
+  if (!upsertError || upsertError.code === "23505" || /duplicate key/i.test(upsertError.message || "")) {
     VERIFIED_PROJECT_IDS.add(canonicalId);
     return canonicalId;
   }
 
-  return GUARANTEED_FALLBACK_PROJECT_ID;
+  // Final re-check in case another concurrent serverless container created the row
+  const { data: raced } = await supabase
+    .from("projects")
+    .select("project_id")
+    .eq("project_id", canonicalId)
+    .maybeSingle();
+  if (raced?.project_id) {
+    VERIFIED_PROJECT_IDS.add(canonicalId);
+    return canonicalId;
+  }
+
+  return canonicalId;
 }
 
 export class HermesAgent {

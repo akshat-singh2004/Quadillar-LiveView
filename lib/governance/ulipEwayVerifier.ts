@@ -97,7 +97,16 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
   const nowIso = new Date().toISOString();
   const fraudFlags: string[] = [];
 
-  const gstin = input.supplierGstin.trim().toUpperCase();
+  const rawGstin = String(input.supplierGstin ?? "");
+  const rawEway = String(input.ewayBillNo ?? "");
+  const rawPlate = String(input.vehiclePlateNo ?? "");
+  const unicodeTampered = /[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]|[^\x20-\x7E]/.test(
+    rawGstin + rawEway + rawPlate
+  );
+  if (unicodeTampered) {
+    fraudFlags.push("Unicode/homoglyph tampering detected in GSTIN, E-Way Bill, or vehicle plate.");
+  }
+  const gstin = rawGstin.trim().toUpperCase();
   const stateCode = Number(gstin.slice(0, 2));
   const gstinStructureOk = RE_GSTIN.test(gstin) && stateCode >= 1 && stateCode <= 38;
   const expectedCheck = gstinStructureOk ? computeGstinCheckDigit(gstin.slice(0, 14)) : "";
@@ -110,14 +119,14 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     );
   }
 
-  const ewayNo = input.ewayBillNo.replace(/\D/g, "");
+  const ewayNo = rawEway.replace(/\D/g, "");
   const ewayFormatValid = RE_EWAY_12.test(ewayNo);
   if (!ewayFormatValid) {
     fraudFlags.push(`Invalid E-Way Bill '${input.ewayBillNo}': GSTN requires a 12-digit EWB number.`);
   }
 
-  const plate = input.vehiclePlateNo.replace(/[\s-]/g, "").toUpperCase();
-  const vahanPlate = input.vahanProfile.registrationNo.replace(/[\s-]/g, "").toUpperCase();
+  const plate = rawPlate.replace(/[\s-]/g, "").toUpperCase();
+  const vahanPlate = String(input.vahanProfile?.registrationNo ?? "").replace(/[\s-]/g, "").toUpperCase();
   const plateMatched = plate === vahanPlate;
   if (!RE_IN_PLATE.test(plate)) {
     fraudFlags.push(`Non-standard Indian vehicle registration '${plate}'.`);
@@ -129,9 +138,15 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
   const entryMs = Date.parse(input.gateEntryUtc);
   const ewayExpMs = Date.parse(input.ewayValidUntilUtc);
   const ewayActiveAtEntry = !Number.isNaN(entryMs) && !Number.isNaN(ewayExpMs) && entryMs <= ewayExpMs;
+  const ewayHorizonDays = !Number.isNaN(entryMs) && !Number.isNaN(ewayExpMs) ? (ewayExpMs - entryMs) / 86_400_000 : -1;
+  const ewayHorizonInvalid = ewayHorizonDays > 30;
   if (!ewayActiveAtEntry) {
     fraudFlags.push(
       `Expired or invalid E-Way Bill at gate entry (${input.gateEntryUtc} > validUntil ${input.ewayValidUntilUtc}).`
+    );
+  } else if (ewayHorizonInvalid) {
+    fraudFlags.push(
+      `Impossible E-Way Bill validity horizon (${Math.round(ewayHorizonDays)} days past gate entry > 30-day GSTN Rule 138(10) maximum).`
     );
   }
 
@@ -217,6 +232,14 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
       `Material quantity shortfall: Weighbridge net ${netWeighbridgeKg} kg vs E-Way Bill ${input.ewayDeclaredQtyKg} kg (${shortfallKg} kg / ${shortfallPct}% short).`
     );
   }
+  const excessKg = Math.max(0, Number((netWeighbridgeKg - input.ewayDeclaredQtyKg).toFixed(1)));
+  const excessPct = Number(((100 * excessKg) / Math.max(input.ewayDeclaredQtyKg, 1)).toFixed(2));
+  const undeclaredOverDelivery = excessPct > 5.0;
+  if (undeclaredOverDelivery) {
+    fraudFlags.push(
+      `Undeclared material over-delivery / GST evasion alert: Weighbridge net ${netWeighbridgeKg} kg exceeds E-Way Bill ${input.ewayDeclaredQtyKg} kg by +${excessKg} kg (+${excessPct}%).`
+    );
+  }
 
   // IHMCL FASTag Transit Corridor Verification
   let lastFastagPlaza: string | null = null;
@@ -266,6 +289,9 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     !plateMatched ||
     fitnessExpired ||
     invalidCommercialValues ||
+    unicodeTampered ||
+    ewayHorizonInvalid ||
+    undeclaredOverDelivery ||
     invalidWeighbridge ||
     tareTampered ||
     ghostCapacityBreach ||

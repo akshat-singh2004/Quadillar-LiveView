@@ -121,12 +121,16 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
 
   let maturityDegCHr = 0;
   let peakCoreTempC = -999;
+  let minCoreTempC = 999;
   let maxThermalDiffC = 0;
+  let validSurfaceSamples = 0;
 
   for (let i = 0; i < sorted.length; i++) {
     const cur = sorted[i];
     if (cur.coreTempC > peakCoreTempC) peakCoreTempC = cur.coreTempC;
+    if (cur.coreTempC < minCoreTempC) minCoreTempC = cur.coreTempC;
     if (typeof cur.surfaceTempC === "number" && Number.isFinite(cur.surfaceTempC)) {
+      validSurfaceSamples++;
       const diff = Math.abs(cur.coreTempC - cur.surfaceTempC);
       if (diff > maxThermalDiffC) maxThermalDiffC = diff;
     }
@@ -135,11 +139,17 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
       const prev = sorted[i - 1];
       const dt = Math.max(0, cur.elapsedHours - prev.elapsedHours);
       const avgT = (cur.coreTempC + prev.coreTempC) / 2.0;
-      maturityDegCHr += Math.max(0, avgT - t0) * dt;
-    } else if (cur.elapsedHours > 0) {
+      // P3 Freeze Physics: hydration halts below 0°C (never accumulate maturity on frozen ice)
+      if (avgT > 0.0 && prev.coreTempC > 0.0 && cur.coreTempC > 0.0) {
+        maturityDegCHr += Math.max(0, avgT - t0) * dt;
+      }
+    } else if (cur.elapsedHours > 0 && cur.elapsedHours <= 6 && cur.coreTempC > 0.0) {
       maturityDegCHr += Math.max(0, cur.coreTempC - t0) * cur.elapsedHours;
     }
   }
+
+  const distinctTimes = new Set(sorted.map((s) => s.elapsedHours));
+  const observedSpanHours = sorted.length >= 2 ? sorted[sorted.length - 1].elapsedHours - sorted[0].elapsedHours : 0;
 
   const curingAgeHours = sorted.length ? sorted[sorted.length - 1].elapsedHours : 0;
   const curingAgeDays = Number((curingAgeHours / 24).toFixed(2));
@@ -176,10 +186,27 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
       `Thermal Cracking Differential: Core-to-surface ΔT = ${maxThermalDiffC.toFixed(1)}°C > 20.0°C limit (apply insulated curing blankets immediately).`
     );
   }
+  if (peakCoreTempC >= 50.0 && validSurfaceSamples === 0) {
+    thermalAlerts.push(
+      `Missing surface temperature sensor on elevated-heat pour (${peakCoreTempC.toFixed(1)}°C >= 50°C): cannot verify ΔT <= 20°C thermal-crack safety.`
+    );
+  }
+  if (sorted.length > 0 && minCoreTempC <= 0.0) {
+    thermalAlerts.push(
+      `FREEZE DAMAGE RISK (ACI 306R / IS 456): Core concrete temperature dropped to ${minCoreTempC.toFixed(1)}°C (<= 0°C ice formation halts hydration).`
+    );
+  }
 
   const blockingReasons: string[] = [...telemetryTamperAlerts];
-  if (sorted.length < 2) {
-    blockingReasons.push("Insufficient LoRaWAN curing telemetry samples (need >= 2 timestamped readings).");
+  if (sorted.length < 2 || distinctTimes.size < 2 || observedSpanHours < 1.0) {
+    blockingReasons.push(
+      "Insufficient or frozen LoRaWAN telemetry: need >= 2 distinct timestamps spanning >= 1.0h."
+    );
+  }
+  if (sorted.length > 0 && sorted[0].elapsedHours > 6.0) {
+    blockingReasons.push(
+      `Missing initial placement baseline: first sensor sample starts at ${sorted[0].elapsedHours}h (>6h ceiling).`
+    );
   }
   if (curingAgeHours < minHoursGuard) {
     blockingReasons.push(

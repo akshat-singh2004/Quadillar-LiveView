@@ -30,11 +30,56 @@ interface ModalVisionPayload {
 const SEVERE_DEFECT_RE =
   /(exposed\s*rebar|spalling|honeycomb|crack|corrosion|delamination|segregation|void)/i;
 
+function isValidEncodedImage(raw: unknown): boolean {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  const b64 = trimmed.includes(",") ? trimmed.split(",").slice(1).join(",") : trimmed;
+  if (!b64 || b64.length < 40 || !/^[A-Za-z0-9+/=\s]+$/.test(b64)) return false;
+  try {
+    const buf = Buffer.from(b64, "base64");
+    if (buf.length < 64) return false;
+    const isPng =
+      buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47 && buf.includes(Buffer.from("IEND"));
+    const isJpeg = buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    const isWebp = buf.slice(0, 4).toString("ascii") === "RIFF" && buf.slice(8, 12).toString("ascii") === "WEBP";
+    return isPng || isJpeg || isWebp;
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Record<string, unknown>;
     const task = body?.task === "RECONSTRUCT_3D" ? "RECONSTRUCT_3D" : "AUDIT_4K_DEFECTS";
-    const projectId = String(body?.project_id || body?.projectId || "vanguard-tower-a");
+    const projectId = String(body?.project_id || body?.projectId || "unassigned-project").trim().toLowerCase();
+
+    // V3 Pre-Flight Validation: reject malformed image payloads BEFORE calling Modal GPU
+    if (task === "RECONSTRUCT_3D") {
+      const imgs = body?.images_b64;
+      if (!Array.isArray(imgs) || imgs.length < 2 || imgs.length > 12 || !imgs.every(isValidEncodedImage)) {
+        return NextResponse.json(
+          { ok: false, code: "INVALID_VISION_INPUT", error: "RECONSTRUCT_3D requires images_b64 array of 2–12 valid PNG/JPEG/WEBP images." },
+          { status: 400 }
+        );
+      }
+      if (body?.max_points !== undefined) {
+        const mp = Number(body.max_points);
+        if (!Number.isFinite(mp) || mp < 1000 || mp > 250000) {
+          return NextResponse.json(
+            { ok: false, code: "INVALID_MAX_POINTS", error: "max_points must be between 1,000 and 250,000." },
+            { status: 400 }
+          );
+        }
+      }
+    } else {
+      if (!isValidEncodedImage(body?.image_b64)) {
+        return NextResponse.json(
+          { ok: false, code: "INVALID_VISION_INPUT", error: "AUDIT_4K_DEFECTS requires a valid base64 PNG/JPEG/WEBP image_b64." },
+          { status: 400 }
+        );
+      }
+    }
     const unitId = String(body?.unit_id || "SITE-WIDE");
     const gpsLock = body?.gps_lock ? ` @ GPS(${String(body.gps_lock)})` : "";
 

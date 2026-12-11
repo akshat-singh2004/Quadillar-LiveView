@@ -23,7 +23,8 @@ export interface CubeAuditInput {
   elementGlobalId?: string;
   elementTag: string;
   ulrRawOrQrText: string;
-  reportDateIso: string; // e.g. "2023-03-14"
+  reportDateIso: string; // e.g. "2026-12-01"
+  pourDateIso?: string; // Optional historical pour anchor (within 45d of reportDateIso)
   concreteGrade: string; // e.g. "M30", "M40", "M50"
   testAgeDays: 3 | 7 | 14 | 28 | number;
   cubeStrengthsMpa: number[]; // 3-cube sample per IS 456 Cl. 15.4
@@ -70,9 +71,18 @@ export function extractUlrFromQrOrText(raw: string): string {
   return cleaned.replace(/[^A-Z0-9]/g, "");
 }
 
-export function parseAndValidateNablUlr(rawInput: string, reportDateIso?: string): NablUlrParseResult {
-  const ulr = extractUlrFromQrOrText(rawInput);
+export function parseAndValidateNablUlr(
+  rawInput: string,
+  reportDateIso?: string,
+  pourDateIso?: string
+): NablUlrParseResult {
   const anomalies: string[] = [];
+  if (/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]|[^\x20-\x7E]/.test(rawInput || "")) {
+    anomalies.push(
+      "Unicode/homoglyph tampering detected in NABL ULR input (invisible zero-width or non-ASCII characters prohibited)."
+    );
+  }
+  const ulr = extractUlrFromQrOrText(rawInput);
 
   let format: NablUlrFormat | "INVALID" = "INVALID";
   let certificateNo: string | null = null;
@@ -129,6 +139,20 @@ export function parseAndValidateNablUlr(rawInput: string, reportDateIso?: string
       if (parsed > Date.now() + 24 * 3600 * 1000) {
         anomalies.push("Post-dated lab certificate detected (reportDateIso is in the future).");
       }
+      const ageDays = (Date.now() - parsed) / 86_400_000;
+      let historicalMatched = false;
+      if (pourDateIso) {
+        const pourMs = Date.parse(pourDateIso);
+        if (!Number.isNaN(pourMs)) {
+          const deltaDays = (parsed - pourMs) / 86_400_000;
+          if (deltaDays >= 1 && deltaDays <= 60) historicalMatched = true;
+        }
+      }
+      if (ageDays > 365 && !historicalMatched) {
+        anomalies.push(
+          `Stale/recycled lab certificate: reportDateIso (${reportDateIso}) is ${Math.floor(ageDays)} days old (>365d limit for live pour release).`
+        );
+      }
     }
   }
 
@@ -155,7 +179,7 @@ function parseGradeFck(grade: string): { fck: number; valid: boolean } {
 }
 
 export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict {
-  const ulr = parseAndValidateNablUlr(input.ulrRawOrQrText, input.reportDateIso);
+  const ulr = parseAndValidateNablUlr(input.ulrRawOrQrText, input.reportDateIso, input.pourDateIso);
   const fraudFlags = [...ulr.anomalies];
 
   if (input.claimedAccreditedLab !== false && !ulr.validFormat) {
@@ -166,8 +190,10 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
   const fck = gradeParsed.fck;
   const cubes = input.cubeStrengthsMpa.filter((n) => Number.isFinite(n) && n > 0 && n <= 150);
   const hasImpossibleCube = input.cubeStrengthsMpa.some((n) => !Number.isFinite(n) || n <= 0 || n > 150);
-  const meanMpa = cubes.length ? Number((cubes.reduce((a, b) => a + b, 0) / cubes.length).toFixed(2)) : 0;
-  const minIndividualMpa = cubes.length ? Number(Math.min(...cubes).toFixed(2)) : 0;
+  const rawMeanMpa = cubes.length ? cubes.reduce((a, b) => a + b, 0) / cubes.length : 0;
+  const rawMinIndividualMpa = cubes.length ? Math.min(...cubes) : 0;
+  const meanMpa = Number(rawMeanMpa.toFixed(2));
+  const minIndividualMpa = Number(rawMinIndividualMpa.toFixed(2));
 
   // IS 456:2000 Cl. 15.4: individual variation of any specimen from sample mean must be <= +/-15%
   const maxIndividualVariationPct =
@@ -202,17 +228,17 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
   if (hasImpossibleCube) {
     failures.push("Physically impossible cube compressive strength detected (allowed range >0 to 150 MPa).");
   }
-  if (cubes.length < 3) {
-    failures.push(`IS 456 Cl. 15.4 requires 3 cube specimens per sample (received ${cubes.length}).`);
+  if (cubes.length < 3 || cubes.length > 6) {
+    failures.push(`IS 456 Cl. 15.4 requires 3 specimens per sample (max 6 for split check; received ${cubes.length}).`);
   }
   if (cubes.length > 0) {
-    if (meanMpa < requiredMeanMpa) {
+    if (rawMeanMpa + 1e-9 < requiredMeanMpa) {
       failures.push(
-        `Mean strength ${meanMpa} MPa < IS 456 Amd.4 Table 11 limit ${requiredMeanMpa} MPa for ${input.concreteGrade} (${input.testAgeDays}d).`
+        `Exact mean strength ${rawMeanMpa.toFixed(4)} MPa < IS 456 Amd.4 Table 11 limit ${requiredMeanMpa} MPa for ${input.concreteGrade} (${input.testAgeDays}d).`
       );
     }
-    if (minIndividualMpa < requiredMinIndividualMpa) {
-      failures.push(`Lowest individual cube ${minIndividualMpa} MPa < IS 456 floor ${requiredMinIndividualMpa} MPa.`);
+    if (rawMinIndividualMpa + 1e-9 < requiredMinIndividualMpa) {
+      failures.push(`Lowest individual cube ${rawMinIndividualMpa.toFixed(4)} MPa < IS 456 floor ${requiredMinIndividualMpa} MPa.`);
     }
     if (maxIndividualVariationPct > 15.0) {
       failures.push(

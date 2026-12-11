@@ -134,21 +134,21 @@ export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): 
   // 1) Infer IFC Element Type (prefer active defect clause if present, else full transcript)
   const typeSource = activeText || t;
   let ifcType = "IfcWall";
-  if (/(column|pillar|stambh|khamba|col[-\s]?[a-z0-9]+)/i.test(typeSource)) ifcType = "IfcColumn";
-  else if (/(beam|girder|lintel|bheem)/i.test(typeSource)) ifcType = "IfcBeam";
-  else if (/(slab|chhat|deck|podium|floor|raft|chajja)/i.test(typeSource)) ifcType = "IfcSlab";
+  if (/(column|pillar|stambh|khamba|col[-\s]?[a-z0-9]+|कॉलम|स्तंभ|ખાંભો|કોલમ)/i.test(typeSource)) ifcType = "IfcColumn";
+  else if (/(beam|girder|lintel|bheem|बीम|गर्डर|બીમ)/i.test(typeSource)) ifcType = "IfcBeam";
+  else if (/(slab|chhat|deck|podium|floor|raft|chajja|स्लैब|छत|સ્લેબ)/i.test(typeSource)) ifcType = "IfcSlab";
   else if (/(footing|foundation|neev|pile)/i.test(typeSource)) ifcType = "IfcFooting";
-  else if (/(wall|diwar|deewar|brick|aac|masonry|partition)/i.test(typeSource)) ifcType = "IfcWall";
+  else if (/(wall|diwar|deewar|brick|aac|masonry|partition|दीवार|દિવાલ)/i.test(typeSource)) ifcType = "IfcWall";
 
   // 2) Infer Defect Category strictly from un-negated clauses
   let defectCategory = hasAnyCleanClause ? "COMPLIANT_INSPECTION_SIGNOFF" : "GENERAL_SITE_OBSERVATION";
   let severity: "CRITICAL_NCR" | "WARNING" | "OBSERVATION" = "OBSERVATION";
 
   if (activeText) {
-    if (/(honeycomb|void|khokhla|segregation|cavity)/i.test(activeText)) {
+    if (/(honeycomb|void|khokhla|segregation|cavity|हनीकॉम्ब|खोखला|हनीकोम्ब)/i.test(activeText)) {
       defectCategory = "CONCRETE_HONEYCOMBING";
       severity = "CRITICAL_NCR";
-    } else if (/(spall|chip|toot|broken|crack|darar|bulge|bahar nikal|out of plumb|tedha|plumb)/i.test(activeText)) {
+    } else if (/(spall|chip|toot|broken|crack|darar|bulge|bahar nikal|out of plumb|tedha|plumb|दरार|झुकाव|टेढ़ा|टूटा|તિરાડ|તડ)/i.test(activeText)) {
       defectCategory = "STRUCTURAL_DEVIATION_OR_SPALLING";
       severity = "CRITICAL_NCR";
     } else if (/(aac|brick swap|wrong material|badal diya|duplicat|nakli|low grade|paani mila)/i.test(activeText)) {
@@ -175,10 +175,12 @@ export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): 
 
   const devSource = activeText || t;
   let measuredDeviationMm: number | null = null;
-  const mmMatch = devSource.match(/(\d+(?:\.\d+)?)\s*(?:mm|millimeter|milli)/i);
-  const cmMatch = devSource.match(/(\d+(?:\.\d+)?)\s*(?:cm|centimeter)/i);
+  const mmMatch = devSource.match(/(\d+(?:\.\d+)?)\s*(?:mm|millimeter|milli|मिमी)/i);
+  const cmMatch = devSource.match(/(\d+(?:\.\d+)?)\s*(?:cm|centimeter|सेमी)/i);
+  const inMatch = devSource.match(/(\d+(?:\.\d+)?)\s*(?:inches|inch|in\b|इंच)/i);
   if (mmMatch) measuredDeviationMm = Number(mmMatch[1]);
   else if (cmMatch) measuredDeviationMm = Number((Number(cmMatch[1]) * 10).toFixed(1));
+  else if (inMatch) measuredDeviationMm = Number((Number(inMatch[1]) * 25.4).toFixed(1));
 
   // Any >12mm deviation in an un-negated clause escalates to CRITICAL_NCR
   if (activeText && measuredDeviationMm !== null && measuredDeviationMm > 12.0) {

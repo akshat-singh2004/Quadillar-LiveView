@@ -101,7 +101,27 @@ def run_ids_gate(ifc_path: Path, ids_xml: Path, out_json: Path, out_html: Path) 
     else:
         spec_doc = ids.open(str(ids_xml))
 
-    ifc_model = ifcopenshell.open(str(ifc_path))
+    try:
+        ifc_model = ifcopenshell.open(str(ifc_path))
+    except Exception as exc:
+        err_payload = {
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "ifc_file": ifc_path.name,
+            "ifc_schema": "CORRUPT_OR_UNREADABLE",
+            "ids_contract": ids_xml.name,
+            "gate_decision": "REJECT_INCOMPLETE_BIM",
+            "specifications_passed": 0,
+            "specifications_total": 4,
+            "compliance_score_pct": 0.0,
+            "unique_failing_global_ids_count": 0,
+            "failing_global_ids": [],
+            "specifications": [],
+            "error": f"Corrupt or unreadable IFC file: {exc}",
+        }
+        err_payload["evidence_sha256"] = hashlib.sha256(json.dumps(err_payload, sort_keys=True).encode("utf-8")).hexdigest()
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(err_payload, indent=2), encoding="utf-8")
+        return err_payload
     spec_doc.validate(ifc_model)
 
     # Generate official buildingSMART HTML report for architect download/remediation
@@ -222,6 +242,9 @@ def main() -> None:
                 print(f"         -> {rq['failed_count']} failed: {rq['requirement']} | e.g. {sample}")
     print(f"Evidence Hash : {res['evidence_sha256']}")
     print("Saved         : specs/quadillar_structural_gate.ids + outputs/ids_compliance_report.{json,html} + ../public/models/latest_ids_compliance.json")
+    if res.get("error"):
+        print(f"Error         : {res['error']}")
+        raise SystemExit(2)
 
 
 if __name__ == "__main__":

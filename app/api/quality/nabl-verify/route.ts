@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auditNablCubeReport, CubeAuditInput } from "@/lib/governance/nablUlrVerifier";
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
+import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,7 +9,12 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const body = (await req.json()) as Partial<CubeAuditInput>;
-    if (!body?.projectId || !body?.elementTag || !body?.ulrRawOrQrText || !Array.isArray(body?.cubeStrengthsMpa)) {
+    if (
+      typeof body?.projectId !== "string" || !body.projectId.trim() ||
+      typeof body?.elementTag !== "string" || !body.elementTag.trim() ||
+      typeof body?.ulrRawOrQrText !== "string" || !body.ulrRawOrQrText.trim() ||
+      !Array.isArray(body?.cubeStrengthsMpa)
+    ) {
       return NextResponse.json(
         {
           ok: false,
@@ -18,17 +24,47 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const normalizedProjectId = body.projectId.trim().toLowerCase();
+    const elementTag = body.elementTag.trim();
+
     const verdict = auditNablCubeReport({
-      projectId: String(body.projectId),
-      elementTag: String(body.elementTag),
-      elementGlobalId: body.elementGlobalId ? String(body.elementGlobalId) : undefined,
-      ulrRawOrQrText: String(body.ulrRawOrQrText),
+      projectId: normalizedProjectId,
+      elementTag,
+      elementGlobalId: typeof body.elementGlobalId === "string" ? body.elementGlobalId : undefined,
+      ulrRawOrQrText: body.ulrRawOrQrText,
       reportDateIso: String(body.reportDateIso || new Date().toISOString().slice(0, 10)),
+      pourDateIso: typeof body.pourDateIso === "string" ? body.pourDateIso : undefined,
       concreteGrade: String(body.concreteGrade || "M30"),
-      testAgeDays: Number(body.testAgeDays || 28),
+      testAgeDays: Number(body.testAgeDays ?? 28),
       cubeStrengthsMpa: body.cubeStrengthsMpa.map(Number),
       claimedAccreditedLab: body.claimedAccreditedLab !== false,
     });
+
+    // H2 Anti-Photocopy Replay Check: detect reuse of same NABL ULR on a DIFFERENT element or project
+    const supabase = getSupabaseAdmin();
+    if (supabase && verdict.ulr.validFormat && verdict.ulr.normalizedUlr) {
+      const { data: priorRows } = await supabase
+        .from("section_65b_audit_ledger")
+        .select("project_id, synthesis_report")
+        .eq("primary_governor", "NABL-ULR-GATE")
+        .ilike("synthesis_report", `%ULR=${verdict.ulr.normalizedUlr}%`)
+        .limit(10);
+
+      if (Array.isArray(priorRows) && priorRows.length > 0) {
+        const expectedTagMarker = `] ${elementTag} (`;
+        const foreignReuse = priorRows.find(
+          (row) =>
+            String(row.project_id || "").toLowerCase() !== normalizedProjectId ||
+            !String(row.synthesis_report || "").includes(expectedTagMarker)
+        );
+        if (foreignReuse) {
+          verdict.fraudFlags.push(
+            `Photocopied/replayed NABL ULR '${verdict.ulr.normalizedUlr}' already sealed for another element/project (${foreignReuse.project_id}).`
+          );
+          verdict.gateDecision = "HOLD_ESCROW_NCR";
+        }
+      }
+    }
 
     const isHold = verdict.gateDecision === "HOLD_ESCROW_NCR";
     const reasonText = [...verdict.fraudFlags, ...verdict.is456Check.failures].join("; ");
@@ -49,7 +85,10 @@ export async function POST(req: NextRequest) {
       blockingReason: reasonText || "NABL/IS 456 cube verification hold.",
     });
 
-    return NextResponse.json({ ok: verdict.gateDecision === "RELEASE_MILESTONE", verdict, persistence }, { status: verdict.gateDecision === "RELEASE_MILESTONE" ? 200 : 409 });
+    return NextResponse.json(
+      { ok: verdict.gateDecision === "RELEASE_MILESTONE", verdict, persistence },
+      { status: verdict.gateDecision === "RELEASE_MILESTONE" ? 200 : 409 }
+    );
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "NABL audit failed." },
