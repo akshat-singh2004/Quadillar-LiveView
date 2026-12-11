@@ -13,6 +13,12 @@ import {
   StageGateRecord,
   validateScaleProof,
 } from "@/lib/v2/authorityEngine";
+import {
+  attachV2SessionCookie,
+  clearV2SessionCookie,
+  generateInviteToken,
+  readV2SessionFromRequest,
+} from "@/lib/v2/sessionAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,6 +33,7 @@ const VALID_ROLES: CollaboratorRole[] = [
   "CONTRACTOR",
   "SUPERVISOR",
 ];
+const BUCKET = "v2-evidence";
 
 async function claimV2DocumentLock(params: {
   namespace: string;
@@ -55,60 +62,107 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Supabase admin unavailable." }, { status: 503 });
   }
 
-  const projectId = (req.nextUrl.searchParams.get("projectId") || "").trim().toLowerCase();
-  const actorId = (req.nextUrl.searchParams.get("actorId") || "").trim();
-  if (!projectId) {
-    const { data: projects, error } = await supabase
-      .from("v2_projects")
-      .select("project_id, project_name, scale_tier, contract_value_inr, status, created_at")
-      .order("created_at", { ascending: false });
-    if (error) {
-      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-    }
+  // Zero Cross-Tenant Leakage: Require valid HttpOnly signed session cookie to view project data
+  const session = readV2SessionFromRequest(req);
+  if (!session) {
     return NextResponse.json(
-      { ok: true, projects: projects || [] },
+      { ok: true, authenticated: false, projects: [], project: null },
       { headers: { "Cache-Control": "no-store" } }
     );
   }
 
-  const [{ data: project }, { data: members }, { data: gates }, { data: drawings }] = await Promise.all([
-    supabase.from("v2_projects").select("*").eq("project_id", projectId).maybeSingle(),
-    supabase.from("v2_project_members").select("*").eq("project_id", projectId).eq("active", true),
-    supabase.from("v2_stage_gates").select("*").eq("project_id", projectId).order("stage_order", { ascending: true }),
-    supabase.from("v2_drawing_revisions").select("*").eq("project_id", projectId).order("revision_no", { ascending: false }),
-  ]);
+  const projectId = session.projectId;
+  const actorId = session.actorId;
+
+  const [{ data: project }, { data: members }, { data: gates }, { data: drawings }, { data: mediaRows }] =
+    await Promise.all([
+      supabase.from("v2_projects").select("*").eq("project_id", projectId).maybeSingle(),
+      supabase.from("v2_project_members").select("*").eq("project_id", projectId).eq("active", true),
+      supabase.from("v2_stage_gates").select("*").eq("project_id", projectId).order("stage_order", { ascending: true }),
+      supabase.from("v2_drawing_revisions").select("*").eq("project_id", projectId).order("revision_no", { ascending: false }),
+      supabase.from("v2_media_assets").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
+    ]);
 
   if (!project) {
-    return NextResponse.json({ ok: false, error: `v2 project '${projectId}' not found.` }, { status: 404 });
+    const res = NextResponse.json(
+      { ok: true, authenticated: false, projects: [], project: null },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+    clearV2SessionCookie(res);
+    return res;
   }
 
   const member = (members || []).find((m: any) => m.actor_id === actorId);
-  const viewerRole: CollaboratorRole = (member?.role as CollaboratorRole) || "HOMEOWNER";
+  if (!member) {
+    const res = NextResponse.json(
+      { ok: true, authenticated: false, projects: [], project: null },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+    clearV2SessionCookie(res);
+    return res;
+  }
 
-  const formattedGates = ((gates || []) as StageGateRecord[]).map((g) => formatDualLensGate(g, viewerRole));
-  const totalProtectedInr = formattedGates.reduce((s, g) => s + (g.laymanView.moneySafeInEscrow ? g.laymanView.moneyProtectedInr : 0), 0);
+  // Generate short-lived private signed CDN URLs for all uploaded evidence
+  const rawMedia = mediaRows || [];
+  const mediaWithUrls = await Promise.all(
+    rawMedia.map(async (m: any) => {
+      const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(m.storage_path, 3600);
+      return {
+        ...m,
+        signed_url: signed?.signedUrl || null,
+      };
+    })
+  );
+
+  const viewerRole = member.role as CollaboratorRole;
+  const formattedGates = ((gates || []) as StageGateRecord[]).map((g) => ({
+    ...formatDualLensGate(g, viewerRole),
+    media: mediaWithUrls.filter((m: any) => m.gate_id === g.gate_id),
+  }));
+
+  const totalProtectedInr = formattedGates.reduce(
+    (s, g) => s + (g.laymanView.moneySafeInEscrow ? g.laymanView.moneyProtectedInr : 0),
+    0
+  );
   const redCount = formattedGates.filter((g) => g.laymanView.trafficLight === "RED").length;
   const greenCount = formattedGates.filter((g) => g.laymanView.trafficLight === "GREEN").length;
 
-  return NextResponse.json({
-    ok: true,
-    project,
-    viewer: {
-      actorId: actorId || "anonymous-viewer",
-      role: viewerRole,
-      lens: viewerRole === "HOMEOWNER" ? "LAYMAN_TRAFFIC_LIGHT" : viewerRole === "CONTRACTOR" || viewerRole === "SUPERVISOR" ? "MOBILE_ACTION_QUEUE" : "PRO_TECHNICAL",
+  // Owner's Permanent Wall X-Ray Vault: every concealed MEP / waterproofing photo indexed by room/zone
+  const xrayVault = mediaWithUrls.filter(
+    (m: any) => m.asset_kind === "XRAY_CONCEALED_MEP" || String(m.gate_id).includes("concealed-mep")
+  );
+
+  return NextResponse.json(
+    {
+      ok: true,
+      authenticated: true,
+      project,
+      viewer: {
+        actorId: member.actor_id,
+        displayName: member.display_name,
+        role: viewerRole,
+        licenseRef: member.license_ref || null,
+        lens:
+          viewerRole === "HOMEOWNER"
+            ? "LAYMAN_TRAFFIC_LIGHT"
+            : viewerRole === "CONTRACTOR" || viewerRole === "SUPERVISOR"
+            ? "MOBILE_ACTION_QUEUE"
+            : "PRO_TECHNICAL",
+      },
+      laymanSummary: {
+        overallTrafficLight: redCount > 0 ? "RED" : greenCount === formattedGates.length ? "GREEN" : "AMBER",
+        moneySafeInEscrowInr: totalProtectedInr,
+        stagesCleared: `${greenCount} of ${formattedGates.length} checks verified`,
+        plcOrHardwareRequired: project.scale_tier !== "HOME_VILLA",
+      },
+      members: members || [],
+      activeDrawings: (drawings || []).filter((d: any) => d.status === "ACTIVE_GFC"),
+      drawingHistory: drawings || [],
+      xrayVault,
+      gates: formattedGates,
     },
-    laymanSummary: {
-      overallTrafficLight: redCount > 0 ? "RED" : greenCount === formattedGates.length ? "GREEN" : "AMBER",
-      moneySafeInEscrowInr: totalProtectedInr,
-      stagesCleared: `${greenCount} of ${formattedGates.length} checks verified`,
-      plcOrHardwareRequired: project.scale_tier !== "HOME_VILLA",
-    },
-    members: members || [],
-    activeDrawings: (drawings || []).filter((d: any) => d.status === "ACTIVE_GFC"),
-    drawingHistory: drawings || [],
-    gates: formattedGates,
-  }, { headers: { "Cache-Control": "no-store" } });
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }
 
 export async function POST(req: NextRequest) {
@@ -123,15 +177,15 @@ export async function POST(req: NextRequest) {
     }
 
     const action = String(body.action || "").trim().toUpperCase();
-    const projectId = String(body.projectId || "").trim().toLowerCase();
-    if (!projectId) {
-      return NextResponse.json({ ok: false, error: "projectId is required." }, { status: 400 });
-    }
 
     // ------------------------------------------------------------------
-    // 1) BOOTSTRAP_PROJECT — Create Adaptive Scale Project + Members + Gates
+    // 1) BOOTSTRAP_PROJECT — Initializes clean project & mints founder's HttpOnly session
     // ------------------------------------------------------------------
     if (action === "BOOTSTRAP_PROJECT") {
+      const projectId = String(body.projectId || "").trim().toLowerCase();
+      if (!projectId) {
+        return NextResponse.json({ ok: false, error: "projectId is required." }, { status: 400 });
+      }
       const scaleTier = String(body.scaleTier || "HOME_VILLA").toUpperCase() as ScaleTier;
       if (!VALID_TIERS.includes(scaleTier)) {
         return NextResponse.json({ ok: false, error: "Invalid scaleTier." }, { status: 400 });
@@ -143,18 +197,15 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, error: "Provide at least 1 project member." }, { status: 400 });
       }
 
-      const { error: pErr } = await supabase.from("v2_projects").upsert(
-        {
-          project_id: projectId,
-          project_name: projectName,
-          scale_tier: scaleTier,
-          contract_value_inr: Number.isFinite(contractValueInr) ? contractValueInr : 0,
-          eway_threshold_inr: 50000,
-          status: "ACTIVE",
-        },
-        { onConflict: "project_id" }
-      );
-      if (pErr) return NextResponse.json({ ok: false, error: pErr.message }, { status: 500 });
+      // Prevent overwriting an existing project without an active founder session
+      const { data: existingProj } = await supabase
+        .from("v2_projects")
+        .select("project_id")
+        .eq("project_id", projectId)
+        .maybeSingle();
+      if (existingProj) {
+        return NextResponse.json({ ok: false, code: "PROJECT_ALREADY_EXISTS", error: `Project '${projectId}' already exists.` }, { status: 409 });
+      }
 
       const memberRows = rawMembers.map((m: any) => {
         const role = String(m?.role || "").toUpperCase() as CollaboratorRole;
@@ -171,31 +222,77 @@ export async function POST(req: NextRequest) {
         };
       });
 
-      const { error: mErr } = await supabase
-        .from("v2_project_members")
-        .upsert(memberRows, { onConflict: "project_id,actor_id" });
+      const { error: pErr } = await supabase.from("v2_projects").insert({
+        project_id: projectId,
+        project_name: projectName,
+        scale_tier: scaleTier,
+        contract_value_inr: Number.isFinite(contractValueInr) && contractValueInr >= 0 ? contractValueInr : 0,
+        eway_threshold_inr: 50000,
+        status: "ACTIVE",
+      });
+      if (pErr) return NextResponse.json({ ok: false, error: pErr.message }, { status: 500 });
+
+      const { error: mErr } = await supabase.from("v2_project_members").insert(memberRows);
       if (mErr) return NextResponse.json({ ok: false, error: mErr.message }, { status: 500 });
 
-      const defaultGates = buildDefaultStageGates(projectId, scaleTier, Number.isFinite(contractValueInr) ? contractValueInr : 0);
-      const { error: gErr } = await supabase
-        .from("v2_stage_gates")
-        .upsert(defaultGates, { onConflict: "gate_id" });
+      const defaultGates = buildDefaultStageGates(
+        projectId,
+        scaleTier,
+        Number.isFinite(contractValueInr) ? contractValueInr : 0
+      );
+      const { error: gErr } = await supabase.from("v2_stage_gates").insert(defaultGates);
       if (gErr) return NextResponse.json({ ok: false, error: gErr.message }, { status: 500 });
 
-      return NextResponse.json({
+      const founder = memberRows[0];
+      const res = NextResponse.json({
         ok: true,
         projectId,
         scaleTier,
+        sessionActorId: founder.actor_id,
+        sessionRole: founder.role,
         membersRegistered: memberRows.length,
         gatesInitialized: defaultGates.map((g) => ({ gateId: g.gate_id, stageOrder: g.stage_order, gateType: g.gate_type })),
       });
+      attachV2SessionCookie(res, {
+        projectId,
+        actorId: founder.actor_id,
+        role: founder.role,
+        displayName: founder.display_name,
+      });
+      return res;
     }
 
-    // All subsequent actions require an active verified member on this project
-    const actorId = String(body.actorId || "").trim();
-    if (!actorId) {
-      return NextResponse.json({ ok: false, error: "actorId is required." }, { status: 400 });
+    // ------------------------------------------------------------------
+    // ALL SUBSEQUENT MUTATIONS REQUIRE VALID SIGNED HttpOnly SESSION COOKIE
+    // ------------------------------------------------------------------
+    const session = readV2SessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json(
+        { ok: false, code: "SESSION_REQUIRED", error: "Active role-locked session required. Open your role invite link or initialize a project." },
+        { status: 401 }
+      );
     }
+
+    // Strict Anti-Impersonation Check: Client body can NEVER claim another actorId or projectId
+    if (body.actorId && String(body.actorId).trim() !== session.actorId) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "SESSION_IMPERSONATION_BLOCKED",
+          error: `Impersonation blocked: signed session belongs to '${session.actorId}' (${session.role}), not '${body.actorId}'.`,
+        },
+        { status: 403 }
+      );
+    }
+    if (body.projectId && String(body.projectId).trim().toLowerCase() !== session.projectId) {
+      return NextResponse.json(
+        { ok: false, code: "CROSS_PROJECT_FORBIDDEN", error: "Signed session is locked to a different project." },
+        { status: 403 }
+      );
+    }
+
+    const projectId = session.projectId;
+    const actorId = session.actorId;
 
     const [{ data: project }, { data: member }] = await Promise.all([
       supabase.from("v2_projects").select("*").eq("project_id", projectId).maybeSingle(),
@@ -208,24 +305,40 @@ export async function POST(req: NextRequest) {
         .maybeSingle(),
     ]);
 
-    if (!project) {
-      return NextResponse.json({ ok: false, error: `Project '${projectId}' not found.` }, { status: 404 });
-    }
-    if (!member) {
-      return NextResponse.json(
-        { ok: false, code: "UNREGISTERED_ACTOR", error: `Actor '${actorId}' is not an active member of '${projectId}'.` },
-        { status: 403 }
-      );
+    if (!project || !member) {
+      return NextResponse.json({ ok: false, code: "INVALID_SESSION_MEMBER", error: "Project or member no longer active." }, { status: 403 });
     }
     const actorRole = member.role as CollaboratorRole;
 
     // ------------------------------------------------------------------
-    // 1B) ADD_MEMBER — Owner / Architect / QS registers real collaborators
+    // DELETE_PROJECT — Cleanly deletes project, media storage & clears session
+    // ------------------------------------------------------------------
+    if (action === "DELETE_PROJECT") {
+      if (!["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(actorRole)) {
+        return NextResponse.json({ ok: false, code: "DELETE_FORBIDDEN", error: "Only Owner, Architect, or QS can delete a project." }, { status: 403 });
+      }
+      const { data: assets } = await supabase.from("v2_media_assets").select("storage_path").eq("project_id", projectId);
+      const paths = (assets || []).map((a: any) => a.storage_path).filter(Boolean);
+      if (paths.length > 0) {
+        await supabase.storage.from(BUCKET).remove(paths);
+      }
+      await supabase.from("v2_document_claims").delete().like("claim_key", `${projectId}:%`);
+      await supabase.from("ncr_escrow_gates").delete().ilike("project_id", projectId);
+      await supabase.from("governor_events").delete().ilike("project_id", projectId);
+      await supabase.from("v2_projects").delete().eq("project_id", projectId);
+
+      const res = NextResponse.json({ ok: true, deletedProjectId: projectId, storageFilesRemoved: paths.length });
+      clearV2SessionCookie(res);
+      return res;
+    }
+
+    // ------------------------------------------------------------------
+    // ADD_MEMBER — Registers collaborator & immediately mints 1-tap role invite link
     // ------------------------------------------------------------------
     if (action === "ADD_MEMBER") {
       if (!["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(actorRole)) {
         return NextResponse.json(
-          { ok: false, code: "TEAM_ADMIN_FORBIDDEN", error: `Role '${actorRole}' cannot modify project team memberships.` },
+          { ok: false, code: "TEAM_ADMIN_FORBIDDEN", error: `Role '${actorRole}' cannot register project collaborators.` },
           { status: 403 }
         );
       }
@@ -237,6 +350,7 @@ export async function POST(req: NextRequest) {
       if (!newActorId || !displayName || !VALID_ROLES.includes(role)) {
         return NextResponse.json({ ok: false, error: "Provide displayName, valid role, and actor ID." }, { status: 400 });
       }
+
       const { error: addErr } = await supabase.from("v2_project_members").upsert(
         {
           project_id: projectId,
@@ -249,23 +363,42 @@ export async function POST(req: NextRequest) {
         { onConflict: "project_id,actor_id" }
       );
       if (addErr) return NextResponse.json({ ok: false, error: addErr.message }, { status: 500 });
-      return NextResponse.json({ ok: true, projectId, addedMember: { actorId: newActorId, displayName, role, licenseRef } });
+
+      const { rawToken, tokenHash } = generateInviteToken();
+      const expiresAt = new Date(Date.now() + 1000 * 60 * 60 * 24 * 7).toISOString();
+      await supabase.from("v2_invite_tokens").insert({
+        token_hash: tokenHash,
+        project_id: projectId,
+        actor_id: newActorId,
+        role,
+        created_by_actor_id: actorId,
+        expires_at: expiresAt,
+      });
+
+      return NextResponse.json({
+        ok: true,
+        projectId,
+        addedMember: { actorId: newActorId, displayName, role, licenseRef },
+        inviteToken: rawToken,
+        invitePath: `/v2?invite=${encodeURIComponent(rawToken)}`,
+        expiresAt,
+      });
     }
 
     // ------------------------------------------------------------------
-    // 1C) UPDATE_STAGE_BUDGET — Homeowner / QS allocates real stage escrow
+    // UPDATE_STAGE_BUDGET — Homeowner / QS sets real stage escrow allocation
     // ------------------------------------------------------------------
     if (action === "UPDATE_STAGE_BUDGET") {
       if (!["HOMEOWNER", "QS_FINANCE"].includes(actorRole)) {
         return NextResponse.json(
-          { ok: false, code: "BUDGET_AUTHORITY_FORBIDDEN", error: "Only Homeowner or QS/Finance can allocate stage escrow budgets." },
+          { ok: false, code: "BUDGET_AUTHORITY_FORBIDDEN", error: "Only Owner or QS/Finance can allocate stage escrow budgets." },
           { status: 403 }
         );
       }
       const gateId = String(body.gateId || "").trim().toLowerCase();
       const stagePayoutInr = Number(body.stagePayoutInr);
       if (!gateId || !Number.isFinite(stagePayoutInr) || stagePayoutInr < 0 || stagePayoutInr > 500_000_000) {
-        return NextResponse.json({ ok: false, error: "Provide valid gateId and stagePayoutInr (0 to 50 Cr)." }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "Provide valid gateId and stagePayoutInr." }, { status: 400 });
       }
       const { error: bErr } = await supabase
         .from("v2_stage_gates")
@@ -277,7 +410,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ------------------------------------------------------------------
-    // 2) FREEZE_DRAWING — Only ARCHITECT / SEOR can issue GFC Revisions
+    // FREEZE_DRAWING — Dedicated licensed consultant freezes active GFC revision
     // ------------------------------------------------------------------
     if (action === "FREEZE_DRAWING") {
       const drawingCode = String(body.drawingCode || "").trim().toUpperCase();
@@ -285,7 +418,7 @@ export async function POST(req: NextRequest) {
       const fileSha256 = String(body.fileSha256 || "").trim().toLowerCase();
 
       if (!drawingCode || !/^[0-9a-f]{64}$/.test(fileSha256)) {
-        return NextResponse.json({ ok: false, error: "Provide drawingCode and valid 64-char fileSha256." }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "Upload a blueprint first (valid 64-char SHA-256 required)." }, { status: 400 });
       }
       const allowedForDiscipline =
         discipline === "STRUCTURAL"
@@ -299,7 +432,7 @@ export async function POST(req: NextRequest) {
           {
             ok: false,
             code: "DRAWING_AUTHORITY_FORBIDDEN",
-            error: `Role '${actorRole}' cannot freeze '${discipline}' GFC drawings. Dedicated licensed consultant required.`,
+            error: `Role '${actorRole}' cannot freeze '${discipline}' GFC drawings.`,
           },
           { status: 403 }
         );
@@ -314,7 +447,6 @@ export async function POST(req: NextRequest) {
 
       const nextRev = prevRevs && prevRevs.length > 0 ? Number(prevRevs[0].revision_no) + 1 : 1;
 
-      // Supersede any existing active revision first (satisfies partial unique index)
       await supabase
         .from("v2_drawing_revisions")
         .update({ status: "SUPERSEDED" })
@@ -333,7 +465,6 @@ export async function POST(req: NextRequest) {
       });
       if (insErr) return NextResponse.json({ ok: false, error: insErr.message }, { status: 500 });
 
-      // Bind new active drawing hash to all dependent gates and mark GFC_DRAWING_FREEZE gate APPROVED
       await supabase
         .from("v2_stage_gates")
         .update({ active_drawing_sha256: fileSha256, updated_at: new Date().toISOString() })
@@ -374,7 +505,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ------------------------------------------------------------------
-    // 3) SUBMIT_PROOF — Contractor / Supervisor Submits Field Proof or Fix
+    // SUBMIT_PROOF — Contractor / Supervisor submits verified uploaded media
     // ------------------------------------------------------------------
     if (action === "SUBMIT_PROOF") {
       const gateId = String(body.gateId || "").trim().toLowerCase();
@@ -382,11 +513,10 @@ export async function POST(req: NextRequest) {
         ? body.proof
         : {}) as Record<string, unknown>;
 
-      const { data: allGates } = await supabase
-        .from("v2_stage_gates")
-        .select("*")
-        .eq("project_id", projectId)
-        .order("stage_order", { ascending: true });
+      const [{ data: allGates }, { data: gateMedia }] = await Promise.all([
+        supabase.from("v2_stage_gates").select("*").eq("project_id", projectId).order("stage_order", { ascending: true }),
+        supabase.from("v2_media_assets").select("sha256_hex").eq("project_id", projectId).eq("gate_id", gateId),
+      ]);
 
       const gates = (allGates || []) as StageGateRecord[];
       const gate = gates.find((g) => g.gate_id === gateId);
@@ -398,13 +528,12 @@ export async function POST(req: NextRequest) {
           {
             ok: false,
             code: "SUBMITTER_ROLE_FORBIDDEN",
-            error: `Role '${actorRole}' cannot submit execution proof for '${gate.gate_type}'. Allowed: ${rule.allowedSubmitters.join(", ")}.`,
+            error: `Role '${actorRole}' cannot submit execution proof for '${gate.gate_type}'.`,
           },
           { status: 403 }
         );
       }
 
-      // Enforce Non-Skipping Stage Sequence: all mandatory prior-stage gates must be APPROVED
       if (!gate.is_optional_variation) {
         const unapprovedPrior = gates.filter(
           (g) => !g.is_optional_variation && g.stage_order < gate.stage_order && g.status !== "APPROVED"
@@ -422,46 +551,42 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      // Enforce Active GFC Drawing Revision (prevents building from old WhatsApp PDFs)
       if (gate.requires_drawing_code) {
         const submittedHash = String(proof.drawingSha256 || "").trim().toLowerCase();
         if (!gate.active_drawing_sha256) {
           return NextResponse.json(
-            {
-              ok: false,
-              code: "NO_ACTIVE_GFC_DRAWING",
-              error: `No active GFC drawing frozen for '${gate.requires_drawing_code}'. Wait for Architect/SEOR drawing freeze.`,
-            },
+            { ok: false, code: "NO_ACTIVE_GFC_DRAWING", error: `No active GFC drawing frozen for '${gate.requires_drawing_code}'.` },
             { status: 409 }
           );
         }
         if (submittedHash !== gate.active_drawing_sha256) {
           return NextResponse.json(
-            {
-              ok: false,
-              code: "SUPERSEDED_DRAWING_USED",
-              error: `Outdated or mismatched drawing hash for '${gate.requires_drawing_code}'. Site must build strictly from active GFC hash ${gate.active_drawing_sha256.slice(0, 12)}...`,
-              expectedDrawingSha256: gate.active_drawing_sha256,
-              submittedDrawingSha256: submittedHash || null,
-            },
+            { ok: false, code: "SUPERSEDED_DRAWING_USED", error: `Outdated drawing hash for '${gate.requires_drawing_code}'.` },
             { status: 409 }
           );
         }
       }
 
-      // Enforce Scale-Tier Proof Requirements (no PLC demanded for HOME_VILLA!)
-      const proofCheck = validateScaleProof(project.scale_tier as ScaleTier, gate.gate_type, proof);
+      // Merge any server-stored media hashes on this gate with submitted photoHashes
+      const storedHashes = (gateMedia || []).map((m: any) => String(m.sha256_hex));
+      const suppliedHashes = Array.isArray(proof.photoHashes) ? proof.photoHashes.map(String) : [];
+      const mergedProof = {
+        ...proof,
+        photoHashes: Array.from(new Set([...storedHashes, ...suppliedHashes])),
+      };
+
+      const proofCheck = validateScaleProof(project.scale_tier as ScaleTier, gate.gate_type, mergedProof);
       if (!proofCheck.ok) {
         return NextResponse.json({ ok: false, code: "INSUFFICIENT_PROOF", error: proofCheck.error }, { status: 400 });
       }
 
-      const submissionSha256 = sha256Canonical({ projectId, gateId, actorId, proof, at: new Date().toISOString() });
+      const submissionSha256 = sha256Canonical({ projectId, gateId, actorId, proof: mergedProof, at: new Date().toISOString() });
       const { error: uErr } = await supabase
         .from("v2_stage_gates")
         .update({
           status: "IN_REVIEW",
           submission_actor_id: actorId,
-          submission_proof_json: proof,
+          submission_proof_json: mergedProof,
           submission_sha256: submissionSha256,
           approved_by_roles: [],
           approved_by_actors: [],
@@ -477,7 +602,7 @@ export async function POST(req: NextRequest) {
         actor_role: actorRole,
         action: gate.remediation_count > 0 ? "RESUBMIT_REMEDIATION" : "SUBMIT_PROOF",
         verdict: "IN_REVIEW",
-        reason: String(proof.notes || "Site proof submitted for dedicated professional review."),
+        reason: String(proof.notes || "Site proof submitted for review."),
         evidence_sha256: submissionSha256,
       });
 
@@ -486,13 +611,14 @@ export async function POST(req: NextRequest) {
         gateId,
         status: "IN_REVIEW",
         submissionSha256,
+        verifiedPhotoCount: mergedProof.photoHashes.length,
         remediationCycle: gate.remediation_count,
         awaitingRoles: gate.required_approver_roles,
       });
     }
 
     // ------------------------------------------------------------------
-    // 4) REVIEW_GATE — Dedicated Professional APPROVE or REJECT (+ Auto Lien Lock/Unlock)
+    // REVIEW_GATE — Dedicated Professional APPROVE / REJECT
     // ------------------------------------------------------------------
     if (action === "REVIEW_GATE") {
       const gateId = String(body.gateId || "").trim().toLowerCase();
@@ -541,11 +667,10 @@ export async function POST(req: NextRequest) {
           actor_role: actorRole,
           action: "REJECT_GATE",
           verdict: "REJECTED_REMEDIATION",
-          reason: remarks || "Defect flagged by dedicated professional.",
+          reason: remarks || "Defect flagged.",
           evidence_sha256: reviewDigest,
         });
 
-        // Seal into BSA-63 hash chain AND lock Supabase ncr_escrow_gates
         const persistence = await persistGovernanceEvent({
           projectId,
           governor: `V2-ROLE-GATE-${actorRole}`,
@@ -572,7 +697,6 @@ export async function POST(req: NextRequest) {
         });
       }
 
-      // APPROVE branch (supports single-approver AND dual-approver gates like ARCHITECT + HOMEOWNER)
       const existingRoles = Array.isArray(gate.approved_by_roles) ? gate.approved_by_roles : [];
       const existingActors = Array.isArray(gate.approved_by_actors) ? gate.approved_by_actors : [];
       const updatedRoles = Array.from(new Set([...existingRoles, actorRole]));
@@ -606,7 +730,6 @@ export async function POST(req: NextRequest) {
         evidence_sha256: reviewDigest,
       });
 
-      // If fully approved after remediation, automatically CLEAR the Supabase escrow lien!
       let lienCleared = false;
       if (fullyApproved) {
         const { data: clearedRows } = await supabase
@@ -621,7 +744,7 @@ export async function POST(req: NextRequest) {
       const persistence = await persistGovernanceEvent({
         projectId,
         governor: `V2-ROLE-GATE-${actorRole}`,
-        summary: `[${nextStatus}] ${gate.title} signed off by ${member.display_name} (${actorRole}) (${updatedRoles.length}/${gate.required_approver_roles.length} approvals)`,
+        summary: `[${nextStatus}] ${gate.title} signed off by ${member.display_name} (${actorRole}) (${updatedRoles.length}/${gate.required_approver_roles.length})`,
         evidenceSha256: reviewDigest,
         lockEscrow: false,
         bimZoneId: gateId,
@@ -643,7 +766,7 @@ export async function POST(req: NextRequest) {
     }
 
     // ------------------------------------------------------------------
-    // 5) RELEASE_STAGE_PAYMENT — Fail-Closed Escrow Payout + Atomic v2_document_claims Lock
+    // RELEASE_STAGE_PAYMENT — Fail-Closed Escrow Payout
     // ------------------------------------------------------------------
     if (action === "RELEASE_STAGE_PAYMENT") {
       const gateId = String(body.gateId || "").trim().toLowerCase();
@@ -655,42 +778,27 @@ export async function POST(req: NextRequest) {
 
       const gates = (allGates || []) as StageGateRecord[];
       const targetGate = gates.find((g) => g.gate_id === gateId);
-      if (!targetGate) {
-        return NextResponse.json({ ok: false, error: `Gate '${gateId}' not found.` }, { status: 404 });
-      }
+      if (!targetGate) return NextResponse.json({ ok: false, error: `Gate '${gateId}' not found.` }, { status: 404 });
 
-      // Check 1: Target gate itself MUST be fully APPROVED
       if (targetGate.status !== "APPROVED") {
         return NextResponse.json(
-          {
-            ok: false,
-            code: "GATE_NOT_APPROVED",
-            decision: "BLOCKED_BY_ROLE_GATE",
-            error: `Payment blocked: '${targetGate.title}' is '${targetGate.status}'. Missing approval(s): ${targetGate.required_approver_roles.filter((r) => !(targetGate.approved_by_roles || []).includes(r)).join(", ")}.`,
-          },
+          { ok: false, code: "GATE_NOT_APPROVED", decision: "BLOCKED_BY_ROLE_GATE", error: `Payment blocked: gate is '${targetGate.status}'.` },
           { status: 409 }
         );
       }
 
-      // Check 2: All earlier mandatory stage gates must also be APPROVED
       if (!targetGate.is_optional_variation) {
         const blockingPrior = gates.filter(
           (g) => !g.is_optional_variation && g.stage_order <= targetGate.stage_order && g.status !== "APPROVED"
         );
         if (blockingPrior.length > 0) {
           return NextResponse.json(
-            {
-              ok: false,
-              code: "PREREQUISITE_GATES_UNAPPROVED",
-              decision: "BLOCKED_BY_ROLE_GATE",
-              blockingGates: blockingPrior.map((b) => b.gate_id),
-            },
+            { ok: false, code: "PREREQUISITE_GATES_UNAPPROVED", decision: "BLOCKED_BY_ROLE_GATE", blockingGates: blockingPrior.map((b) => b.gate_id) },
             { status: 409 }
           );
         }
       }
 
-      // Check 3: Zero LOCKED liens in live Supabase ncr_escrow_gates
       const { data: activeLiens } = await supabase
         .from("ncr_escrow_gates")
         .select("ncr_id, withholding_lien_inr")
@@ -699,17 +807,11 @@ export async function POST(req: NextRequest) {
 
       if (Array.isArray(activeLiens) && activeLiens.length > 0) {
         return NextResponse.json(
-          {
-            ok: false,
-            code: "ACTIVE_ESCROW_LIEN",
-            decision: "BLOCKED_BY_ESCROW_GATE",
-            openNcrIds: activeLiens.map((l) => l.ncr_id),
-          },
+          { ok: false, code: "ACTIVE_ESCROW_LIEN", decision: "BLOCKED_BY_ESCROW_GATE", openNcrIds: activeLiens.map((l) => l.ncr_id) },
           { status: 409 }
         );
       }
 
-      // Check 4: Atomic single-spend lock in dedicated v2_document_claims table
       const claimStatus = await claimV2DocumentLock({
         namespace: "v2_stage_payout",
         claimKey: gateId,
@@ -719,17 +821,12 @@ export async function POST(req: NextRequest) {
 
       if (claimStatus === "CONFLICT") {
         return NextResponse.json(
-          {
-            ok: false,
-            code: "ALREADY_DISBURSED",
-            decision: "ALREADY_DISBURSED_IDEMPOTENT",
-            error: `Double-spend blocked: payment for '${gateId}' was already disbursed.`,
-          },
+          { ok: false, code: "ALREADY_DISBURSED", decision: "ALREADY_DISBURSED_IDEMPOTENT", error: "Payment already disbursed." },
           { status: 409 }
         );
       }
       if (claimStatus === "ERROR") {
-        return NextResponse.json({ ok: false, error: "Atomic payout claim lock failed; failing closed." }, { status: 503 });
+        return NextResponse.json({ ok: false, error: "Atomic payout lock failed; failing closed." }, { status: 503 });
       }
 
       const payoutRef = `QDLV2-${sha256Canonical({ projectId, gateId, amount: targetGate.stage_payout_inr }).slice(0, 12).toUpperCase()}`;
