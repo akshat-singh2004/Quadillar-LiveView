@@ -76,7 +76,7 @@ export function resolvePortfolioProject(projectId?: string | null): PortfolioPro
   ) {
     return {
       ...primary,
-      projectId: EXTREME_TG03_FIXTURE.projectId,
+      projectId: primary.projectId,
     };
   }
 
