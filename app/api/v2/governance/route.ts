@@ -97,7 +97,7 @@ export async function GET(req: NextRequest) {
     members: members || [],
     activeDrawings: (drawings || []).filter((d: any) => d.status === "ACTIVE_GFC"),
     gates: formattedGates,
-  });
+  }, { headers: { "Cache-Control": "no-store" } });
 }
 
 export async function POST(req: NextRequest) {
