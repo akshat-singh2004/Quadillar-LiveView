@@ -20,6 +20,22 @@ interface SuggestedFinding {
 
 const isLiveEnv = (v?: string) => Boolean(v && v.trim().length > 0 && v.trim() !== "[SENSITIVE]");
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label}_timeout_${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 function clampPct(n: unknown, fallback = 50): number {
   const num = Number(n);
   if (!Number.isFinite(num)) return fallback;
@@ -131,21 +147,24 @@ export async function POST(req: NextRequest) {
     const dims = readPngDimensions(imgBytes);
     const attempts: string[] = [];
 
-    // Rail 1: Live Modal 4K Vision GPU Worker (exact burst-dispatch contract)
+    // Rail 1: Warm Modal 4K Vision GPU fast-path (6.5s cap so cold boot fails over immediately)
     const modalUrl = process.env.MODAL_AUDIT_4K_URL;
     if (isLiveEnv(modalUrl)) {
       try {
-        const mRes = await fetch(modalUrl!.trim(), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          signal: AbortSignal.timeout(22_000),
-          body: JSON.stringify({
-            task: "AUDIT_4K_DEFECTS",
-            project_id: session.projectId,
-            unit_id: asset.room_or_zone || asset.gate_id,
-            image_b64: imgBase64,
+        const mRes = await withTimeout(
+          fetch(modalUrl!.trim(), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              task: "AUDIT_4K_DEFECTS",
+              project_id: session.projectId,
+              unit_id: asset.room_or_zone || asset.gate_id,
+              image_b64: imgBase64,
+            }),
           }),
-        });
+          6500,
+          "modal_4k"
+        );
 
         if (mRes.ok) {
           const mJson = await mRes.json().catch(() => null);
@@ -166,24 +185,23 @@ export async function POST(req: NextRequest) {
               findings,
             });
           }
-          attempts.push(`modal:ok_false`);
+          attempts.push("modal:ok_false");
         } else {
           attempts.push(`modal:http_${mRes.status}`);
         }
       } catch (e: any) {
-        attempts.push(`modal:${e?.name || "err"}`);
+        attempts.push(`modal:${String(e?.message || "err").slice(0, 32)}`);
       }
     }
 
-    // Rail 2: Live Gemini Multimodal Vision via @google/genai (matching lib/ai/modelRouter.ts)
+    // Rail 2: Low-latency Gemini Vision chain (gemini-3.5-flash-lite primary -> gemini-4-hydrogen fallback)
     const geminiKey = process.env.GEMINI_API_KEY;
     if (isLiveEnv(geminiKey)) {
       const ai = new GoogleGenAI({ apiKey: geminiKey! });
       const models = Array.from(
         new Set([
-          process.env.GEMINI_VISION_MODEL || "gemini-4-hydrogen",
           process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
-          process.env.GEMINI_REASONING_MODEL || "gemini-3.8-flash",
+          process.env.GEMINI_VISION_MODEL || "gemini-4-hydrogen",
         ])
       );
 
@@ -197,22 +215,26 @@ export async function POST(req: NextRequest) {
 
       for (const model of models) {
         try {
-          const gRes = await ai.models.generateContent({
-            model,
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  { inlineData: { data: imgBase64, mimeType: asset.mime_type } },
-                  { text: prompt },
-                ],
+          const gRes = await withTimeout(
+            ai.models.generateContent({
+              model,
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    { inlineData: { data: imgBase64, mimeType: asset.mime_type } },
+                    { text: prompt },
+                  ],
+                },
+              ],
+              config: {
+                temperature: 0.1,
+                responseMimeType: "application/json",
               },
-            ],
-            config: {
-              temperature: 0.1,
-              responseMimeType: "application/json",
-            },
-          });
+            }),
+            11000,
+            model
+          );
           const rawText = String(gRes.text || "").trim();
           const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
           const parsedAi = JSON.parse(cleaned);
