@@ -9,24 +9,30 @@ import {
   CheckCircle2,
   Clock,
   Compass,
+  Copy,
   Eye,
   FileCheck2,
   FolderPlus,
   HardHat,
   Home,
   IndianRupee,
+  KeyRound,
   Layers,
   Lock,
-  Plus,
+  LogOut,
+  MapPin,
   RefreshCw,
+  ScanLine,
   ShieldAlert,
   ShieldCheck,
+  Trash2,
   Unlock,
   Upload,
   UserPlus,
   Users,
   Wrench,
 } from "lucide-react";
+import VisualProofLightbox, { FaultPin, MediaAssetItem } from "@/components/v2/VisualProofLightbox";
 
 type ScaleTier = "HOME_VILLA" | "COMMERCIAL_MIDRISE" | "MEGA_EPC";
 type Role =
@@ -37,15 +43,6 @@ type Role =
   | "QS_FINANCE"
   | "CONTRACTOR"
   | "SUPERVISOR";
-
-interface ProjectSummary {
-  project_id: string;
-  project_name: string;
-  scale_tier: ScaleTier;
-  contract_value_inr: number;
-  status: string;
-  created_at: string;
-}
 
 interface MemberRow {
   actor_id: string;
@@ -61,14 +58,13 @@ interface DrawingRevision {
   revision_no: number;
   file_sha256: string;
   status: "ACTIVE_GFC" | "SUPERSEDED";
-  issued_by_actor_id: string;
-  issued_at: string;
 }
 
 interface DualLensGate {
   gateId: string;
   stageOrder: number;
   stageName: string;
+  media: MediaAssetItem[];
   laymanView: {
     trafficLight: "GREEN" | "AMBER" | "RED";
     headline: string;
@@ -95,74 +91,76 @@ interface DualLensGate {
 }
 
 interface WorkspaceState {
+  authenticated: boolean;
   project: {
     project_id: string;
     project_name: string;
     scale_tier: ScaleTier;
     contract_value_inr: number;
-    eway_threshold_inr: number;
-  };
-  viewer: {
+  } | null;
+  viewer?: {
     actorId: string;
+    displayName: string;
     role: Role;
+    licenseRef: string | null;
     lens: "LAYMAN_TRAFFIC_LIGHT" | "PRO_TECHNICAL" | "MOBILE_ACTION_QUEUE";
   };
-  laymanSummary: {
+  laymanSummary?: {
     overallTrafficLight: "GREEN" | "AMBER" | "RED";
     moneySafeInEscrowInr: number;
     stagesCleared: string;
     plcOrHardwareRequired: boolean;
   };
-  members: MemberRow[];
-  activeDrawings: DrawingRevision[];
-  drawingHistory: DrawingRevision[];
-  gates: DualLensGate[];
+  members?: MemberRow[];
+  activeDrawings?: DrawingRevision[];
+  xrayVault?: MediaAssetItem[];
+  gates?: DualLensGate[];
 }
 
 const ROLE_META: Record<
   Role,
-  { label: string; outlook: string; helper: string; deepLink?: { label: string; href: string } }
+  { label: string; outlook: string; helper: string; deepLink: { label: string; href: string } }
 > = {
   HOMEOWNER: {
     label: "Owner / Client",
     outlook: "Calm Safety Shield",
-    helper: "Plain-English safety status & escrow protection. Life-safety sign-offs stay locked to licensed engineers.",
+    helper: "Plain-English safety status, escrow protection & permanent Wall X-Ray Vault. Life-safety sign-offs stay locked to engineers.",
     deepLink: { label: "Evidence Vault", href: "/closeout/audit-vault" },
   },
   ARCHITECT: {
     label: "Principal Architect",
     outlook: "Design & GFC Control",
-    helper: "Freeze official drawings, verify finishes & materials, and review change-order scope.",
+    helper: "Freeze official blueprints, drop visual fault pins, verify finishes, and audit scope variations.",
     deepLink: { label: "3D Spatial Twin", href: "/site/digital-twin" },
   },
   SEOR: {
     label: "Structural Engineer (SEOR)",
     outlook: "Structural Sign-Off Queue",
-    helper: "Freeze structural blueprints, verify pre-pour steel/concrete, and lock or clear escrow holds.",
+    helper: "Freeze structural GFC drawings, inspect site steel/concrete photos with fault pin-drop, and control escrow locks.",
     deepLink: { label: "Maturity & NDT", href: "/engineering/concrete-maturity" },
   },
   MEP_ENGINEER: {
     label: "MEP Engineer",
     outlook: "Concealed Systems Lock",
-    helper: "Verify plumbing hydro-pressure, electrical conduits, and waterproofing before walls or tiles close.",
+    helper: "Verify hydro-pressure & waterproofing photos before plaster/tile closes—auto-archiving into the Owner's Wall X-Ray Vault.",
     deepLink: { label: "Governance Hub", href: "/quality/governance-hub" },
   },
   QS_FINANCE: {
     label: "QS / Finance",
     outlook: "Commercial & Escrow Ledger",
-    helper: "Allocate stage budgets, audit extra-work rates, and track verified escrow releases.",
+    helper: "Allocate stage escrow budgets, verify change-order rates, and track verified payouts.",
     deepLink: { label: "RA Bills & EVM", href: "/finance/ra-bills" },
   },
   CONTRACTOR: {
     label: "Contractor",
     outlook: "Escrow Unlock Queue",
-    helper: "Build strictly off active frozen drawings, upload site proof or fixes, and claim verified stage payouts.",
+    helper: "Upload real site photos against active frozen blueprints, inspect pinned defect locations, and release verified escrow.",
     deepLink: { label: "Scan-vs-BIM", href: "/quality/scan-vs-bim" },
   },
   SUPERVISOR: {
     label: "Site Supervisor",
     outlook: "Field Capture Mode",
-    helper: "Distraction-free site photo submission for open construction stages.",
+    helper: "Zero-distraction field camera mode: tag the room/zone and upload timestamped site photos.",
     deepLink: { label: "Voice-to-BIM", href: "/voice" },
   },
 };
@@ -177,28 +175,7 @@ function slugify(text: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-}
-
-async function computeFileSha256(file: File): Promise<string> {
-  const buf = await file.arrayBuffer();
-  if (typeof window !== "undefined" && window.crypto?.subtle) {
-    const hashBuf = await window.crypto.subtle.digest("SHA-256", buf);
-    return Array.from(new Uint8Array(hashBuf))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  }
-  // Fallback only if accessed over non-HTTPS local IP
-  const bytes = new Uint8Array(buf);
-  let h = 2166136261;
-  for (let i = 0; i < bytes.length; i++) h = Math.imul(h ^ bytes[i], 16777619);
-  let out = "";
-  const hex = "0123456789abcdef";
-  for (let i = 0; i < 64; i++) {
-    h = Math.imul(h ^ (i + 31), 16777619);
-    out += hex[(h >>> 0) % 16];
-  }
-  return out;
+    .slice(0, 44);
 }
 
 function roleIcon(role: Role) {
@@ -221,20 +198,19 @@ function roleIcon(role: Role) {
 }
 
 export default function LiveViewV2OperatingSystemPage() {
-  const [projects, setProjects] = useState<ProjectSummary[]>([]);
-  const [activeProjectId, setActiveProjectId] = useState<string>("");
-  const [activeActorId, setActiveActorId] = useState<string>("");
   const [workspace, setWorkspace] = useState<WorkspaceState | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"GATES" | "XRAY_VAULT">("GATES");
 
-  // Panels & Progressive Disclosure
-  const [showCreateProject, setShowCreateProject] = useState<boolean>(false);
   const [showTeamPanel, setShowTeamPanel] = useState<boolean>(false);
   const [showLegalSeal, setShowLegalSeal] = useState<boolean>(false);
+  const [lightboxAsset, setLightboxAsset] = useState<MediaAssetItem | null>(null);
+  const [inviteLinksByActor, setInviteLinksByActor] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ kind: "ok" | "blocked" | "error"; title: string; detail: string } | null>(null);
 
-  // Real Project Creation Form (zero prefilled fake names or budgets)
+  // Unauthenticated Entry Forms (Zero Fake Defaults)
+  const [inviteInput, setInviteInput] = useState<string>("");
   const [newProjName, setNewProjName] = useState<string>("");
   const [newProjTier, setNewProjTier] = useState<ScaleTier>("HOME_VILLA");
   const [newProjBudget, setNewProjBudget] = useState<string>("");
@@ -242,97 +218,87 @@ export default function LiveViewV2OperatingSystemPage() {
   const [founderRole, setFounderRole] = useState<Role>("HOMEOWNER");
   const [founderLicense, setFounderLicense] = useState<string>("");
 
-  // Add Real Collaborator Form
+  // Team Registration Form
   const [memberName, setMemberName] = useState<string>("");
   const [memberRole, setMemberRole] = useState<Role>("SEOR");
   const [memberLicense, setMemberLicense] = useState<string>("");
 
-  // Per-Gate Real Inputs (file hashes, remarks, quotes, budget edits)
+  // Real File Upload & Review State
   const [drawingCode, setDrawingCode] = useState<string>("STR-S1");
   const [drawingDiscipline, setDrawingDiscipline] = useState<"STRUCTURAL" | "ARCHITECTURAL" | "MEP">("STRUCTURAL");
-  const [drawingFileHash, setDrawingFileHash] = useState<string>("");
-  const [drawingFileName, setDrawingFileName] = useState<string>("");
+  const [uploadedBlueprintSha, setUploadedBlueprintSha] = useState<string>("");
+  const [uploadedBlueprintName, setUploadedBlueprintName] = useState<string>("");
 
-  const [proofFilesByGate, setProofFilesByGate] = useState<Record<string, Array<{ name: string; sha256: string }>>>({});
+  const [roomByGate, setRoomByGate] = useState<Record<string, string>>({});
   const [proofNotesByGate, setProofNotesByGate] = useState<Record<string, string>>({});
   const [rejectRemarksByGate, setRejectRemarksByGate] = useState<Record<string, string>>({});
   const [budgetDraftByGate, setBudgetDraftByGate] = useState<Record<string, string>>({});
 
-  const loadDirectory = useCallback(async (selectProjectId?: string, selectActorId?: string) => {
+  const loadWorkspace = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch("/api/v2/governance", { cache: "no-store" });
-      if (!res.ok) {
-        setProjects([]);
-        setWorkspace(null);
-        return;
-      }
-      const data = await res.json();
-      const list = (Array.isArray(data.projects) ? data.projects : []) as ProjectSummary[];
-      setProjects(list);
-
-      const nextPid = selectProjectId || activeProjectId || (list[0]?.project_id ?? "");
-      setActiveProjectId(nextPid);
-      if (!nextPid) {
-        setWorkspace(null);
-        return;
-      }
-
-      const wRes = await fetch(
-        `/api/v2/governance?projectId=${encodeURIComponent(nextPid)}${
-          selectActorId ? `&actorId=${encodeURIComponent(selectActorId)}` : ""
-        }`,
-        { cache: "no-store" }
-      );
-      if (wRes.ok) {
-        const ws = (await wRes.json()) as WorkspaceState;
-        setWorkspace(ws);
-        const resolvedActor =
-          selectActorId && ws.members.some((m) => m.actor_id === selectActorId)
-            ? selectActorId
-            : ws.members[0]?.actor_id || "";
-        setActiveActorId(resolvedActor);
-      } else {
-        setWorkspace(null);
-      }
-    } finally {
-      setLoading(false);
-    }
-  }, [activeProjectId]);
-
-  const loadWorkspace = useCallback(async (pid: string, actor: string) => {
-    if (!pid) return;
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `/api/v2/governance?projectId=${encodeURIComponent(pid)}&actorId=${encodeURIComponent(actor)}`,
-        { cache: "no-store" }
-      );
       if (res.ok) {
-        const ws = (await res.json()) as WorkspaceState;
-        setWorkspace(ws);
-        if (actor && !ws.members.some((m) => m.actor_id === actor) && ws.members[0]) {
-          setActiveActorId(ws.members[0].actor_id);
-        }
+        const data = (await res.json()) as WorkspaceState;
+        setWorkspace(data);
+      } else {
+        setWorkspace({ authenticated: false, project: null });
       }
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const claimInviteToken = useCallback(
+    async (rawToken: string) => {
+      const cleaned = rawToken.includes("invite=")
+        ? new URL(rawToken, window.location.origin).searchParams.get("invite") || rawToken
+        : rawToken.trim();
+      if (!cleaned) return;
+      setBusyAction("CLAIM_INVITE");
+      setToast(null);
+      try {
+        const res = await fetch("/api/v2/session", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "CLAIM_INVITE", token: cleaned }),
+        });
+        const json = await res.json();
+        if (res.ok) {
+          setInviteInput("");
+          window.history.replaceState({}, "", "/v2");
+          setToast({
+            kind: "ok",
+            title: `Signed In as ${json.session.displayName}`,
+            detail: `Role-locked session active (${ROLE_META[json.session.role as Role]?.label || json.session.role}).`,
+          });
+          await loadWorkspace();
+        } else {
+          setToast({ kind: "blocked", title: "Invite Not Accepted", detail: json.error || "Invalid or expired invite link." });
+          await loadWorkspace();
+        }
+      } finally {
+        setBusyAction(null);
+      }
+    },
+    [loadWorkspace]
+  );
 
   useEffect(() => {
-    void loadDirectory();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const params = new URLSearchParams(window.location.search);
+    const invite = params.get("invite");
+    if (invite) {
+      void claimInviteToken(invite);
+    } else {
+      void loadWorkspace();
+    }
+  }, [claimInviteToken, loadWorkspace]);
 
   const handleCreateProject = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = newProjName.trim();
     const cleanFounder = founderName.trim();
-    if (!cleanName || !cleanFounder) {
-      setToast({ kind: "error", title: "Missing Required Details", detail: "Enter a project name and your name to create a workspace." });
-      return;
-    }
+    if (!cleanName || !cleanFounder) return;
 
     const pid = `${slugify(cleanName) || "project"}-${Date.now().toString(36).slice(-4)}`;
     const actorId = `usr_${slugify(cleanFounder).replace(/-/g, "_") || "member"}`;
@@ -362,17 +328,17 @@ export default function LiveViewV2OperatingSystemPage() {
       });
       const json = await res.json();
       if (res.ok) {
-        setShowCreateProject(false);
         setNewProjName("");
         setNewProjBudget("");
         setFounderName("");
         setFounderLicense("");
+        setShowTeamPanel(true);
         setToast({
           kind: "ok",
-          title: `Created '${cleanName}'`,
-          detail: "Add your Architect, Structural Engineer, MEP Engineer, and Contractor in Team & Authority to activate multi-signature gates.",
+          title: `Workspace '${cleanName}' Created`,
+          detail: "Signed role session active. Register your Architect, SEOR, MEP Engineer & Contractor to generate their 1-tap invite links.",
         });
-        await loadDirectory(pid, actorId);
+        await loadWorkspace();
       } else {
         setToast({ kind: "error", title: "Creation Failed", detail: json.error || "Could not create project." });
       }
@@ -381,9 +347,26 @@ export default function LiveViewV2OperatingSystemPage() {
     }
   };
 
+  const handleLogout = async () => {
+    setBusyAction("LOGOUT");
+    try {
+      await fetch("/api/v2/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "LOGOUT" }),
+      });
+      setShowTeamPanel(false);
+      setInviteLinksByActor({});
+      setToast({ kind: "ok", title: "Signed Out", detail: "Device session cleared cleanly." });
+      await loadWorkspace();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const handleAddMember = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!workspace || !memberName.trim()) return;
+    if (!memberName.trim()) return;
     const newActorId = `usr_${slugify(memberName).replace(/-/g, "_")}_${Date.now().toString(36).slice(-3)}`;
     setBusyAction("ADD_MEMBER");
     setToast(null);
@@ -393,8 +376,6 @@ export default function LiveViewV2OperatingSystemPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "ADD_MEMBER",
-          projectId: workspace.project.project_id,
-          actorId: activeActorId,
           newActorId,
           displayName: memberName.trim(),
           role: memberRole,
@@ -403,14 +384,16 @@ export default function LiveViewV2OperatingSystemPage() {
       });
       const json = await res.json();
       if (res.ok) {
+        const fullUrl = `${window.location.origin}${json.invitePath}`;
+        setInviteLinksByActor((prev) => ({ ...prev, [json.addedMember.actorId]: fullUrl }));
         setMemberName("");
         setMemberLicense("");
         setToast({
           kind: "ok",
-          title: "Collaborator Registered",
-          detail: `${json.addedMember.displayName} added with '${json.addedMember.role}' authority.`,
+          title: `${json.addedMember.displayName} Added`,
+          detail: `Role-locked invite link minted for ${ROLE_META[json.addedMember.role as Role].label}. Share it on WhatsApp so they sign in on their own device.`,
         });
-        await loadWorkspace(workspace.project.project_id, activeActorId);
+        await loadWorkspace();
       } else {
         setToast({ kind: "blocked", title: "Authority Required", detail: json.error || "Could not add collaborator." });
       }
@@ -419,19 +402,76 @@ export default function LiveViewV2OperatingSystemPage() {
     }
   };
 
+  const mintInviteForExisting = async (targetActorId: string) => {
+    setBusyAction(`INVITE_${targetActorId}`);
+    try {
+      const res = await fetch("/api/v2/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "CREATE_INVITE", targetActorId }),
+      });
+      const json = await res.json();
+      if (res.ok) {
+        const fullUrl = `${window.location.origin}${json.invitePath}`;
+        setInviteLinksByActor((prev) => ({ ...prev, [targetActorId]: fullUrl }));
+        await navigator.clipboard?.writeText(fullUrl).catch(() => {});
+        setToast({
+          kind: "ok",
+          title: `Invite Link Ready for ${json.displayName}`,
+          detail: "Copied to clipboard. Opening this link signs them into their role-locked outlook only.",
+        });
+      } else {
+        setToast({ kind: "blocked", title: "Invite Blocked", detail: json.error || "Cannot mint invite." });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const uploadMediaFile = async (
+    gateId: string,
+    file: File,
+    assetKind: "SITE_PHOTO" | "GFC_BLUEPRINT" | "REMEDIATION_PHOTO" | "XRAY_CONCEALED_MEP",
+    roomOrZone: string
+  ) => {
+    setBusyAction(`UPLOAD_${gateId}`);
+    setToast(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("gateId", gateId);
+      form.append("assetKind", assetKind);
+      form.append("roomOrZone", roomOrZone || "General Site");
+
+      const res = await fetch("/api/v2/media", { method: "POST", body: form });
+      const json = await res.json();
+      if (res.ok) {
+        if (assetKind === "GFC_BLUEPRINT") {
+          setUploadedBlueprintSha(json.asset.sha256_hex);
+          setUploadedBlueprintName(json.asset.file_name);
+        }
+        setToast({
+          kind: "ok",
+          title: "Evidence Stored & Hashed",
+          detail: `${json.asset.file_name} saved privately • Server SHA-256 ${json.asset.sha256_hex.slice(0, 14)}…`,
+        });
+        await loadWorkspace();
+      } else {
+        setToast({ kind: "blocked", title: "Upload Rejected", detail: json.error || "Failed to store file." });
+      }
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   const runAction = async (label: string, payload: Record<string, unknown>) => {
-    if (!workspace) return;
     setBusyAction(label);
     setToast(null);
     try {
       const res = await fetch("/api/v2/governance", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          projectId: workspace.project.project_id,
-          actorId: activeActorId,
-          ...payload,
-        }),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (res.ok) {
@@ -442,14 +482,14 @@ export default function LiveViewV2OperatingSystemPage() {
             json.payoutRef
               ? `Escrow released ${formatInr(json.amountInr)} • Ref ${json.payoutRef}`
               : json.lienCleared
-              ? "Gate signed off & associated escrow lien cleared automatically."
+              ? "Gate approved & Supabase escrow lien cleared automatically."
               : json.ncrId
               ? `Hold active • Escrow locked (${formatInr(json.escrowLockedInr)}) • ${json.ncrId}`
               : json.revisionNo
               ? `${json.drawingCode} Rev ${json.revisionNo} frozen as Active GFC.`
-              : json.stagePayoutInr !== undefined
-              ? `Stage escrow allocation updated to ${formatInr(json.stagePayoutInr)}.`
-              : `Recorded (Status: ${json.status || "OK"}).`,
+              : json.deletedProjectId
+              ? "Project and all private evidence removed cleanly."
+              : `Recorded cleanly (Status: ${json.status || "OK"}).`,
         });
       } else {
         setToast({
@@ -458,47 +498,33 @@ export default function LiveViewV2OperatingSystemPage() {
           detail: json.error || "Action blocked by governance rules.",
         });
       }
-      await loadWorkspace(workspace.project.project_id, activeActorId);
+      await loadWorkspace();
     } finally {
       setBusyAction(null);
     }
   };
 
-  const handleBlueprintFilePick = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setDrawingFileName(file.name);
-    const sha = await computeFileSha256(file);
-    setDrawingFileHash(sha);
-  };
-
-  const handleProofFilePick = async (gateId: string, e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    if (files.length === 0) return;
-    const hashed = await Promise.all(
-      files.map(async (f) => ({ name: f.name, sha256: await computeFileSha256(f) }))
-    );
-    setProofFilesByGate((prev) => ({ ...prev, [gateId]: hashed }));
-  };
-
-  const currentMember = useMemo(
-    () => workspace?.members.find((m) => m.actor_id === activeActorId) || null,
-    [workspace, activeActorId]
-  );
-  const viewerRole: Role = currentMember?.role || "HOMEOWNER";
+  const viewer = workspace?.viewer;
+  const viewerRole: Role = viewer?.role || "HOMEOWNER";
   const isSupervisorFieldMode = viewerRole === "SUPERVISOR";
   const isLaymanMode = viewerRole === "HOMEOWNER";
-  const isBudgetAdmin = viewerRole === "HOMEOWNER" || viewerRole === "QS_FINANCE";
-  const activeStructDrawing = workspace?.activeDrawings.find((d) => d.drawing_code === "STR-S1");
+  const isTeamAdmin = ["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(viewerRole);
+  const isBudgetAdmin = ["HOMEOWNER", "QS_FINANCE"].includes(viewerRole);
+  const canAnnotatePins = ["SEOR", "ARCHITECT", "MEP_ENGINEER"].includes(viewerRole);
+  const activeStructDrawing = workspace?.activeDrawings?.find((d) => d.drawing_code === "STR-S1");
 
   const visibleGates = useMemo(() => {
-    if (!workspace) return [];
-    // Supervisors only see active execution stages needing field photos — zero clutter
+    const gates = workspace?.gates || [];
     if (isSupervisorFieldMode) {
-      return workspace.gates.filter((g) => g.proView.gateType !== "GFC_DRAWING_FREEZE");
+      return gates.filter((g) => g.proView.gateType !== "GFC_DRAWING_FREEZE");
     }
-    return workspace.gates;
-  }, [workspace, isSupervisorFieldMode]);
+    return gates;
+  }, [workspace?.gates, isSupervisorFieldMode]);
+
+  const handlePinsUpdated = (assetId: string, pins: FaultPin[]) => {
+    setLightboxAsset((prev) => (prev && prev.asset_id === assetId ? { ...prev, fault_pins: pins } : prev));
+    void loadWorkspace();
+  };
 
   const trafficBadge = (light: "GREEN" | "AMBER" | "RED") => {
     if (light === "GREEN") return "bg-emerald-500/12 text-emerald-700 border-emerald-500/30";
@@ -508,7 +534,7 @@ export default function LiveViewV2OperatingSystemPage() {
 
   return (
     <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased selection:bg-slate-900 selection:text-white">
-      {/* Top Frosted Glass Header */}
+      {/* Top Frosted Glass Bar */}
       <header className="sticky top-0 z-30 backdrop-blur-xl bg-white/85 border-b border-black/[0.06]">
         <div className="max-w-6xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -523,92 +549,50 @@ export default function LiveViewV2OperatingSystemPage() {
                 </span>
               </div>
               <p className="text-[11px] text-black/50">
-                Role-locked construction governance • Zero unverified bypasses
+                Cryptographically role-locked • Private visual proof • Zero bypasses
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {projects.length > 0 && (
-              <select
-                value={activeProjectId}
-                onChange={(e) => {
-                  const pid = e.target.value;
-                  setActiveProjectId(pid);
-                  void loadDirectory(pid);
-                }}
-                className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] border border-black/10 text-black/80 focus:outline-none"
+          {workspace?.authenticated && viewer && (
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-900 text-xs font-medium flex items-center gap-1.5">
+                {roleIcon(viewerRole)}
+                <span>{viewer.displayName}</span>
+                <span className="opacity-65">({ROLE_META[viewerRole].label})</span>
+              </div>
+
+              {isTeamAdmin && (
+                <button
+                  onClick={() => setShowTeamPanel((v) => !v)}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-black/10 hover:bg-black/[0.03] text-black/80 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Users className="w-3.5 h-3.5" /> Team & Invites ({workspace.members?.length || 0})
+                </button>
+              )}
+
+              <Link
+                href={ROLE_META[viewerRole].deepLink.href}
+                className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-black/10 hover:bg-black/[0.03] text-black/75 flex items-center gap-1.5"
               >
-                {projects.map((p) => (
-                  <option key={p.project_id} value={p.project_id}>
-                    {p.project_name} ({p.scale_tier.replace("_", " ")})
-                  </option>
-                ))}
-              </select>
-            )}
+                {ROLE_META[viewerRole].deepLink.label} <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
 
-            <button
-              onClick={() => setShowCreateProject((v) => !v)}
-              className="px-3.5 py-1.5 rounded-full text-xs font-medium bg-[#1D1D1F] hover:bg-black text-white flex items-center gap-1.5 cursor-pointer shadow-sm"
-            >
-              <Plus className="w-3.5 h-3.5" /> New Project
-            </button>
-
-            {workspace && (
               <button
-                onClick={() => setShowTeamPanel((v) => !v)}
-                className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-black/10 hover:bg-black/[0.03] text-black/80 flex items-center gap-1.5 cursor-pointer"
+                onClick={() => void handleLogout()}
+                disabled={busyAction !== null}
+                className="p-2 rounded-full bg-black/[0.04] hover:bg-black/[0.09] text-black/65 cursor-pointer"
+                title="Sign out of this role session"
               >
-                <Users className="w-3.5 h-3.5" /> Team ({workspace.members.length})
+                <LogOut className="w-3.5 h-3.5" />
               </button>
-            )}
-
-            <Link
-              href={ROLE_META[viewerRole].deepLink?.href || "/quality/governance-hub"}
-              className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-black/10 hover:bg-black/[0.03] text-black/75 flex items-center gap-1.5"
-            >
-              {ROLE_META[viewerRole].deepLink?.label || "Pro Console"} <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Active Registered Team Switcher (Strictly Real Supabase Members Only) */}
-        {workspace && workspace.members.length > 0 && (
-          <div className="border-t border-black/[0.05] bg-white/60">
-            <div className="max-w-6xl mx-auto px-5 py-2.5 flex items-center gap-2 overflow-x-auto">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-black/45 mr-1 shrink-0">
-                Active Profile:
-              </span>
-              {workspace.members.map((m) => {
-                const active = activeActorId === m.actor_id;
-                return (
-                  <button
-                    key={m.actor_id}
-                    onClick={() => {
-                      setActiveActorId(m.actor_id);
-                      void loadWorkspace(workspace.project.project_id, m.actor_id);
-                    }}
-                    className={`shrink-0 flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs transition cursor-pointer border ${
-                      active
-                        ? "bg-white border-black/20 shadow-sm text-[#1D1D1F] font-semibold"
-                        : "bg-transparent border-transparent hover:bg-black/[0.04] text-black/60"
-                    }`}
-                  >
-                    {roleIcon(m.role)}
-                    <span>{m.display_name}</span>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-black/[0.05] text-black/65">
-                      {ROLE_META[m.role].label}
-                    </span>
-                  </button>
-                );
-              })}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-5 py-7 space-y-6">
-        {/* Live Toast */}
+        {/* Live Feedback Banner */}
         {toast && (
           <div
             className={`rounded-2xl px-4 py-3.5 border backdrop-blur-md flex items-start gap-3 ${
@@ -631,163 +615,204 @@ export default function LiveViewV2OperatingSystemPage() {
           </div>
         )}
 
-        {/* Create Real Project Drawer/Card */}
-        {(showCreateProject || (!loading && projects.length === 0)) && (
-          <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-6 sm:p-8 shadow-sm max-w-2xl mx-auto">
-            <div className="flex items-center gap-3 mb-5">
-              <div className="w-10 h-10 rounded-2xl bg-[#1D1D1F] text-white flex items-center justify-center">
-                <FolderPlus className="w-5 h-5" />
-              </div>
-              <div>
-                <h1 className="text-lg font-semibold tracking-tight">Initialize a New Governed Project</h1>
-                <p className="text-xs text-black/55">
-                  Clean zero-state workspace. Adaptive rules scale automatically from a home build to Mega-EPC.
-                </p>
-              </div>
-            </div>
-
-            <form onSubmit={handleCreateProject} className="space-y-4">
-              <div className="grid sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                    Project Name
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    value={newProjName}
-                    onChange={(e) => setNewProjName(e.target.value)}
-                    placeholder="Enter project or site name"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                  />
+        {/* UNAUTHENTICATED CLEAN-SLATE ENTRY (Zero Cross-Tenant Leakage, Zero Demo Data) */}
+        {!loading && !workspace?.authenticated && (
+          <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-6 items-start max-w-5xl mx-auto">
+            {/* Left: Initialize a New Real Project */}
+            <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-6 sm:p-8 shadow-sm">
+              <div className="flex items-center gap-3 mb-5">
+                <div className="w-10 h-10 rounded-2xl bg-[#1D1D1F] text-white flex items-center justify-center">
+                  <FolderPlus className="w-5 h-5" />
                 </div>
-
                 <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                    Project Scale Tier
-                  </label>
-                  <select
-                    value={newProjTier}
-                    onChange={(e) => setNewProjTier(e.target.value as ScaleTier)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                  >
-                    <option value="HOME_VILLA">Home / Villa (Guided Photos, Zero PLC Needed)</option>
-                    <option value="COMMERCIAL_MIDRISE">Commercial / Mid-Rise (Drawings + NABL + 3D)</option>
-                    <option value="MEGA_EPC">Mega-EPC / Infra (Full PLC, LoRaWAN, ULIP, EVM)</option>
-                  </select>
+                  <h1 className="text-lg font-semibold tracking-tight">Initialize a Governed Project</h1>
+                  <p className="text-xs text-black/55">
+                    Clean zero-state workspace. Adaptive controls scale from a family home to Mega-EPC.
+                  </p>
                 </div>
               </div>
 
-              <div className="grid sm:grid-cols-3 gap-3.5">
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                    Contract Budget (INR, optional)
-                  </label>
-                  <input
-                    type="number"
-                    min="0"
-                    value={newProjBudget}
-                    onChange={(e) => setNewProjBudget(e.target.value)}
-                    placeholder="0"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm tabular-nums focus:outline-none focus:border-black/35"
-                  />
+              <form onSubmit={handleCreateProject} className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
+                      Project Name
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={newProjName}
+                      onChange={(e) => setNewProjName(e.target.value)}
+                      placeholder="Enter real project or site name"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
+                      Project Scale Tier
+                    </label>
+                    <select
+                      value={newProjTier}
+                      onChange={(e) => setNewProjTier(e.target.value as ScaleTier)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
+                    >
+                      <option value="HOME_VILLA">Home / Villa (Guided Photos, Zero PLC)</option>
+                      <option value="COMMERCIAL_MIDRISE">Commercial / Mid-Rise (GFC + NABL + 3D)</option>
+                      <option value="MEGA_EPC">Mega-EPC / Infra (Full PLC, ULIP, EVM)</option>
+                    </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                    Your Name
-                  </label>
-                  <input
-                    required
-                    type="text"
-                    value={founderName}
-                    onChange={(e) => setFounderName(e.target.value)}
-                    placeholder="Full name"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                  />
+                <div className="grid sm:grid-cols-3 gap-3.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
+                      Contract Budget (INR)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={newProjBudget}
+                      onChange={(e) => setNewProjBudget(e.target.value)}
+                      placeholder="0"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm tabular-nums focus:outline-none focus:border-black/35"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
+                      Your Name
+                    </label>
+                    <input
+                      required
+                      type="text"
+                      value={founderName}
+                      onChange={(e) => setFounderName(e.target.value)}
+                      placeholder="Full name"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
+                      Your Role
+                    </label>
+                    <select
+                      value={founderRole}
+                      onChange={(e) => setFounderRole(e.target.value as Role)}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
+                    >
+                      {(Object.keys(ROLE_META) as Role[]).map((r) => (
+                        <option key={r} value={r}>
+                          {ROLE_META[r].label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
 
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                    Your Role
-                  </label>
-                  <select
-                    value={founderRole}
-                    onChange={(e) => setFounderRole(e.target.value as Role)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                  >
-                    {(Object.keys(ROLE_META) as Role[]).map((r) => (
-                      <option key={r} value={r}>
-                        {ROLE_META[r].label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              {["ARCHITECT", "SEOR", "MEP_ENGINEER"].includes(founderRole) && (
-                <div>
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                    Professional Registration / License Number
-                  </label>
-                  <input
-                    type="text"
-                    value={founderLicense}
-                    onChange={(e) => setFounderLicense(e.target.value)}
-                    placeholder="COA / Structural / MEP License ID"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                  />
-                </div>
-              )}
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                {projects.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowCreateProject(false)}
-                    className="px-4 py-2 rounded-xl text-xs font-medium bg-black/[0.05] hover:bg-black/[0.09] text-black/75 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
+                {["ARCHITECT", "SEOR", "MEP_ENGINEER"].includes(founderRole) && (
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
+                      Professional License / Registration ID
+                    </label>
+                    <input
+                      type="text"
+                      value={founderLicense}
+                      onChange={(e) => setFounderLicense(e.target.value)}
+                      placeholder="COA / Structural / MEP Registration Number"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
+                    />
+                  </div>
                 )}
+
                 <button
                   type="submit"
                   disabled={busyAction !== null}
-                  className="px-5 py-2.5 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer shadow-sm"
+                  className="w-full py-2.5 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer shadow-sm"
                 >
-                  {busyAction === "CREATE_PROJECT" ? "Creating…" : "Create Clean Workspace"}
+                  {busyAction === "CREATE_PROJECT" ? "Creating Clean Workspace…" : "Initialize Clean Workspace"}
                 </button>
+              </form>
+            </section>
+
+            {/* Right: Claim Role-Locked Invite Link */}
+            <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-6 sm:p-8 shadow-sm space-y-4">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-600/12 text-emerald-800 flex items-center justify-center">
+                  <KeyRound className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-semibold tracking-tight">Join via Role Invite</h2>
+                  <p className="text-xs text-black/55">
+                    Architects, Engineers, Contractors & Supervisors sign in strictly to their assigned authority.
+                  </p>
+                </div>
               </div>
-            </form>
-          </section>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void claimInviteToken(inviteInput);
+                }}
+                className="space-y-3"
+              >
+                <input
+                  required
+                  type="text"
+                  value={inviteInput}
+                  onChange={(e) => setInviteInput(e.target.value)}
+                  placeholder="Paste invite link or token from project owner"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs font-mono focus:outline-none focus:border-black/35"
+                />
+                <button
+                  type="submit"
+                  disabled={busyAction !== null || !inviteInput.trim()}
+                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white text-xs font-semibold cursor-pointer"
+                >
+                  {busyAction === "CLAIM_INVITE" ? "Verifying Invite…" : "Unlock My Role Session"}
+                </button>
+              </form>
+            </section>
+          </div>
         )}
 
-        {/* Team & Authority Registration Panel */}
-        {workspace && showTeamPanel && (
+        {/* TEAM & 1-TAP ROLE INVITE ROSTER (Owner / Architect / QS Only) */}
+        {workspace?.authenticated && isTeamAdmin && showTeamPanel && (
           <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2.5">
                 <UserPlus className="w-4 h-4 text-black/75" />
-                <h2 className="text-sm font-semibold">Project Team & Legal Authority Roster</h2>
+                <h2 className="text-sm font-semibold">Team Authority Roster & 1-Tap Role Invites</h2>
               </div>
-              <button
-                onClick={() => setShowTeamPanel(false)}
-                className="text-xs text-black/50 hover:text-black cursor-pointer"
-              >
+              <button onClick={() => setShowTeamPanel(false)} className="text-xs text-black/50 hover:text-black cursor-pointer">
                 Close
               </button>
             </div>
 
-            <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2.5">
-              {workspace.members.map((m) => (
-                <div key={m.actor_id} className="rounded-2xl bg-[#F5F5F7] px-3.5 py-2.5 border border-black/[0.05]">
-                  <div className="text-xs font-semibold flex items-center gap-1.5">
-                    {roleIcon(m.role)} {m.display_name}
+            <div className="grid sm:grid-cols-2 gap-3">
+              {(workspace.members || []).map((m) => (
+                <div key={m.actor_id} className="rounded-2xl bg-[#F5F5F7] p-3.5 border border-black/[0.05] space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="text-xs font-semibold flex items-center gap-1.5">
+                        {roleIcon(m.role)} {m.display_name}
+                      </div>
+                      <div className="text-[11px] text-black/55 mt-0.5">
+                        {ROLE_META[m.role].label}
+                        {m.license_ref ? ` • ${m.license_ref}` : ""}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => void mintInviteForExisting(m.actor_id)}
+                      disabled={busyAction !== null}
+                      className="px-2.5 py-1.5 rounded-xl bg-white border border-black/10 hover:bg-black/[0.04] text-[11px] font-medium flex items-center gap-1 cursor-pointer"
+                    >
+                      <Copy className="w-3 h-3" /> Mint Invite Link
+                    </button>
                   </div>
-                  <div className="text-[11px] text-black/60 mt-0.5">
-                    {ROLE_META[m.role].label}
-                    {m.license_ref ? ` • ${m.license_ref}` : ""}
-                  </div>
+                  {inviteLinksByActor[m.actor_id] && (
+                    <div className="rounded-xl bg-white border border-emerald-500/30 px-2.5 py-1.5 text-[10px] font-mono text-emerald-900 break-all">
+                      {inviteLinksByActor[m.actor_id]}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -799,12 +824,12 @@ export default function LiveViewV2OperatingSystemPage() {
                 value={memberName}
                 onChange={(e) => setMemberName(e.target.value)}
                 placeholder="Collaborator name"
-                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none focus:border-black/35"
+                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
               />
               <select
                 value={memberRole}
                 onChange={(e) => setMemberRole(e.target.value as Role)}
-                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none focus:border-black/35"
+                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
               >
                 {(Object.keys(ROLE_META) as Role[]).map((r) => (
                   <option key={r} value={r}>
@@ -817,23 +842,36 @@ export default function LiveViewV2OperatingSystemPage() {
                 value={memberLicense}
                 onChange={(e) => setMemberLicense(e.target.value)}
                 placeholder="License / Reg. ID (optional)"
-                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none focus:border-black/35"
+                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={busyAction !== null}
                 className="px-4 py-2 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
               >
-                Add Collaborator
+                Add & Mint Invite
               </button>
             </form>
+
+            <div className="pt-3 border-t border-black/[0.06] flex justify-end">
+              <button
+                disabled={busyAction !== null}
+                onClick={() => {
+                  if (window.confirm("Delete this project and all its private evidence permanently?")) {
+                    void runAction("Delete Project", { action: "DELETE_PROJECT" });
+                  }
+                }}
+                className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Wipe Project & Storage
+              </button>
+            </div>
           </section>
         )}
 
-        {/* Active Project Workspace */}
-        {workspace && (
+        {/* AUTHENTICATED ROLE-LOCKED WORKSPACE */}
+        {workspace?.authenticated && workspace.project && workspace.laymanSummary && viewer && (
           <>
-            {/* Adaptive Profile Hero */}
             <section className="rounded-3xl bg-white/90 backdrop-blur-xl border border-black/[0.07] p-6 shadow-[0_2px_20px_rgba(0,0,0,0.03)]">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="max-w-2xl">
@@ -855,7 +893,7 @@ export default function LiveViewV2OperatingSystemPage() {
                       {workspace.laymanSummary.overallTrafficLight === "GREEN"
                         ? "All Active Gates Verified"
                         : workspace.laymanSummary.overallTrafficLight === "RED"
-                        ? "Hold Active — Escrow Protected"
+                        ? "Safety Hold Active — Escrow Protected"
                         : "Verification In Progress"}
                     </span>
                     <span className="text-xs px-2.5 py-1 rounded-full bg-black/[0.04] text-black/65 font-medium">
@@ -866,13 +904,10 @@ export default function LiveViewV2OperatingSystemPage() {
                     </span>
                   </div>
 
-                  <h1 className="text-2xl font-semibold tracking-tight mt-3">
-                    {workspace.project.project_name}
-                  </h1>
+                  <h1 className="text-2xl font-semibold tracking-tight mt-3">{workspace.project.project_name}</h1>
                   <p className="text-sm text-black/60 mt-1">{ROLE_META[viewerRole].helper}</p>
                 </div>
 
-                {/* Hide financial summary in Site Supervisor Field Mode */}
                 {!isSupervisorFieldMode && (
                   <div className="flex flex-wrap items-stretch gap-3">
                     <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3 border border-black/[0.05] min-w-[170px]">
@@ -882,9 +917,7 @@ export default function LiveViewV2OperatingSystemPage() {
                       <div className="text-xl font-semibold tracking-tight tabular-nums mt-0.5">
                         {formatInr(workspace.laymanSummary.moneySafeInEscrowInr)}
                       </div>
-                      <div className="text-[11px] text-black/50 mt-0.5">
-                        {workspace.laymanSummary.stagesCleared}
-                      </div>
+                      <div className="text-[11px] text-black/50 mt-0.5">{workspace.laymanSummary.stagesCleared}</div>
                     </div>
 
                     <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3 border border-black/[0.05] min-w-[165px]">
@@ -904,14 +937,31 @@ export default function LiveViewV2OperatingSystemPage() {
                 )}
               </div>
 
+              {/* Navigation Pills: Stage Gates vs Owner Wall X-Ray Vault */}
               <div className="mt-5 pt-4 border-t border-black/[0.05] flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-xs text-black/60">
-                  <Layers className="w-3.5 h-3.5" />
-                  <span>
-                    Signed in as <strong className="text-black/85">{currentMember?.display_name}</strong> (
-                    {ROLE_META[viewerRole].label})
-                  </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setActiveTab("GATES")}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === "GATES" ? "bg-[#1D1D1F] text-white" : "bg-black/[0.04] text-black/70 hover:bg-black/[0.08]"
+                    }`}
+                  >
+                    <Layers className="w-3.5 h-3.5" /> Governed Stages ({visibleGates.length})
+                  </button>
+                  {!isSupervisorFieldMode && (
+                    <button
+                      onClick={() => setActiveTab("XRAY_VAULT")}
+                      className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer ${
+                        activeTab === "XRAY_VAULT"
+                          ? "bg-[#1D1D1F] text-white"
+                          : "bg-black/[0.04] text-black/70 hover:bg-black/[0.08]"
+                      }`}
+                    >
+                      <ScanLine className="w-3.5 h-3.5" /> Wall X-Ray Vault ({workspace.xrayVault?.length || 0})
+                    </button>
+                  )}
                 </div>
+
                 <div className="flex items-center gap-2">
                   {isLaymanMode && (
                     <button
@@ -919,11 +969,11 @@ export default function LiveViewV2OperatingSystemPage() {
                       className="px-3 py-1.5 rounded-xl text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1.5 cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
-                      {showLegalSeal ? "Hide Legal & Technical Seals" : "View Legal & Technical Seals"}
+                      {showLegalSeal ? "Hide Legal Seals" : "View Legal Seals"}
                     </button>
                   )}
                   <button
-                    onClick={() => void loadWorkspace(workspace.project.project_id, activeActorId)}
+                    onClick={() => void loadWorkspace()}
                     className="p-1.5 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] text-black/70 cursor-pointer"
                     title="Refresh live state"
                   >
@@ -933,330 +983,430 @@ export default function LiveViewV2OperatingSystemPage() {
               </div>
             </section>
 
-            {/* Stage Gates Adapted to Active Profile */}
-            <section className="space-y-4">
-              {visibleGates.map((gate) => {
-                const { laymanView: lv, proView: pv } = gate;
-                const isAuthorizedApprover = pv.requiredApproverRoles.includes(viewerRole);
-                const canSubmit = viewerRole === "CONTRACTOR" || viewerRole === "SUPERVISOR";
-                const isDrawingGate = pv.gateType === "GFC_DRAWING_FREEZE";
-                const canFreezeDrawing = viewerRole === "SEOR" || viewerRole === "ARCHITECT" || viewerRole === "MEP_ENGINEER";
-                const selectedFiles = proofFilesByGate[gate.gateId] || [];
+            {/* OWNER WALL X-RAY VAULT TAB */}
+            {activeTab === "XRAY_VAULT" && (
+              <section className="rounded-3xl bg-white/95 border border-black/[0.07] p-6 space-y-4">
+                <div>
+                  <h2 className="text-base font-semibold tracking-tight flex items-center gap-2">
+                    <ScanLine className="w-4 h-4 text-sky-600" /> Permanent Wall & Slab X-Ray Vault
+                  </h2>
+                  <p className="text-xs text-black/60 mt-1">
+                    Every concealed plumbing, electrical conduit, and waterproofing proof uploaded in Stage 4 is preserved privately by room/zone so you always know what sits behind finished walls.
+                  </p>
+                </div>
 
-                return (
-                  <div
-                    key={gate.gateId}
-                    className="rounded-3xl bg-white/90 backdrop-blur-xl border border-black/[0.07] p-5 shadow-[0_1px_12px_rgba(0,0,0,0.025)]"
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="space-y-1.5 max-w-2xl">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-black/45">
-                            {gate.stageName}
-                          </span>
-                          <span
-                            className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${trafficBadge(
-                              lv.trafficLight
-                            )}`}
+                {!workspace.xrayVault || workspace.xrayVault.length === 0 ? (
+                  <div className="rounded-2xl bg-[#F5F5F7] p-8 text-center text-xs text-black/50">
+                    No concealed service photos archived yet. Once Stage 4 photos are uploaded, they appear here automatically.
+                  </div>
+                ) : (
+                  <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+                    {workspace.xrayVault.map((item) => (
+                      <button
+                        key={item.asset_id}
+                        onClick={() => setLightboxAsset(item)}
+                        className="text-left rounded-2xl overflow-hidden bg-[#F5F5F7] border border-black/[0.07] hover:border-black/25 transition cursor-pointer"
+                      >
+                        {item.signed_url && item.mime_type.startsWith("image/") ? (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img src={item.signed_url} alt={item.file_name} className="w-full h-40 object-cover" />
+                        ) : (
+                          <div className="h-40 flex items-center justify-center text-xs text-black/45">Document</div>
+                        )}
+                        <div className="p-3">
+                          <div className="text-xs font-semibold">{item.room_or_zone}</div>
+                          <div className="text-[11px] text-black/55 truncate mt-0.5">{item.file_name}</div>
+                          <div className="text-[10px] font-mono text-black/40 mt-1">
+                            SHA-256: {item.sha256_hex.slice(0, 12)}…
+                          </div>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {/* GOVERNED STAGE GATES TAB */}
+            {activeTab === "GATES" && (
+              <section className="space-y-4">
+                {visibleGates.map((gate) => {
+                  const { laymanView: lv, proView: pv } = gate;
+                  const isAuthorizedApprover = pv.requiredApproverRoles.includes(viewerRole);
+                  const canSubmit = viewerRole === "CONTRACTOR" || viewerRole === "SUPERVISOR";
+                  const isDrawingGate = pv.gateType === "GFC_DRAWING_FREEZE";
+                  const canFreezeDrawing = ["SEOR", "ARCHITECT", "MEP_ENGINEER"].includes(viewerRole);
+                  const openPinCount = (gate.media || []).reduce(
+                    (sum, m) => sum + (m.fault_pins || []).filter((p) => !p.resolved).length,
+                    0
+                  );
+
+                  return (
+                    <div
+                      key={gate.gateId}
+                      className="rounded-3xl bg-white/90 backdrop-blur-xl border border-black/[0.07] p-5 shadow-[0_1px_12px_rgba(0,0,0,0.025)] space-y-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="space-y-1.5 max-w-2xl">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[11px] font-semibold uppercase tracking-wider text-black/45">
+                              {gate.stageName}
+                            </span>
+                            <span
+                              className={`text-[11px] font-semibold px-2.5 py-0.5 rounded-full border ${trafficBadge(
+                                lv.trafficLight
+                              )}`}
+                            >
+                              {lv.trafficLight === "GREEN"
+                                ? "Verified Safe"
+                                : lv.trafficLight === "RED"
+                                ? "Paused — Fix Required"
+                                : pv.status === "IN_REVIEW"
+                                ? "Pending Sign-Off"
+                                : "Awaiting Site Proof"}
+                            </span>
+                            {openPinCount > 0 && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-700">
+                                <MapPin className="w-3 h-3" /> {openPinCount} Fault Pin(s)
+                              </span>
+                            )}
+                          </div>
+
+                          <h2 className="text-[17px] font-semibold tracking-tight">{lv.headline}</h2>
+                          <p className="text-sm text-black/65 leading-relaxed">{lv.plainExplanation}</p>
+
+                          <div
+                            className={`mt-2 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border ${
+                              lv.trafficLight === "RED"
+                                ? "bg-rose-50/80 border-rose-500/20 text-rose-950"
+                                : lv.trafficLight === "GREEN"
+                                ? "bg-emerald-50/70 border-emerald-500/20 text-emerald-950"
+                                : "bg-[#F5F5F7] border-black/[0.05] text-black/75"
+                            }`}
                           >
-                            {lv.trafficLight === "GREEN"
-                              ? "Verified Safe"
-                              : lv.trafficLight === "RED"
-                              ? "Paused — Fix Required"
-                              : pv.status === "IN_REVIEW"
-                              ? "Pending Sign-Off"
-                              : "Awaiting Site Proof"}
-                          </span>
-                          {pv.lifeSafetyLocked && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-900/5 text-slate-700">
-                              <Lock className="w-3 h-3" /> Dedicated Authority Lock
-                            </span>
-                          )}
-                          {pv.remediationCount > 0 && (
-                            <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-800">
-                              Remediation Cycle #{pv.remediationCount}
-                            </span>
-                          )}
+                            <div className="font-medium">{lv.statusMessage}</div>
+                            <div className="mt-0.5 opacity-80">{lv.whatYouNeedToDo}</div>
+                          </div>
                         </div>
 
-                        <h2 className="text-[17px] font-semibold tracking-tight">{lv.headline}</h2>
-                        <p className="text-sm text-black/65 leading-relaxed">{lv.plainExplanation}</p>
-
-                        <div
-                          className={`mt-2.5 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border ${
-                            lv.trafficLight === "RED"
-                              ? "bg-rose-50/80 border-rose-500/20 text-rose-950"
-                              : lv.trafficLight === "GREEN"
-                              ? "bg-emerald-50/70 border-emerald-500/20 text-emerald-950"
-                              : "bg-[#F5F5F7] border-black/[0.05] text-black/75"
-                          }`}
-                        >
-                          <div className="font-medium">{lv.statusMessage}</div>
-                          <div className="mt-0.5 opacity-80">{lv.whatYouNeedToDo}</div>
-                        </div>
+                        {!isSupervisorFieldMode && (
+                          <div className="flex flex-col items-end gap-2 min-w-[190px]">
+                            {!isDrawingGate && (
+                              <div className="text-right">
+                                <div className="text-[11px] text-black/45 font-medium">Stage Escrow</div>
+                                <div className="text-lg font-semibold tabular-nums">{formatInr(lv.moneyProtectedInr)}</div>
+                                {isBudgetAdmin && pv.status !== "APPROVED" && (
+                                  <div className="mt-1.5 flex items-center justify-end gap-1">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      value={budgetDraftByGate[gate.gateId] ?? ""}
+                                      onChange={(e) =>
+                                        setBudgetDraftByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
+                                      }
+                                      placeholder="Set INR"
+                                      className="w-24 px-2 py-1 rounded-lg bg-[#F5F5F7] border border-black/10 text-[11px] tabular-nums focus:outline-none"
+                                    />
+                                    <button
+                                      disabled={busyAction !== null || !budgetDraftByGate[gate.gateId]}
+                                      onClick={() =>
+                                        void runAction("Update Stage Escrow", {
+                                          action: "UPDATE_STAGE_BUDGET",
+                                          gateId: gate.gateId,
+                                          stagePayoutInr: Number(budgetDraftByGate[gate.gateId]),
+                                        })
+                                      }
+                                      className="px-2 py-1 rounded-lg bg-black/[0.07] hover:bg-black/[0.12] text-[11px] font-medium cursor-pointer"
+                                    >
+                                      Save
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                            <div className="text-right text-[11px] text-black/50">
+                              Sign-off authority:{" "}
+                              <span className="font-semibold text-black/80">{pv.requiredApproverRoles.join(" + ")}</span>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
-                      {/* Money & Authority Column (Hidden for Site Supervisor) */}
-                      {!isSupervisorFieldMode && (
-                        <div className="flex flex-col items-end gap-2 min-w-[190px]">
-                          {!isDrawingGate && (
-                            <div className="text-right">
-                              <div className="text-[11px] text-black/45 font-medium">Stage Escrow</div>
-                              <div className="text-lg font-semibold tabular-nums">
-                                {formatInr(lv.moneyProtectedInr)}
-                              </div>
-                              {isBudgetAdmin && pv.status !== "APPROVED" && (
-                                <div className="mt-1.5 flex items-center justify-end gap-1">
+                      {/* Real Visual Evidence Gallery (Click Any Photo for Zoomable Fault Pin-Drop Lightbox) */}
+                      {gate.media && gate.media.length > 0 && (
+                        <div className="pt-2">
+                          <div className="text-[11px] font-semibold uppercase tracking-wider text-black/45 mb-2">
+                            Verified Visual Proof ({gate.media.length}) —{" "}
+                            {canAnnotatePins ? "Click any photo to inspect or drop red fault pins" : "Click any photo to inspect"}
+                          </div>
+                          <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                            {gate.media.map((m) => {
+                              const unresolved = (m.fault_pins || []).filter((p) => !p.resolved).length;
+                              return (
+                                <button
+                                  key={m.asset_id}
+                                  onClick={() => setLightboxAsset(m)}
+                                  className="shrink-0 w-36 rounded-2xl overflow-hidden border border-black/10 hover:border-black/35 bg-[#F5F5F7] text-left transition cursor-pointer relative"
+                                >
+                                  {m.signed_url && m.mime_type.startsWith("image/") ? (
+                                    /* eslint-disable-next-line @next/next/no-img-element */
+                                    <img src={m.signed_url} alt={m.file_name} className="w-36 h-24 object-cover" />
+                                  ) : (
+                                    <div className="w-36 h-24 flex items-center justify-center text-[11px] text-black/50 font-mono">
+                                      PDF Blueprint
+                                    </div>
+                                  )}
+                                  {unresolved > 0 && (
+                                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow">
+                                      {unresolved} pin
+                                    </span>
+                                  )}
+                                  <div className="p-2">
+                                    <div className="text-[11px] font-medium truncate">{m.room_or_zone}</div>
+                                    <div className="text-[10px] text-black/45 truncate">{m.file_name}</div>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Role-Specific Controls */}
+                      <div className="pt-3 border-t border-black/[0.06]">
+                        {isDrawingGate ? (
+                          canFreezeDrawing ? (
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              <input
+                                type="text"
+                                value={drawingCode}
+                                onChange={(e) => setDrawingCode(e.target.value.toUpperCase())}
+                                placeholder="STR-S1"
+                                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-32 font-mono"
+                              />
+                              <select
+                                value={drawingDiscipline}
+                                onChange={(e) => setDrawingDiscipline(e.target.value as any)}
+                                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs"
+                              >
+                                <option value="STRUCTURAL">Structural (SEOR)</option>
+                                <option value="ARCHITECTURAL">Architectural</option>
+                                <option value="MEP">MEP</option>
+                              </select>
+                              <label className="px-3 py-2 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+                                <Upload className="w-3.5 h-3.5" />
+                                {uploadedBlueprintName || "Upload Blueprint (.pdf / .png / .jpg)"}
+                                <input
+                                  type="file"
+                                  accept=".pdf,image/png,image/jpeg,image/webp"
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) void uploadMediaFile(gate.gateId, f, "GFC_BLUEPRINT", drawingCode);
+                                  }}
+                                  className="hidden"
+                                />
+                              </label>
+                              <button
+                                disabled={busyAction !== null || !uploadedBlueprintSha}
+                                onClick={() =>
+                                  void runAction(`Freeze ${drawingCode} as Active GFC`, {
+                                    action: "FREEZE_DRAWING",
+                                    drawingCode,
+                                    discipline: drawingDiscipline,
+                                    fileSha256: uploadedBlueprintSha,
+                                  })
+                                }
+                                className="px-4 py-2 rounded-xl bg-[#1D1D1F] disabled:opacity-40 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                              >
+                                <FileCheck2 className="w-3.5 h-3.5" /> Freeze Active GFC
+                              </button>
+                            </div>
+                          ) : (
+                            <div className="text-xs text-black/55 flex items-center gap-1.5">
+                              <Lock className="w-3.5 h-3.5 text-black/45" />
+                              Blueprint freeze authority is locked to licensed consultants.
+                            </div>
+                          )
+                        ) : (
+                          <div className="flex flex-wrap items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2.5">
+                              {canSubmit && pv.status !== "APPROVED" && (
+                                <>
                                   <input
-                                    type="number"
-                                    min="0"
-                                    value={budgetDraftByGate[gate.gateId] ?? ""}
+                                    type="text"
+                                    value={roomByGate[gate.gateId] || ""}
+                                    onChange={(e) => setRoomByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))}
+                                    placeholder="Room / Zone (e.g. Master Bath / Slab 1)"
+                                    className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-52 focus:outline-none"
+                                  />
+                                  <label className="px-3.5 py-2 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
+                                    <Camera className="w-3.5 h-3.5" />
+                                    Upload Site Photo
+                                    <input
+                                      type="file"
+                                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (!f) return;
+                                        const kind =
+                                          pv.gateType === "CONCEALED_MEP_WATERPROOF"
+                                            ? "XRAY_CONCEALED_MEP"
+                                            : pv.status === "REJECTED_REMEDIATION"
+                                            ? "REMEDIATION_PHOTO"
+                                            : "SITE_PHOTO";
+                                        void uploadMediaFile(gate.gateId, f, kind, roomByGate[gate.gateId] || "General Site");
+                                      }}
+                                      className="hidden"
+                                    />
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={proofNotesByGate[gate.gateId] || ""}
                                     onChange={(e) =>
-                                      setBudgetDraftByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
+                                      setProofNotesByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
                                     }
-                                    placeholder="Set INR"
-                                    className="w-24 px-2 py-1 rounded-lg bg-[#F5F5F7] border border-black/10 text-[11px] tabular-nums focus:outline-none"
+                                    placeholder="Work / fix notes…"
+                                    className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-44 focus:outline-none"
                                   />
                                   <button
-                                    disabled={busyAction !== null || !budgetDraftByGate[gate.gateId]}
+                                    disabled={busyAction !== null}
                                     onClick={() =>
-                                      void runAction("Update Stage Escrow", {
-                                        action: "UPDATE_STAGE_BUDGET",
+                                      void runAction(`Submit Proof (${lv.headline})`, {
+                                        action: "SUBMIT_PROOF",
                                         gateId: gate.gateId,
-                                        stagePayoutInr: Number(budgetDraftByGate[gate.gateId]),
+                                        proof: {
+                                          drawingSha256: pv.requiresDrawingCode
+                                            ? activeStructDrawing?.file_sha256 || undefined
+                                            : undefined,
+                                          notes: proofNotesByGate[gate.gateId] || "",
+                                        },
                                       })
                                     }
-                                    className="px-2 py-1 rounded-lg bg-black/[0.07] hover:bg-black/[0.12] text-[11px] font-medium cursor-pointer"
+                                    className="px-4 py-2 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
                                   >
-                                    Save
+                                    {pv.status === "REJECTED_REMEDIATION" ? "Re-Submit Fix" : "Submit for Sign-Off"}
                                   </button>
+                                </>
+                              )}
+
+                              {pv.status === "IN_REVIEW" && isAuthorizedApprover && (
+                                <>
+                                  <button
+                                    disabled={busyAction !== null}
+                                    onClick={() =>
+                                      void runAction(`Sign Off (${viewerRole})`, {
+                                        action: "REVIEW_GATE",
+                                        gateId: gate.gateId,
+                                        decision: "APPROVE",
+                                        remarks: `Verified & signed off by ${viewer.displayName} (${viewerRole}).`,
+                                      })
+                                    }
+                                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> Sign Off & Approve
+                                  </button>
+                                  <input
+                                    type="text"
+                                    value={rejectRemarksByGate[gate.gateId] || ""}
+                                    onChange={(e) =>
+                                      setRejectRemarksByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
+                                    }
+                                    placeholder="Required rectification instruction…"
+                                    className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-60 focus:outline-none"
+                                  />
+                                  <button
+                                    disabled={busyAction !== null || !(rejectRemarksByGate[gate.gateId] || "").trim()}
+                                    onClick={() =>
+                                      void runAction(`Hold & Lock Escrow (${viewerRole})`, {
+                                        action: "REVIEW_GATE",
+                                        gateId: gate.gateId,
+                                        decision: "REJECT",
+                                        remarks: (rejectRemarksByGate[gate.gateId] || "").trim(),
+                                      })
+                                    }
+                                    className="px-4 py-2 rounded-xl bg-rose-600 disabled:opacity-40 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                  >
+                                    <AlertTriangle className="w-3.5 h-3.5" /> Hold & Lock Escrow
+                                  </button>
+                                </>
+                              )}
+
+                              {pv.status === "IN_REVIEW" && !isAuthorizedApprover && (
+                                <div className="text-xs text-black/55 flex items-center gap-1.5">
+                                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                                  Sign-off is locked exclusively to{" "}
+                                  <strong className="text-black/80">{pv.requiredApproverRoles.join(" + ")}</strong>.
                                 </div>
                               )}
                             </div>
-                          )}
 
-                          <div className="text-right text-[11px] text-black/50">
-                            Required sign-off:{" "}
-                            <span className="font-semibold text-black/80">{pv.requiredApproverRoles.join(" + ")}</span>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Real Profile-Specific Controls */}
-                    <div className="mt-4 pt-4 border-t border-black/[0.06] space-y-3">
-                      {isDrawingGate ? (
-                        canFreezeDrawing ? (
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <input
-                              type="text"
-                              value={drawingCode}
-                              onChange={(e) => setDrawingCode(e.target.value.toUpperCase())}
-                              placeholder="Drawing code (STR-S1)"
-                              className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-36 font-mono focus:outline-none"
-                            />
-                            <select
-                              value={drawingDiscipline}
-                              onChange={(e) => setDrawingDiscipline(e.target.value as any)}
-                              className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
-                            >
-                              <option value="STRUCTURAL">Structural (SEOR)</option>
-                              <option value="ARCHITECTURAL">Architectural</option>
-                              <option value="MEP">MEP</option>
-                            </select>
-                            <label className="px-3 py-2 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
-                              <Upload className="w-3.5 h-3.5" />
-                              {drawingFileName || "Select Blueprint (.pdf / .ifc / .dwg)"}
-                              <input
-                                type="file"
-                                accept=".pdf,.ifc,.dwg,.dxf,.png,.jpg,.jpeg"
-                                onChange={(e) => void handleBlueprintFilePick(e)}
-                                className="hidden"
-                              />
-                            </label>
-                            <button
-                              disabled={busyAction !== null || !drawingFileHash}
-                              onClick={() =>
-                                void runAction(`Freeze ${drawingCode} as Active GFC`, {
-                                  action: "FREEZE_DRAWING",
-                                  drawingCode,
-                                  discipline: drawingDiscipline,
-                                  fileSha256: drawingFileHash,
-                                })
-                              }
-                              className="px-4 py-2 rounded-xl bg-[#1D1D1F] disabled:opacity-40 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <FileCheck2 className="w-3.5 h-3.5" /> Freeze Active GFC
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="text-xs text-black/55 flex items-center gap-1.5">
-                            <Lock className="w-3.5 h-3.5 text-black/45" />
-                            Blueprint freeze authority is restricted to licensed Structural / Architectural consultants.
-                          </div>
-                        )
-                      ) : (
-                        <div className="flex flex-wrap items-center justify-between gap-3">
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            {/* Contractor / Supervisor Real Proof Upload */}
-                            {canSubmit && pv.status !== "APPROVED" && (
-                              <>
-                                <label className="px-3.5 py-2 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
-                                  <Camera className="w-3.5 h-3.5" />
-                                  {selectedFiles.length > 0
-                                    ? `${selectedFiles.length} file(s) hashed (SHA-256)`
-                                    : "Attach Site Photos / Report"}
-                                  <input
-                                    type="file"
-                                    multiple
-                                    accept="image/*,.pdf"
-                                    onChange={(e) => void handleProofFilePick(gate.gateId, e)}
-                                    className="hidden"
-                                  />
-                                </label>
-                                <input
-                                  type="text"
-                                  value={proofNotesByGate[gate.gateId] || ""}
-                                  onChange={(e) =>
-                                    setProofNotesByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
-                                  }
-                                  placeholder="Site notes / rectification summary"
-                                  className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-56 focus:outline-none"
-                                />
-                                <button
-                                  disabled={busyAction !== null}
-                                  onClick={() =>
-                                    void runAction(`Submit Proof (${lv.headline})`, {
-                                      action: "SUBMIT_PROOF",
-                                      gateId: gate.gateId,
-                                      proof: {
-                                        drawingSha256: pv.requiresDrawingCode
-                                          ? activeStructDrawing?.file_sha256 || undefined
-                                          : undefined,
-                                        photoHashes: selectedFiles.map((f) => f.sha256),
-                                        fileNames: selectedFiles.map((f) => f.name),
-                                        notes: proofNotesByGate[gate.gateId] || "",
-                                      },
-                                    })
-                                  }
-                                  className="px-4 py-2 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
-                                >
-                                  {pv.status === "REJECTED_REMEDIATION" ? "Submit Fix for Re-Inspection" : "Submit for Sign-Off"}
-                                </button>
-                              </>
-                            )}
-
-                            {/* Authorized Sign-Off Queue */}
-                            {pv.status === "IN_REVIEW" && isAuthorizedApprover && (
-                              <>
-                                <button
-                                  disabled={busyAction !== null}
-                                  onClick={() =>
-                                    void runAction(`Sign Off (${viewerRole})`, {
-                                      action: "REVIEW_GATE",
-                                      gateId: gate.gateId,
-                                      decision: "APPROVE",
-                                      remarks: `Verified and approved by ${currentMember?.display_name} (${viewerRole}).`,
-                                    })
-                                  }
-                                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                                >
-                                  <CheckCircle2 className="w-3.5 h-3.5" /> Sign Off & Approve
-                                </button>
-                                <input
-                                  type="text"
-                                  value={rejectRemarksByGate[gate.gateId] || ""}
-                                  onChange={(e) =>
-                                    setRejectRemarksByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
-                                  }
-                                  placeholder="Required rectification instruction…"
-                                  className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-64 focus:outline-none"
-                                />
-                                <button
-                                  disabled={busyAction !== null || !(rejectRemarksByGate[gate.gateId] || "").trim()}
-                                  onClick={() =>
-                                    void runAction(`Hold & Request Fix (${viewerRole})`, {
-                                      action: "REVIEW_GATE",
-                                      gateId: gate.gateId,
-                                      decision: "REJECT",
-                                      remarks: (rejectRemarksByGate[gate.gateId] || "").trim(),
-                                    })
-                                  }
-                                  className="px-4 py-2 rounded-xl bg-rose-600 disabled:opacity-40 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-                                >
-                                  <AlertTriangle className="w-3.5 h-3.5" /> Hold & Lock Escrow
-                                </button>
-                              </>
-                            )}
-
-                            {/* Calm Non-Authorized Lock Explanation */}
-                            {pv.status === "IN_REVIEW" && !isAuthorizedApprover && (
-                              <div className="text-xs text-black/55 flex items-center gap-1.5">
-                                <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                                Sign-off is protected and locked exclusively to{" "}
-                                <strong className="text-black/80">{pv.requiredApproverRoles.join(" + ")}</strong>.
-                              </div>
+                            {!isSupervisorFieldMode && lv.moneyProtectedInr > 0 && (
+                              <button
+                                disabled={busyAction !== null || pv.status !== "APPROVED"}
+                                onClick={() =>
+                                  void runAction(`Release Escrow (${formatInr(lv.moneyProtectedInr)})`, {
+                                    action: "RELEASE_STAGE_PAYMENT",
+                                    gateId: gate.gateId,
+                                  })
+                                }
+                                className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
+                                  pv.status === "APPROVED"
+                                    ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm"
+                                    : "bg-black/[0.04] text-black/45 cursor-not-allowed"
+                                }`}
+                              >
+                                {pv.status === "APPROVED" ? (
+                                  <>
+                                    <Unlock className="w-3.5 h-3.5" /> Release {formatInr(lv.moneyProtectedInr)}
+                                  </>
+                                ) : (
+                                  <>
+                                    <Clock className="w-3.5 h-3.5" /> Escrow Locked
+                                  </>
+                                )}
+                              </button>
                             )}
                           </div>
-
-                          {/* Escrow Release Control (Hidden for Supervisor) */}
-                          {!isSupervisorFieldMode && lv.moneyProtectedInr > 0 && (
-                            <button
-                              disabled={busyAction !== null || pv.status !== "APPROVED"}
-                              onClick={() =>
-                                void runAction(`Release Escrow (${formatInr(lv.moneyProtectedInr)})`, {
-                                  action: "RELEASE_STAGE_PAYMENT",
-                                  gateId: gate.gateId,
-                                })
-                              }
-                              className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-                                pv.status === "APPROVED"
-                                  ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm"
-                                  : "bg-black/[0.04] text-black/45 cursor-not-allowed"
-                              }`}
-                            >
-                              {pv.status === "APPROVED" ? (
-                                <>
-                                  <Unlock className="w-3.5 h-3.5" /> Release {formatInr(lv.moneyProtectedInr)}
-                                </>
-                              ) : (
-                                <>
-                                  <Clock className="w-3.5 h-3.5" /> Escrow Locked Until Signed Off
-                                </>
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Legal & Cryptographic Proof Bar (Pro Roles Always; Owner On-Demand) */}
-                    {(showLegalSeal || (!isLaymanMode && !isSupervisorFieldMode)) && (
-                      <div className="mt-3 pt-3 border-t border-dashed border-black/[0.08] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono text-black/55">
-                        <div>
-                          <span className="text-black/35">GATE:</span> {pv.gateType}
-                        </div>
-                        <div>
-                          <span className="text-black/35">SIGN-OFFS:</span> {pv.approvedByRoles.length}/
-                          {pv.requiredApproverRoles.length} ({pv.approvedByRoles.join(",") || "none"})
-                        </div>
-                        <div>
-                          <span className="text-black/35">GFC SHA:</span>{" "}
-                          {pv.activeDrawingSha256 ? `${pv.activeDrawingSha256.slice(0, 12)}…` : "N/A"}
-                        </div>
-                        <div>
-                          <span className="text-black/35">PROOF SHA:</span>{" "}
-                          {pv.submissionSha256 ? `${pv.submissionSha256.slice(0, 12)}…` : "pending"}
-                        </div>
+                        )}
                       </div>
-                    )}
-                  </div>
-                );
-              })}
-            </section>
+
+                      {(showLegalSeal || (!isLaymanMode && !isSupervisorFieldMode)) && (
+                        <div className="pt-3 border-t border-dashed border-black/[0.08] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono text-black/55">
+                          <div>
+                            <span className="text-black/35">GATE:</span> {pv.gateType}
+                          </div>
+                          <div>
+                            <span className="text-black/35">SIGN-OFFS:</span> {pv.approvedByRoles.length}/
+                            {pv.requiredApproverRoles.length}
+                          </div>
+                          <div>
+                            <span className="text-black/35">GFC SHA:</span>{" "}
+                            {pv.activeDrawingSha256 ? `${pv.activeDrawingSha256.slice(0, 12)}…` : "N/A"}
+                          </div>
+                          <div>
+                            <span className="text-black/35">PROOF SHA:</span>{" "}
+                            {pv.submissionSha256 ? `${pv.submissionSha256.slice(0, 12)}…` : "pending"}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </section>
+            )}
           </>
         )}
       </main>
+
+      {/* Zoomable Visual Proof Lightbox with Fault Pin-Drop */}
+      {lightboxAsset && (
+        <VisualProofLightbox
+          asset={lightboxAsset}
+          canAnnotate={canAnnotatePins}
+          onClose={() => setLightboxAsset(null)}
+          onPinsUpdated={handlePinsUpdated}
+        />
+      )}
     </div>
   );
 }
