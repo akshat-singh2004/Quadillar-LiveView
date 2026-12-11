@@ -1,0 +1,52 @@
+import { NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET() {
+  const has = (key: string) => Boolean(process.env[key] && process.env[key]!.trim().length > 0);
+
+  const rails = [
+    {
+      id: "supabase_core",
+      label: "Supabase DB & Private Storage",
+      status: has("NEXT_PUBLIC_SUPABASE_URL") && has("SUPABASE_SERVICE_ROLE_KEY") ? "LIVE" : "MISSING",
+      detail: "PostgreSQL v2 schema + private v2-evidence bucket",
+    },
+    {
+      id: "modal_vision_gpu",
+      label: "Modal Vision GPU (3D + 4K)",
+      status: has("MODAL_RECONSTRUCT_3D_URL") && has("MODAL_AUDIT_4K_URL") ? "LIVE" : "STANDBY",
+      detail: "MapAnything .PLY reconstruction & 4K tiled defect audits",
+    },
+    {
+      id: "sarvam_voice",
+      label: "Sarvam AI Voice-to-BIM",
+      status: has("SARVAM_API_KEY") ? "LIVE" : "STANDBY",
+      detail: "Hindi / Hinglish field audio transcription (saaras:v4)",
+    },
+    {
+      id: "razorpayx_escrow",
+      label: "RazorpayX Escrow Payouts",
+      status:
+        has("RAZORPAYX_KEY_ID") && has("RAZORPAYX_KEY_SECRET") && has("RAZORPAYX_ACCOUNT_NUMBER")
+          ? "LIVE"
+          : "SANDBOX",
+      detail: "Deterministic sandbox active; add RazorpayX keys for live NEFT/IMPS",
+    },
+    {
+      id: "rfc3161_tsa",
+      label: "RFC 3161 Legal Timestamping",
+      status: has("EMUDHRA_TSA_URL") ? "LIVE" : "FALLBACK",
+      detail: has("EMUDHRA_TSA_URL")
+        ? "Indian CCA eMudhra TSA active"
+        : "DigiCert public RFC 3161 TSA fallback active",
+    },
+  ];
+
+  const liveCount = rails.filter((r) => r.status === "LIVE").length;
+  return NextResponse.json(
+    { ok: true, liveCount, totalRails: rails.length, rails },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
