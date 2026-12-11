@@ -152,14 +152,14 @@ check("A4", "Contractor Blocked From Running Engineer AI Pre-Check (403)", cAi.s
 
 // A5: SEOR runs live 4K AI Defect Pre-Check (Modal GPU / Gemini Vision)
 const sAi = await seor.json("POST", "/api/v2/media/ai-audit", { assetId });
-check("A5", "SEOR Runs Live AI Defect Pre-Check (Advisory Mode, Human Authority Intact)", sAi.status === 200 && sAi.data.advisoryOnly === true && ["MODAL_4K_VISION_GPU", "GEMINI_VISION"].includes(sAi.data.engine), sAi.status, `engine=${sAi.data.engine} verdict=${sAi.data.verdict}`);
+check("A5", "SEOR Runs Live AI Defect Pre-Check (Advisory Mode, Human Authority Intact)", sAi.status === 200 && sAi.data.advisoryOnly === true && ["MODAL_4K_VISION_GPU", "GEMINI_VISION"].includes(sAi.data.engine), sAi.status, `engine=${sAi.data.engine} model=${sAi.data.model || 'n/a'} verdict=${sAi.data.verdict} attempts=${JSON.stringify(sAi.data.attempts || [])}`);
 
 // A6: Contractor posts field audio clip to /api/v2/voice -> live transcription rail responds cleanly
 const vf = new FormData();
 vf.append("gateTitle", "Foundation & Plinth");
 vf.append("audio", new Blob([makeSilentWav()], { type: "audio/wav" }), "field.wav");
 const vr = await contractor.uploadForm("/api/v2/voice", vf);
-check("A6", "Contractor Inline Field Voice Rail Responds Cleanly (Live Gemini/Sarvam)", vr.status === 200 && Boolean(vr.data.engine) && Boolean(vr.data.transcript), vr.status, `engine=${vr.data.engine} transcript=${String(vr.data.transcript || "").slice(0, 40)}`);
+check("A6", "Contractor Inline Field Voice Rail Responds Cleanly (Live Gemini/Sarvam)", vr.status === 200 && Boolean(vr.data.engine) && Boolean(vr.data.transcript), vr.status, `engine=${vr.data.engine} model=${vr.data.model || 'n/a'} transcript=${String(vr.data.transcript || "").slice(0, 40)}`);
 
 // A7: Self-cleaning zero-data teardown
 const del = await owner.json("POST", "/api/v2/governance", { action: "DELETE_PROJECT" });

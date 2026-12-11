@@ -69,6 +69,27 @@ function normalizeFindings(raw: unknown): SuggestedFinding[] {
     .filter((f) => f.instruction.trim().length > 0);
 }
 
+function extractFirstJsonObject(raw: string): Record<string, any> | null {
+  const stripped = raw.replace(/```json\s*/gi, "").replace(/```/g, "").trim();
+  try {
+    const direct = JSON.parse(stripped);
+    if (direct && typeof direct === "object" && !Array.isArray(direct)) return direct;
+  } catch {
+    // Try extracting the outermost {...} slice
+  }
+  const start = stripped.indexOf("{");
+  const end = stripped.lastIndexOf("}");
+  if (start >= 0 && end > start) {
+    try {
+      const sliced = JSON.parse(stripped.slice(start, end + 1));
+      if (sliced && typeof sliced === "object" && !Array.isArray(sliced)) return sliced;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 function mapModalDetections(detections: unknown, dims: { w: number; h: number } | null): SuggestedFinding[] {
   if (!Array.isArray(detections)) return [];
   return detections.slice(0, 6).map((d: any) => {
@@ -194,7 +215,7 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Rail 2: Low-latency Gemini Vision chain (gemini-3.5-flash-lite primary -> gemini-4-hydrogen fallback)
+    // Rail 2: Live Gemini Multimodal Vision (exact working @google/genai pattern without fragile responseMimeType)
     const geminiKey = process.env.GEMINI_API_KEY;
     if (isLiveEnv(geminiKey)) {
       const ai = new GoogleGenAI({ apiKey: geminiKey! });
@@ -202,6 +223,8 @@ export async function POST(req: NextRequest) {
         new Set([
           process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
           process.env.GEMINI_VISION_MODEL || "gemini-4-hydrogen",
+          process.env.GEMINI_REASONING_MODEL || "gemini-3.8-flash",
+          "gemini-2.5-flash",
         ])
       );
 
@@ -209,8 +232,8 @@ export async function POST(req: NextRequest) {
         `You are a strict Indian construction inspection assistant supporting a licensed ${session.role}.`,
         `Inspect this site photo for zone "${asset.room_or_zone}" (gate "${asset.gate_id}").`,
         `Look for visible defects: missing cover blocks, rebar rust/congestion, honeycombing, cracks, dampness/seepage, or uncapped conduits.`,
-        `If the image is blank, flat/solid color, abstract, or shows no construction defect, return findings: [] and verdict: "MANUAL_REVIEW_REQUIRED".`,
-        `Return ONLY valid JSON: {"verdict":"CLEAN"|"DEFECTS_FOUND"|"MANUAL_REVIEW_REQUIRED","summary":"1 concise sentence","findings":[{"xPct":50,"yPct":50,"severity":"HIGH"|"MEDIUM"|"LOW","label":"short tag","instruction":"exact rectification step"}]}`,
+        `If the image is blank, flat/solid color, abstract, or shows no clear construction defect, return findings: [] and verdict: "MANUAL_REVIEW_REQUIRED".`,
+        `Reply ONLY with compact JSON: {"verdict":"CLEAN"|"DEFECTS_FOUND"|"MANUAL_REVIEW_REQUIRED","summary":"1 concise sentence","findings":[{"xPct":50,"yPct":50,"severity":"HIGH"|"MEDIUM"|"LOW","label":"short tag","instruction":"exact rectification step"}]}`,
       ].join(" ");
 
       for (const model of models) {
@@ -227,30 +250,44 @@ export async function POST(req: NextRequest) {
                   ],
                 },
               ],
-              config: {
-                temperature: 0.1,
-                responseMimeType: "application/json",
-              },
             }),
-            11000,
+            10000,
             model
           );
           const rawText = String(gRes.text || "").trim();
-          const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
-          const parsedAi = JSON.parse(cleaned);
-          const findings = normalizeFindings(parsedAi?.findings);
+          if (!rawText) {
+            attempts.push(`${model}:empty_text`);
+            continue;
+          }
+          const parsedAi = extractFirstJsonObject(rawText);
+          if (parsedAi) {
+            const findings = normalizeFindings(parsedAi.findings);
+            return NextResponse.json({
+              ok: true,
+              assetId,
+              engine: "GEMINI_VISION",
+              model,
+              advisoryOnly: true,
+              verdict: String(parsedAi.verdict || (findings.length > 0 ? "DEFECTS_FOUND" : "MANUAL_REVIEW_REQUIRED")),
+              summary: String(parsedAi.summary || "AI visual pre-check completed. Human engineer sign-off remains mandatory."),
+              findings,
+              attempts,
+            });
+          }
+          // Preserve live Gemini Vision response even if returned as plain text
           return NextResponse.json({
             ok: true,
             assetId,
             engine: "GEMINI_VISION",
             model,
             advisoryOnly: true,
-            verdict: String(parsedAi?.verdict || (findings.length > 0 ? "DEFECTS_FOUND" : "MANUAL_REVIEW_REQUIRED")),
-            summary: String(parsedAi?.summary || "AI visual pre-check completed. Human engineer sign-off remains mandatory."),
-            findings,
+            verdict: "MANUAL_REVIEW_REQUIRED",
+            summary: rawText.slice(0, 240),
+            findings: [],
+            attempts,
           });
         } catch (e: any) {
-          attempts.push(`${model}:${String(e?.message || "err").slice(0, 40)}`);
+          attempts.push(`${model}:${String(e?.message || "err").slice(0, 48)}`);
         }
       }
     }
