@@ -13,11 +13,14 @@ export type CollaboratorRole =
 
 export type GateType =
   | "GFC_DRAWING_FREEZE"
+  | "FOUNDATION_PLINTH"
   | "PRE_POUR_STEEL"
   | "CONCRETE_QUALITY"
+  | "MASONRY_PLASTER"
   | "CONCEALED_MEP_WATERPROOF"
   | "MATERIAL_FINISH_SPEC"
   | "VARIATION_EXTRA_WORK"
+  | "HANDOVER_DLP_WARRANTY"
   | "STAGE_PAYMENT_RELEASE";
 
 export type GateStatus =
@@ -35,10 +38,6 @@ export interface GateAuthorityRule {
   description: string;
 }
 
-/**
- * HARD-LOCKED SEPARATION OF DUTIES MATRIX.
- * Client payloads can NEVER weaken requiredApproverRoles or ownerCanOverride.
- */
 export const GATE_AUTHORITY_MATRIX: Record<GateType, GateAuthorityRule> = {
   GFC_DRAWING_FREEZE: {
     gateType: "GFC_DRAWING_FREEZE",
@@ -47,6 +46,14 @@ export const GATE_AUTHORITY_MATRIX: Record<GateType, GateAuthorityRule> = {
     lifeSafetyLocked: true,
     ownerCanOverride: false,
     description: "Only licensed Architect/SEOR can freeze Good-For-Construction drawings.",
+  },
+  FOUNDATION_PLINTH: {
+    gateType: "FOUNDATION_PLINTH",
+    allowedSubmitters: ["CONTRACTOR", "SUPERVISOR"],
+    requiredApproverRoles: ["SEOR"],
+    lifeSafetyLocked: true,
+    ownerCanOverride: false,
+    description: "Life-safety lock: Only Structural Engineer (SEOR) can verify excavation, footing rebar & plinth.",
   },
   PRE_POUR_STEEL: {
     gateType: "PRE_POUR_STEEL",
@@ -64,13 +71,21 @@ export const GATE_AUTHORITY_MATRIX: Record<GateType, GateAuthorityRule> = {
     ownerCanOverride: false,
     description: "Life-safety lock: Only Structural Engineer (SEOR) can clear concrete strength & deshuttering.",
   },
+  MASONRY_PLASTER: {
+    gateType: "MASONRY_PLASTER",
+    allowedSubmitters: ["CONTRACTOR", "SUPERVISOR"],
+    requiredApproverRoles: ["ARCHITECT"],
+    lifeSafetyLocked: false,
+    ownerCanOverride: false,
+    description: "Design geometry lock: Only Principal Architect verifies wall alignment, lintels & openings.",
+  },
   CONCEALED_MEP_WATERPROOF: {
     gateType: "CONCEALED_MEP_WATERPROOF",
     allowedSubmitters: ["CONTRACTOR", "SUPERVISOR"],
     requiredApproverRoles: ["MEP_ENGINEER"],
     lifeSafetyLocked: true,
     ownerCanOverride: false,
-    description: "Point-of-no-return lock: Only MEP Engineer can clear concealed plumbing pressure & 48h waterproofing ponding.",
+    description: "Point-of-no-return lock: Only MEP Engineer clears concealed plumbing pressure & 48h waterproofing ponding.",
   },
   MATERIAL_FINISH_SPEC: {
     gateType: "MATERIAL_FINISH_SPEC",
@@ -78,7 +93,7 @@ export const GATE_AUTHORITY_MATRIX: Record<GateType, GateAuthorityRule> = {
     requiredApproverRoles: ["ARCHITECT", "HOMEOWNER"],
     lifeSafetyLocked: false,
     ownerCanOverride: false,
-    description: "Dual sign-off: Architect verifies design spec; Homeowner approves finish.",
+    description: "Dual sign-off: Architect verifies specification compliance; Owner approves finish quality.",
   },
   VARIATION_EXTRA_WORK: {
     gateType: "VARIATION_EXTRA_WORK",
@@ -86,7 +101,15 @@ export const GATE_AUTHORITY_MATRIX: Record<GateType, GateAuthorityRule> = {
     requiredApproverRoles: ["ARCHITECT", "HOMEOWNER"],
     lifeSafetyLocked: false,
     ownerCanOverride: false,
-    description: "Anti-surprise-bill lock: Requires Architect/QS rate verification AND Homeowner budget approval.",
+    description: "Anti-surprise-bill lock: Requires consultant rate check AND Owner budget approval before execution.",
+  },
+  HANDOVER_DLP_WARRANTY: {
+    gateType: "HANDOVER_DLP_WARRANTY",
+    allowedSubmitters: ["CONTRACTOR", "SUPERVISOR"],
+    requiredApproverRoles: ["ARCHITECT", "HOMEOWNER"],
+    lifeSafetyLocked: false,
+    ownerCanOverride: false,
+    description: "Final snag-free handover & 5% Defect Liability Period (DLP) warranty retention release.",
   },
   STAGE_PAYMENT_RELEASE: {
     gateType: "STAGE_PAYMENT_RELEASE",
@@ -94,7 +117,7 @@ export const GATE_AUTHORITY_MATRIX: Record<GateType, GateAuthorityRule> = {
     requiredApproverRoles: ["QS_FINANCE"],
     lifeSafetyLocked: true,
     ownerCanOverride: false,
-    description: "Deterministic escrow release unlocked strictly after all technical gates pass.",
+    description: "Deterministic escrow release unlocked strictly after required technical gates pass.",
   },
 };
 
@@ -143,8 +166,8 @@ export function buildDefaultStageGates(
       stage_order: 0,
       stage_name: "Stage 0 — Blueprint & Drawing Freeze",
       gate_type: "GFC_DRAWING_FREEZE",
-      title: "Structural Blueprint Freeze (STR-S1)",
-      layman_summary: "Locks the official approved drawing revision so no site team builds from an outdated file.",
+      title: "Official Structural Blueprint Freeze (STR-S1)",
+      layman_summary: "Locks the approved construction blueprint so no site team builds from an outdated file.",
       required_approver_roles: ["SEOR"],
       owner_can_override: false,
       is_optional_variation: false,
@@ -161,21 +184,67 @@ export function buildDefaultStageGates(
       approved_by_actors: [],
     },
     {
+      gate_id: `${pid}:g1-foundation`,
+      project_id: pid,
+      stage_order: 1,
+      stage_name: "Stage 1 — Foundation & Plinth",
+      gate_type: "FOUNDATION_PLINTH",
+      title: "Excavation Depth, Footing Rebar & Plinth Beam Lock",
+      layman_summary: "Structural Engineer verifies foundation depth, anti-termite work, and footing steel before backfilling.",
+      required_approver_roles: ["SEOR"],
+      owner_can_override: false,
+      is_optional_variation: false,
+      requires_drawing_code: "STR-S1",
+      active_drawing_sha256: null,
+      stage_payout_inr: Math.round(baseVal * 0.20),
+      status: "PENDING_SUBMISSION",
+      submission_actor_id: null,
+      submission_proof_json: {},
+      submission_sha256: null,
+      rejection_reason: null,
+      remediation_count: 0,
+      approved_by_roles: [],
+      approved_by_actors: [],
+    },
+    {
       gate_id: `${pid}:g2-slab-steel`,
       project_id: pid,
       stage_order: 2,
-      stage_name: "Stage 2 — Primary Structure & Pre-Pour Verification",
+      stage_name: "Stage 2 — Primary Structure & Slab",
       gate_type: "PRE_POUR_STEEL",
       title: isHome
-        ? "Structural Steel, Cover & Shuttering Pre-Pour Check"
-        : "Structural Reinforcement & Pre-Pour Verification",
+        ? "Structural Steel, Cover Blocks & Shuttering Pre-Pour Check"
+        : "Primary Reinforcement & Pre-Pour Verification",
       layman_summary: "Structural Engineer verifies steel placement and spacing before concrete is poured.",
       required_approver_roles: ["SEOR"],
       owner_can_override: false,
       is_optional_variation: false,
       requires_drawing_code: "STR-S1",
       active_drawing_sha256: null,
-      stage_payout_inr: Math.round(baseVal * 0.35),
+      stage_payout_inr: Math.round(baseVal * 0.25),
+      status: "PENDING_SUBMISSION",
+      submission_actor_id: null,
+      submission_proof_json: {},
+      submission_sha256: null,
+      rejection_reason: null,
+      remediation_count: 0,
+      approved_by_roles: [],
+      approved_by_actors: [],
+    },
+    {
+      gate_id: `${pid}:g3-masonry`,
+      project_id: pid,
+      stage_order: 3,
+      stage_name: "Stage 3 — Masonry, Lintels & Openings",
+      gate_type: "MASONRY_PLASTER",
+      title: "Wall Plumb, Door/Window Openings & Lintel Band Check",
+      layman_summary: "Architect verifies room dimensions, wall straightness, and openings match your approved floor plan.",
+      required_approver_roles: ["ARCHITECT"],
+      owner_can_override: false,
+      is_optional_variation: false,
+      requires_drawing_code: null,
+      active_drawing_sha256: null,
+      stage_payout_inr: Math.round(baseVal * 0.15),
       status: "PENDING_SUBMISSION",
       submission_actor_id: null,
       submission_proof_json: {},
@@ -191,14 +260,14 @@ export function buildDefaultStageGates(
       stage_order: 4,
       stage_name: "Stage 4 — Concealed Services & Waterproofing",
       gate_type: "CONCEALED_MEP_WATERPROOF",
-      title: "Concealed Plumbing Pressure, Conduits & Waterproofing Lock",
-      layman_summary: "Prevents plastering or tiling until hidden pipes, conduits, and waterproofing pass leak tests.",
+      title: "Concealed Plumbing Pressure, Conduits & 48h Waterproofing Lock",
+      layman_summary: "Blocks plastering and tiling until hidden pipes and waterproofing pass leak tests — archived in your Wall X-Ray Vault.",
       required_approver_roles: ["MEP_ENGINEER"],
       owner_can_override: false,
       is_optional_variation: false,
       requires_drawing_code: null,
       active_drawing_sha256: null,
-      stage_payout_inr: Math.round(baseVal * 0.25),
+      stage_payout_inr: Math.round(baseVal * 0.15),
       status: "PENDING_SUBMISSION",
       submission_actor_id: null,
       submission_proof_json: {},
@@ -212,16 +281,39 @@ export function buildDefaultStageGates(
       gate_id: `${pid}:g5-finish-spec`,
       project_id: pid,
       stage_order: 5,
-      stage_name: "Stage 5 — Finishes, Materials & Handover Spec",
+      stage_name: "Stage 5 — Finishes & Material Spec",
       gate_type: "MATERIAL_FINISH_SPEC",
       title: "Material Brand, Quality & Finish Verification",
-      layman_summary: "Architect verifies design/specification compliance and Owner approves final quality before release.",
+      layman_summary: "Architect checks specification compliance and Owner approves final quality before release.",
       required_approver_roles: ["ARCHITECT", "HOMEOWNER"],
       owner_can_override: false,
       is_optional_variation: false,
       requires_drawing_code: null,
       active_drawing_sha256: null,
-      stage_payout_inr: Math.round(baseVal * 0.40),
+      stage_payout_inr: Math.round(baseVal * 0.20),
+      status: "PENDING_SUBMISSION",
+      submission_actor_id: null,
+      submission_proof_json: {},
+      submission_sha256: null,
+      rejection_reason: null,
+      remediation_count: 0,
+      approved_by_roles: [],
+      approved_by_actors: [],
+    },
+    {
+      gate_id: `${pid}:g6-handover-dlp`,
+      project_id: pid,
+      stage_order: 6,
+      stage_name: "Stage 6 — Handover & 5% DLP Warranty Retention",
+      gate_type: "HANDOVER_DLP_WARRANTY",
+      title: "Snag-Free Handover & Defect Liability Warranty Release (5% Retention)",
+      layman_summary: "Holds 5% warranty retention safely until final snagging and the agreed Defect Liability Period complete cleanly.",
+      required_approver_roles: ["ARCHITECT", "HOMEOWNER"],
+      owner_can_override: false,
+      is_optional_variation: false,
+      requires_drawing_code: null,
+      active_drawing_sha256: null,
+      stage_payout_inr: Math.round(baseVal * 0.05),
       status: "PENDING_SUBMISSION",
       submission_actor_id: null,
       submission_proof_json: {},
@@ -262,18 +354,26 @@ export function validateScaleProof(
   gateType: GateType,
   proof: Record<string, unknown>
 ): { ok: true } | { ok: false; error: string } {
-  const photos = Array.isArray(proof?.photoHashes) ? proof.photoHashes.filter((x) => typeof x === "string" && x.trim().length >= 8) : [];
+  const photos = Array.isArray(proof?.photoHashes)
+    ? Array.from(new Set(proof.photoHashes.filter((x) => typeof x === "string" && x.trim().length >= 8)))
+    : [];
 
-  if (gateType === "PRE_POUR_STEEL") {
+  if (gateType === "PRE_POUR_STEEL" || gateType === "FOUNDATION_PLINTH") {
     if (photos.length < 2) {
-      return { ok: false, error: "Attach at least 2 timestamped site photo hashes (rebar spacing + cover blocks)." };
+      return {
+        ok: false,
+        error: "Attach at least 2 distinct site photos (duplicate identical photos are blocked by anti-fraud verification).",
+      };
     }
     return { ok: true };
   }
 
-  if (gateType === "CONCEALED_MEP_WATERPROOF") {
+  if (gateType === "CONCEALED_MEP_WATERPROOF" || gateType === "MASONRY_PLASTER") {
     if (photos.length < 1) {
-      return { ok: false, error: "Attach pressure gauge / 48-hour ponding photo hash before closing concealed work." };
+      return {
+        ok: false,
+        error: "Attach at least 1 timestamped site photo before requesting professional sign-off.",
+      };
     }
     return { ok: true };
   }
@@ -305,7 +405,6 @@ export function authorizeGateReview(params: {
     };
   }
 
-  // Rule 1: Absolute Anti-Self-Approval Ban
   if (gate.submission_actor_id && gate.submission_actor_id === actorId) {
     return {
       ok: false,
@@ -315,7 +414,6 @@ export function authorizeGateReview(params: {
     };
   }
 
-  // Rule 2: Contractors & Supervisors can NEVER approve any governance gate
   if (actorRole === "CONTRACTOR" || actorRole === "SUPERVISOR") {
     return {
       ok: false,
@@ -325,10 +423,10 @@ export function authorizeGateReview(params: {
     };
   }
 
-  // Rule 3: Life-Safety Lock — even the paying Homeowner cannot waive Structural/MEP approval
-  const requiredRoles = Array.isArray(gate.required_approver_roles) && gate.required_approver_roles.length > 0
-    ? gate.required_approver_roles
-    : rule.requiredApproverRoles;
+  const requiredRoles =
+    Array.isArray(gate.required_approver_roles) && gate.required_approver_roles.length > 0
+      ? gate.required_approver_roles
+      : rule.requiredApproverRoles;
 
   if (actorRole === "HOMEOWNER" && rule.lifeSafetyLocked && !requiredRoles.includes("HOMEOWNER")) {
     return {
@@ -339,7 +437,6 @@ export function authorizeGateReview(params: {
     };
   }
 
-  // Rule 4: Dedicated Personnel Role Authority Check
   if (!requiredRoles.includes(actorRole)) {
     return {
       ok: false,
@@ -371,7 +468,7 @@ export function formatDualLensGate(gate: StageGateRecord, viewerRole: Collaborat
       : r === "ARCHITECT"
       ? "Architect"
       : r === "HOMEOWNER"
-      ? "Homeowner (You)"
+      ? "Owner (You)"
       : r === "QS_FINANCE"
       ? "Finance / QS Auditor"
       : r;
@@ -380,17 +477,17 @@ export function formatDualLensGate(gate: StageGateRecord, viewerRole: Collaborat
     gate.status === "APPROVED"
       ? "Verified & Safe — cleared for next step."
       : gate.status === "REJECTED_REMEDIATION"
-      ? `Paused for safety fix: ${gate.rejection_reason || "Contractor must fix defect and re-upload photo proof."}`
+      ? `Paused for safety fix: ${gate.rejection_reason || "Contractor must rectify defect and re-upload proof."}`
       : gate.status === "PENDING_SUBMISSION"
-      ? "Waiting for Contractor to upload site photos."
+      ? "Waiting for Contractor / Site Supervisor to upload site photos."
       : `Waiting for sign-off from: ${missingRoles.map(friendlyRole).join(" + ")}.`;
 
   const actionForYou =
     gate.status === "IN_REVIEW" && missingRoles.includes(viewerRole)
-      ? "YOUR ACTION NEEDED: Review proof and tap Approve or Request Fix."
+      ? "YOUR ACTION NEEDED: Inspect evidence and tap Sign Off or Request Fix."
       : viewerRole === "CONTRACTOR" && (gate.status === "PENDING_SUBMISSION" || gate.status === "REJECTED_REMEDIATION")
-      ? "YOUR ACTION NEEDED: Fix any noted issue and upload fresh site photos."
-      : "Nothing needed from you right now. Your escrow is protected automatically.";
+      ? "YOUR ACTION NEEDED: Complete work/fix and upload distinct timestamped photos."
+      : "Nothing needed from you right now. Escrow remains protected automatically.";
 
   return {
     gateId: gate.gate_id,
@@ -410,6 +507,7 @@ export function formatDualLensGate(gate: StageGateRecord, viewerRole: Collaborat
       status: gate.status,
       requiredApproverRoles: gate.required_approver_roles,
       approvedByRoles: approvedRoles,
+      approvedByActors: Array.isArray(gate.approved_by_actors) ? gate.approved_by_actors : [],
       missingRoles,
       lifeSafetyLocked: !gate.owner_can_override,
       requiresDrawingCode: gate.requires_drawing_code,
