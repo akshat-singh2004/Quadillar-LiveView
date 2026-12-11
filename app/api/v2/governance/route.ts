@@ -58,7 +58,17 @@ export async function GET(req: NextRequest) {
   const projectId = (req.nextUrl.searchParams.get("projectId") || "").trim().toLowerCase();
   const actorId = (req.nextUrl.searchParams.get("actorId") || "").trim();
   if (!projectId) {
-    return NextResponse.json({ ok: false, error: "Provide ?projectId=..." }, { status: 400 });
+    const { data: projects, error } = await supabase
+      .from("v2_projects")
+      .select("project_id, project_name, scale_tier, contract_value_inr, status, created_at")
+      .order("created_at", { ascending: false });
+    if (error) {
+      return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    }
+    return NextResponse.json(
+      { ok: true, projects: projects || [] },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   }
 
   const [{ data: project }, { data: members }, { data: gates }, { data: drawings }] = await Promise.all([
@@ -96,6 +106,7 @@ export async function GET(req: NextRequest) {
     },
     members: members || [],
     activeDrawings: (drawings || []).filter((d: any) => d.status === "ACTIVE_GFC"),
+    drawingHistory: drawings || [],
     gates: formattedGates,
   }, { headers: { "Cache-Control": "no-store" } });
 }
@@ -165,7 +176,7 @@ export async function POST(req: NextRequest) {
         .upsert(memberRows, { onConflict: "project_id,actor_id" });
       if (mErr) return NextResponse.json({ ok: false, error: mErr.message }, { status: 500 });
 
-      const defaultGates = buildDefaultStageGates(projectId, scaleTier);
+      const defaultGates = buildDefaultStageGates(projectId, scaleTier, Number.isFinite(contractValueInr) ? contractValueInr : 0);
       const { error: gErr } = await supabase
         .from("v2_stage_gates")
         .upsert(defaultGates, { onConflict: "gate_id" });
@@ -207,6 +218,63 @@ export async function POST(req: NextRequest) {
       );
     }
     const actorRole = member.role as CollaboratorRole;
+
+    // ------------------------------------------------------------------
+    // 1B) ADD_MEMBER — Owner / Architect / QS registers real collaborators
+    // ------------------------------------------------------------------
+    if (action === "ADD_MEMBER") {
+      if (!["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(actorRole)) {
+        return NextResponse.json(
+          { ok: false, code: "TEAM_ADMIN_FORBIDDEN", error: `Role '${actorRole}' cannot modify project team memberships.` },
+          { status: 403 }
+        );
+      }
+      const newActorId = String(body.newActorId || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
+      const displayName = String(body.displayName || "").trim();
+      const role = String(body.role || "").trim().toUpperCase() as CollaboratorRole;
+      const licenseRef = body.licenseRef ? String(body.licenseRef).trim() : null;
+
+      if (!newActorId || !displayName || !VALID_ROLES.includes(role)) {
+        return NextResponse.json({ ok: false, error: "Provide displayName, valid role, and actor ID." }, { status: 400 });
+      }
+      const { error: addErr } = await supabase.from("v2_project_members").upsert(
+        {
+          project_id: projectId,
+          actor_id: newActorId,
+          display_name: displayName,
+          role,
+          license_ref: licenseRef,
+          active: true,
+        },
+        { onConflict: "project_id,actor_id" }
+      );
+      if (addErr) return NextResponse.json({ ok: false, error: addErr.message }, { status: 500 });
+      return NextResponse.json({ ok: true, projectId, addedMember: { actorId: newActorId, displayName, role, licenseRef } });
+    }
+
+    // ------------------------------------------------------------------
+    // 1C) UPDATE_STAGE_BUDGET — Homeowner / QS allocates real stage escrow
+    // ------------------------------------------------------------------
+    if (action === "UPDATE_STAGE_BUDGET") {
+      if (!["HOMEOWNER", "QS_FINANCE"].includes(actorRole)) {
+        return NextResponse.json(
+          { ok: false, code: "BUDGET_AUTHORITY_FORBIDDEN", error: "Only Homeowner or QS/Finance can allocate stage escrow budgets." },
+          { status: 403 }
+        );
+      }
+      const gateId = String(body.gateId || "").trim().toLowerCase();
+      const stagePayoutInr = Number(body.stagePayoutInr);
+      if (!gateId || !Number.isFinite(stagePayoutInr) || stagePayoutInr < 0 || stagePayoutInr > 500_000_000) {
+        return NextResponse.json({ ok: false, error: "Provide valid gateId and stagePayoutInr (0 to 50 Cr)." }, { status: 400 });
+      }
+      const { error: bErr } = await supabase
+        .from("v2_stage_gates")
+        .update({ stage_payout_inr: Math.round(stagePayoutInr), updated_at: new Date().toISOString() })
+        .eq("project_id", projectId)
+        .eq("gate_id", gateId);
+      if (bErr) return NextResponse.json({ ok: false, error: bErr.message }, { status: 500 });
+      return NextResponse.json({ ok: true, gateId, stagePayoutInr: Math.round(stagePayoutInr) });
+    }
 
     // ------------------------------------------------------------------
     // 2) FREEZE_DRAWING — Only ARCHITECT / SEOR can issue GFC Revisions
