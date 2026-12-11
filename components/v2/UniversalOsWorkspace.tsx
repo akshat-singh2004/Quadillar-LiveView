@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   Camera,
@@ -210,6 +211,10 @@ export default function LiveViewV2OperatingSystemPage() {
 
   const [showTeamPanel, setShowTeamPanel] = useState<boolean>(false);
   const [showLegalSeal, setShowLegalSeal] = useState<boolean>(false);
+  const [showRailsPanel, setShowRailsPanel] = useState<boolean>(false);
+  const [railsStatus, setRailsStatus] = useState<
+    Array<{ id: string; label: string; status: string; detail: string }>
+  >([]);
   const [lightboxAsset, setLightboxAsset] = useState<MediaAssetItem | null>(null);
   const [certGate, setCertGate] = useState<DualLensGate | null>(null);
   const [showFloorModal, setShowFloorModal] = useState<boolean>(false);
@@ -357,6 +362,15 @@ export default function LiveViewV2OperatingSystemPage() {
       window.removeEventListener("offline", onOffline);
     };
   }, [syncOfflineQueue]);
+
+  useEffect(() => {
+    fetch("/api/v2/readiness", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.rails)) setRailsStatus(d.rails);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -681,12 +695,21 @@ export default function LiveViewV2OperatingSystemPage() {
               </Link>
 
               {!isLaymanMode && !isSupervisorFieldMode && (
-                <Link
-                  href="/console"
-                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1.5"
-                >
-                  Pro Console
-                </Link>
+                <>
+                  <button
+                    onClick={() => setShowRailsPanel((v) => !v)}
+                    className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Activity className="w-3.5 h-3.5 text-emerald-600" />
+                    Rails ({railsStatus.filter((r) => r.status === "LIVE").length}/{railsStatus.length || 5})
+                  </button>
+                  <Link
+                    href="/console"
+                    className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1.5"
+                  >
+                    Pro Console
+                  </Link>
+                </>
               )}
 
               <button
@@ -703,6 +726,42 @@ export default function LiveViewV2OperatingSystemPage() {
       </header>
 
       <main className="max-w-6xl mx-auto px-5 py-7 space-y-6">
+        {/* External Production Rails Status Panel */}
+        {showRailsPanel && railsStatus.length > 0 && (
+          <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-5 shadow-sm space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="text-sm font-semibold flex items-center gap-2">
+                <Activity className="w-4 h-4 text-emerald-600" /> External Production Rails Status
+              </div>
+              <button
+                onClick={() => setShowRailsPanel(false)}
+                className="text-xs text-black/50 hover:text-black cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              {railsStatus.map((r) => (
+                <div key={r.id} className="rounded-2xl bg-[#F5F5F7] p-3 border border-black/[0.05]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-semibold">{r.label}</span>
+                    <span
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                        r.status === "LIVE"
+                          ? "bg-emerald-500/15 text-emerald-800"
+                          : "bg-amber-500/15 text-amber-800"
+                      }`}
+                    >
+                      {r.status}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-black/55 mt-1">{r.detail}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Live Feedback Banner */}
         {toast && (
           <div
