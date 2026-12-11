@@ -380,7 +380,7 @@ export async function POST(req: NextRequest) {
         projectId,
         addedMember: { actorId: newActorId, displayName, role, licenseRef },
         inviteToken: rawToken,
-        invitePath: `/v2?invite=${encodeURIComponent(rawToken)}`,
+        invitePath: `/?invite=${encodeURIComponent(rawToken)}`,
         expiresAt,
       });
     }

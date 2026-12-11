@@ -132,7 +132,7 @@ export async function POST(req: NextRequest) {
       displayName: target.display_name,
       role: target.role,
       inviteToken: rawToken,
-      invitePath: `/v2?invite=${encodeURIComponent(rawToken)}`,
+      invitePath: `/?invite=${encodeURIComponent(rawToken)}`,
       expiresAt,
     });
   }
