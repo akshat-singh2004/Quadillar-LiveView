@@ -191,7 +191,7 @@ valid_ulip_payload = {
     "materialCategory": "TMT_STEEL",
     "hsnCode": "72142090",
     "supplierGstin": "24AAACP1234A1ZB",
-    "ewayBillNo": "421890441209",
+    "ewayBillNo": "421890441288",
     "ewayValidUntilUtc": "2026-12-20T18:00:00Z",
     "ewayDeclaredQtyKg": 24500,
     "ewayInvoiceValueInr": 1421000,

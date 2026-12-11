@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
     });
 
     // N5 Atomic Anti-Photocopy Lock: PostgreSQL UNIQUE(project_id, seq) prevents parallel TOCTOU replay
-    if (verdict.ulr.validFormat && verdict.ulr.normalizedUlr) {
+    if (verdict.gateDecision === "RELEASE_MILESTONE" && verdict.ulr.validFormat && verdict.ulr.normalizedUlr) {
       const ownerSig = `${normalizedProjectId}|${elementTag}`;
       const claim = await claimAtomicLock({
         namespace: "ulr",
