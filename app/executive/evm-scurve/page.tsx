@@ -18,13 +18,7 @@ interface MonthlyEvmPoint {
 }
 
 const CANONICAL_EVM_SERIES: MonthlyEvmPoint[] = [
-  { monthLabel: "M01 (May 26)", pvCr: 48.20, evCr: 48.20, acCr: 47.90, monthlyBillingCr: 48.20, retentionHeldCr: 2.41 },
-  { monthLabel: "M02 (Jun 26)", pvCr: 112.40, evCr: 112.40, acCr: 111.10, monthlyBillingCr: 64.20, retentionHeldCr: 5.62 },
-  { monthLabel: "M03 (Jul 26)", pvCr: 189.60, evCr: 189.60, acCr: 187.20, monthlyBillingCr: 77.20, retentionHeldCr: 9.48 },
-  { monthLabel: "M04 (Aug 26)", pvCr: 274.80, evCr: 274.80, acCr: 271.40, monthlyBillingCr: 85.20, retentionHeldCr: 13.74 },
-  { monthLabel: "M05 (Sep 26)", pvCr: 362.10, evCr: 362.10, acCr: 357.50, monthlyBillingCr: 87.30, retentionHeldCr: 18.11 },
-  { monthLabel: "M06 (Oct 26)", pvCr: 449.50, evCr: 449.50, acCr: 443.60, monthlyBillingCr: 87.40, retentionHeldCr: 22.48 },
-  { monthLabel: "M07 (Nov 26)", pvCr: 534.26, evCr: 534.26, acCr: 526.88, monthlyBillingCr: 84.76, retentionHeldCr: 43.22 },
+  { monthLabel: "M00 (Clean Baseline)", pvCr: 0.0, evCr: 0.0, acCr: 0.0, monthlyBillingCr: 0.0, retentionHeldCr: 0.0 },
 ];
 
 export default function CanonicalEvmScurvePage() {
@@ -34,7 +28,7 @@ export default function CanonicalEvmScurvePage() {
   const [selectedMonthIndex, setSelectedMonthIndex] = useState<number>(
     CANONICAL_EVM_SERIES.length - 1
   );
-  const [dataSourceLabel, setDataSourceLabel] = useState<string>("VANGUARD_GENOME DETERMINISTIC");
+  const [dataSourceLabel, setDataSourceLabel] = useState<string>("LIVE SUPABASE (CLEAN BASELINE)");
 
   useEffect(() => {
     let active = true;
@@ -115,7 +109,7 @@ export default function CanonicalEvmScurvePage() {
             EVM S-CURVE CASHFLOW & ESCROW RETENTION TELEMETRY
           </h1>
           <p className="text-xs text-slate-400">
-            {VANGUARD_GENOME.projectName} • EPC Baseline ₹{bac.toFixed(2)} Cr • UP-LDA 5% Retention ₹{VANGUARD_GENOME.financials.statutoryRetentionCr.toFixed(2)} Cr
+            {VANGUARD_GENOME.projectName} • EPC Baseline ₹{bac.toFixed(2)} Cr • Statutory Retention ₹{VANGUARD_GENOME.financials.statutoryRetentionCr.toFixed(2)} Cr
           </p>
         </div>
 
@@ -176,7 +170,7 @@ export default function CanonicalEvmScurvePage() {
               CUMULATIVE EVM S-CURVE (PV / EV VS. ACTUAL COST)
             </span>
             <div className="flex items-center gap-3 text-[10px]">
-              <span className="text-cyan-400 font-bold">● EV / PV (₹534.26 Cr)</span>
+              <span className="text-cyan-400 font-bold">● EV / PV (₹{activePoint.evCr.toFixed(2)} Cr)</span>
               <span className="text-emerald-400 font-bold">● AC (₹526.88 Cr)</span>
             </div>
           </div>

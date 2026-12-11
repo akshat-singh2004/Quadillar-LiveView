@@ -30,7 +30,7 @@ export default function AutonomousEscalationHud({
   onHardwareTriggered,
 }: AutonomousEscalationHudProps) {
   const { activeProject } = useActiveProject();
-  const [selectedZone, setSelectedZone] = useState<string>(activeZoneId || "BIT-4-TG03");
+  const [selectedZone, setSelectedZone] = useState<string>(activeZoneId || "SCALE-ZONE-01");
   const [transcript, setTranscript] = useState<string>(
     initialTranscript ||
       "Bhaiya Tower A Level 3 transfer girder TG-03 mein honeycombing aur internal void lag raha hai, photo clear nahi hai"
@@ -99,7 +99,7 @@ export default function AutonomousEscalationHud({
   useEffect(() => {
     if (isOpen && autoTriggerOnMount && !autoFiredRef.current) {
       autoFiredRef.current = true;
-      void executeEscalation(activeZoneId || "BIT-4-TG03", transcript, hasPhoto);
+      void executeEscalation(activeZoneId || "SCALE-ZONE-01", transcript, hasPhoto);
     }
   }, [isOpen, autoTriggerOnMount, activeZoneId, transcript, hasPhoto, executeEscalation]);
 
@@ -137,7 +137,7 @@ export default function AutonomousEscalationHud({
             onChange={(e) => setSelectedZone(e.target.value)}
             className="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-zinc-100 font-bold outline-none"
           >
-            <option value="BIT-4-TG03">BIT-4-TG03 (Transfer Girder M50)</option>
+            <option value="SCALE-ZONE-01">BIT-4-TG03 (Transfer Girder M50)</option>
             <option value="BIT-2-DOME">BIT-2-DOME (Kalzip Silver Dome)</option>
             <option value="BIT-1-WEDGE">BIT-1-WEDGE (Tower A Shear Core)</option>
             <option value="BIT-4-PODIUM">BIT-4-PODIUM (Column C2 Grout)</option>

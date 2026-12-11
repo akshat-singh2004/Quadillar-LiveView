@@ -148,7 +148,7 @@ function computeClause10cc(
 function normalizeClaimRecord(d: any): EscalationClaimRecord {
   return {
     id: d?.id ?? `esc-${Date.now()}`,
-    project_id: d?.project_id ?? "GOMTI-NAGAR-PH1-FITOUT",
+    project_id: d?.project_id ?? "scale-model-01",
     claim_reference_no: d?.claim_reference_no ?? `ESC-${Date.now().toString().slice(-4)}`,
     work_order_ref: d?.work_order_ref ?? "WO-01",
     contractor_name: d?.contractor_name ?? "Executing Contractor",
@@ -185,7 +185,7 @@ export default function CanonicalPriceEscalationPage() {
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
-  const projectId = (project as any)?.project_id || (project as any)?.id || "GOMTI-NAGAR-PH1-FITOUT";
+  const projectId = (project as any)?.project_id || (project as any)?.id || "scale-model-01";
   const projectName = (project as any)?.project_name || (project as any)?.name || "Default Project";
 
   const roleId = (role as { id?: string })?.id || "";
@@ -206,7 +206,7 @@ export default function CanonicalPriceEscalationPage() {
   const [claimNo, setClaimNo] = useState(`ESC-${tier === "RESIDENTIAL" ? "RES" : "TWR"}-2026-0${Math.floor(1 + Math.random() * 9)}`);
   const [woRef, setWoRef] = useState(tier === "RESIDENTIAL" ? "WO-RES-001" : "WO-TWR-101");
   const [contractor, setContractor] = useState(
-    tier === "RESIDENTIAL" ? "Royal Woodworks & Interiors" : "Narmada Concrete Works"
+    tier === "RESIDENTIAL" ? "Unassigned Contractor" : "Unassigned Contractor"
   );
   const [clause, setClause] = useState<EscalationClauseType>(
     tier === "RESIDENTIAL" ? "CPWD_CLAUSE_10CA_SPECIFIED_MATERIALS" : "CPWD_CLAUSE_10CC_FULL_FORMULA"
@@ -312,61 +312,8 @@ export default function CanonicalPriceEscalationPage() {
         setClaims(normalized);
         if (!selectedClaim) setSelectedClaim(normalized[0]);
       } else {
-        const defaults: EscalationClaimRecord[] =
-          tier === "RESIDENTIAL"
-            ? [
-                normalizeClaimRecord({
-                  id: "esc-res-01",
-                  project_id: projectId,
-                  claim_reference_no: "ESC-RES-2026-01",
-                  work_order_ref: "WO-RES-001",
-                  contractor_name: "Royal Woodworks & Interiors",
-                  clause_type: "CPWD_CLAUSE_10CA_SPECIFIED_MATERIALS",
-                  billing_period_month: "2026-08",
-                  linked_ra_bill_no: "RA-RES-03",
-                  gross_work_done_inr: 650000,
-                  material_component_pct: 60.0,
-                  labour_component_pct: 25.0,
-                  pol_component_pct: 5.0,
-                  material_escalation_inr: 22895,
-                  labour_escalation_inr: 6100,
-                  pol_escalation_inr: 1550,
-                  total_escalation_payable_inr: 30545,
-                  status: "SEOR_CERTIFIED_FOR_BILLING",
-                  verified_by_qs: "Quantity Surveyor",
-                  certified_by_seor: "Principal Architect",
-                  certified_at: "2026-09-08T11:00:00Z",
-                  calculation_summary: "Clause 10CA price adjustment for HDHMR board index increase (+5.87%).",
-                }),
-              ]
-            : [
-                normalizeClaimRecord({
-                  id: "esc-twr-01",
-                  project_id: projectId,
-                  claim_reference_no: "ESC-TWR-2026-01",
-                  work_order_ref: "WO-TWR-101",
-                  contractor_name: "Narmada Concrete Works",
-                  clause_type: "CPWD_CLAUSE_10CC_FULL_FORMULA",
-                  billing_period_month: "2026-08",
-                  linked_ra_bill_no: "RA-TWR-06",
-                  gross_work_done_inr: 16500000,
-                  material_component_pct: 60.0,
-                  labour_component_pct: 25.0,
-                  pol_component_pct: 5.0,
-                  material_escalation_inr: 581104,
-                  labour_escalation_inr: 155550,
-                  pol_escalation_inr: 39396,
-                  total_escalation_payable_inr: 776050,
-                  status: "SEOR_CERTIFIED_FOR_BILLING",
-                  verified_by_qs: "Lead Quantity Surveyor",
-                  certified_by_seor: "Resident SEOR",
-                  certified_at: "2026-09-08T14:30:00Z",
-                  calculation_summary: "Multi-component Clause 10CC formula applied. Steel index increased from 158.50 to 167.80 (+5.87%). CPI-IW increased from 382.00 to 396.40 (+3.77%).",
-                }),
-              ];
-
-        setClaims(defaults);
-        if (!selectedClaim) setSelectedClaim(defaults[0]);
+        setClaims([]);
+        setSelectedClaim(null);
       }
     } catch {
       // Local fallback

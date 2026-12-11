@@ -47,17 +47,17 @@ const GOVERNOR_DIRECTORY: GovernorCardSpec[] = [
   {
     id: "ARGUS",
     name: "ARGUS",
-    domain: "Site CV, LiDAR & Drone Radar",
+    domain: "Site CV, LiDAR & Spatial Radar",
     status: "NOMINAL",
-    summary: "Liebherr 280 EC-H radar locked over Green Wedge & Silver Dome (Azimuth 38.5°).",
-    defaultHref: "/site/360-tour?zone=BIT-2",
-    defaultMetric: "12 ms Latency",
+    summary: "Standby — awaiting physical scale-model captures and spatial telemetry.",
+    defaultHref: "/quality/governance-hub",
+    defaultMetric: "0 Scans",
     terminals: [
-      { label: "360° LiDAR Reality Tour (BIT-2)", href: "/site/360-tour?zone=BIT-2", metric: "28,500 Pts" },
-      { label: "Crane & Wind Stability Envelope", href: "/site/wind-stability", metric: "47 m/s Safe" },
-      { label: "Structural NDT & SonReb Register", href: "/site/ndt", metric: "32.8 MPa" },
-      { label: "Permit-to-Work (PTW) & HSE", href: "/safety/ptw", metric: "9 Active PTWs" },
-      { label: "Weighbridge & Gate Inward", href: "/site/gate-inward", metric: "±0.35% Var" },
+      { label: "360° Reality Tour", href: "/site/360-tour", metric: "0 Pts" },
+      { label: "Crane & Wind Stability Envelope", href: "/site/wind-stability", metric: "Standby" },
+      { label: "Structural NDT & SonReb Register", href: "/site/ndt", metric: "0 Tests" },
+      { label: "Permit-to-Work (PTW) & HSE", href: "/safety/ptw", metric: "0 Active" },
+      { label: "Weighbridge & Gate Inward", href: "/site/gate-inward", metric: "0 GRNs" },
     ],
   },
   {
@@ -65,46 +65,46 @@ const GOVERNOR_DIRECTORY: GovernorCardSpec[] = [
     name: "MIDAS",
     domain: "Commercial, BOQ & Escrow Billing",
     status: "NOMINAL",
-    summary: "CPWD 5% statutory retention (₹43.22 Cr) & tensile/cladding ledger reconciled.",
+    summary: "Clean financial ledger — ₹0.00 certified, ₹0.00 retention, 0 active liens.",
     defaultHref: "/finance/ra-bills",
-    defaultMetric: "CPI 1.014",
+    defaultMetric: "₹0.00",
     terminals: [
-      { label: "Commercial & RA Billing Ledger", href: "/finance/ra-bills", metric: "₹534.26 Cr" },
-      { label: "CPWD Clause 42 Material Recon", href: "/materials/reconciliation", metric: "1.82% Rebar" },
-      { label: "Clause 10CA / 10CC Escalation", href: "/finance/price-escalation", metric: "+₹4.86 Cr" },
-      { label: "UP-LDA Statutory Escrow Gates", href: "/system/commercial-gates", metric: "Active" },
-      { label: "Executive EVM S-Curve", href: "/executive/evm-scurve", metric: "CPI 1.014" },
+      { label: "Commercial & RA Billing Ledger", href: "/finance/ra-bills", metric: "₹0.00" },
+      { label: "CPWD Clause 42 Material Recon", href: "/materials/reconciliation", metric: "0 Entries" },
+      { label: "Clause 10CA / 10CC Escalation", href: "/finance/price-escalation", metric: "₹0.00" },
+      { label: "Statutory Escrow Gates", href: "/system/commercial-gates", metric: "Clear" },
+      { label: "Executive EVM S-Curve", href: "/executive/evm-scurve", metric: "₹0.00" },
     ],
   },
   {
     id: "MINERVA",
     name: "MINERVA",
-    domain: "3D BIM, Multi-Ray & Spatial LOD-400",
+    domain: "3D BIM, Multi-Ray & Spatial LOD",
     status: "NOMINAL",
-    summary: "Zero spatial clashes between 4-car lift bank & 14th-fl HVAC risers; Node #14B tracked.",
+    summary: "Upload a reference IFC/GLB or dispatch MapAnything 3D reconstruction.",
     defaultHref: "/site/digital-twin",
-    defaultMetric: "6 Zones Verified",
+    defaultMetric: "0 Zones",
     terminals: [
-      { label: "Federated 3D BIM & Multi-Ray Twin", href: "/site/digital-twin", metric: "LOD-400" },
-      { label: "Master CPM Schedule & Gantt", href: "/schedule/gantt", metric: "0d Float" },
+      { label: "Federated 3D BIM & Spatial Twin", href: "/site/digital-twin", metric: "Empty" },
+      { label: "Master CPM Schedule & Gantt", href: "/schedule/gantt", metric: "0 Tasks" },
       { label: "Navisworks Clash Matrix", href: "/engineering/clashes", metric: "0 Clashes" },
-      { label: "As-Built & COBie Handover Vault", href: "/handover/as-built", metric: "94.6% Linked" },
-      { label: "Scan-vs-BIM Deviation Audit", href: "/quality/scan-vs-bim", metric: "1.8 mm RMS" },
+      { label: "As-Built & COBie Handover Vault", href: "/handover/as-built", metric: "0% Linked" },
+      { label: "Scan-vs-BIM Deviation Audit", href: "/quality/scan-vs-bim", metric: "No Scan" },
     ],
   },
   {
     id: "HERMES",
     name: "HERMES",
-    domain: "BSA Sec. 63 / BSA Sec 63 Notarization",
+    domain: "BSA Sec. 63 Cryptographic Notarization",
     status: "NOMINAL",
-    summary: "BSA Section 63 tamper-evident hash chain sealed for Gomti Nagar campus.",
+    summary: "BSA Section 63 hash chain initialized clean — awaiting first verified event.",
     defaultHref: "/closeout/audit-vault",
-    defaultMetric: "Block #18402",
+    defaultMetric: "Block #0",
     terminals: [
-      { label: "BSA Section 63 / BSA Evidence Vault", href: "/closeout/audit-vault", metric: "Block #18402" },
-      { label: "Hindrance & SCL EOT Register", href: "/commercial/hindrance-eot", metric: "₹0 LD Risk" },
-      { label: "NCR & Defect Lien Register", href: "/quality/ncr", metric: "1 Active Hold" },
-      { label: "Studio Workspace & Project Tokens", href: "/workspace", metric: "PRJ-01" },
+      { label: "BSA Section 63 Evidence Vault", href: "/closeout/audit-vault", metric: "Block #0" },
+      { label: "Hindrance & SCL EOT Register", href: "/commercial/hindrance-eot", metric: "0 Events" },
+      { label: "NCR & Defect Lien Register", href: "/quality/ncr", metric: "0 Holds" },
+      { label: "Studio Workspace & Project Tokens", href: "/workspace", metric: "SCALE-01" },
     ],
   },
 ];
@@ -143,28 +143,7 @@ export default function MasterCommandCenterPage() {
     ? new Date(Date.now() - 22 * 60 * 1000).toISOString()
     : iotTimestampIso;
 
-  const [auditEntries, setAuditEntries] = useState<AuditStreamEntry[]>([
-    {
-      id: "BLOCK-18402",
-      timeStr: "12:15:28",
-      governor: "MINERVA-BIM",
-      provenance: "LOD-400 BIM Sync",
-      title: "Kalzip Silver Dome Standing-Seam Acoustic Inspection Certified",
-      detail:
-        "BIT-2 ACOUSTIC AUDITORIUM • Standing seam tolerance < 1.5mm • 2,100-Ton space-frame certified (Node #14B Δ 4.2mm tracked)",
-      hash: "8806a21acb4ebb84334f603aebfe99933a40bbb0d235d818bcc0504cab1089d4",
-    },
-    {
-      id: "BLOCK-18401",
-      timeStr: "11:48:10",
-      governor: "THEMIS-NDT",
-      provenance: "Lab Core Certificate",
-      title: "Column C2 Post-Grout SonReb Integrity Certified & Lien Released",
-      detail:
-        "BIT-4 PODIUM • SikaGrout 214 injection verified at 32.8 MPa (IS 13311 UPV 4.25 km/s) • ₹2,08,720 lien unblocked",
-      hash: "3f90a21acb4ebb84334f603aebfe99933a40bbb0d235d818bcc0504cab1089d4",
-    },
-  ]);
+  const [auditEntries, setAuditEntries] = useState<AuditStreamEntry[]>([]);
 
   useEffect(() => {
     const fetchRecentLedger = async () => {
@@ -647,7 +626,7 @@ export default function MasterCommandCenterPage() {
               TARGET: <strong className="text-zinc-100">BIT-2 Silver Dome</strong>
             </span>
             <span>
-              BOOM: <strong className="text-zinc-100">65m ({VANGUARD_GENOME.craneTelemetry.model})</strong>
+              BOOM: <strong className="text-zinc-100">{VANGUARD_GENOME.craneTelemetry.jibRadiusM}m ({VANGUARD_GENOME.craneTelemetry.model})</strong>
             </span>
             <span>
               LATENCY: <strong className="text-emerald-500">{VANGUARD_GENOME.craneTelemetry.latencyMs} ms</strong>
