@@ -23,10 +23,10 @@ export interface CubeAuditInput {
   elementGlobalId?: string;
   elementTag: string;
   ulrRawOrQrText: string;
-  reportDateIso: string; // e.g. "2026-12-08"
+  reportDateIso: string; // e.g. "2023-03-14"
   concreteGrade: string; // e.g. "M30", "M40", "M50"
-  testAgeDays: 7 | 28 | number;
-  cubeStrengthsMpa: number[]; // 3-cube set
+  testAgeDays: 3 | 7 | 14 | 28 | number;
+  cubeStrengthsMpa: number[]; // 3-cube sample per IS 456 Cl. 15.4
   claimedAccreditedLab?: boolean;
 }
 
@@ -43,6 +43,7 @@ export interface NablCubeAuditVerdict {
     cubeStrengthsMpa: number[];
     meanMpa: number;
     minIndividualMpa: number;
+    maxIndividualVariationPct: number;
     requiredMeanMpa: number;
     requiredMinIndividualMpa: number;
     passed: boolean;
@@ -53,7 +54,6 @@ export interface NablCubeAuditVerdict {
   evidenceSha256: string;
 }
 
-// Official NABL ULR patterns (Legacy 18-char, TC-XXXXX 5-digit, and June 2026 26-char CAB format)
 const RE_NABL_2026_26 = /^(NABL[TCR]\d{2}\d{2}[A-Z]{2}\d{5})(\d{2})([0-9A-F]{8})([FP])?$/;
 const RE_TC_5DIGIT = /^((?:TC|CC|RC)\d{5})(\d{2})([0-9A-F])?([0-9A-F]{8})([FP])?$/;
 const RE_TC_4DIGIT_18 = /^((?:TC|CC|RC)\d{4})(\d{2})([0-9A-F])([0-9A-F]{8})([FP])$/;
@@ -63,7 +63,9 @@ export function extractUlrFromQrOrText(raw: string): string {
   const cleaned = raw.trim().toUpperCase();
   const urlMatch = cleaned.match(/ULR[^A-Z0-9]*([A-Z0-9]{16,27})/);
   if (urlMatch?.[1]) return urlMatch[1];
-  const tokenMatch = cleaned.match(/\b((?:NABL[TCR]\d{4}[A-Z]{2}\d{7}[0-9A-F]{8}[FP]?)|(?:(?:TC|CC|RC)\d{6,7}[0-9A-F]{8,9}[FP]?))\b/);
+  const tokenMatch = cleaned.match(
+    /\b((?:NABL[TCR]\d{4}[A-Z]{2}\d{7}[0-9A-F]{8}[FP]?)|(?:(?:TC|CC|RC)\d{6,7}[0-9A-F]{8,9}[FP]?))\b/
+  );
   if (tokenMatch?.[1]) return tokenMatch[1];
   return cleaned.replace(/[^A-Z0-9]/g, "");
 }
@@ -165,10 +167,28 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
   const meanMpa = cubes.length ? Number((cubes.reduce((a, b) => a + b, 0) / cubes.length).toFixed(2)) : 0;
   const minIndividualMpa = cubes.length ? Number(Math.min(...cubes).toFixed(2)) : 0;
 
-  // IS 456:2000 Table 11 (28-day acceptance: mean >= fck + 3 MPa, individual >= fck - 3 MPa; 7-day indicative: >= 0.65 * fck)
-  const is28Day = input.testAgeDays >= 28;
-  const requiredMeanMpa = is28Day ? Number((fck + 3.0).toFixed(2)) : Number((fck * 0.65).toFixed(2));
-  const requiredMinIndividualMpa = is28Day ? Number((fck - 3.0).toFixed(2)) : Number((fck * 0.60).toFixed(2));
+  // IS 456:2000 Cl. 15.4: individual variation of any specimen from sample mean must be <= +/-15%
+  const maxIndividualVariationPct =
+    cubes.length && meanMpa > 0
+      ? Number((Math.max(...cubes.map((c) => Math.abs(c - meanMpa) / meanMpa)) * 100).toFixed(2))
+      : 0;
+
+  // IS 456:2000 Amendment 4 Table 11 (Note 2 single-sample 28d: mean >= fck + 4.0 MPa, individual >= fck - 3.0 MPa; M15 uses fck + 3.0 / fck - 2.0)
+  let requiredMeanMpa: number;
+  let requiredMinIndividualMpa: number;
+  if (input.testAgeDays >= 28) {
+    requiredMeanMpa = Number((fck + (fck >= 20 ? 4.0 : 3.0)).toFixed(2));
+    requiredMinIndividualMpa = Number((fck - (fck >= 20 ? 3.0 : 2.0)).toFixed(2));
+  } else if (input.testAgeDays >= 14) {
+    requiredMeanMpa = Number((fck * 0.85).toFixed(2));
+    requiredMinIndividualMpa = Number((fck * 0.80).toFixed(2));
+  } else if (input.testAgeDays >= 7) {
+    requiredMeanMpa = Number((fck * 0.65).toFixed(2));
+    requiredMinIndividualMpa = Number((fck * 0.60).toFixed(2));
+  } else {
+    requiredMeanMpa = Number((fck * 0.40).toFixed(2));
+    requiredMinIndividualMpa = Number((fck * 0.35).toFixed(2));
+  }
 
   const failures: string[] = [];
   if (cubes.length < 3) {
@@ -176,19 +196,23 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
   }
   if (cubes.length > 0) {
     if (meanMpa < requiredMeanMpa) {
-      failures.push(`Mean strength ${meanMpa} MPa < IS 456 limit ${requiredMeanMpa} MPa for ${input.concreteGrade} (${input.testAgeDays}d).`);
+      failures.push(
+        `Mean strength ${meanMpa} MPa < IS 456 Amd.4 Table 11 limit ${requiredMeanMpa} MPa for ${input.concreteGrade} (${input.testAgeDays}d).`
+      );
     }
     if (minIndividualMpa < requiredMinIndividualMpa) {
       failures.push(`Lowest individual cube ${minIndividualMpa} MPa < IS 456 floor ${requiredMinIndividualMpa} MPa.`);
     }
-    const maxMpa = Math.max(...cubes);
-    if (meanMpa > 0 && ((maxMpa - minIndividualMpa) / meanMpa) > 0.15) {
-      failures.push(`Cube scatter exceeds ±15% of sample average (IS 456 Cl. 15.4 invalid sample).`);
+    if (maxIndividualVariationPct > 15.0) {
+      failures.push(
+        `Individual specimen variation ${maxIndividualVariationPct}% exceeds ±15% of sample mean (IS 456 Cl. 15.4 invalid sample).`
+      );
     }
   }
 
   const is456Passed = failures.length === 0;
-  const gateDecision: NablCubeAuditVerdict["gateDecision"] = is456Passed && fraudFlags.length === 0 ? "RELEASE_MILESTONE" : "HOLD_ESCROW_NCR";
+  const gateDecision: NablCubeAuditVerdict["gateDecision"] =
+    is456Passed && fraudFlags.length === 0 ? "RELEASE_MILESTONE" : "HOLD_ESCROW_NCR";
 
   const bodyWithoutHash = {
     timestampUtc: new Date().toISOString(),
@@ -203,6 +227,7 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
       cubeStrengthsMpa: cubes,
       meanMpa,
       minIndividualMpa,
+      maxIndividualVariationPct,
       requiredMeanMpa,
       requiredMinIndividualMpa,
       passed: is456Passed,

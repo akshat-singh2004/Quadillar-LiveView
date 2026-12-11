@@ -3,8 +3,8 @@ import crypto from "node:crypto";
 export interface VahanVehicleProfile {
   registrationNo: string;
   vehicleClass: string;
-  gvwKg: number; // Registered Gross Vehicle Weight (kg)
-  unladenKg: number; // Registered Unladen / Tare Weight (kg)
+  gvwKg: number;
+  unladenKg: number;
   fitnessValidUntilIso: string;
   rcStatus: "ACTIVE" | "SUSPENDED" | "BLACKLISTED";
 }
@@ -22,7 +22,7 @@ export interface EwayUlipAuditInput {
   materialCategory: "RMC_CONCRETE" | "TMT_STEEL" | "CEMENT_BAGS" | "CLAY_BRICK" | "AAC_BLOCK";
   hsnCode: string;
   supplierGstin: string;
-  ewayBillNo: string; // 12-digit GSTN E-Way Bill number
+  ewayBillNo: string;
   ewayValidUntilUtc: string;
   ewayDeclaredQtyKg: number;
   ewayInvoiceValueInr: number;
@@ -53,6 +53,7 @@ export interface UlipEwayAuditVerdict {
     shortfallPct: number;
     vahanMaxPayloadKg: number;
     overloadKg: number;
+    tareDeviationPct: number;
     lastFastagPlaza: string | null;
     impliedTransitSpeedKmph: number | null;
   };
@@ -69,6 +70,7 @@ export interface UlipEwayAuditVerdict {
 const RE_GSTIN = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const RE_EWAY_12 = /^\d{12}$/;
 const RE_IN_PLATE = /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/;
+const GSTIN_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
 const EXPECTED_HSN_PREFIX: Record<EwayUlipAuditInput["materialCategory"], string[]> = {
   RMC_CONCRETE: ["3824", "6810"],
@@ -78,15 +80,34 @@ const EXPECTED_HSN_PREFIX: Record<EwayUlipAuditInput["materialCategory"], string
   AAC_BLOCK: ["6810"],
 };
 
+export function computeGstinCheckDigit(first14: string): string {
+  let sum = 0;
+  for (let i = 0; i < 14; i++) {
+    const code = GSTIN_ALPHABET.indexOf(first14[i]);
+    if (code < 0) return "";
+    const factor = i % 2 === 0 ? 1 : 2;
+    const product = code * factor;
+    sum += Math.floor(product / 36) + (product % 36);
+  }
+  const checkCode = (36 - (sum % 36)) % 36;
+  return GSTIN_ALPHABET[checkCode];
+}
+
 export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditVerdict {
   const nowIso = new Date().toISOString();
   const fraudFlags: string[] = [];
 
   const gstin = input.supplierGstin.trim().toUpperCase();
   const stateCode = Number(gstin.slice(0, 2));
-  const gstinValid = RE_GSTIN.test(gstin) && stateCode >= 1 && stateCode <= 38;
-  if (!gstinValid) {
+  const gstinStructureOk = RE_GSTIN.test(gstin) && stateCode >= 1 && stateCode <= 38;
+  const expectedCheck = gstinStructureOk ? computeGstinCheckDigit(gstin.slice(0, 14)) : "";
+  const gstinValid = gstinStructureOk && gstin[14] === expectedCheck;
+  if (!gstinStructureOk) {
     fraudFlags.push(`Invalid supplier GSTIN '${gstin}': fails 15-char GSTN structure or state code (01–38).`);
+  } else if (gstin[14] !== expectedCheck) {
+    fraudFlags.push(
+      `GSTIN Mod-36 checksum fraud alert for '${gstin}': expected check character '${expectedCheck}', got '${gstin[14]}'.`
+    );
   }
 
   const ewayNo = input.ewayBillNo.replace(/\D/g, "");
@@ -97,10 +118,11 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
 
   const plate = input.vehiclePlateNo.replace(/[\s-]/g, "").toUpperCase();
   const vahanPlate = input.vahanProfile.registrationNo.replace(/[\s-]/g, "").toUpperCase();
+  const plateMatched = plate === vahanPlate;
   if (!RE_IN_PLATE.test(plate)) {
     fraudFlags.push(`Non-standard Indian vehicle registration '${plate}'.`);
   }
-  if (plate !== vahanPlate) {
+  if (!plateMatched) {
     fraudFlags.push(`ANPR/VAHAN plate mismatch: Gate logged '${plate}', VAHAN record is '${vahanPlate}'.`);
   }
 
@@ -127,16 +149,41 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     fraudFlags.push(`VAHAN RC status is ${input.vahanProfile.rcStatus} for ${vahanPlate}.`);
   }
   const fitMs = Date.parse(input.vahanProfile.fitnessValidUntilIso);
-  if (!Number.isNaN(fitMs) && !Number.isNaN(entryMs) && entryMs > fitMs) {
+  const fitnessExpired = !Number.isNaN(fitMs) && !Number.isNaN(entryMs) && entryMs > fitMs;
+  if (fitnessExpired) {
     fraudFlags.push(`VAHAN fitness expired on ${input.vahanProfile.fitnessValidUntilIso}.`);
+  }
+
+  // Weighbridge sanity + Tare manipulation check vs VAHAN unladen weight
+  const invalidWeighbridge = input.weighbridgeGrossKg <= input.weighbridgeTareKg || input.weighbridgeTareKg <= 0;
+  if (invalidWeighbridge) {
+    fraudFlags.push(
+      `Weighbridge scale anomaly: gross (${input.weighbridgeGrossKg} kg) must exceed positive tare (${input.weighbridgeTareKg} kg).`
+    );
+  }
+  const tareDeviationPct =
+    input.vahanProfile.unladenKg > 0
+      ? Number(
+          (
+            (Math.abs(input.weighbridgeTareKg - input.vahanProfile.unladenKg) /
+              input.vahanProfile.unladenKg) *
+            100
+          ).toFixed(2)
+        )
+      : 0;
+  const tareTampered = tareDeviationPct > 15.0;
+  if (tareTampered) {
+    fraudFlags.push(
+      `Weighbridge tare tampering alert: recorded tare ${input.weighbridgeTareKg} kg deviates ${tareDeviationPct}% from VAHAN unladen weight ${input.vahanProfile.unladenKg} kg (>15%).`
+    );
   }
 
   const netWeighbridgeKg = Math.max(0, Number((input.weighbridgeGrossKg - input.weighbridgeTareKg).toFixed(1)));
   const vahanMaxPayloadKg = Math.max(0, Number((input.vahanProfile.gvwKg - input.vahanProfile.unladenKg).toFixed(1)));
   const overloadKg = Math.max(0, Number((input.weighbridgeGrossKg - input.vahanProfile.gvwKg).toFixed(1)));
 
-  // Impossible declared load vs VAHAN capacity (e.g. billing 28 MT on a 16 MT truck)
-  if (input.ewayDeclaredQtyKg > vahanMaxPayloadKg * 1.15) {
+  const ghostCapacityBreach = input.ewayDeclaredQtyKg > vahanMaxPayloadKg * 1.15;
+  if (ghostCapacityBreach) {
     fraudFlags.push(
       `VAHAN ghost-capacity alert: E-Way Bill declares ${input.ewayDeclaredQtyKg} kg, exceeding VAHAN legal payload (${vahanMaxPayloadKg} kg) by >15%.`
     );
@@ -147,7 +194,6 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     );
   }
 
-  // Weighbridge vs Declared E-Way Bill Quantity Shortfall
   const shortfallKg = Math.max(0, Number((input.ewayDeclaredQtyKg - netWeighbridgeKg).toFixed(1)));
   const shortfallPct = Number(((100 * shortfallKg) / Math.max(input.ewayDeclaredQtyKg, 1)).toFixed(2));
   if (shortfallPct > 3.0) {
@@ -193,14 +239,25 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     ((shortfallKg / Math.max(input.ewayDeclaredQtyKg, 1)) * input.ewayInvoiceValueInr).toFixed(2)
   );
   const hasCriticalComplianceFraud =
-    !gstinValid || !ewayFormatValid || !ewayActiveAtEntry || !hsnMatched || input.vahanProfile.rcStatus !== "ACTIVE" || impliedTransitSpeedKmph === null || impliedTransitSpeedKmph > 85.0;
+    !gstinValid ||
+    !ewayFormatValid ||
+    !ewayActiveAtEntry ||
+    !hsnMatched ||
+    !plateMatched ||
+    fitnessExpired ||
+    invalidWeighbridge ||
+    tareTampered ||
+    ghostCapacityBreach ||
+    input.vahanProfile.rcStatus !== "ACTIVE" ||
+    impliedTransitSpeedKmph === null ||
+    impliedTransitSpeedKmph > 85.0;
 
   const recommendedPaymentHoldInr =
     fraudFlags.length === 0
       ? 0
       : hasCriticalComplianceFraud
       ? Number(input.ewayInvoiceValueInr.toFixed(2))
-      : shortfallExposureInr;
+      : Math.max(shortfallExposureInr, Number((input.ewayInvoiceValueInr * 0.1).toFixed(2)));
 
   const gateDecision: UlipEwayAuditVerdict["gateDecision"] =
     fraudFlags.length === 0 ? "RELEASE_GRN_GATE" : "HOLD_PAYMENT_FRAUD_ALERT";
@@ -227,6 +284,7 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
       shortfallPct,
       vahanMaxPayloadKg,
       overloadKg,
+      tareDeviationPct,
       lastFastagPlaza,
       impliedTransitSpeedKmph,
     },

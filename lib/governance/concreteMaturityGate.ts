@@ -6,11 +6,18 @@ export interface TemperatureSample {
   surfaceTempC?: number;
 }
 
+export type ConcreteElementClass =
+  | "VERTICAL_WALL_COLUMN"
+  | "SLAB_SOFFIT"
+  | "BEAM_SOFFIT"
+  | "PROPS_LONG_SPAN"
+  | "SLAB_BEAM_SOFFIT";
+
 export interface ConcreteMaturityInput {
   projectId: string;
   pourId: string;
   elementGlobalId?: string;
-  elementClass: "VERTICAL_WALL_COLUMN" | "SLAB_BEAM_SOFFIT";
+  elementClass: ConcreteElementClass;
   concreteGrade: string; // e.g. "M30", "M40", "M50"
   devEui: string; // LoRaWAN sensor DevEUI
   datumTempC?: number; // ASTM C1074 default = -10 C
@@ -22,7 +29,7 @@ export interface MaturityGateVerdict {
   projectId: string;
   pourId: string;
   elementGlobalId: string | null;
-  elementClass: ConcreteMaturityInput["elementClass"];
+  elementClass: ConcreteElementClass;
   devEui: string;
   concreteGrade: string;
   fckMpa: number;
@@ -32,6 +39,7 @@ export interface MaturityGateVerdict {
     nurseSaulMaturityDegCHr: number;
     estimatedStrengthMpa: number;
     requiredStrippingMpa: number;
+    minCuringHoursRequired: number;
     strengthRatioPct: number;
     peakCoreTempC: number;
     maxThermalDifferentialC: number;
@@ -47,9 +55,29 @@ function parseFck(grade: string): number {
   return m ? Number(m[1]) : 30;
 }
 
+export function getIs456StrippingRules(elementClass: ConcreteElementClass, fck: number): {
+  minHours: number;
+  requiredMpa: number;
+  clauseNote: string;
+} {
+  switch (elementClass) {
+    case "VERTICAL_WALL_COLUMN":
+      return { minHours: 16, requiredMpa: Number(Math.max(12.0, 0.45 * fck).toFixed(2)), clauseNote: "IS 456 Cl. 11.3.1(a) Vertical Formwork (16-24h)" };
+    case "SLAB_SOFFIT":
+      return { minHours: 72, requiredMpa: Number((0.65 * fck).toFixed(2)), clauseNote: "IS 456 Cl. 11.3.1(b) Slab Soffit w/ Immediate Re-propping (3d)" };
+    case "PROPS_LONG_SPAN":
+      return { minHours: 336, requiredMpa: Number((0.85 * fck).toFixed(2)), clauseNote: "IS 456 Cl. 11.3.1(d) Props to Long-Span Slabs/Beams (14d)" };
+    case "BEAM_SOFFIT":
+    case "SLAB_BEAM_SOFFIT":
+    default:
+      // Fail-safe: combined SLAB_BEAM_SOFFIT uses stricter 7-day beam soffit floor (168h)
+      return { minHours: 168, requiredMpa: Number((0.70 * fck).toFixed(2)), clauseNote: "IS 456 Cl. 11.3.1(c) Beam Soffit w/ Props Refixed (7d)" };
+  }
+}
+
 /**
  * ASTM C1074 Nurse-Saul Maturity + Plowman logarithmic strength estimation.
- * Calibrated so OPC concrete reaches ~1.05 * fck around M = 18,500 C-hr (~28d @ 18-20C above -10C datum).
+ * Calibrated so OPC reaches ~1.00 * (fck + 5) around M = 18,500 °C·hr.
  */
 export function evaluateConcreteMaturity(input: ConcreteMaturityInput): MaturityGateVerdict {
   const fck = parseFck(input.concreteGrade);
@@ -86,8 +114,6 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
   if (peakCoreTempC === -999) peakCoreTempC = 0;
   maxThermalDiffC = Number(maxThermalDiffC.toFixed(1));
 
-  // Plowman logarithmic maturity curve calibrated to target 28-day mean (fck + 5 MPa)
-  // Valid for M >= 150 C-hr (~5 hours post-set)
   const target28dMean = fck + 5.0;
   const estimatedStrengthMpa =
     maturityDegCHr <= 150
@@ -102,12 +128,9 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
           ).toFixed(2)
         );
 
-  // IS 456:2000 Cl. 11.3.1 + structural stripping thresholds
-  const requiredStrippingMpa =
-    input.elementClass === "VERTICAL_WALL_COLUMN"
-      ? Number(Math.max(12.0, 0.45 * fck).toFixed(2))
-      : Number((0.70 * fck).toFixed(2));
-  const minHoursGuard = input.elementClass === "VERTICAL_WALL_COLUMN" ? 16 : 72;
+  const rule = getIs456StrippingRules(input.elementClass, fck);
+  const requiredStrippingMpa = rule.requiredMpa;
+  const minHoursGuard = rule.minHours;
 
   const thermalAlerts: string[] = [];
   if (peakCoreTempC > 70.0) {
@@ -127,7 +150,7 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
   }
   if (curingAgeHours < minHoursGuard) {
     blockingReasons.push(
-      `IS 456 Cl. 11.3.1 minimum curing hold: ${curingAgeHours}h elapsed < ${minHoursGuard}h floor for ${input.elementClass}.`
+      `${rule.clauseNote}: ${curingAgeHours}h elapsed < ${minHoursGuard}h minimum curing floor.`
     );
   }
   if (estimatedStrengthMpa < requiredStrippingMpa) {
@@ -158,6 +181,7 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
       nurseSaulMaturityDegCHr: maturityDegCHr,
       estimatedStrengthMpa,
       requiredStrippingMpa,
+      minCuringHoursRequired: minHoursGuard,
       strengthRatioPct: Number(((100 * estimatedStrengthMpa) / Math.max(fck, 1)).toFixed(1)),
       peakCoreTempC: Number(peakCoreTempC.toFixed(1)),
       maxThermalDifferentialC: maxThermalDiffC,
@@ -175,7 +199,6 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
   return { ...body, evidenceSha256 };
 }
 
-/** Parse ChirpStack v4 HTTP integration uplink payload into ConcreteMaturityInput */
 export function parseChirpStackPayload(raw: Record<string, unknown>): ConcreteMaturityInput {
   const deviceInfo = (raw.deviceInfo as Record<string, unknown> | undefined) || {};
   const obj = (raw.object as Record<string, unknown> | undefined) || raw;
@@ -194,11 +217,23 @@ export function parseChirpStackPayload(raw: Record<string, unknown>): ConcreteMa
       ]
     : [];
 
+  const rawClass = String(obj.elementClass || "BEAM_SOFFIT");
+  const validClasses: ConcreteElementClass[] = [
+    "VERTICAL_WALL_COLUMN",
+    "SLAB_SOFFIT",
+    "BEAM_SOFFIT",
+    "PROPS_LONG_SPAN",
+    "SLAB_BEAM_SOFFIT",
+  ];
+  const elementClass: ConcreteElementClass = validClasses.includes(rawClass as ConcreteElementClass)
+    ? (rawClass as ConcreteElementClass)
+    : "BEAM_SOFFIT";
+
   return {
-    projectId: String(obj.projectId || tags.project_id || "vanguard-tower-a"),
+    projectId: String(obj.projectId || tags.project_id || "unassigned-project"),
     pourId: String(obj.pourId || tags.pour_id || `POUR-${String(deviceInfo.deviceName || "LORA-01")}`),
-    elementGlobalId: (obj.elementGlobalId || tags.ifc_guid) ? String(obj.elementGlobalId || tags.ifc_guid) : undefined,
-    elementClass: obj.elementClass === "VERTICAL_WALL_COLUMN" ? "VERTICAL_WALL_COLUMN" : "SLAB_BEAM_SOFFIT",
+    elementGlobalId: obj.elementGlobalId || tags.ifc_guid ? String(obj.elementGlobalId || tags.ifc_guid) : undefined,
+    elementClass,
     concreteGrade: String(obj.concreteGrade || tags.concrete_grade || "M30"),
     devEui: String(deviceInfo.devEui || obj.devEui || "a84041000181c201"),
     datumTempC: typeof obj.datumTempC === "number" ? obj.datumTempC : -10.0,
