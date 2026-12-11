@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -34,6 +34,9 @@ import {
   Building2,
   FileBadge2,
   WifiOff,
+  MessageCircle,
+  Mic,
+  Square,
   Wrench,
 } from "lucide-react";
 import VisualProofLightbox, { FaultPin, MediaAssetItem } from "@/components/v2/VisualProofLightbox";
@@ -249,6 +252,10 @@ export default function LiveViewV2OperatingSystemPage() {
 
   const [roomByGate, setRoomByGate] = useState<Record<string, string>>({});
   const [proofNotesByGate, setProofNotesByGate] = useState<Record<string, string>>({});
+  const [recordingGateId, setRecordingGateId] = useState<string | null>(null);
+  const [transcribingGateId, setTranscribingGateId] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
   const [rejectRemarksByGate, setRejectRemarksByGate] = useState<Record<string, string>>({});
   const [budgetDraftByGate, setBudgetDraftByGate] = useState<Record<string, string>>({});
 
@@ -580,7 +587,60 @@ export default function LiveViewV2OperatingSystemPage() {
     }
   };
 
-  const runAction = async (label: string, payload: Record<string, unknown>) => {
+  const toggleVoiceNote = async (gateId: string, gateTitle: string) => {
+    if (recordingGateId === gateId && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setRecordingGateId(null);
+      return;
+    }
+    if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
+      setToast({ kind: "error", title: "Microphone Unavailable", detail: "Allow microphone access or type your site notes directly." });
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      audioChunksRef.current = [];
+      recorder.ondataavailable = (ev) => {
+        if (ev.data.size > 0) audioChunksRef.current.push(ev.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(audioChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size < 100) return;
+        setTranscribingGateId(gateId);
+        try {
+          const form = new FormData();
+          form.append("audio", blob, "field-note.webm");
+          form.append("gateTitle", gateTitle);
+          const res = await fetch("/api/v2/voice", { method: "POST", body: form });
+          const json = await res.json();
+          if (res.ok && json.transcript) {
+            setProofNotesByGate((prev) => ({
+              ...prev,
+              [gateId]: prev[gateId] ? `${prev[gateId]} ${json.transcript}` : json.transcript,
+            }));
+            setToast({
+              kind: "ok",
+              title: `Voice Note Transcribed (${json.engine})`,
+              detail: json.transcript,
+            });
+          } else {
+            setToast({ kind: "blocked", title: "Voice Rail Standby", detail: json.error || "Could not transcribe audio." });
+          }
+        } finally {
+          setTranscribingGateId(null);
+        }
+      };
+      mediaRecorderRef.current = recorder;
+      recorder.start();
+      setRecordingGateId(gateId);
+    } catch {
+      setToast({ kind: "error", title: "Mic Permission Denied", detail: "Enable microphone permission in browser settings to record site notes." });
+    }
+  };
+
+    const runAction = async (label: string, payload: Record<string, unknown>) => {
     setBusyAction(label);
     setToast(null);
     try {
@@ -979,8 +1039,20 @@ export default function LiveViewV2OperatingSystemPage() {
                     </button>
                   </div>
                   {inviteLinksByActor[m.actor_id] && (
-                    <div className="rounded-xl bg-white border border-emerald-500/30 px-2.5 py-1.5 text-[10px] font-mono text-emerald-900 break-all">
-                      {inviteLinksByActor[m.actor_id]}
+                    <div className="space-y-1.5">
+                      <div className="rounded-xl bg-white border border-emerald-500/30 px-2.5 py-1.5 text-[10px] font-mono text-emerald-900 break-all">
+                        {inviteLinksByActor[m.actor_id]}
+                      </div>
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `Quadillar LiveView Invite — ${workspace.project?.project_name || "Project"}\nRole: ${ROLE_META[m.role].label}\nTap to open your verified workspace: ${inviteLinksByActor[m.actor_id]}`
+                        )}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold"
+                      >
+                        <MessageCircle className="w-3 h-3" /> Share on WhatsApp
+                      </a>
                     </div>
                   )}
                 </div>
@@ -1515,6 +1587,28 @@ export default function LiveViewV2OperatingSystemPage() {
                                     placeholder="Work / fix notes…"
                                     className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-44 focus:outline-none"
                                   />
+                                  <button
+                                    type="button"
+                                    disabled={transcribingGateId === gate.gateId}
+                                    onClick={() => void toggleVoiceNote(gate.gateId, lv.headline)}
+                                    title="Record Hindi / Hinglish / English voice note"
+                                    className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer border transition ${
+                                      recordingGateId === gate.gateId
+                                        ? "bg-rose-600 border-rose-600 text-white animate-pulse"
+                                        : "bg-[#F5F5F7] hover:bg-black/[0.08] border-black/10 text-black/75"
+                                    }`}
+                                  >
+                                    {recordingGateId === gate.gateId ? (
+                                      <>
+                                        <Square className="w-3 h-3" /> Stop
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Mic className="w-3.5 h-3.5" />
+                                        {transcribingGateId === gate.gateId ? "…" : "Voice"}
+                                      </>
+                                    )}
+                                  </button>
                                   <button
                                     disabled={busyAction !== null}
                                     onClick={() =>
