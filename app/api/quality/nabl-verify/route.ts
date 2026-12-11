@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
       blockingReason: reasonText || "NABL/IS 456 cube verification hold.",
     });
 
-    return NextResponse.json({ ok: true, verdict, persistence });
+    return NextResponse.json({ ok: verdict.gateDecision === "RELEASE_MILESTONE", verdict, persistence }, { status: verdict.gateDecision === "RELEASE_MILESTONE" ? 200 : 409 });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "NABL audit failed." },

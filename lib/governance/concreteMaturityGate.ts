@@ -81,9 +81,42 @@ export function getIs456StrippingRules(elementClass: ConcreteElementClass, fck: 
  */
 export function evaluateConcreteMaturity(input: ConcreteMaturityInput): MaturityGateVerdict {
   const fck = parseFck(input.concreteGrade);
-  const t0 = typeof input.datumTempC === "number" ? input.datumTempC : -10.0;
+  const rawT0 = typeof input.datumTempC === "number" && Number.isFinite(input.datumTempC) ? input.datumTempC : -10.0;
+  const datumOutOfRange = rawT0 < -12.0 || rawT0 > 0.0;
+  const t0 = Math.max(-12.0, Math.min(0.0, rawT0));
+
+  const telemetryTamperAlerts: string[] = [];
+  if (datumOutOfRange) {
+    telemetryTamperAlerts.push(
+      `ASTM C1074 datumTempC tampering detected (${rawT0}°C outside legal range [-12°C, 0°C]).`
+    );
+  }
+  const hasInvalidSample = input.samples.some(
+    (s) =>
+      !Number.isFinite(s.elapsedHours) ||
+      s.elapsedHours < 0 ||
+      s.elapsedHours > 2400 ||
+      !Number.isFinite(s.coreTempC) ||
+      s.coreTempC < -10 ||
+      s.coreTempC > 110 ||
+      (typeof s.surfaceTempC === "number" && (!Number.isFinite(s.surfaceTempC) || s.surfaceTempC < -20 || s.surfaceTempC > 110))
+  );
+  if (hasInvalidSample) {
+    telemetryTamperAlerts.push(
+      "Corrupt or negative LoRaWAN telemetry sample detected (elapsedHours must be 0..2400h; temperatures -10..110°C)."
+    );
+  }
+
   const sorted = [...input.samples]
-    .filter((s) => Number.isFinite(s.elapsedHours) && Number.isFinite(s.coreTempC))
+    .filter(
+      (s) =>
+        Number.isFinite(s.elapsedHours) &&
+        s.elapsedHours >= 0 &&
+        s.elapsedHours <= 2400 &&
+        Number.isFinite(s.coreTempC) &&
+        s.coreTempC >= -10 &&
+        s.coreTempC <= 110
+    )
     .sort((a, b) => a.elapsedHours - b.elapsedHours);
 
   let maturityDegCHr = 0;
@@ -144,7 +177,7 @@ export function evaluateConcreteMaturity(input: ConcreteMaturityInput): Maturity
     );
   }
 
-  const blockingReasons: string[] = [];
+  const blockingReasons: string[] = [...telemetryTamperAlerts];
   if (sorted.length < 2) {
     blockingReasons.push("Insufficient LoRaWAN curing telemetry samples (need >= 2 timestamped readings).");
   }

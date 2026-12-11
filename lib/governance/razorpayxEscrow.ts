@@ -58,8 +58,8 @@ export async function executeGovernedRazorpayXPayout(
 
   // Fail-Closed Financial Governance Pre-Flight Checks
   const blockingReasons: string[] = [];
-  if (!Number.isFinite(amountInr) || amountInr <= 0) {
-    blockingReasons.push("Disbursement amountInr must be a positive number.");
+  if (!Number.isFinite(amountInr) || amountPaise < 100) {
+    blockingReasons.push("Disbursement amount must be at least INR 1.00 (100 paise RazorpayX minimum).");
   }
   if (input.gateStatus !== "CLEARED") {
     blockingReasons.push(`Escrow gate is ${input.gateStatus}; milestone cannot disburse until remediated and CLEARED.`);

@@ -30,21 +30,31 @@ export async function POST(req: NextRequest) {
     let withholdingLienInr = Number(body.withholdingLienInr ?? (gateStatus === "LOCKED" ? 450000 : 0));
     let openNcrIds: string[] = Array.isArray(body.openNcrIds) ? body.openNcrIds.map(String) : [];
 
-    // Fail-Closed: ALWAYS enforce live Supabase ncr_escrow_gates check unless explicitly bypassed for dry-run
+    // Strict Fail-Closed: ALWAYS enforce live Supabase ncr_escrow_gates check (client bypass flag ignored)
     const supabase = getSupabaseAdmin();
-    const enforceDb = body.enforceSupabaseCheck !== false;
-    if (supabase && enforceDb) {
-      const { data } = await supabase
-        .from("ncr_escrow_gates")
-        .select("ncr_id, gate_status, withholding_lien_inr")
-        .eq("project_id", projectId)
-        .eq("gate_status", "LOCKED");
+    if (!supabase) {
+      return NextResponse.json(
+        { ok: false, decision: "BLOCKED_BY_ESCROW_GATE", error: "Supabase escrow authority unavailable; failing closed." },
+        { status: 503 }
+      );
+    }
+    const { data, error: dbErr } = await supabase
+      .from("ncr_escrow_gates")
+      .select("ncr_id, gate_status, withholding_lien_inr")
+      .eq("project_id", projectId)
+      .eq("gate_status", "LOCKED");
 
-      if (Array.isArray(data) && data.length > 0) {
-        gateStatus = "LOCKED";
-        withholdingLienInr = data.reduce((sum, r) => sum + Number(r.withholding_lien_inr || 0), 0);
-        openNcrIds = Array.from(new Set([...openNcrIds, ...data.map((r) => String(r.ncr_id))]));
-      }
+    if (dbErr) {
+      return NextResponse.json(
+        { ok: false, decision: "BLOCKED_BY_ESCROW_GATE", error: `Escrow gate lookup failed: ${dbErr.message}` },
+        { status: 503 }
+      );
+    }
+
+    if (Array.isArray(data) && data.length > 0) {
+      gateStatus = "LOCKED";
+      withholdingLienInr = data.reduce((sum, r) => sum + Number(r.withholding_lien_inr || 0), 0);
+      openNcrIds = Array.from(new Set([...openNcrIds, ...data.map((r) => String(r.ncr_id))]));
     }
 
     const receipt = await executeGovernedRazorpayXPayout({

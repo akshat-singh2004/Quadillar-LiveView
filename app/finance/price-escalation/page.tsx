@@ -115,6 +115,13 @@ function computeClause10cc(
   baseIndices: StatutoryIndexRecord,
   currentIndices: StatutoryIndexRecord
 ) {
+  const safeGross = Number.isFinite(grossWork) && grossWork > 0 ? grossWork : 0;
+  const weightSum = Math.max(0, matPct) + Math.max(0, labPct) + Math.max(0, polPct);
+  const scale = weightSum > 100 ? 100 / weightSum : 1;
+  matPct = Math.max(0, matPct) * scale;
+  labPct = Math.max(0, labPct) * scale;
+  polPct = Math.max(0, polPct) * scale;
+  grossWork = safeGross;
   // Material Escalation: W * (X/100) * ((SteelIndex - SteelBase) / SteelBase)
   const matRatio = baseIndices.steel_wpi_index > 0
     ? (currentIndices.steel_wpi_index - baseIndices.steel_wpi_index) / baseIndices.steel_wpi_index

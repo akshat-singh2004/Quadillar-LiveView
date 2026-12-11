@@ -149,9 +149,9 @@ export function parseAndValidateNablUlr(rawInput: string, reportDateIso?: string
   };
 }
 
-function parseGradeFck(grade: string): number {
-  const m = grade.trim().toUpperCase().match(/M\s*(\d{2,3})/);
-  return m ? Number(m[1]) : 25;
+function parseGradeFck(grade: string): { fck: number; valid: boolean } {
+  const m = grade.trim().toUpperCase().match(/^M\s*(10|15|20|25|30|35|40|45|50|55|60|65|70|75|80|85|90|95|100)$/);
+  return m ? { fck: Number(m[1]), valid: true } : { fck: 25, valid: false };
 }
 
 export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict {
@@ -162,8 +162,10 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
     fraudFlags.push("Missing verifiable NABL ULR on claimed accredited concrete test report.");
   }
 
-  const fck = parseGradeFck(input.concreteGrade);
-  const cubes = input.cubeStrengthsMpa.filter((n) => Number.isFinite(n) && n > 0);
+  const gradeParsed = parseGradeFck(input.concreteGrade);
+  const fck = gradeParsed.fck;
+  const cubes = input.cubeStrengthsMpa.filter((n) => Number.isFinite(n) && n > 0 && n <= 150);
+  const hasImpossibleCube = input.cubeStrengthsMpa.some((n) => !Number.isFinite(n) || n <= 0 || n > 150);
   const meanMpa = cubes.length ? Number((cubes.reduce((a, b) => a + b, 0) / cubes.length).toFixed(2)) : 0;
   const minIndividualMpa = cubes.length ? Number(Math.min(...cubes).toFixed(2)) : 0;
 
@@ -191,6 +193,15 @@ export function auditNablCubeReport(input: CubeAuditInput): NablCubeAuditVerdict
   }
 
   const failures: string[] = [];
+  if (!gradeParsed.valid) {
+    failures.push(`Invalid IS 456 concrete grade '${input.concreteGrade}' (allowed M10–M100 in 5 MPa increments).`);
+  }
+  if (!Number.isFinite(input.testAgeDays) || input.testAgeDays < 1 || input.testAgeDays > 365) {
+    failures.push(`Invalid concrete test age '${input.testAgeDays}' days (must be between 1 and 365 days).`);
+  }
+  if (hasImpossibleCube) {
+    failures.push("Physically impossible cube compressive strength detected (allowed range >0 to 150 MPa).");
+  }
   if (cubes.length < 3) {
     failures.push(`IS 456 Cl. 15.4 requires 3 cube specimens per sample (received ${cubes.length}).`);
   }
