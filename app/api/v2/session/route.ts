@@ -8,6 +8,7 @@ import {
   hashInviteToken,
   readV2SessionFromRequest,
 } from "@/lib/v2/sessionAuth";
+import { readAccountSessionFromRequest } from "@/lib/v2/accountAuth";
 import type { CollaboratorRole } from "@/lib/v2/authorityEngine";
 
 export const runtime = "nodejs";
@@ -70,6 +71,18 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, code: "MEMBER_INACTIVE", error: "Collaborator account is no longer active on this project." }, { status: 403 });
     }
 
+    const account = await readAccountSessionFromRequest(req);
+    if (account) {
+      await supabase
+        .from("v2_project_members")
+        .update({
+          user_id: account.userId,
+          contact_email: account.email,
+          contact_phone: account.phone,
+        })
+        .eq("project_id", member.project_id)
+        .eq("actor_id", member.actor_id);
+    }
     await supabase
       .from("v2_invite_tokens")
       .update({ claimed_at: new Date().toISOString() })

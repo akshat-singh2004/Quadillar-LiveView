@@ -1,23 +1,11 @@
-import QuadmaxKernelFloatingWidget from "@/components/QuadmaxKernelFloatingWidget";
-import QuadmaxAutonomousOperator from "@/components/QuadmaxAutonomousOperator";
-import LiveviewThemeQuickToggle from "@/components/LiveviewThemeQuickToggle";
-import { LiveviewThemeProvider } from "@/lib/theme/liveviewTheme";
-
 import type { Metadata } from "next";
 import "./globals.css";
-import { RoleProvider } from "@/context/RoleContext";
-import { AppShell } from "@/components/layout/AppShell";
-import { GovernorProvider } from "@/context/GovernorContext";
-import { SwRegistrar } from "@/components/offline/SwRegistrar";
-import { GovernorAlertListener } from "@/components/governor/GovernorAlertListener";
-import { CommandPalette } from "@/components/layout/CommandPalette";
-import { GovernorGlobalBar } from "@/components/governor/GovernorGlobalBar";
-import MobileFieldDock from "@/components/layout/MobileFieldDock";
+import RootChromeGate from "@/components/layout/RootChromeGate";
 
 export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
-  title: "Quadillar LiveView | CDE & Command Interface",
-  description: "Enterprise project governance, CDE, and site operations control",
+  title: "Quadillar LiveView | Universal Construction Governance OS",
+  description: "Role-locked construction governance, verified stakeholder sign-offs, visual proof, and escrow control.",
 };
 
 export default function RootLayout({
@@ -26,25 +14,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className="dark bg-zinc-950 text-zinc-100 antialiased" suppressHydrationWarning>
-      <body className="font-sans min-h-screen bg-zinc-950 text-zinc-100">
-        <LiveviewThemeProvider>
-          <LiveviewThemeQuickToggle />
-          <RoleProvider>
-            <GovernorProvider>
-              <SwRegistrar />
-              <GovernorAlertListener />
-              <CommandPalette />
-              <GovernorGlobalBar />
-              <div className="pb-24 lg:pb-0">
-                <AppShell>{children}</AppShell>
-              </div>
-              <MobileFieldDock />
-              <QuadmaxAutonomousOperator />
-              <QuadmaxKernelFloatingWidget />
-            </GovernorProvider>
-          </RoleProvider>
-        </LiveviewThemeProvider>
+    <html lang="en" suppressHydrationWarning>
+      <body className="font-sans min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased">
+        <RootChromeGate>{children}</RootChromeGate>
       </body>
     </html>
   );
