@@ -9,6 +9,22 @@ export const maxDuration = 60;
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024; // 10 MB
 const isLiveEnv = (v?: string) => Boolean(v && v.trim().length > 0 && v.trim() !== "[SENSITIVE]");
 
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label}_timeout_${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
 export async function POST(req: NextRequest) {
   try {
     const session = readV2SessionFromRequest(req);
@@ -45,11 +61,15 @@ export async function POST(req: NextRequest) {
         const sForm = new FormData();
         sForm.append("file", new Blob([audioBuf], { type: mimeType }), audio.name || "site-note.webm");
         sForm.append("model", "saaras:v2.5");
-        const sRes = await fetch("https://api.sarvam.ai/speech-to-text-translate", {
-          method: "POST",
-          headers: { "api-subscription-key": sarvamKey! },
-          body: sForm,
-        });
+        const sRes = await withTimeout(
+          fetch("https://api.sarvam.ai/speech-to-text-translate", {
+            method: "POST",
+            headers: { "api-subscription-key": sarvamKey! },
+            body: sForm,
+          }),
+          8000,
+          "sarvam"
+        );
         if (sRes.ok) {
           const sJson = await sRes.json();
           const transcript = String(sJson?.transcript || "").trim();
@@ -63,19 +83,18 @@ export async function POST(req: NextRequest) {
         }
         attempts.push(`sarvam:http_${sRes.status}`);
       } catch (e: any) {
-        attempts.push(`sarvam:${e?.name || "err"}`);
+        attempts.push(`sarvam:${String(e?.message || "err").slice(0, 32)}`);
       }
     }
 
-    // Rail 2: Live Gemini Native Audio via @google/genai (exact model chain from app/api/transcribe/route.ts)
+    // Rail 2: Fast Gemini Audio chain (gemini-3.5-flash-lite primary -> gemini-4-hydrogen fallback)
     const geminiKey = process.env.GEMINI_API_KEY;
     if (isLiveEnv(geminiKey)) {
       const ai = new GoogleGenAI({ apiKey: geminiKey! });
       const models = Array.from(
         new Set([
-          process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
           process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
-          process.env.GEMINI_REASONING_MODEL || "gemini-3.8-flash",
+          process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
         ])
       );
 
@@ -83,18 +102,22 @@ export async function POST(req: NextRequest) {
 
       for (const model of models) {
         try {
-          const res = await ai.models.generateContent({
-            model,
-            contents: [
-              {
-                role: "user",
-                parts: [
-                  { inlineData: { data: audioBuf.toString("base64"), mimeType } },
-                  { text: prompt },
-                ],
-              },
-            ],
-          });
+          const res = await withTimeout(
+            ai.models.generateContent({
+              model,
+              contents: [
+                {
+                  role: "user",
+                  parts: [
+                    { inlineData: { data: audioBuf.toString("base64"), mimeType } },
+                    { text: prompt },
+                  ],
+                },
+              ],
+            }),
+            11000,
+            model
+          );
           const transcript = String(res.text || "")
             .trim()
             .replace(/^["']|["']$/g, "");
