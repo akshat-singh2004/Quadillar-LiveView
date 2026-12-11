@@ -235,6 +235,42 @@ judge(
     is_crash=(st_g >= 500 or st_g == 0),
 )
 
+
+# N8: Atomic Lock-Squatting DoS Defense (Forged payload MUST NOT squat genuine E-Way Bill lock)
+squat_ewb = f"421891{STAMP}"
+forged_squat = dict(
+    base_ulip,
+    grnRef="GRN-N8-ATTACKER-SQUAT",
+    ewayBillNo=squat_ewb,
+    supplierGstin="24AAACP1234A1Z9",  # Bad Mod-36 check digit -> rejected 409
+)
+legit_truck = dict(
+    base_ulip,
+    grnRef="GRN-N8-LEGIT-TRUCK",
+    ewayBillNo=squat_ewb,
+)
+replay_clone = dict(
+    base_ulip,
+    grnRef="GRN-N8-CLONE-AFTER",
+    ewayBillNo=squat_ewb,
+)
+st_sq, _ = post_raw("/api/supply-chain/eway-ulip-audit", forged_squat)
+st_lg, r_lg = post_raw("/api/supply-chain/eway-ulip-audit", legit_truck)
+st_cl, r_cl = post_raw("/api/supply-chain/eway-ulip-audit", replay_clone)
+judge(
+    "N8", "Lock-Squatting DoS Defense (Forged 409 -> Legit 200 -> Clone Replay 409)",
+    is_broken=(
+        st_sq != 409
+        or st_lg != 200
+        or r_lg.get("verdict", {}).get("gateDecision") != "RELEASE_GRN_GATE"
+        or st_cl != 409
+        or r_cl.get("verdict", {}).get("gateDecision") != "HOLD_PAYMENT_FRAUD_ALERT"
+    ),
+    status=st_lg,
+    detail=f"squat=HTTP {st_sq}, legit=HTTP {st_lg} ({r_lg.get('verdict',{}).get('gateDecision')}), clone=HTTP {st_cl} ({r_cl.get('verdict',{}).get('gateDecision')})",
+    is_crash=(st_sq >= 500 or st_lg >= 500 or st_cl >= 500),
+)
+
 print("\n============================================================", flush=True)
 print(f"CHAOS V3 (NUCLEAR) SUMMARY: {len(broken)} BROKEN | {len(crashes)} CRASHES (500) | {len(held)} HELD FIRM", flush=True)
 print("============================================================", flush=True)

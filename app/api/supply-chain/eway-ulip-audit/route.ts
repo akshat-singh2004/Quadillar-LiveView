@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     });
 
     // N4 Atomic E-Way Bill Anti-Recycling Lock: same 12-digit EWB cannot clear two different GRNs
-    if (verdict.triangulation.ewayFormatValid && verdict.ewayBillNo) {
+    if (verdict.gateDecision === "RELEASE_GRN_GATE" && verdict.triangulation.ewayFormatValid && verdict.ewayBillNo) {
       const ownerSig = `${normalizedProjectId}|${grnRef}`;
       const claim = await claimAtomicLock({
         namespace: "eway",
