@@ -410,6 +410,92 @@ export async function POST(req: NextRequest) {
     }
 
     // ------------------------------------------------------------------
+    // ADD_FLOOR_GATES — Dynamic Per-Floor / Wing Composer (Owner / Architect / SEOR)
+    // ------------------------------------------------------------------
+    if (action === "ADD_FLOOR_GATES") {
+      if (!["HOMEOWNER", "ARCHITECT", "SEOR"].includes(actorRole)) {
+        return NextResponse.json(
+          { ok: false, code: "FLOOR_COMPOSER_FORBIDDEN", error: `Role '${actorRole}' cannot add new floors or structural zones.` },
+          { status: 403 }
+        );
+      }
+      const floorLabel = String(body.floorLabel || "").trim().slice(0, 60);
+      const stagePayoutInr = Number(body.stagePayoutInr ?? 0);
+      if (!floorLabel) {
+        return NextResponse.json({ ok: false, error: "Provide a floorLabel (e.g. 'Second Floor' or 'Wing B - Level 3')." }, { status: 400 });
+      }
+      const slug = floorLabel.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 24) || "floor";
+
+      // Pull active STR-S1 hash if already frozen so new floor gates inherit it automatically
+      const { data: activeStr } = await supabase
+        .from("v2_drawing_revisions")
+        .select("file_sha256")
+        .eq("project_id", projectId)
+        .eq("drawing_code", "STR-S1")
+        .eq("status", "ACTIVE_GFC")
+        .maybeSingle();
+
+      const safeAmt = Number.isFinite(stagePayoutInr) && stagePayoutInr > 0 ? Math.round(stagePayoutInr) : 0;
+      const newGates = [
+        {
+          gate_id: `${projectId}:g2-${slug}-steel`,
+          project_id: projectId,
+          stage_order: 2,
+          stage_name: `Stage 2 — Structure (${floorLabel})`,
+          gate_type: "PRE_POUR_STEEL",
+          title: `${floorLabel} — Steel Reinforcement & Pre-Pour Lock`,
+          layman_summary: `Structural Engineer verifies steel bars and shuttering for ${floorLabel} before concrete is poured.`,
+          required_approver_roles: ["SEOR"],
+          owner_can_override: false,
+          is_optional_variation: false,
+          requires_drawing_code: "STR-S1",
+          active_drawing_sha256: activeStr?.file_sha256 || null,
+          stage_payout_inr: Math.round(safeAmt * 0.65),
+          status: "PENDING_SUBMISSION",
+          submission_actor_id: null,
+          submission_proof_json: {},
+          submission_sha256: null,
+          rejection_reason: null,
+          remediation_count: 0,
+          approved_by_roles: [],
+          approved_by_actors: [],
+        },
+        {
+          gate_id: `${projectId}:g4-${slug}-mep`,
+          project_id: projectId,
+          stage_order: 4,
+          stage_name: `Stage 4 — Concealed MEP (${floorLabel})`,
+          gate_type: "CONCEALED_MEP_WATERPROOF",
+          title: `${floorLabel} — Concealed Plumbing, Wiring & Waterproofing Lock`,
+          layman_summary: `Blocks plastering/tiling on ${floorLabel} until concealed pipes and waterproofing pass tests (saved to Wall X-Ray Vault).`,
+          required_approver_roles: ["MEP_ENGINEER"],
+          owner_can_override: false,
+          is_optional_variation: false,
+          requires_drawing_code: null,
+          active_drawing_sha256: null,
+          stage_payout_inr: Math.round(safeAmt * 0.35),
+          status: "PENDING_SUBMISSION",
+          submission_actor_id: null,
+          submission_proof_json: {},
+          submission_sha256: null,
+          rejection_reason: null,
+          remediation_count: 0,
+          approved_by_roles: [],
+          approved_by_actors: [],
+        },
+      ];
+
+      const { error: fgErr } = await supabase.from("v2_stage_gates").upsert(newGates, { onConflict: "gate_id" });
+      if (fgErr) return NextResponse.json({ ok: false, error: fgErr.message }, { status: 500 });
+
+      return NextResponse.json({
+        ok: true,
+        floorLabel,
+        createdGates: newGates.map((g) => ({ gateId: g.gate_id, gateType: g.gate_type })),
+      });
+    }
+
+    // ------------------------------------------------------------------
     // FREEZE_DRAWING — Dedicated licensed consultant freezes active GFC revision
     // ------------------------------------------------------------------
     if (action === "FREEZE_DRAWING") {

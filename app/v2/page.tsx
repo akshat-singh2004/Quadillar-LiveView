@@ -30,9 +30,13 @@ import {
   Upload,
   UserPlus,
   Users,
+  Building2,
+  FileBadge2,
+  WifiOff,
   Wrench,
 } from "lucide-react";
 import VisualProofLightbox, { FaultPin, MediaAssetItem } from "@/components/v2/VisualProofLightbox";
+import InspectionCertificateModal from "@/components/v2/InspectionCertificateModal";
 
 type ScaleTier = "HOME_VILLA" | "COMMERCIAL_MIDRISE" | "MEGA_EPC";
 type Role =
@@ -79,6 +83,7 @@ interface DualLensGate {
     status: "PENDING_SUBMISSION" | "IN_REVIEW" | "REJECTED_REMEDIATION" | "APPROVED";
     requiredApproverRoles: string[];
     approvedByRoles: string[];
+    approvedByActors?: Array<{ actorId: string; role: string; signedAtUtc: string }>;
     missingRoles: string[];
     lifeSafetyLocked: boolean;
     requiresDrawingCode: string | null;
@@ -206,6 +211,14 @@ export default function LiveViewV2OperatingSystemPage() {
   const [showTeamPanel, setShowTeamPanel] = useState<boolean>(false);
   const [showLegalSeal, setShowLegalSeal] = useState<boolean>(false);
   const [lightboxAsset, setLightboxAsset] = useState<MediaAssetItem | null>(null);
+  const [certGate, setCertGate] = useState<DualLensGate | null>(null);
+  const [showFloorModal, setShowFloorModal] = useState<boolean>(false);
+  const [newFloorLabel, setNewFloorLabel] = useState<string>("");
+  const [newFloorBudget, setNewFloorBudget] = useState<string>("");
+  const [isOffline, setIsOffline] = useState<boolean>(false);
+  const [offlineQueue, setOfflineQueue] = useState<
+    Array<{ id: string; gateId: string; assetKind: string; roomOrZone: string; fileName: string; mimeType: string; dataUrl: string }>
+  >([]);
   const [inviteLinksByActor, setInviteLinksByActor] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ kind: "ok" | "blocked" | "error"; title: string; detail: string } | null>(null);
 
@@ -283,6 +296,67 @@ export default function LiveViewV2OperatingSystemPage() {
     },
     [loadWorkspace]
   );
+
+  const syncOfflineQueue = useCallback(async () => {
+    const raw = typeof window !== "undefined" ? window.localStorage.getItem("qdl_v2_offline_queue") : null;
+    if (!raw) return;
+    let items: Array<{ id: string; gateId: string; assetKind: string; roomOrZone: string; fileName: string; mimeType: string; dataUrl: string }> = [];
+    try {
+      items = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!Array.isArray(items) || items.length === 0) return;
+
+    const remaining = [];
+    let synced = 0;
+    for (const item of items) {
+      try {
+        const blob = await (await fetch(item.dataUrl)).blob();
+        const file = new File([blob], item.fileName, { type: item.mimeType });
+        const form = new FormData();
+        form.append("file", file);
+        form.append("gateId", item.gateId);
+        form.append("assetKind", item.assetKind);
+        form.append("roomOrZone", item.roomOrZone);
+        const res = await fetch("/api/v2/media", { method: "POST", body: form });
+        if (res.ok) synced += 1;
+        else remaining.push(item);
+      } catch {
+        remaining.push(item);
+      }
+    }
+    window.localStorage.setItem("qdl_v2_offline_queue", JSON.stringify(remaining));
+    setOfflineQueue(remaining);
+    if (synced > 0) {
+      setToast({
+        kind: "ok",
+        title: `Synced ${synced} Offline Site Photo(s)`,
+        detail: "Queued field photos have been hashed and stored privately in Supabase.",
+      });
+      await loadWorkspace();
+    }
+  }, [loadWorkspace]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOffline(!navigator.onLine);
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("qdl_v2_offline_queue") || "[]");
+      if (Array.isArray(saved)) setOfflineQueue(saved);
+    } catch {}
+    const onOnline = () => {
+      setIsOffline(false);
+      void syncOfflineQueue();
+    };
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [syncOfflineQueue]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -443,6 +517,9 @@ export default function LiveViewV2OperatingSystemPage() {
       form.append("assetKind", assetKind);
       form.append("roomOrZone", roomOrZone || "General Site");
 
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        throw new Error("OFFLINE_DEVICE");
+      }
       const res = await fetch("/api/v2/media", { method: "POST", body: form });
       const json = await res.json();
       if (res.ok) {
@@ -459,6 +536,31 @@ export default function LiveViewV2OperatingSystemPage() {
       } else {
         setToast({ kind: "blocked", title: "Upload Rejected", detail: json.error || "Failed to store file." });
       }
+    } catch {
+      // Basement / zero-signal fallback: cache photo locally for automatic sync once online
+      const reader = new FileReader();
+      reader.onload = () => {
+        const entry = {
+          id: `off_${Date.now()}`,
+          gateId,
+          assetKind,
+          roomOrZone: roomOrZone || "General Site",
+          fileName: file.name,
+          mimeType: file.type,
+          dataUrl: String(reader.result || ""),
+        };
+        const next = [...offlineQueue, entry];
+        setOfflineQueue(next);
+        try {
+          window.localStorage.setItem("qdl_v2_offline_queue", JSON.stringify(next));
+        } catch {}
+        setToast({
+          kind: "ok",
+          title: "Saved to Offline Field Queue",
+          detail: `No signal detected — '${file.name}' is safely cached on your device and will auto-sync when online.`,
+        });
+      };
+      reader.readAsDataURL(file);
     } finally {
       setBusyAction(null);
     }
@@ -963,6 +1065,14 @@ export default function LiveViewV2OperatingSystemPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  {["HOMEOWNER", "ARCHITECT", "SEOR"].includes(viewerRole) && (
+                    <button
+                      onClick={() => setShowFloorModal((v) => !v)}
+                      className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/[0.05] hover:bg-black/[0.10] text-black/80 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Building2 className="w-3.5 h-3.5" /> + Add Floor / Wing
+                    </button>
+                  )}
                   {isLaymanMode && (
                     <button
                       onClick={() => setShowLegalSeal((v) => !v)}
@@ -982,6 +1092,75 @@ export default function LiveViewV2OperatingSystemPage() {
                 </div>
               </div>
             </section>
+
+            {/* OFFLINE BASEMENT QUEUE BANNER */}
+            {(isOffline || offlineQueue.length > 0) && (
+              <div className="rounded-2xl bg-amber-50 border border-amber-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+                <div className="flex items-center gap-2">
+                  <WifiOff className="w-4 h-4 text-amber-700" />
+                  <span>
+                    {isOffline
+                      ? `Offline Mode Active — ${offlineQueue.length} photo(s) queued safely on this device.`
+                      : `${offlineQueue.length} offline field photo(s) ready to sync to private storage.`}
+                  </span>
+                </div>
+                {!isOffline && offlineQueue.length > 0 && (
+                  <button
+                    onClick={() => void syncOfflineQueue()}
+                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
+                  >
+                    Sync Now
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* DYNAMIC PER-FLOOR / WING COMPOSER */}
+            {showFloorModal && ["HOMEOWNER", "ARCHITECT", "SEOR"].includes(viewerRole) && (
+              <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-5 shadow-sm flex flex-wrap items-end gap-3">
+                <div className="flex-1 min-w-[200px]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/50 mb-1">
+                    Floor / Wing / Zone Name
+                  </label>
+                  <input
+                    type="text"
+                    value={newFloorLabel}
+                    onChange={(e) => setNewFloorLabel(e.target.value)}
+                    placeholder="e.g. Second Floor, Terrace Slab, Wing B"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
+                  />
+                </div>
+                <div className="w-44">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/50 mb-1">
+                    Floor Escrow (INR, opt.)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={newFloorBudget}
+                    onChange={(e) => setNewFloorBudget(e.target.value)}
+                    placeholder="0"
+                    className="w-full px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs tabular-nums focus:outline-none"
+                  />
+                </div>
+                <button
+                  disabled={busyAction !== null || !newFloorLabel.trim()}
+                  onClick={async () => {
+                    await runAction(`Add Floor Gates (${newFloorLabel.trim()})`, {
+                      action: "ADD_FLOOR_GATES",
+                      floorLabel: newFloorLabel.trim(),
+                      stagePayoutInr: Number(newFloorBudget || "0"),
+                    });
+                    setNewFloorLabel("");
+                    setNewFloorBudget("");
+                    setShowFloorModal(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#1D1D1F] disabled:opacity-40 hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                >
+                  Add Structural + MEP Gates
+                </button>
+              </section>
+            )}
 
             {/* OWNER WALL X-RAY VAULT TAB */}
             {activeTab === "XRAY_VAULT" && (
@@ -1340,6 +1519,15 @@ export default function LiveViewV2OperatingSystemPage() {
                               )}
                             </div>
 
+                            <div className="flex items-center gap-2">
+                              {pv.status === "APPROVED" && !isSupervisorFieldMode && (
+                                <button
+                                  onClick={() => setCertGate(gate)}
+                                  className="px-3.5 py-2 rounded-xl bg-black/[0.05] hover:bg-black/[0.10] text-black/80 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <FileBadge2 className="w-3.5 h-3.5" /> Signed Cert (PDF)
+                                </button>
+                              )}
                             {!isSupervisorFieldMode && lv.moneyProtectedInr > 0 && (
                               <button
                                 disabled={busyAction !== null || pv.status !== "APPROVED"}
@@ -1366,6 +1554,7 @@ export default function LiveViewV2OperatingSystemPage() {
                                 )}
                               </button>
                             )}
+                            </div>
                           </div>
                         )}
                       </div>
@@ -1397,6 +1586,17 @@ export default function LiveViewV2OperatingSystemPage() {
           </>
         )}
       </main>
+
+      {/* Printable BSA-63 Signed Stage Certificate Modal */}
+      {certGate && workspace?.project && (
+        <InspectionCertificateModal
+          projectName={workspace.project.project_name}
+          projectId={workspace.project.project_id}
+          scaleTier={workspace.project.scale_tier}
+          gate={certGate}
+          onClose={() => setCertGate(null)}
+        />
+      )}
 
       {/* Zoomable Visual Proof Lightbox with Fault Pin-Drop */}
       {lightboxAsset && (
