@@ -37,10 +37,10 @@ export default function InspectionCertificateModal({ projectName, projectId, sca
   const signers = gate.proView.approvedByActors || [];
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white text-[#1D1D1F] rounded-3xl max-w-3xl w-full shadow-2xl overflow-hidden border border-black/10 my-6">
+    <div className="fixed inset-0 z-50 bg-white sm:bg-black/75 sm:backdrop-blur-md flex items-start sm:items-center justify-center sm:p-4 overflow-y-auto print:static print:bg-white print:p-0">
+      <div className="bg-white text-[#1D1D1F] sm:rounded-3xl max-w-3xl w-full min-h-[100dvh] sm:min-h-0 sm:shadow-2xl overflow-hidden sm:border sm:border-black/10 sm:my-6 print:border-0 print:shadow-none print:my-0">
         {/* Non-print Toolbar */}
-        <div className="px-6 py-3.5 bg-[#F5F5F7] border-b border-black/[0.08] flex items-center justify-between print:hidden">
+        <div className="sticky top-0 z-10 px-4 sm:px-6 py-3 pt-safe bg-[#F5F5F7]/95 backdrop-blur-md border-b border-black/[0.08] flex items-center justify-between gap-2 print:hidden">
           <div className="text-xs font-semibold flex items-center gap-2 text-emerald-800">
             <ShieldCheck className="w-4 h-4" /> BSA Section 63 Tamper-Evident Inspection Certificate
           </div>
@@ -62,7 +62,7 @@ export default function InspectionCertificateModal({ projectName, projectId, sca
         </div>
 
         {/* Printable Official Certificate Body */}
-        <div className="p-8 space-y-6">
+        <div className="p-4 sm:p-8 pb-safe space-y-5 sm:space-y-6">
           <div className="flex items-start justify-between border-b border-black/10 pb-5">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-widest text-black/45">

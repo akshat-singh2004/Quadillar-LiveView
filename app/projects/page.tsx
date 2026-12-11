@@ -172,10 +172,10 @@ export default function CleanProjectHubPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased">
+    <div className="min-h-[100dvh] bg-[#F5F5F7] text-[#1D1D1F] antialiased pb-safe">
       {/* Clean Top Bar — Strictly Identity + Sign Out (Zero Construction Tabs) */}
-      <header className="sticky top-0 z-20 backdrop-blur-xl bg-white/85 border-b border-black/[0.06]">
-        <div className="max-w-5xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <header className="sticky top-0 z-20 backdrop-blur-xl bg-white/85 border-b border-black/[0.06] pt-safe">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm">
               Q
@@ -205,7 +205,7 @@ export default function CleanProjectHubPage() {
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-5 py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-6 py-5 sm:py-8 space-y-5 sm:space-y-6">
         {error && (
           <div className="rounded-2xl bg-rose-50 border border-rose-500/25 px-4 py-3 text-xs text-rose-900 flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0" />
@@ -270,7 +270,7 @@ export default function CleanProjectHubPage() {
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   placeholder="Enter real project name"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                 />
               </div>
 
@@ -281,7 +281,7 @@ export default function CleanProjectHubPage() {
                 <select
                   value={scaleTier}
                   onChange={(e) => setScaleTier(e.target.value as ScaleTier)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                 >
                   <option value="HOME_VILLA">Home / Villa (Guided Photos, Zero PLC)</option>
                   <option value="COMMERCIAL_MIDRISE">Commercial / Mid-Rise (GFC + NABL + 3D)</option>
@@ -299,7 +299,7 @@ export default function CleanProjectHubPage() {
                   value={contractBudget}
                   onChange={(e) => setContractBudget(e.target.value)}
                   placeholder="0"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm tabular-nums focus:outline-none focus:border-black/40"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm tabular-nums min-h-[44px] focus:outline-none focus:border-black/40"
                 />
               </div>
 
@@ -336,7 +336,7 @@ export default function CleanProjectHubPage() {
                 value={inviteInput}
                 onChange={(e) => setInviteInput(e.target.value)}
                 placeholder="Paste invite URL or token shared on WhatsApp"
-                className="flex-1 min-w-[240px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs font-mono focus:outline-none"
+                className="w-full sm:flex-1 sm:min-w-[240px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs font-mono min-h-[44px] focus:outline-none"
               />
               <button
                 type="submit"
@@ -381,7 +381,7 @@ export default function CleanProjectHubPage() {
             </div>
           </div>
         ) : (
-          <div className="grid sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
             {projects.map((p) => (
               <button
                 key={p.project_id}

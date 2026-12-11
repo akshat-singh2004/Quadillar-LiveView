@@ -50,7 +50,6 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
   const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Advisory 4K AI Pre-Check state (engineer must still explicitly stamp any pin)
   const [auditingAi, setAuditingAi] = useState<boolean>(false);
   const [aiResult, setAiResult] = useState<{ engine: string; verdict: string; summary: string; findings: AiFinding[] } | null>(null);
 
@@ -158,34 +157,36 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[#111215] text-white border border-white/10 rounded-3xl max-w-5xl w-full max-h-[92vh] overflow-hidden flex flex-col shadow-2xl">
-        {/* Top Bar */}
-        <div className="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3">
-          <div>
+    <div className="fixed inset-0 z-50 bg-[#0D0E11] sm:bg-black/80 sm:backdrop-blur-md flex items-center justify-center sm:p-4">
+      <div className="bg-[#111215] text-white sm:border sm:border-white/10 sm:rounded-3xl w-full sm:max-w-6xl h-[100dvh] sm:h-[92dvh] overflow-hidden flex flex-col shadow-2xl">
+        {/* Safe-Area Top Bar */}
+        <div className="px-4 sm:px-5 py-3 pt-safe border-b border-white/10 flex items-center justify-between gap-3 shrink-0">
+          <div className="min-w-0">
             <div className="text-sm font-semibold flex items-center gap-2">
-              <span>{asset.file_name}</span>
-              <span className="text-[11px] font-normal px-2 py-0.5 rounded-full bg-white/10 text-white/80">
+              <span className="truncate">{asset.file_name}</span>
+              <span className="shrink-0 text-[11px] font-normal px-2 py-0.5 rounded-full bg-white/10 text-white/80">
                 {asset.room_or_zone}
               </span>
             </div>
-            <div className="text-[11px] font-mono text-white/45 mt-0.5 flex items-center gap-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-              Server SHA-256: {asset.sha256_hex.slice(0, 20)}… • Uploaded by {asset.uploaded_by_role}
+            <div className="text-[11px] font-mono text-white/45 mt-0.5 flex items-center gap-1.5 truncate">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">
+                SHA-256: {asset.sha256_hex.slice(0, 16)}… • {asset.uploaded_by_role}
+              </span>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white cursor-pointer"
+            className="w-10 h-10 shrink-0 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center cursor-pointer"
             aria-label="Close lightbox"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Body Split: Visual Canvas + Fault Pin & AI Pre-Check Inspector */}
-        <div className="flex-1 grid lg:grid-cols-[1fr_340px] overflow-hidden">
-          <div className="p-4 flex items-center justify-center bg-black/40 overflow-auto relative">
+        {/* Adaptive Split: Flex-Mode Top/Bottom on Phone & Flip, Side-by-Side on Tablet/Desktop */}
+        <div className="flex-1 flex flex-col lg:grid lg:grid-cols-[1fr_360px] min-h-0 overflow-hidden qdl-fold-split">
+          <div className="shrink-0 h-[42dvh] sm:h-[46dvh] lg:h-auto p-3 sm:p-4 flex items-center justify-center bg-black/50 overflow-auto relative">
             {!asset.signed_url ? (
               <div className="text-xs text-white/50">Signed preview unavailable.</div>
             ) : isPdf ? (
@@ -196,7 +197,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                   href={asset.signed_url}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-block px-4 py-2 rounded-xl bg-white text-black text-xs font-semibold"
+                  className="inline-flex items-center justify-center min-h-[44px] px-5 py-2.5 rounded-xl bg-white text-black text-xs font-semibold"
                 >
                   Open Private Signed PDF
                 </a>
@@ -210,16 +211,15 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                 <img
                   src={asset.signed_url}
                   alt={asset.file_name}
-                  className="max-h-[68vh] w-auto rounded-2xl border border-white/10 select-none"
+                  className="max-h-[37dvh] sm:max-h-[42dvh] lg:max-h-[76dvh] w-auto rounded-2xl border border-white/10 select-none"
                 />
 
-                {/* Official Engineer-Stamped Pins */}
                 {pins.map((p, idx) => (
                   <div
                     key={p.pinId}
                     style={{ left: `${p.xPct}%`, top: `${p.yPct}%` }}
                     title={`${p.authorName} (${p.authorRole}): ${p.note}`}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full text-[11px] font-bold flex items-center justify-center shadow-lg border-2 border-white ${
+                    className={`absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shadow-lg border-2 border-white ${
                       p.resolved ? "bg-emerald-500 text-white" : "bg-rose-600 text-white animate-pulse"
                     }`}
                   >
@@ -227,13 +227,12 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                   </div>
                 ))}
 
-                {/* AI-Suggested Advisory Pins (Amber Dashed — Pending Engineer Confirmation) */}
                 {(aiResult?.findings || []).map((f, idx) => (
                   <div
                     key={`ai-${idx}`}
                     style={{ left: `${f.xPct}%`, top: `${f.yPct}%` }}
                     title={`AI Advisory (${f.severity}): ${f.label}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-amber-400/90 text-black text-[10px] font-bold flex items-center justify-center border-2 border-dashed border-white shadow-lg"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-amber-400/95 text-black text-[10px] font-bold flex items-center justify-center border-2 border-dashed border-white shadow-lg"
                   >
                     AI
                   </div>
@@ -242,7 +241,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                 {draftCoord && (
                   <div
                     style={{ left: `${draftCoord.xPct}%`, top: `${draftCoord.yPct}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-sky-400 text-black text-xs font-bold flex items-center justify-center border-2 border-white shadow-lg"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 w-7 h-7 rounded-full bg-sky-400 text-black text-xs font-bold flex items-center justify-center border-2 border-white shadow-lg"
                   >
                     +
                   </div>
@@ -251,33 +250,32 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
             )}
           </div>
 
-          {/* Side Inspector */}
-          <aside className="border-t lg:border-t-0 lg:border-l border-white/10 p-4 overflow-y-auto space-y-3.5 bg-[#16181D]">
-            {/* 4K AI Defect Pre-Check Card (Pros Only, Non-PDF) */}
+          {/* Independently Scrollable Bottom/Side Inspector */}
+          <aside className="flex-1 min-h-0 border-t lg:border-t-0 lg:border-l border-white/10 p-4 pb-safe overflow-y-auto overscroll-contain space-y-3.5 bg-[#16181D]">
             {canAnnotate && !isPdf && (
               <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                    <Sparkles className="w-3.5 h-3.5" /> 4K AI Defect Pre-Check
+                    <Sparkles className="w-3.5 h-3.5" /> 4K AI Pre-Check
                   </span>
                   <button
                     disabled={auditingAi}
                     onClick={() => void runAiPreCheck()}
-                    className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-black text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-black text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                   >
-                    {auditingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                    {auditingAi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                     {auditingAi ? "Scanning…" : "Run Pre-Check"}
                   </button>
                 </div>
 
                 {aiResult && (
-                  <div className="space-y-2 text-[11px]">
+                  <div className="space-y-2 text-xs">
                     <div className="text-white/50 font-mono text-[10px]">
                       Engine: {aiResult.engine} • {aiResult.verdict}
                     </div>
                     <p className="text-white/80 leading-relaxed">{aiResult.summary}</p>
                     {aiResult.findings.map((f, idx) => (
-                      <div key={idx} className="rounded-xl bg-amber-400/10 border border-amber-400/30 p-2.5 space-y-1.5">
+                      <div key={idx} className="rounded-xl bg-amber-400/10 border border-amber-400/30 p-2.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-amber-200">{f.label}</span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-100">{f.severity}</span>
@@ -286,7 +284,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                         <button
                           disabled={saving}
                           onClick={() => void acceptAiFinding(f, idx)}
-                          className="w-full py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold cursor-pointer"
+                          className="w-full min-h-[40px] py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold cursor-pointer"
                         >
                           Accept & Stamp Official Fault Pin
                         </button>
@@ -299,10 +297,10 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
 
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-rose-400" /> Official Fault Pins ({pins.length})
+                <MapPin className="w-3.5 h-3.5 text-rose-400" /> Fault Pins ({pins.length})
               </h3>
               {canAnnotate && !isPdf && (
-                <span className="text-[10px] text-white/45">Click photo to drop pin</span>
+                <span className="text-[11px] text-white/50">Tap image to drop pin</span>
               )}
             </div>
 
@@ -313,7 +311,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
             )}
 
             {draftCoord && canAnnotate && (
-              <form onSubmit={savePin} className="rounded-2xl bg-white/5 border border-sky-400/40 p-3 space-y-2">
+              <form onSubmit={savePin} className="rounded-2xl bg-white/5 border border-sky-400/40 p-3 space-y-2.5">
                 <div className="text-[11px] text-sky-300 font-medium">
                   New Fault Pin at ({draftCoord.xPct.toFixed(1)}%, {draftCoord.yPct.toFixed(1)}%)
                 </div>
@@ -323,20 +321,20 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                   value={draftNote}
                   onChange={(e) => setDraftNote(e.target.value)}
                   placeholder="Exact rectification instruction for site team…"
-                  className="w-full rounded-xl bg-black/40 border border-white/15 px-2.5 py-2 text-xs text-white focus:outline-none"
+                  className="w-full rounded-xl bg-black/40 border border-white/15 px-3 py-2 text-[16px] sm:text-xs text-white focus:outline-none"
                 />
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setDraftCoord(null)}
-                    className="px-2.5 py-1 rounded-lg bg-white/10 text-[11px] cursor-pointer"
+                    className="min-h-[38px] px-3 py-1.5 rounded-xl bg-white/10 text-xs cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-[11px] font-semibold cursor-pointer"
+                    className="min-h-[38px] px-4 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold cursor-pointer"
                   >
                     {saving ? "Saving…" : "Drop Pin"}
                   </button>
@@ -371,13 +369,13 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                         <button
                           disabled={saving}
                           onClick={() => void resolvePin(p.pinId)}
-                          className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer"
+                          className="min-h-[32px] text-[11px] px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium cursor-pointer"
                         >
                           Mark Fixed
                         </button>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-white/85 leading-relaxed">{p.note}</p>
+                    <p className="mt-1.5 text-white/85 leading-relaxed">{p.note}</p>
                   </div>
                 ))}
               </div>
