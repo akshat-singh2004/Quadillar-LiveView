@@ -1,5 +1,6 @@
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { ensureProjectRowExists } from "@/lib/agents/hermes";
+import { appendGovernorEvent, type LedgerEventType } from "@/lib/repositories/eventLedgerRepo";
 
 export interface GovernancePersistenceInput {
   projectId: string;
@@ -22,8 +23,18 @@ export interface GovernancePersistenceResult {
   resolvedProjectId: string;
   persistedLedger: boolean;
   persistedEscrowGate: boolean;
+  persistedChain?: boolean;
+  chainSeq?: number | null;
   ncrId: string | null;
   error?: string;
+}
+
+function inferLedgerEventType(governor: string): LedgerEventType {
+  if (/VOICE|SARVAM/i.test(governor)) return "VERNACULAR_GROUNDING";
+  if (/LORAWAN|PLC|MATURITY/i.test(governor)) return "IOT_INTERLOCK";
+  if (/ULIP|EWAY|VISION|NABL/i.test(governor)) return "TRIANGULATION_ALERT";
+  if (/RAZORPAY|ESCROW/i.test(governor)) return "KINETIC_ACTION";
+  return "STATE_MUTATION";
 }
 
 export async function persistGovernanceEvent(
@@ -36,6 +47,8 @@ export async function persistGovernanceEvent(
       resolvedProjectId: input.projectId,
       persistedLedger: false,
       persistedEscrowGate: false,
+      persistedChain: false,
+      chainSeq: null,
       ncrId: input.ncrId ?? null,
       error: "Supabase admin client not configured in environment.",
     };
@@ -45,6 +58,8 @@ export async function persistGovernanceEvent(
   let resolvedProjectId = input.projectId;
   let persistedLedger = false;
   let persistedEscrowGate = false;
+  let persistedChain = false;
+  let chainSeq: number | null = null;
   const errors: string[] = [];
 
   try {
@@ -53,7 +68,7 @@ export async function persistGovernanceEvent(
     errors.push(`project:${err instanceof Error ? err.message : "ensure_failed"}`);
   }
 
-  // 1) Always append immutable audit trail into section_65b_audit_ledger
+  // 1) Append immutable audit row into section_65b_audit_ledger
   try {
     const { error } = await supabase.from("section_65b_audit_ledger").insert({
       project_id: resolvedProjectId,
@@ -73,6 +88,7 @@ export async function persistGovernanceEvent(
   const effectiveNcrId = input.lockEscrow
     ? input.ncrId || `NCR-${input.governor.slice(0, 8)}-${Date.now().toString().slice(-6)}`
     : null;
+  const lienInr = input.lockEscrow ? Math.max(0, Math.round(Number(input.withholdingLienInr ?? 250000))) : 0;
 
   if (input.lockEscrow && effectiveNcrId) {
     try {
@@ -86,7 +102,7 @@ export async function persistGovernanceEvent(
           concrete_grade: input.concreteGrade || "M30",
           is_code_clause: input.isCodeClause || "IS 456:2000 / Governance OS",
           gate_status: "LOCKED",
-          withholding_lien_inr: Math.max(0, Math.round(Number(input.withholdingLienInr ?? 250000))),
+          withholding_lien_inr: lienInr,
           blocking_reason: (input.blockingReason || input.summary).slice(0, 1000),
           core_readings_mpa: null,
           verified_mean_mpa: null,
@@ -103,11 +119,41 @@ export async function persistGovernanceEvent(
     }
   }
 
+  // 3) Seal into cryptographic prev_hash -> chain_hash ledger (governor_events) verified by /api/audit/verify-chain
+  try {
+    const chainRes = await appendGovernorEvent({
+      projectId: resolvedProjectId,
+      eventType: inferLedgerEventType(input.governor),
+      actor: input.governor,
+      source: "governance-os",
+      mode: input.lockEscrow ? "escrow_hold" : "audit_cleared",
+      httpStatus: input.lockEscrow ? 409 : 200,
+      frozenInr: lienInr,
+      netReleaseInr: 0,
+      violationCount: input.lockEscrow ? 1 : 0,
+      diffJson: {
+        governor: input.governor,
+        bitId: input.bitId ?? null,
+        bimZoneId: input.bimZoneId ?? null,
+        ncrId: effectiveNcrId,
+        summary: input.summary.slice(0, 400),
+      },
+      snapshotHash: input.evidenceSha256,
+      recordedAtUtc: nowIso,
+    });
+    persistedChain = chainRes.storageMode === "supabase";
+    chainSeq = chainRes.event?.seq ?? null;
+  } catch (err) {
+    errors.push(`chain:${err instanceof Error ? err.message : "append_failed"}`);
+  }
+
   return {
     attempted: true,
     resolvedProjectId,
     persistedLedger,
     persistedEscrowGate,
+    persistedChain,
+    chainSeq,
     ncrId: effectiveNcrId,
     error: errors.length ? errors.join(" | ") : undefined,
   };

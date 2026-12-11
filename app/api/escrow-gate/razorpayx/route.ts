@@ -4,6 +4,7 @@ import {
   EscrowPayoutGateInput,
   executeGovernedRazorpayXPayout,
 } from "@/lib/governance/razorpayxEscrow";
+import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,21 +15,25 @@ export async function POST(req: NextRequest) {
       enforceSupabaseCheck?: boolean;
     };
 
-    const projectId = String(body.projectId || "vanguard-tower-a").trim();
+    const projectId = String(body.projectId || "").trim();
+    if (!projectId) {
+      return NextResponse.json({ ok: false, error: "projectId is required for escrow execution." }, { status: 400 });
+    }
     const milestoneId = String(body.milestoneId || "MS-04-SLAB").trim();
-    const milestoneLabel = String(body.milestoneLabel || "Level 3 Transfer Girder & Core").trim();
-    const contractorName = String(body.contractorName || "Anandeshwar Enterprises").trim();
+    const milestoneLabel = String(body.milestoneLabel || "Milestone Escrow Release").trim();
+    const contractorName = String(body.contractorName || "Contractor").trim();
     const fundAccountId = String(body.fundAccountId || "fa_quadillar_demo_001").trim();
-    const amountInr = Number(body.amountInr ?? 450000);
+    const amountInr = Number(body.amountInr ?? 0);
     const mode = body.mode === "IMPS" || body.mode === "RTGS" || body.mode === "UPI" ? body.mode : "NEFT";
 
     let gateStatus: "LOCKED" | "CLEARED" = body.gateStatus === "CLEARED" ? "CLEARED" : "LOCKED";
     let withholdingLienInr = Number(body.withholdingLienInr ?? (gateStatus === "LOCKED" ? 450000 : 0));
     let openNcrIds: string[] = Array.isArray(body.openNcrIds) ? body.openNcrIds.map(String) : [];
 
-    // Optional live Supabase gate override (fail-closed if DB reports an active LOCKED gate)
+    // Fail-Closed: ALWAYS enforce live Supabase ncr_escrow_gates check unless explicitly bypassed for dry-run
     const supabase = getSupabaseAdmin();
-    if (supabase && body.enforceSupabaseCheck === true) {
+    const enforceDb = body.enforceSupabaseCheck !== false;
+    if (supabase && enforceDb) {
       const { data } = await supabase
         .from("ncr_escrow_gates")
         .select("ncr_id, gate_status, withholding_lien_inr")
@@ -57,22 +62,19 @@ export async function POST(req: NextRequest) {
       rfc3161TokenSha256: body.rfc3161TokenSha256 ?? null,
     });
 
-    if (supabase) {
-      try {
-        await supabase.from("section_65b_audit_ledger").insert({
-          project_id: projectId,
-          primary_governor: "MIDAS-RAZORPAYX-ESCROW",
-          synthesis_report: `[${receipt.decision}] ${milestoneLabel} • INR ${amountInr.toLocaleString("en-IN")} (${receipt.executionMode}) • Payout=${receipt.payoutId || "BLOCKED"}`,
-          merkle_root_hash: receipt.auditReceiptSha256,
-          timestamp: receipt.timestampUtc,
-          notarized_by: "QUADILLAR-ESCROW-ADAPTER",
-        });
-      } catch {
-        // Non-fatal if local Supabase ledger schema differs
-      }
-    }
+    const persistence = await persistGovernanceEvent({
+      projectId,
+      governor: "MIDAS-RAZORPAYX-ESCROW",
+      summary: `[${receipt.decision}] ${milestoneLabel} • INR ${amountInr.toLocaleString("en-IN")} (${receipt.executionMode}) • Payout=${receipt.payoutId || "BLOCKED"}`,
+      evidenceSha256: receipt.auditReceiptSha256,
+      lockEscrow: false,
+      bimZoneId: milestoneId,
+      bitId: "BIT-8",
+      structuralElement: milestoneLabel,
+      isCodeClause: "FIDIC / RazorpayX Fail-Closed Escrow Gate",
+    });
 
-    return NextResponse.json(receipt, { status: receipt.ok ? 200 : 409 });
+    return NextResponse.json({ ...receipt, persistence }, { status: receipt.ok ? 200 : 409 });
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "RazorpayX escrow execution failed." },

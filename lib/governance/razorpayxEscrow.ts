@@ -64,7 +64,9 @@ export async function executeGovernedRazorpayXPayout(
   if (input.gateStatus !== "CLEARED") {
     blockingReasons.push(`Escrow gate is ${input.gateStatus}; milestone cannot disburse until remediated and CLEARED.`);
   }
-  if (input.withholdingLienInr > 0) {
+  if (!Number.isFinite(input.withholdingLienInr) || input.withholdingLienInr < 0) {
+    blockingReasons.push("Invalid negative or non-finite withholdingLienInr value.");
+  } else if (input.withholdingLienInr > 0) {
     blockingReasons.push(`Active withholding lien of INR ${input.withholdingLienInr.toLocaleString("en-IN")} blocks payout.`);
   }
   if (input.openNcrIds.length > 0) {

@@ -5,9 +5,9 @@ import path from "node:path";
 export const QUADILLAR_CONSTRUCTION_KEYTERMS: string[] = [
   "shuttering", "deshuttering", "formwork", "honeycombing", "spalling", "stirrup",
   "rebar", "TMT", "Fe500D", "Fe550D", "cover block", "slump", "batching plant",
-  "RMC", "M20", "M25", "M30", "M35", "M40", "M50", "plinth", "lintel", "chajja",
-  "sunken slab", "shear wall", "column", "beam", "footing", "raft", "AAC block",
-  "clay brick", "plaster", "waterproofing", "challan", "NABL", "IS 456",
+  "RMC", "M15", "M20", "M25", "M30", "M35", "M40", "M50", "M60", "M70", "M80",
+  "plinth", "lintel", "chajja", "sunken slab", "shear wall", "column", "beam",
+  "footing", "raft", "AAC block", "clay brick", "plaster", "waterproofing", "challan", "NABL", "IS 456",
 ];
 
 export interface SarvamSttResult {
@@ -81,27 +81,49 @@ export async function transcribeWithSarvamSaarasV4(
   };
 }
 
-function loadLatestIfcElements(): { elements: Array<{ global_id: string; ifc_type: string; name: string; status: string }>; file: string | null } {
-  const candidate = path.join(process.cwd(), "public", "models", "latest_bim_scan_audit.json");
-  if (!fs.existsSync(candidate)) return { elements: [], file: null };
+function loadProjectIfcElements(projectId: string): {
+  elements: Array<{ global_id: string; ifc_type: string; name: string; status: string }>;
+  file: string | null;
+  projectScoped: boolean;
+} {
+  const modelsDir = path.join(process.cwd(), "public", "models");
+  const slug = projectId.toLowerCase().replace(/[^a-z0-9_-]/g, "");
+  const projectSpecific = path.join(modelsDir, `${slug}_bim_scan_audit.json`);
+  const defaultCache = path.join(modelsDir, "latest_bim_scan_audit.json");
+  const candidate = fs.existsSync(projectSpecific) ? projectSpecific : defaultCache;
+
+  if (!fs.existsSync(candidate)) return { elements: [], file: null, projectScoped: false };
   try {
     const parsed = JSON.parse(fs.readFileSync(candidate, "utf-8")) as {
+      project_id?: string;
       ifc_file?: string;
       all_elements?: Array<{ global_id: string; ifc_type: string; name: string; status: string }>;
     };
+    const isScoped =
+      candidate === projectSpecific ||
+      (typeof parsed.project_id === "string" && parsed.project_id.toLowerCase() === projectId.toLowerCase());
     return {
       elements: Array.isArray(parsed.all_elements) ? parsed.all_elements : [],
-      file: parsed.ifc_file || "latest_bim_scan_audit.json",
+      file: parsed.ifc_file || path.basename(candidate),
+      projectScoped: isScoped,
     };
   } catch {
-    return { elements: [], file: null };
+    return { elements: [], file: null, projectScoped: false };
   }
+}
+
+function hasNegatedDefectPhrase(lowerText: string): boolean {
+  // Hinglish/English negation guards for clean sign-off notes (e.g. "koi honeycombing nahi hai", "no crack found")
+  return /(no\s+(?:honeycomb|crack|bulge|spall|void|defect|leak|seepage|corrosion)|koi\s+(?:honeycomb|crack|darar|bulge|defect|seelan)[^.,;]{0,28}(?:nahi|nahin)|(?:honeycomb|crack|darar|bulge|defect)[^.,;]{0,20}(?:nahi\s+hai|nahin\s+hai|nil|zero|cleared|not\s+found)|within\s+(?:\d+\s*mm\s+)?tolerance)/i.test(
+    lowerText
+  );
 }
 
 export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): GroundedBimVoiceLog {
   const t = stt.transcript.toLowerCase();
+  const isCleanSignoff = hasNegatedDefectPhrase(t);
 
-  // 1) Infer IFC Element Type from Hindi/Hinglish/English construction terms
+  // 1) Infer IFC Element Type
   let ifcType = "IfcWall";
   if (/(column|pillar|stambh|khamba|col[-\s]?[a-z0-9]+)/i.test(t)) ifcType = "IfcColumn";
   else if (/(beam|girder|lintel|bheem)/i.test(t)) ifcType = "IfcBeam";
@@ -109,31 +131,37 @@ export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): 
   else if (/(footing|foundation|neev|pile)/i.test(t)) ifcType = "IfcFooting";
   else if (/(wall|diwar|deewar|brick|aac|masonry|partition)/i.test(t)) ifcType = "IfcWall";
 
-  // 2) Infer Defect Category
+  // 2) Infer Defect Category (with negation guard + water-curing exclusion)
   let defectCategory = "GENERAL_SITE_OBSERVATION";
   let severity: "CRITICAL_NCR" | "WARNING" | "OBSERVATION" = "OBSERVATION";
-  if (/(honeycomb|void|khokhla|segregation|cavity)/i.test(t)) {
-    defectCategory = "CONCRETE_HONEYCOMBING";
-    severity = "CRITICAL_NCR";
-  } else if (/(spall|chip|toot|broken|crack|darar|bulge|bahar nikal|out of plumb|tedha|plumb)/i.test(t)) {
-    defectCategory = "STRUCTURAL_DEVIATION_OR_SPALLING";
-    severity = "CRITICAL_NCR";
-  } else if (/(aac|brick swap|wrong material|badal diya|duplicat|nakli|low grade|paani mila)/i.test(t)) {
-    defectCategory = "MATERIAL_SUBSTITUTION_OR_ADULTERATION";
-    severity = "CRITICAL_NCR";
-  } else if (/(rebar|sariya|cover|rust|jang|exposed steel)/i.test(t)) {
-    defectCategory = "REBAR_COVER_OR_CORROSION";
-    severity = "CRITICAL_NCR";
-  } else if (/(leak|seepage|damp|seelan|water)/i.test(t)) {
-    defectCategory = "WATERPROOFING_SEEPAGE";
-    severity = "WARNING";
-  } else if (/(shuttering|formwork|prop|staging)/i.test(t)) {
-    defectCategory = "FORMWORK_SHUTTERING_CHECK";
-    severity = "WARNING";
+
+  if (!isCleanSignoff) {
+    if (/(honeycomb|void|khokhla|segregation|cavity)/i.test(t)) {
+      defectCategory = "CONCRETE_HONEYCOMBING";
+      severity = "CRITICAL_NCR";
+    } else if (/(spall|chip|toot|broken|crack|darar|bulge|bahar nikal|out of plumb|tedha|plumb)/i.test(t)) {
+      defectCategory = "STRUCTURAL_DEVIATION_OR_SPALLING";
+      severity = "CRITICAL_NCR";
+    } else if (/(aac|brick swap|wrong material|badal diya|duplicat|nakli|low grade|paani mila)/i.test(t)) {
+      defectCategory = "MATERIAL_SUBSTITUTION_OR_ADULTERATION";
+      severity = "CRITICAL_NCR";
+    } else if (/(rebar|sariya|cover\s*(?:kam|less|low|short)|rust|jang|exposed steel)/i.test(t)) {
+      defectCategory = "REBAR_COVER_OR_CORROSION";
+      severity = "CRITICAL_NCR";
+    } else if (/(leak|seepage|damp|seelan|water\s*logging)/i.test(t) && !/water\s*curing|curing\s*water/i.test(t)) {
+      defectCategory = "WATERPROOFING_SEEPAGE";
+      severity = "WARNING";
+    } else if (/(shuttering|formwork|prop|staging)/i.test(t)) {
+      defectCategory = "FORMWORK_SHUTTERING_CHECK";
+      severity = "WARNING";
+    }
+  } else {
+    defectCategory = "COMPLIANT_INSPECTION_SIGNOFF";
+    severity = "OBSERVATION";
   }
 
-  // 3) Extract concrete grade & numeric deviation (mm / cm)
-  const gradeMatch = stt.transcript.match(/\b(M\s*[2-6][05])\b/i);
+  // 3) Extract concrete grade (M15..M100) & numeric deviation (mm / cm)
+  const gradeMatch = stt.transcript.match(/\b(M\s*(?:100|[1-9][05]))\b/i);
   const concreteGrade = gradeMatch ? gradeMatch[1].replace(/\s+/g, "").toUpperCase() : null;
 
   let measuredDeviationMm: number | null = null;
@@ -142,13 +170,15 @@ export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): 
   if (mmMatch) measuredDeviationMm = Number(mmMatch[1]);
   else if (cmMatch) measuredDeviationMm = Number((Number(cmMatch[1]) * 10).toFixed(1));
 
-  if (measuredDeviationMm !== null && measuredDeviationMm > 12.0) {
+  if (!isCleanSignoff && measuredDeviationMm !== null && measuredDeviationMm > 12.0) {
     severity = "CRITICAL_NCR";
   }
 
-  // 4) Ground to live IFC GlobalIds from Bit 1/2 audit output
-  const { elements, file } = loadLatestIfcElements();
-  const sameType = elements.filter((e) => e.ifc_type.toLowerCase() === ifcType.toLowerCase());
+  // 4) Ground to project-scoped IFC GlobalIds (avoid silently binding foreign project GUIDs)
+  const { elements, file, projectScoped } = loadProjectIfcElements(projectId);
+  const sameType = projectScoped
+    ? elements.filter((e) => e.ifc_type.toLowerCase() === ifcType.toLowerCase())
+    : [];
   const failedFirst = sameType.filter((e) => e.status === "NCR_FAIL");
   const matched = (failedFirst.length > 0 ? failedFirst : sameType).slice(0, 3);
 
@@ -173,10 +203,10 @@ export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): 
     },
     bimGrounding: {
       matchedGlobalIds: matched.map((m) => m.global_id),
-      sourceAuditFile: file,
+      sourceAuditFile: projectScoped ? file : null,
       matchReason: matched.length
         ? `Grounded to ${matched.length} ${ifcType} element(s) in ${file} (${failedFirst.length ? "prioritized active NCR failure" : "type match"}).`
-        : `No ${ifcType} elements found in local audit cache; tagged by IFC class only.`,
+        : `No project-scoped IFC audit cache found for '${projectId}'; tagged by IFC class (${ifcType}) without cross-project GUID leakage.`,
     },
   };
 
