@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, FileText, MapPin, ShieldCheck, X } from "lucide-react";
+import { CheckCircle2, FileText, Loader2, MapPin, ShieldCheck, Sparkles, X } from "lucide-react";
 
 export interface FaultPin {
   pinId: string;
@@ -28,6 +28,14 @@ export interface MediaAssetItem {
   fault_pins: FaultPin[];
 }
 
+interface AiFinding {
+  xPct: number;
+  yPct: number;
+  severity: "HIGH" | "MEDIUM" | "LOW";
+  label: string;
+  instruction: string;
+}
+
 interface Props {
   asset: MediaAssetItem;
   canAnnotate: boolean;
@@ -42,6 +50,10 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
   const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Advisory 4K AI Pre-Check state (engineer must still explicitly stamp any pin)
+  const [auditingAi, setAuditingAi] = useState<boolean>(false);
+  const [aiResult, setAiResult] = useState<{ engine: string; verdict: string; summary: string; findings: AiFinding[] } | null>(null);
+
   const isPdf = asset.mime_type === "application/pdf";
 
   const handleImageClick = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -54,9 +66,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
     setError(null);
   };
 
-  const savePin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!draftCoord || !draftNote.trim()) return;
+  const persistPin = async (xPct: number, yPct: number, note: string) => {
     setSaving(true);
     setError(null);
     try {
@@ -66,22 +76,66 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
         body: JSON.stringify({
           assetId: asset.asset_id,
           action: "ADD_PIN",
-          xPct: draftCoord.xPct,
-          yPct: draftCoord.yPct,
-          note: draftNote.trim(),
+          xPct,
+          yPct,
+          note: note.trim(),
         }),
       });
       const json = await res.json();
       if (!res.ok) {
         setError(json.error || "Could not place pin.");
-        return;
+        return false;
       }
       setPins(json.faultPins);
       onPinsUpdated(asset.asset_id, json.faultPins);
-      setDraftCoord(null);
-      setDraftNote("");
+      return true;
     } finally {
       setSaving(false);
+    }
+  };
+
+  const savePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!draftCoord || !draftNote.trim()) return;
+    const ok = await persistPin(draftCoord.xPct, draftCoord.yPct, draftNote);
+    if (ok) {
+      setDraftCoord(null);
+      setDraftNote("");
+    }
+  };
+
+  const runAiPreCheck = async () => {
+    setAuditingAi(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v2/media/ai-audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ assetId: asset.asset_id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error || "AI pre-check failed.");
+        return;
+      }
+      setAiResult({
+        engine: json.engine,
+        verdict: json.verdict,
+        summary: json.summary,
+        findings: Array.isArray(json.findings) ? json.findings : [],
+      });
+    } finally {
+      setAuditingAi(false);
+    }
+  };
+
+  const acceptAiFinding = async (finding: AiFinding, idx: number) => {
+    const ok = await persistPin(finding.xPct, finding.yPct, `[${finding.label}] ${finding.instruction}`);
+    if (ok && aiResult) {
+      setAiResult({
+        ...aiResult,
+        findings: aiResult.findings.filter((_, i) => i !== idx),
+      });
     }
   };
 
@@ -129,8 +183,8 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
           </button>
         </div>
 
-        {/* Body Split: Visual Canvas + Fault Pin Ledger */}
-        <div className="flex-1 grid lg:grid-cols-[1fr_320px] overflow-hidden">
+        {/* Body Split: Visual Canvas + Fault Pin & AI Pre-Check Inspector */}
+        <div className="flex-1 grid lg:grid-cols-[1fr_340px] overflow-hidden">
           <div className="p-4 flex items-center justify-center bg-black/40 overflow-auto relative">
             {!asset.signed_url ? (
               <div className="text-xs text-white/50">Signed preview unavailable.</div>
@@ -159,6 +213,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                   className="max-h-[68vh] w-auto rounded-2xl border border-white/10 select-none"
                 />
 
+                {/* Official Engineer-Stamped Pins */}
                 {pins.map((p, idx) => (
                   <div
                     key={p.pinId}
@@ -172,10 +227,22 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
                   </div>
                 ))}
 
+                {/* AI-Suggested Advisory Pins (Amber Dashed — Pending Engineer Confirmation) */}
+                {(aiResult?.findings || []).map((f, idx) => (
+                  <div
+                    key={`ai-${idx}`}
+                    style={{ left: `${f.xPct}%`, top: `${f.yPct}%` }}
+                    title={`AI Advisory (${f.severity}): ${f.label}`}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-amber-400/90 text-black text-[10px] font-bold flex items-center justify-center border-2 border-dashed border-white shadow-lg"
+                  >
+                    AI
+                  </div>
+                ))}
+
                 {draftCoord && (
                   <div
                     style={{ left: `${draftCoord.xPct}%`, top: `${draftCoord.yPct}%` }}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-amber-400 text-black text-xs font-bold flex items-center justify-center border-2 border-white shadow-lg"
+                    className="absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-sky-400 text-black text-xs font-bold flex items-center justify-center border-2 border-white shadow-lg"
                   >
                     +
                   </div>
@@ -184,14 +251,58 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
             )}
           </div>
 
-          {/* Side Fault Pin Inspector */}
-          <aside className="border-t lg:border-t-0 lg:border-l border-white/10 p-4 overflow-y-auto space-y-3 bg-[#16181D]">
+          {/* Side Inspector */}
+          <aside className="border-t lg:border-t-0 lg:border-l border-white/10 p-4 overflow-y-auto space-y-3.5 bg-[#16181D]">
+            {/* 4K AI Defect Pre-Check Card (Pros Only, Non-PDF) */}
+            {canAnnotate && !isPdf && (
+              <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5" /> 4K AI Defect Pre-Check
+                  </span>
+                  <button
+                    disabled={auditingAi}
+                    onClick={() => void runAiPreCheck()}
+                    className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-black text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
+                  >
+                    {auditingAi ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                    {auditingAi ? "Scanning…" : "Run Pre-Check"}
+                  </button>
+                </div>
+
+                {aiResult && (
+                  <div className="space-y-2 text-[11px]">
+                    <div className="text-white/50 font-mono text-[10px]">
+                      Engine: {aiResult.engine} • {aiResult.verdict}
+                    </div>
+                    <p className="text-white/80 leading-relaxed">{aiResult.summary}</p>
+                    {aiResult.findings.map((f, idx) => (
+                      <div key={idx} className="rounded-xl bg-amber-400/10 border border-amber-400/30 p-2.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-amber-200">{f.label}</span>
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-100">{f.severity}</span>
+                        </div>
+                        <p className="text-white/80">{f.instruction}</p>
+                        <button
+                          disabled={saving}
+                          onClick={() => void acceptAiFinding(f, idx)}
+                          className="w-full py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-semibold cursor-pointer"
+                        >
+                          Accept & Stamp Official Fault Pin
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="flex items-center justify-between">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-white/70 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-rose-400" /> Fault Pins ({pins.length})
+                <MapPin className="w-3.5 h-3.5 text-rose-400" /> Official Fault Pins ({pins.length})
               </h3>
               {canAnnotate && !isPdf && (
-                <span className="text-[10px] text-amber-300">Click image to drop pin</span>
+                <span className="text-[10px] text-white/45">Click photo to drop pin</span>
               )}
             </div>
 
@@ -202,8 +313,8 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
             )}
 
             {draftCoord && canAnnotate && (
-              <form onSubmit={savePin} className="rounded-2xl bg-white/5 border border-amber-400/40 p-3 space-y-2">
-                <div className="text-[11px] text-amber-300 font-medium">
+              <form onSubmit={savePin} className="rounded-2xl bg-white/5 border border-sky-400/40 p-3 space-y-2">
+                <div className="text-[11px] text-sky-300 font-medium">
                   New Fault Pin at ({draftCoord.xPct.toFixed(1)}%, {draftCoord.yPct.toFixed(1)}%)
                 </div>
                 <textarea
@@ -235,7 +346,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
 
             {pins.length === 0 ? (
               <div className="text-xs text-white/45 py-4 text-center">
-                No fault pins marked on this evidence.
+                No official fault pins marked on this evidence.
               </div>
             ) : (
               <div className="space-y-2">
