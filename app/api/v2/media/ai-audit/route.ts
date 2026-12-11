@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { GoogleGenAI } from "@google/genai";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const BUCKET = "v2-evidence";
 
@@ -24,6 +26,15 @@ function clampPct(n: unknown, fallback = 50): number {
   return Number(Math.max(4, Math.min(96, num)).toFixed(1));
 }
 
+function readPngDimensions(buf: Buffer): { w: number; h: number } | null {
+  if (buf.length >= 24 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) {
+    const w = buf.readUInt32BE(16);
+    const h = buf.readUInt32BE(20);
+    if (w > 0 && h > 0) return { w, h };
+  }
+  return null;
+}
+
 function normalizeFindings(raw: unknown): SuggestedFinding[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -35,9 +46,35 @@ function normalizeFindings(raw: unknown): SuggestedFinding[] {
         ? String(item.severity).toUpperCase()
         : "MEDIUM") as "HIGH" | "MEDIUM" | "LOW",
       label: String(item?.label || item?.defect_type || "Inspection Observation").slice(0, 80),
-      instruction: String(item?.instruction || item?.recommendation || item?.note || "Inspect area on site before sign-off.").slice(0, 240),
+      instruction: String(
+        item?.instruction || item?.recommendation || item?.note || "Inspect area on site before sign-off."
+      ).slice(0, 240),
     }))
     .filter((f) => f.instruction.trim().length > 0);
+}
+
+function mapModalDetections(detections: unknown, dims: { w: number; h: number } | null): SuggestedFinding[] {
+  if (!Array.isArray(detections)) return [];
+  return detections.slice(0, 6).map((d: any) => {
+    const bbox = Array.isArray(d?.bbox_px) && d.bbox_px.length >= 4 ? d.bbox_px.map(Number) : null;
+    let xPct = 50;
+    let yPct = 50;
+    if (bbox && dims) {
+      const cx = (bbox[0] + bbox[2]) / 2;
+      const cy = (bbox[1] + bbox[3]) / 2;
+      xPct = clampPct((cx / dims.w) * 100);
+      yPct = clampPct((cy / dims.h) * 100);
+    }
+    const score = Number(d?.score ?? 0.5);
+    const label = String(d?.label || "Surface Anomaly").slice(0, 80);
+    return {
+      xPct,
+      yPct,
+      severity: score >= 0.75 ? "HIGH" : score >= 0.45 ? "MEDIUM" : "LOW",
+      label,
+      instruction: `Modal 4K Vision detected '${label}' (${Math.round(score * 100)}% confidence). Verify on site and rectify before sign-off.`,
+    };
+  });
 }
 
 export async function POST(req: NextRequest) {
@@ -47,7 +84,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, code: "SESSION_REQUIRED", error: "Active role session required." }, { status: 401 });
     }
 
-    // Strict separation of duties: only dedicated technical reviewers can run AI defect pre-checks
     if (!["SEOR", "ARCHITECT", "MEP_ENGINEER"].includes(session.role)) {
       return NextResponse.json(
         {
@@ -92,102 +128,108 @@ export async function POST(req: NextRequest) {
 
     const imgBytes = Buffer.from(await downloaded.arrayBuffer());
     const imgBase64 = imgBytes.toString("base64");
-    const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(asset.storage_path, 900);
+    const dims = readPngDimensions(imgBytes);
+    const attempts: string[] = [];
 
-    // Rail 1: Live Modal 4K Vision GPU Worker
+    // Rail 1: Live Modal 4K Vision GPU Worker (exact burst-dispatch contract)
     const modalUrl = process.env.MODAL_AUDIT_4K_URL;
     if (isLiveEnv(modalUrl)) {
       try {
-        const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 18000);
-        const mRes = await fetch(modalUrl!, {
+        const mRes = await fetch(modalUrl!.trim(), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          signal: controller.signal,
+          signal: AbortSignal.timeout(22_000),
           body: JSON.stringify({
+            task: "AUDIT_4K_DEFECTS",
             project_id: session.projectId,
-            gate_id: asset.gate_id,
-            room_or_zone: asset.room_or_zone,
-            image_url: signed?.signedUrl || null,
-            image_base64: imgBase64,
-            mime_type: asset.mime_type,
-            reviewer_role: session.role,
+            unit_id: asset.room_or_zone || asset.gate_id,
+            image_b64: imgBase64,
           }),
         });
-        clearTimeout(timer);
 
         if (mRes.ok) {
           const mJson = await mRes.json().catch(() => null);
-          const findings = normalizeFindings(mJson?.findings || mJson?.defects || mJson?.pins);
-          if (mJson && (findings.length > 0 || typeof mJson.summary === "string" || mJson.verdict)) {
+          if (mJson && mJson.ok !== false) {
+            const findings = mapModalDetections(mJson.detections, dims);
+            const detCount = Number(mJson.detections_count ?? findings.length);
             return NextResponse.json({
               ok: true,
               assetId,
               engine: "MODAL_4K_VISION_GPU",
+              model: String(mJson.model || "modal-4k-worker"),
               advisoryOnly: true,
-              verdict: findings.length > 0 ? "DEFECTS_FOUND" : String(mJson.verdict || "CLEAN"),
-              summary: String(mJson.summary || (findings.length > 0 ? `Modal 4K Vision flagged ${findings.length} area(s) for engineer review.` : "Modal 4K Vision found no obvious surface defects. Verify manually before sign-off.")),
+              verdict: detCount > 0 ? "DEFECTS_FOUND" : "CLEAN",
+              summary:
+                detCount > 0
+                  ? `Modal 4K Vision (${mJson.tiles_processed || 1} tile(s)) flagged ${detCount} potential defect(s) for engineer review.`
+                  : `Modal 4K Vision (${mJson.tiles_processed || 1} tile(s)) found no obvious surface defects. Human engineer verification remains mandatory.`,
               findings,
             });
           }
+          attempts.push(`modal:ok_false`);
+        } else {
+          attempts.push(`modal:http_${mRes.status}`);
         }
-      } catch {
-        // Fall through smoothly to Gemini Vision rail
+      } catch (e: any) {
+        attempts.push(`modal:${e?.name || "err"}`);
       }
     }
 
-    // Rail 2: Live Gemini Multimodal Vision Pre-Check
+    // Rail 2: Live Gemini Multimodal Vision via @google/genai (matching lib/ai/modelRouter.ts)
     const geminiKey = process.env.GEMINI_API_KEY;
     if (isLiveEnv(geminiKey)) {
-      try {
-        const prompt = [
-          `You are a strict Indian civil/construction inspection assistant supporting a licensed ${session.role}.`,
-          `Inspect this site photo for zone "${asset.room_or_zone}" (gate "${asset.gate_id}").`,
-          `Look for real visible defects: missing cover blocks, rebar congestion/rust, honeycombing, cracks, dampness/seepage, uncapped conduits, or incomplete work.`,
-          `If the photo is blank, abstract, too small, or shows no clear construction defect, return findings: [] and verdict: "MANUAL_REVIEW_REQUIRED" or "CLEAN".`,
-          `Return ONLY valid JSON with this exact shape:`,
-          `{"verdict":"CLEAN"|"DEFECTS_FOUND"|"MANUAL_REVIEW_REQUIRED","summary":"1 concise sentence","findings":[{"xPct":50,"yPct":50,"severity":"HIGH"|"MEDIUM"|"LOW","label":"short tag","instruction":"exact site rectification step"}]}`,
-        ].join(" ");
+      const ai = new GoogleGenAI({ apiKey: geminiKey! });
+      const models = Array.from(
+        new Set([
+          process.env.GEMINI_VISION_MODEL || "gemini-4-hydrogen",
+          process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+          process.env.GEMINI_REASONING_MODEL || "gemini-3.8-flash",
+        ])
+      );
 
-        const gRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey!)}`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    { text: prompt },
-                    { inline_data: { mime_type: asset.mime_type, data: imgBase64 } },
-                  ],
-                },
-              ],
-              generationConfig: {
-                temperature: 0.1,
-                responseMimeType: "application/json",
+      const prompt = [
+        `You are a strict Indian construction inspection assistant supporting a licensed ${session.role}.`,
+        `Inspect this site photo for zone "${asset.room_or_zone}" (gate "${asset.gate_id}").`,
+        `Look for visible defects: missing cover blocks, rebar rust/congestion, honeycombing, cracks, dampness/seepage, or uncapped conduits.`,
+        `If the image is blank, flat/solid color, abstract, or shows no construction defect, return findings: [] and verdict: "MANUAL_REVIEW_REQUIRED".`,
+        `Return ONLY valid JSON: {"verdict":"CLEAN"|"DEFECTS_FOUND"|"MANUAL_REVIEW_REQUIRED","summary":"1 concise sentence","findings":[{"xPct":50,"yPct":50,"severity":"HIGH"|"MEDIUM"|"LOW","label":"short tag","instruction":"exact rectification step"}]}`,
+      ].join(" ");
+
+      for (const model of models) {
+        try {
+          const gRes = await ai.models.generateContent({
+            model,
+            contents: [
+              {
+                role: "user",
+                parts: [
+                  { inlineData: { data: imgBase64, mimeType: asset.mime_type } },
+                  { text: prompt },
+                ],
               },
-            }),
-          }
-        );
-
-        if (gRes.ok) {
-          const gJson = await gRes.json();
-          const text = gJson?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          const parsedAi = JSON.parse(text);
+            ],
+            config: {
+              temperature: 0.1,
+              responseMimeType: "application/json",
+            },
+          });
+          const rawText = String(gRes.text || "").trim();
+          const cleaned = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+          const parsedAi = JSON.parse(cleaned);
           const findings = normalizeFindings(parsedAi?.findings);
           return NextResponse.json({
             ok: true,
             assetId,
-            engine: "GEMINI_2_5_FLASH_VISION",
+            engine: "GEMINI_VISION",
+            model,
             advisoryOnly: true,
             verdict: String(parsedAi?.verdict || (findings.length > 0 ? "DEFECTS_FOUND" : "MANUAL_REVIEW_REQUIRED")),
             summary: String(parsedAi?.summary || "AI visual pre-check completed. Human engineer sign-off remains mandatory."),
             findings,
           });
+        } catch (e: any) {
+          attempts.push(`${model}:${String(e?.message || "err").slice(0, 40)}`);
         }
-      } catch {
-        // Fall through to deterministic standby
       }
     }
 
@@ -199,6 +241,7 @@ export async function POST(req: NextRequest) {
       verdict: "MANUAL_REVIEW_REQUIRED",
       summary: "External Vision AI rail is currently on standby. Click directly on the photo to place official engineer fault pins manually.",
       findings: [],
+      attempts,
     });
   } catch (err) {
     return NextResponse.json(

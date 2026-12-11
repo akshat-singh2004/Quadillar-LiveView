@@ -46,7 +46,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, liveCount, totalRails: rails.length, rails },
+    { ok: true, apiVersion: "2.3.1", liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

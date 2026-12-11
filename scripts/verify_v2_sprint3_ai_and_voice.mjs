@@ -23,13 +23,13 @@ function makePng(r, g, b) {
     return Buffer.concat([len, tagBuf, data, crc]);
   };
   const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(8, 0);
-  ihdr.writeUInt32BE(8, 4);
+  ihdr.writeUInt32BE(32, 0);
+  ihdr.writeUInt32BE(32, 4);
   ihdr[8] = 8;
   ihdr[9] = 2;
   const rows = [];
-  for (let y = 0; y < 8; y++) {
-    rows.push(Buffer.from([0, ...Array(8).fill([r, g, b]).flat()]));
+  for (let y = 0; y < 32; y++) {
+    rows.push(Buffer.from([0, ...Array(32).fill([r, g, b]).flat()]));
   }
   const idat = zlib.deflateSync(Buffer.concat(rows));
   return Buffer.concat([
@@ -152,7 +152,7 @@ check("A4", "Contractor Blocked From Running Engineer AI Pre-Check (403)", cAi.s
 
 // A5: SEOR runs live 4K AI Defect Pre-Check (Modal GPU / Gemini Vision)
 const sAi = await seor.json("POST", "/api/v2/media/ai-audit", { assetId });
-check("A5", "SEOR Runs Live AI Defect Pre-Check (Advisory Mode, Human Authority Intact)", sAi.status === 200 && sAi.data.advisoryOnly === true && Boolean(sAi.data.engine), sAi.status, `engine=${sAi.data.engine} verdict=${sAi.data.verdict}`);
+check("A5", "SEOR Runs Live AI Defect Pre-Check (Advisory Mode, Human Authority Intact)", sAi.status === 200 && sAi.data.advisoryOnly === true && ["MODAL_4K_VISION_GPU", "GEMINI_VISION"].includes(sAi.data.engine), sAi.status, `engine=${sAi.data.engine} verdict=${sAi.data.verdict}`);
 
 // A6: Contractor posts field audio clip to /api/v2/voice -> live transcription rail responds cleanly
 const vf = new FormData();
