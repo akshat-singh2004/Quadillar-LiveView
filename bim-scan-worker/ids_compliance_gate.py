@@ -160,7 +160,8 @@ def run_ids_gate(ifc_path: Path, ids_xml: Path, out_json: Path, out_html: Path) 
         )
 
     total_specs = len(spec_results)
-    all_passed = passed_specs == total_specs
+    total_applicable_entities = sum(int(sp.get("applicable_count", 0)) for sp in spec_results)
+    all_passed = total_specs > 0 and total_applicable_entities > 0 and passed_specs == total_specs
     gate_decision = "APPROVE_BIM_FOR_CONSTRUCTION" if all_passed else "REJECT_INCOMPLETE_BIM"
 
     payload = {

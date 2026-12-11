@@ -154,6 +154,22 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     fraudFlags.push(`VAHAN fitness expired on ${input.vahanProfile.fitnessValidUntilIso}.`);
   }
 
+  // Strict non-positive value & telemetry sanity checks
+  const invalidCommercialValues =
+    !Number.isFinite(input.ewayDeclaredQtyKg) ||
+    input.ewayDeclaredQtyKg <= 0 ||
+    !Number.isFinite(input.ewayInvoiceValueInr) ||
+    input.ewayInvoiceValueInr <= 0 ||
+    !Number.isFinite(input.vahanProfile.gvwKg) ||
+    input.vahanProfile.gvwKg <= 0 ||
+    !Number.isFinite(input.vahanProfile.unladenKg) ||
+    input.vahanProfile.unladenKg <= 0;
+  if (invalidCommercialValues) {
+    fraudFlags.push(
+      `Invalid non-positive commercial/VAHAN values (qty=${input.ewayDeclaredQtyKg} kg, invoice=INR ${input.ewayInvoiceValueInr}, GVW=${input.vahanProfile.gvwKg} kg).`
+    );
+  }
+
   // Weighbridge sanity + Tare manipulation check vs VAHAN unladen weight
   const invalidWeighbridge = input.weighbridgeGrossKg <= input.weighbridgeTareKg || input.weighbridgeTareKg <= 0;
   if (invalidWeighbridge) {
@@ -216,7 +232,11 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     const crossMs = Date.parse(latest.crossedAtUtc);
     if (!Number.isNaN(crossMs) && !Number.isNaN(entryMs)) {
       const hoursElapsed = (entryMs - crossMs) / 3_600_000;
-      if (hoursElapsed <= 0) {
+      if (!Number.isFinite(latest.distanceToSiteKm) || latest.distanceToSiteKm <= 0) {
+        fraudFlags.push(
+          `FASTag telemetry anomaly: distanceToSiteKm (${latest.distanceToSiteKm}) must be strictly positive.`
+        );
+      } else if (hoursElapsed <= 0) {
         fraudFlags.push(
           `FASTag chronology fraud: Toll crossing at '${latest.tollPlazaName}' (${latest.crossedAtUtc}) is AFTER site gate entry (${input.gateEntryUtc}).`
         );
@@ -245,6 +265,7 @@ export function auditEwayBillWithUlip(input: EwayUlipAuditInput): UlipEwayAuditV
     !hsnMatched ||
     !plateMatched ||
     fitnessExpired ||
+    invalidCommercialValues ||
     invalidWeighbridge ||
     tareTampered ||
     ghostCapacityBreach ||

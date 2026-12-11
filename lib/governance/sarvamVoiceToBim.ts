@@ -121,57 +121,71 @@ function hasNegatedDefectPhrase(lowerText: string): boolean {
 
 export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): GroundedBimVoiceLog {
   const t = stt.transcript.toLowerCase();
-  const isCleanSignoff = hasNegatedDefectPhrase(t);
 
-  // 1) Infer IFC Element Type
+  // Split into independent clauses so a negated clause ("koi crack nahi") NEVER silences a defect clause ("lekin 35mm bulge")
+  const clauses = t
+    .split(/(?:[,;.]|\b(?:but|however|lekin|magar|parantu|par|except|although)\b)/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+  const activeClauses = clauses.filter((c) => !hasNegatedDefectPhrase(c));
+  const activeText = activeClauses.join(" ; ");
+  const hasAnyCleanClause = clauses.some((c) => hasNegatedDefectPhrase(c));
+
+  // 1) Infer IFC Element Type (prefer active defect clause if present, else full transcript)
+  const typeSource = activeText || t;
   let ifcType = "IfcWall";
-  if (/(column|pillar|stambh|khamba|col[-\s]?[a-z0-9]+)/i.test(t)) ifcType = "IfcColumn";
-  else if (/(beam|girder|lintel|bheem)/i.test(t)) ifcType = "IfcBeam";
-  else if (/(slab|chhat|deck|podium|floor|raft|chajja)/i.test(t)) ifcType = "IfcSlab";
-  else if (/(footing|foundation|neev|pile)/i.test(t)) ifcType = "IfcFooting";
-  else if (/(wall|diwar|deewar|brick|aac|masonry|partition)/i.test(t)) ifcType = "IfcWall";
+  if (/(column|pillar|stambh|khamba|col[-\s]?[a-z0-9]+)/i.test(typeSource)) ifcType = "IfcColumn";
+  else if (/(beam|girder|lintel|bheem)/i.test(typeSource)) ifcType = "IfcBeam";
+  else if (/(slab|chhat|deck|podium|floor|raft|chajja)/i.test(typeSource)) ifcType = "IfcSlab";
+  else if (/(footing|foundation|neev|pile)/i.test(typeSource)) ifcType = "IfcFooting";
+  else if (/(wall|diwar|deewar|brick|aac|masonry|partition)/i.test(typeSource)) ifcType = "IfcWall";
 
-  // 2) Infer Defect Category (with negation guard + water-curing exclusion)
-  let defectCategory = "GENERAL_SITE_OBSERVATION";
+  // 2) Infer Defect Category strictly from un-negated clauses
+  let defectCategory = hasAnyCleanClause ? "COMPLIANT_INSPECTION_SIGNOFF" : "GENERAL_SITE_OBSERVATION";
   let severity: "CRITICAL_NCR" | "WARNING" | "OBSERVATION" = "OBSERVATION";
 
-  if (!isCleanSignoff) {
-    if (/(honeycomb|void|khokhla|segregation|cavity)/i.test(t)) {
+  if (activeText) {
+    if (/(honeycomb|void|khokhla|segregation|cavity)/i.test(activeText)) {
       defectCategory = "CONCRETE_HONEYCOMBING";
       severity = "CRITICAL_NCR";
-    } else if (/(spall|chip|toot|broken|crack|darar|bulge|bahar nikal|out of plumb|tedha|plumb)/i.test(t)) {
+    } else if (/(spall|chip|toot|broken|crack|darar|bulge|bahar nikal|out of plumb|tedha|plumb)/i.test(activeText)) {
       defectCategory = "STRUCTURAL_DEVIATION_OR_SPALLING";
       severity = "CRITICAL_NCR";
-    } else if (/(aac|brick swap|wrong material|badal diya|duplicat|nakli|low grade|paani mila)/i.test(t)) {
+    } else if (/(aac|brick swap|wrong material|badal diya|duplicat|nakli|low grade|paani mila)/i.test(activeText)) {
       defectCategory = "MATERIAL_SUBSTITUTION_OR_ADULTERATION";
       severity = "CRITICAL_NCR";
-    } else if (/(rebar|sariya|cover\s*(?:kam|less|low|short)|rust|jang|exposed steel)/i.test(t)) {
+    } else if (/(rebar|sariya|cover\s*(?:kam|less|low|short)|rust|jang|exposed steel)/i.test(activeText)) {
       defectCategory = "REBAR_COVER_OR_CORROSION";
       severity = "CRITICAL_NCR";
-    } else if (/(leak|seepage|damp|seelan|water\s*logging)/i.test(t) && !/water\s*curing|curing\s*water/i.test(t)) {
+    } else if (
+      /(leak|seepage|damp|seelan|water\s*logging)/i.test(activeText) &&
+      !/water\s*curing|curing\s*water/i.test(activeText)
+    ) {
       defectCategory = "WATERPROOFING_SEEPAGE";
       severity = "WARNING";
-    } else if (/(shuttering|formwork|prop|staging)/i.test(t)) {
+    } else if (!hasAnyCleanClause && /(shuttering|formwork|prop|staging)/i.test(activeText)) {
       defectCategory = "FORMWORK_SHUTTERING_CHECK";
       severity = "WARNING";
     }
-  } else {
-    defectCategory = "COMPLIANT_INSPECTION_SIGNOFF";
-    severity = "OBSERVATION";
   }
 
-  // 3) Extract concrete grade (M15..M100) & numeric deviation (mm / cm)
+  // 3) Extract concrete grade (M15..M100) & numeric deviation from active clauses (fallback full text)
   const gradeMatch = stt.transcript.match(/\b(M\s*(?:100|[1-9][05]))\b/i);
   const concreteGrade = gradeMatch ? gradeMatch[1].replace(/\s+/g, "").toUpperCase() : null;
 
+  const devSource = activeText || t;
   let measuredDeviationMm: number | null = null;
-  const mmMatch = t.match(/(\d+(?:\.\d+)?)\s*(?:mm|millimeter|milli)/i);
-  const cmMatch = t.match(/(\d+(?:\.\d+)?)\s*(?:cm|centimeter)/i);
+  const mmMatch = devSource.match(/(\d+(?:\.\d+)?)\s*(?:mm|millimeter|milli)/i);
+  const cmMatch = devSource.match(/(\d+(?:\.\d+)?)\s*(?:cm|centimeter)/i);
   if (mmMatch) measuredDeviationMm = Number(mmMatch[1]);
   else if (cmMatch) measuredDeviationMm = Number((Number(cmMatch[1]) * 10).toFixed(1));
 
-  if (!isCleanSignoff && measuredDeviationMm !== null && measuredDeviationMm > 12.0) {
+  // Any >12mm deviation in an un-negated clause escalates to CRITICAL_NCR
+  if (activeText && measuredDeviationMm !== null && measuredDeviationMm > 12.0) {
     severity = "CRITICAL_NCR";
+    if (defectCategory === "COMPLIANT_INSPECTION_SIGNOFF" || defectCategory === "GENERAL_SITE_OBSERVATION") {
+      defectCategory = "STRUCTURAL_DEVIATION_OR_SPALLING";
+    }
   }
 
   // 4) Ground to project-scoped IFC GlobalIds (avoid silently binding foreign project GUIDs)

@@ -307,7 +307,20 @@ async function fetchFullProjectEvents(
         const rows = (data || []).map((r) => rowToEvent(r as Record<string, unknown>));
         if (rows.length === 0) {
           const genesis = buildGenesisEvent(projectId);
-          await supabase.from("governor_events").insert(eventToRow(genesis));
+          const { error: genErr } = await supabase.from("governor_events").insert(eventToRow(genesis));
+          if (!genErr) {
+            return { storageMode: "supabase", events: [genesis] };
+          }
+          // Another serverless container won the GENESIS insert race — re-read canonical row from DB
+          const { data: refetch } = await supabase
+            .from("governor_events")
+            .select("*")
+            .eq("project_id", projectId)
+            .order("seq", { ascending: true })
+            .limit(2000);
+          if (refetch && refetch.length > 0) {
+            return { storageMode: "supabase", events: refetch.map((r) => rowToEvent(r as Record<string, unknown>)) };
+          }
           return { storageMode: "supabase", events: [genesis] };
         }
         return { storageMode: "supabase", events: rows };
@@ -349,7 +362,7 @@ export async function appendGovernorEvent(params: {
 }): Promise<{ storageMode: StorageMode; event: GovernorLedgerEvent }> {
   return withProjectLedgerLock(params.projectId, async () => {
     const supabase = getSupabaseAdmin();
-    const maxAttempts = supabase ? 4 : 1;
+    const maxAttempts = supabase ? 16 : 1;
 
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const { storageMode: currentMode, events } = await fetchFullProjectEvents(params.projectId);
@@ -386,9 +399,12 @@ export async function appendGovernorEvent(params: {
             setBoundedProjectEvents(params.projectId, [...events, event]);
             return { storageMode: "supabase", event };
           }
-          // Cross-instance serverless race on unique (project_id, seq) -> retry with fresh head
-          if (error.code === "23505" && attempt < maxAttempts - 1) {
-            await new Promise((r) => setTimeout(r, 15 + attempt * 20));
+          // Cross-instance serverless race on unique (project_id, seq) -> jittered backoff & fresh head re-read
+          const isConflict =
+            error.code === "23505" || /duplicate key|unique constraint/i.test(error.message || "");
+          if (isConflict && attempt < maxAttempts - 1) {
+            const jitter = Math.floor(Math.random() * 45);
+            await new Promise((r) => setTimeout(r, 25 + attempt * 25 + jitter));
             continue;
           }
         } catch {
