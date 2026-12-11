@@ -2,9 +2,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { STAKEHOLDER_DESIGNATIONS, STAKEHOLDER_GROUPS } from "@/lib/v2/stakeholderRegistry";
 import {
   Activity,
   AlertTriangle,
+  ArrowLeft,
   ArrowRight,
   Camera,
   CheckCircle2,
@@ -207,6 +210,7 @@ function roleIcon(role: Role) {
 }
 
 export default function LiveViewV2OperatingSystemPage() {
+  const router = useRouter();
   const [workspace, setWorkspace] = useState<WorkspaceState | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
@@ -241,7 +245,7 @@ export default function LiveViewV2OperatingSystemPage() {
 
   // Team Registration Form
   const [memberName, setMemberName] = useState<string>("");
-  const [memberRole, setMemberRole] = useState<Role>("SEOR");
+  const [memberRole, setMemberRole] = useState<string>("SEOR");
   const [memberLicense, setMemberLicense] = useState<string>("");
 
   // Real File Upload & Review State
@@ -265,9 +269,13 @@ export default function LiveViewV2OperatingSystemPage() {
       const res = await fetch("/api/v2/governance", { cache: "no-store" });
       if (res.ok) {
         const data = (await res.json()) as WorkspaceState;
+        if (!data.authenticated && !new URLSearchParams(window.location.search).get("invite")) {
+          router.replace("/projects");
+          return;
+        }
         setWorkspace(data);
       } else {
-        setWorkspace({ authenticated: false, project: null });
+        router.replace("/projects");
       }
     } finally {
       setLoading(false);
@@ -445,15 +453,12 @@ export default function LiveViewV2OperatingSystemPage() {
   const handleLogout = async () => {
     setBusyAction("LOGOUT");
     try {
-      await fetch("/api/v2/session", {
+      await fetch("/api/v2/account", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "LOGOUT" }),
       });
-      setShowTeamPanel(false);
-      setInviteLinksByActor({});
-      setToast({ kind: "ok", title: "Signed Out", detail: "Device session cleared cleanly." });
-      await loadWorkspace();
+      router.replace("/login");
     } finally {
       setBusyAction(null);
     }
@@ -473,7 +478,7 @@ export default function LiveViewV2OperatingSystemPage() {
           action: "ADD_MEMBER",
           newActorId,
           displayName: memberName.trim(),
-          role: memberRole,
+          designationCode: memberRole,
           licenseRef: memberLicense.trim() || undefined,
         }),
       });
@@ -732,6 +737,19 @@ export default function LiveViewV2OperatingSystemPage() {
 
           {workspace?.authenticated && viewer && (
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={async () => {
+                  await fetch("/api/v2/account", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ action: "LEAVE_PROJECT" }),
+                  });
+                  router.push("/projects");
+                }}
+                className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Projects
+              </button>
               <div className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-900 text-xs font-medium flex items-center gap-1.5">
                 {roleIcon(viewerRole)}
                 <span>{viewer.displayName}</span>
@@ -1073,10 +1091,14 @@ export default function LiveViewV2OperatingSystemPage() {
                 onChange={(e) => setMemberRole(e.target.value as Role)}
                 className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
               >
-                {(Object.keys(ROLE_META) as Role[]).map((r) => (
-                  <option key={r} value={r}>
-                    {ROLE_META[r].label}
-                  </option>
+                {STAKEHOLDER_GROUPS.map((grp) => (
+                  <optgroup key={grp} label={grp}>
+                    {STAKEHOLDER_DESIGNATIONS.filter((d) => d.group === grp).map((d) => (
+                      <option key={d.code} value={d.code}>
+                        {d.label}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <input

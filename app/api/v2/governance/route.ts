@@ -19,6 +19,8 @@ import {
   generateInviteToken,
   readV2SessionFromRequest,
 } from "@/lib/v2/sessionAuth";
+import { readAccountSessionFromRequest } from "@/lib/v2/accountAuth";
+import { findDesignation } from "@/lib/v2/stakeholderRegistry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -179,9 +181,17 @@ export async function POST(req: NextRequest) {
     const action = String(body.action || "").trim().toUpperCase();
 
     // ------------------------------------------------------------------
-    // 1) BOOTSTRAP_PROJECT — Initializes clean project & mints founder's HttpOnly session
+    // 1) BOOTSTRAP_PROJECT — Requires Verified Account Session & Initializes Clean Project
     // ------------------------------------------------------------------
     if (action === "BOOTSTRAP_PROJECT") {
+      const account = await readAccountSessionFromRequest(req);
+      if (!account) {
+        return NextResponse.json(
+          { ok: false, code: "ACCOUNT_REQUIRED", error: "Sign in with a verified stakeholder account before creating a project." },
+          { status: 401 }
+        );
+      }
+
       const projectId = String(body.projectId || "").trim().toLowerCase();
       if (!projectId) {
         return NextResponse.json({ ok: false, error: "projectId is required." }, { status: 400 });
@@ -192,12 +202,7 @@ export async function POST(req: NextRequest) {
       }
       const projectName = String(body.projectName || `Project ${projectId}`).trim();
       const contractValueInr = Number(body.contractValueInr ?? 0);
-      const rawMembers = Array.isArray(body.members) ? body.members : [];
-      if (rawMembers.length === 0) {
-        return NextResponse.json({ ok: false, error: "Provide at least 1 project member." }, { status: 400 });
-      }
 
-      // Prevent overwriting an existing project without an active founder session
       const { data: existingProj } = await supabase
         .from("v2_projects")
         .select("project_id")
@@ -207,20 +212,21 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ ok: false, code: "PROJECT_ALREADY_EXISTS", error: `Project '${projectId}' already exists.` }, { status: 409 });
       }
 
-      const memberRows = rawMembers.map((m: any) => {
-        const role = String(m?.role || "").toUpperCase() as CollaboratorRole;
-        if (!VALID_ROLES.includes(role) || !m?.actorId) {
-          throw new Error(`Invalid member entry: ${JSON.stringify(m)}`);
-        }
-        return {
+      const founderActorId = `usr_${account.userId.replace(/[^a-z0-9]/gi, "").slice(-12)}`;
+      const memberRows = [
+        {
           project_id: projectId,
-          actor_id: String(m.actorId).trim(),
-          display_name: String(m.displayName || m.actorId).trim(),
-          role,
-          license_ref: m.licenseRef ? String(m.licenseRef) : null,
+          actor_id: founderActorId,
+          user_id: account.userId,
+          display_name: account.fullName,
+          role: account.mappedRole,
+          designation_label: account.designationLabel,
+          license_ref: account.credentialNumber || null,
+          contact_email: account.email,
+          contact_phone: account.phone,
           active: true,
-        };
-      });
+        },
+      ];
 
       const { error: pErr } = await supabase.from("v2_projects").insert({
         project_id: projectId,
@@ -344,20 +350,34 @@ export async function POST(req: NextRequest) {
       }
       const newActorId = String(body.newActorId || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
       const displayName = String(body.displayName || "").trim();
-      const role = String(body.role || "").trim().toUpperCase() as CollaboratorRole;
+      const desig = body.designationCode ? findDesignation(String(body.designationCode)) : undefined;
+      const role = (desig ? desig.mappedRole : String(body.role || "").trim().toUpperCase()) as CollaboratorRole;
+      const designationLabel = desig ? desig.label : String(body.designationLabel || role);
       const licenseRef = body.licenseRef ? String(body.licenseRef).trim() : null;
+      const contactEmail = body.contactEmail ? String(body.contactEmail).trim().toLowerCase() : null;
+      const contactPhone = body.contactPhone ? String(body.contactPhone).trim() : null;
 
       if (!newActorId || !displayName || !VALID_ROLES.includes(role)) {
-        return NextResponse.json({ ok: false, error: "Provide displayName, valid role, and actor ID." }, { status: 400 });
+        return NextResponse.json({ ok: false, error: "Provide displayName, valid designation/role, and actor ID." }, { status: 400 });
+      }
+
+      let matchedUserId: string | null = null;
+      if (contactEmail) {
+        const { data: u } = await supabase.from("v2_users").select("user_id").eq("email", contactEmail).maybeSingle();
+        if (u?.user_id) matchedUserId = String(u.user_id);
       }
 
       const { error: addErr } = await supabase.from("v2_project_members").upsert(
         {
           project_id: projectId,
           actor_id: newActorId,
+          user_id: matchedUserId,
           display_name: displayName,
           role,
+          designation_label: designationLabel,
           license_ref: licenseRef,
+          contact_email: contactEmail,
+          contact_phone: contactPhone,
           active: true,
         },
         { onConflict: "project_id,actor_id" }
