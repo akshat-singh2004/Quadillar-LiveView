@@ -43,6 +43,24 @@ IS456_GRADE_RULES = {
 
 
 def decode_and_audit_registers(regs: list[int], project_id: str, plc_host: str, unit_id: int) -> dict:
+    if not isinstance(regs, (list, tuple)) or len(regs) < 11:
+        err_rec = {
+            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "project_id": project_id,
+            "protocol": "MODBUS_TCP_PLC_WEIGHBRIDGE",
+            "plc_endpoint": plc_host,
+            "unit_id": unit_id,
+            "batch_id": "BATCH-TRUNCATED",
+            "target_grade": "INVALID",
+            "plc_mix_per_m3": {},
+            "weighbridge_triangulation": {},
+            "financial_impact": {"rate_inr_per_m3": 0.0, "ghost_volume_theft_inr": 0.0, "recommended_escrow_hold_inr": 0.0},
+            "gate_decision": "HOLD_ESCROW_NCR",
+            "violations": [f"Truncated Modbus register frame: expected 11 registers, received {len(regs) if isinstance(regs, (list, tuple)) else 0}."],
+        }
+        err_rec["evidence_sha256"] = hashlib.sha256(json.dumps(err_rec, sort_keys=True).encode("utf-8")).hexdigest()
+        return err_rec
+
     batch_id = int(regs[0])
     grade_mpa = int(regs[1])
     cement_kg = float(regs[2])
@@ -67,10 +85,19 @@ def decode_and_audit_registers(regs: list[int], project_id: str, plc_host: str, 
     ghost_pct = round(100.0 * ghost_shortfall_m3 / max(challan_vol_m3, 0.01), 2)
 
     wc_ratio = round(water_l / max(cement_kg, 1.0), 3)
-    rule = IS456_GRADE_RULES.get(grade_mpa, IS456_GRADE_RULES[30])
+    known_grade = grade_mpa in IS456_GRADE_RULES
+    rule = IS456_GRADE_RULES.get(grade_mpa, {"grade": f"M{grade_mpa}-UNSUPPORTED", "max_wc": 0.40, "min_cement_kg_m3": 360.0, "rate_inr_m3": 7500.0})
     admix_pct = round(100.0 * (admix_g / 1000.0) / max(cement_kg, 1.0), 2)
 
     violations: list[str] = []
+    if not known_grade:
+        violations.append(f"Unsupported/corrupt PLC concrete grade register value: M{grade_mpa} not in IS 456 Table 5 ruleset.")
+    if challan_vol_m3 <= 0.0:
+        violations.append(f"Invalid zero/negative challan volume ({challan_vol_m3} m3).")
+    if gross_kg <= tare_kg or tare_kg <= 0.0:
+        violations.append(f"Weighbridge scale fault: gross ({gross_kg} kg) must exceed positive tare ({tare_kg} kg).")
+    if cement_kg <= 0.0:
+        violations.append("Zero/negative cement weight reported by batching plant PLC.")
     if wc_ratio > rule["max_wc"]:
         violations.append(
             f"IS 456 W/C breach: {wc_ratio:.3f} > max {rule['max_wc']:.2f} for {rule['grade']} (water adulteration risk)."

@@ -27,14 +27,18 @@ export async function POST(req: NextRequest) {
       const stt = await transcribeWithSarvamSaarasV4(buf, file.name, file.type, mode);
       grounded = groundTranscriptToBim(projectId, stt);
     } else {
-      const body = (await req.json()) as { project_id?: string; transcript?: string; language_code?: string };
-      if (!body?.transcript?.trim()) {
-        return NextResponse.json({ ok: false, error: "Provide multipart 'file' (audio) or JSON 'transcript'." }, { status: 400 });
+      const body = (await req.json()) as { project_id?: unknown; transcript?: unknown; language_code?: unknown };
+      if (typeof body?.transcript !== "string" || !body.transcript.trim()) {
+        return NextResponse.json({ ok: false, error: "Provide multipart 'file' (audio) or non-empty JSON string 'transcript'." }, { status: 400 });
       }
-      grounded = groundTranscriptToBim(String(body.project_id || "vanguard-tower-a"), {
+      if (body.transcript.length > 8000) {
+        return NextResponse.json({ ok: false, error: "Transcript exceeds 8,000-character governance limit." }, { status: 400 });
+      }
+      const pid = typeof body.project_id === "string" && body.project_id.trim() ? body.project_id.trim().toLowerCase() : "unassigned-project";
+      grounded = groundTranscriptToBim(pid, {
         provider: "DIRECT_TEXT_INPUT",
         transcript: body.transcript.trim(),
-        languageCode: String(body.language_code || "hi-IN"),
+        languageCode: typeof body.language_code === "string" ? body.language_code : "hi-IN",
       });
     }
 

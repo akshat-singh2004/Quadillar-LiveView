@@ -15,14 +15,17 @@ export async function POST(req: NextRequest) {
       enforceSupabaseCheck?: boolean;
     };
 
-    const projectId = String(body.projectId || "").trim();
+    if (body.openNcrIds !== undefined && !Array.isArray(body.openNcrIds)) {
+      return NextResponse.json({ ok: false, error: "openNcrIds must be a string array." }, { status: 400 });
+    }
+    const projectId = String(body.projectId || "").trim().toLowerCase();
     if (!projectId) {
       return NextResponse.json({ ok: false, error: "projectId is required for escrow execution." }, { status: 400 });
     }
     const milestoneId = String(body.milestoneId || "MS-04-SLAB").trim();
     const milestoneLabel = String(body.milestoneLabel || "Milestone Escrow Release").trim();
     const contractorName = String(body.contractorName || "Contractor").trim();
-    const fundAccountId = String(body.fundAccountId || "fa_quadillar_demo_001").trim();
+    const fundAccountId = body.fundAccountId !== undefined ? String(body.fundAccountId).trim() : "fa_quadillar_demo_001";
     const amountInr = Number(body.amountInr ?? 0);
     const mode = body.mode === "IMPS" || body.mode === "RTGS" || body.mode === "UPI" ? body.mode : "NEFT";
 
@@ -41,7 +44,7 @@ export async function POST(req: NextRequest) {
     const { data, error: dbErr } = await supabase
       .from("ncr_escrow_gates")
       .select("ncr_id, gate_status, withholding_lien_inr")
-      .eq("project_id", projectId)
+      .ilike("project_id", projectId)
       .eq("gate_status", "LOCKED");
 
     if (dbErr) {
