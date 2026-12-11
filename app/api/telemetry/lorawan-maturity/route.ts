@@ -1,3 +1,4 @@
+import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { NextRequest, NextResponse } from "next/server";
 import {
   evaluateConcreteMaturity,
@@ -10,7 +11,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const raw = (await req.json()) as Record<string, unknown>;
+    const __parsed = await parseJsonObject(req);
+    if (!__parsed.ok) return __parsed.response;
+    const raw = __parsed.data as Record<string, unknown>;
     if (!raw || typeof raw !== "object") {
       return NextResponse.json({ ok: false, error: "Invalid JSON body." }, { status: 400 });
     }

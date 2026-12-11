@@ -289,7 +289,7 @@ record(
 )
 
 print("\n=== 3) SERVERLESS CONCURRENCY / HASH-CHAIN RACE CONDITION STRESS TEST (8 PARALLEL WRITES) ===", flush=True)
-RACE_PROJECT = "sdb-race-torture-03"
+RACE_PROJECT = "sdb-race-torture-04"
 
 def fire_parallel_write(idx: int) -> tuple[int, int, dict]:
     st, r = post_raw("/api/vernacular/sarvam-log", {

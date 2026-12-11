@@ -5,15 +5,17 @@ import {
   executeGovernedRazorpayXPayout,
 } from "@/lib/governance/razorpayxEscrow";
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
+import { parseJsonObject } from "@/lib/governance/parseJsonBody";
+import { claimAtomicLock } from "@/lib/governance/atomicClaimLock";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = (await req.json()) as Partial<EscrowPayoutGateInput> & {
-      enforceSupabaseCheck?: boolean;
-    };
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data as Partial<EscrowPayoutGateInput>;
 
     if (body.openNcrIds !== undefined && !Array.isArray(body.openNcrIds)) {
       return NextResponse.json({ ok: false, error: "openNcrIds must be a string array." }, { status: 400 });
@@ -33,7 +35,7 @@ export async function POST(req: NextRequest) {
     let withholdingLienInr = Number(body.withholdingLienInr ?? (gateStatus === "LOCKED" ? 450000 : 0));
     let openNcrIds: string[] = Array.isArray(body.openNcrIds) ? body.openNcrIds.map(String) : [];
 
-    // Strict Fail-Closed: ALWAYS enforce live Supabase ncr_escrow_gates check (client bypass flag ignored)
+    // Strict Fail-Closed: ALWAYS enforce live Supabase ncr_escrow_gates check
     const supabase = getSupabaseAdmin();
     if (!supabase) {
       return NextResponse.json(
@@ -58,6 +60,47 @@ export async function POST(req: NextRequest) {
       gateStatus = "LOCKED";
       withholdingLienInr = data.reduce((sum, r) => sum + Number(r.withholding_lien_inr || 0), 0);
       openNcrIds = Array.from(new Set([...openNcrIds, ...data.map((r) => String(r.ncr_id))]));
+    }
+
+    // N6 Atomic Single-Spend Milestone Guard (claimed only when pre-flight would clear)
+    const preflightValid =
+      gateStatus === "CLEARED" &&
+      Number.isFinite(withholdingLienInr) &&
+      withholdingLienInr === 0 &&
+      openNcrIds.length === 0 &&
+      Number.isFinite(amountInr) &&
+      Math.round(amountInr * 100) >= 100 &&
+      Number.isSafeInteger(Math.round(amountInr * 100)) &&
+      amountInr <= 500_000_000 &&
+      /^fa_[a-zA-Z0-9_]{6,}$/.test(fundAccountId) &&
+      /^[0-9a-f]{64}$/i.test(String(body.evidenceSha256 || "")) &&
+      !/^0{64}$/.test(String(body.evidenceSha256 || ""));
+
+    if (preflightValid) {
+      const claim = await claimAtomicLock({
+        namespace: "payout",
+        key: `${projectId}:${milestoneId}`,
+        ownerSignature: `${projectId}|${milestoneId}|${Math.round(amountInr * 100)}`,
+        metadata: { projectId, milestoneId, amountInr, fundAccountId, contractorName },
+        allowSameOwner: false,
+      });
+      if (claim.status === "CONFLICT_FOREIGN_OWNER") {
+        return NextResponse.json(
+          {
+            ok: false,
+            decision: "ALREADY_DISBURSED_IDEMPOTENT",
+            executionMode: "BLOCKED",
+            projectId,
+            milestoneId,
+            amountInr,
+            blockingReasons: [
+              `Double-spend blocked: milestone '${milestoneId}' on '${projectId}' was already disbursed (atomic payout lock).`,
+            ],
+            priorDisbursement: claim.existingMetadata,
+          },
+          { status: 409 }
+        );
+      }
     }
 
     const receipt = await executeGovernedRazorpayXPayout({

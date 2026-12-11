@@ -124,7 +124,7 @@ export function groundTranscriptToBim(projectId: string, stt: SarvamSttResult): 
 
   // Split into independent clauses so a negated clause ("koi crack nahi") NEVER silences a defect clause ("lekin 35mm bulge")
   const clauses = t
-    .split(/(?:[,;.]|\b(?:but|however|lekin|magar|parantu|par|except|although)\b)/i)
+    .split(/(?:[,;]|\.(?=\s|$)|\b(?:but|however|lekin|magar|parantu|par|except|although)\b)/i)
     .map((c) => c.trim())
     .filter(Boolean);
   const activeClauses = clauses.filter((c) => !hasNegatedDefectPhrase(c));
