@@ -701,3 +701,56 @@ html[data-theme="claude-light"] [class*="bg-rose-950"],
 html[data-theme="claude-light"] [class*="bg-red-950"] {
   background-color: rgba(185, 28, 28, 0.08) !important;
 }
+
+
+/* === LIVEVIEW v3.1 ADAPTIVE MULTI-DEVICE ENGINE === */
+html, body {
+  max-width: 100vw;
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+}
+
+.pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Apple HIG 44px minimum touch ergonomics on phones, tablets & foldables */
+@media (pointer: coarse) {
+  button, a[role="button"], select, input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="number"] {
+    min-height: 44px;
+  }
+}
+
+/* Foldable Flex Mode / Dual-Segment Hinge Awareness */
+@media (vertical-viewport-segments: 2) {
+  .qdl-fold-split {
+    display: grid;
+    grid-template-rows: env(viewport-segment-height 0 0) 1fr;
+  }
+}
+
+@media (horizontal-viewport-segments: 2) {
+  .qdl-fold-split {
+    display: grid;
+    grid-template-columns: env(viewport-segment-width 0 0) 1fr;
+  }
+}
+
+/* Clean A4 Certificate Printing on all devices */
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+}

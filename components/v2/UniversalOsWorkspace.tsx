@@ -3,47 +3,48 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { STAKEHOLDER_DESIGNATIONS, STAKEHOLDER_GROUPS } from "@/lib/v2/stakeholderRegistry";
 import {
   Activity,
   AlertTriangle,
   ArrowLeft,
   ArrowRight,
+  Building2,
   Camera,
   CheckCircle2,
   Clock,
   Compass,
   Copy,
   Eye,
+  FileBadge2,
   FileCheck2,
-  FolderPlus,
   HardHat,
   Home,
   IndianRupee,
-  KeyRound,
   Layers,
   Lock,
   LogOut,
   MapPin,
+  Menu,
+  MessageCircle,
+  Mic,
   RefreshCw,
   ScanLine,
   ShieldAlert,
   ShieldCheck,
+  Square,
   Trash2,
   Unlock,
   Upload,
   UserPlus,
   Users,
-  Building2,
-  FileBadge2,
   WifiOff,
-  MessageCircle,
-  Mic,
-  Square,
   Wrench,
+  X,
 } from "lucide-react";
 import VisualProofLightbox, { FaultPin, MediaAssetItem } from "@/components/v2/VisualProofLightbox";
 import InspectionCertificateModal from "@/components/v2/InspectionCertificateModal";
+import { STAKEHOLDER_DESIGNATIONS, STAKEHOLDER_GROUPS } from "@/lib/v2/stakeholderRegistry";
+import { useAdaptiveViewport } from "@/lib/v2/useAdaptiveViewport";
 
 type ScaleTier = "HOME_VILLA" | "COMMERCIAL_MIDRISE" | "MEGA_EPC";
 type Role =
@@ -59,6 +60,7 @@ interface MemberRow {
   actor_id: string;
   display_name: string;
   role: Role;
+  designation_label?: string | null;
   license_ref: string | null;
 }
 
@@ -148,7 +150,7 @@ const ROLE_META: Record<
   SEOR: {
     label: "Structural Engineer (SEOR)",
     outlook: "Structural Sign-Off Queue",
-    helper: "Freeze structural GFC drawings, inspect site steel/concrete photos with fault pin-drop, and control escrow locks.",
+    helper: "Freeze structural GFC drawings, run 4K AI pre-checks with fault pin-drop, and control escrow locks.",
     deepLink: { label: "Maturity & NDT", href: "/engineering/concrete-maturity" },
   },
   MEP_ENGINEER: {
@@ -166,13 +168,13 @@ const ROLE_META: Record<
   CONTRACTOR: {
     label: "Contractor",
     outlook: "Escrow Unlock Queue",
-    helper: "Upload real site photos against active frozen blueprints, inspect pinned defect locations, and release verified escrow.",
+    helper: "Upload real site photos against active frozen blueprints, inspect pinned defects, and unlock verified escrow.",
     deepLink: { label: "Scan-vs-BIM", href: "/quality/scan-vs-bim" },
   },
   SUPERVISOR: {
     label: "Site Supervisor",
     outlook: "Field Capture Mode",
-    helper: "Zero-distraction field camera mode: tag the room/zone and upload timestamped site photos.",
+    helper: "Zero-distraction field camera mode: tag the room/zone, record voice notes, and upload timestamped site photos.",
     deepLink: { label: "Voice-to-BIM", href: "/voice" },
   },
 };
@@ -211,44 +213,41 @@ function roleIcon(role: Role) {
 
 export default function LiveViewV2OperatingSystemPage() {
   const router = useRouter();
+  const vp = useAdaptiveViewport();
+
   const [workspace, setWorkspace] = useState<WorkspaceState | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"GATES" | "XRAY_VAULT">("GATES");
 
+  // Adaptive UI Drawers & Glance Mode
+  const [expandMicroMode, setExpandMicroMode] = useState<boolean>(false);
+  const [showMobileMenu, setShowMobileMenu] = useState<boolean>(false);
   const [showTeamPanel, setShowTeamPanel] = useState<boolean>(false);
   const [showLegalSeal, setShowLegalSeal] = useState<boolean>(false);
   const [showRailsPanel, setShowRailsPanel] = useState<boolean>(false);
-  const [railsStatus, setRailsStatus] = useState<
-    Array<{ id: string; label: string; status: string; detail: string }>
-  >([]);
+  const [railsStatus, setRailsStatus] = useState<Array<{ id: string; label: string; status: string; detail: string }>>([]);
   const [lightboxAsset, setLightboxAsset] = useState<MediaAssetItem | null>(null);
   const [certGate, setCertGate] = useState<DualLensGate | null>(null);
   const [showFloorModal, setShowFloorModal] = useState<boolean>(false);
   const [newFloorLabel, setNewFloorLabel] = useState<string>("");
   const [newFloorBudget, setNewFloorBudget] = useState<string>("");
+
+  // Offline Basement Photo Queue
   const [isOffline, setIsOffline] = useState<boolean>(false);
   const [offlineQueue, setOfflineQueue] = useState<
     Array<{ id: string; gateId: string; assetKind: string; roomOrZone: string; fileName: string; mimeType: string; dataUrl: string }>
   >([]);
+
   const [inviteLinksByActor, setInviteLinksByActor] = useState<Record<string, string>>({});
   const [toast, setToast] = useState<{ kind: "ok" | "blocked" | "error"; title: string; detail: string } | null>(null);
 
-  // Unauthenticated Entry Forms (Zero Fake Defaults)
-  const [inviteInput, setInviteInput] = useState<string>("");
-  const [newProjName, setNewProjName] = useState<string>("");
-  const [newProjTier, setNewProjTier] = useState<ScaleTier>("HOME_VILLA");
-  const [newProjBudget, setNewProjBudget] = useState<string>("");
-  const [founderName, setFounderName] = useState<string>("");
-  const [founderRole, setFounderRole] = useState<Role>("HOMEOWNER");
-  const [founderLicense, setFounderLicense] = useState<string>("");
-
-  // Team Registration Form
+  // Team Registration Form (29-Designation Registry)
   const [memberName, setMemberName] = useState<string>("");
-  const [memberRole, setMemberRole] = useState<string>("SEOR");
+  const [memberDesignation, setMemberDesignation] = useState<string>("SEOR");
   const [memberLicense, setMemberLicense] = useState<string>("");
 
-  // Real File Upload & Review State
+  // Real File Upload, Voice & Review State
   const [drawingCode, setDrawingCode] = useState<string>("STR-S1");
   const [drawingDiscipline, setDrawingDiscipline] = useState<"STRUCTURAL" | "ARCHITECTURAL" | "MEP">("STRUCTURAL");
   const [uploadedBlueprintSha, setUploadedBlueprintSha] = useState<string>("");
@@ -260,6 +259,7 @@ export default function LiveViewV2OperatingSystemPage() {
   const [transcribingGateId, setTranscribingGateId] = useState<string | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
+
   const [rejectRemarksByGate, setRejectRemarksByGate] = useState<Record<string, string>>({});
   const [budgetDraftByGate, setBudgetDraftByGate] = useState<Record<string, string>>({});
 
@@ -280,7 +280,7 @@ export default function LiveViewV2OperatingSystemPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [router]);
 
   const claimInviteToken = useCallback(
     async (rawToken: string) => {
@@ -298,7 +298,6 @@ export default function LiveViewV2OperatingSystemPage() {
         });
         const json = await res.json();
         if (res.ok) {
-          setInviteInput("");
           window.history.replaceState({}, "", "/");
           setToast({
             kind: "ok",
@@ -397,57 +396,14 @@ export default function LiveViewV2OperatingSystemPage() {
     }
   }, [claimInviteToken, loadWorkspace]);
 
-  const handleCreateProject = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanName = newProjName.trim();
-    const cleanFounder = founderName.trim();
-    if (!cleanName || !cleanFounder) return;
-
-    const pid = `${slugify(cleanName) || "project"}-${Date.now().toString(36).slice(-4)}`;
-    const actorId = `usr_${slugify(cleanFounder).replace(/-/g, "_") || "member"}`;
-    const budgetNum = Number(newProjBudget.replace(/,/g, "").trim() || "0");
-
-    setBusyAction("CREATE_PROJECT");
-    setToast(null);
-    try {
-      const res = await fetch("/api/v2/governance", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "BOOTSTRAP_PROJECT",
-          projectId: pid,
-          projectName: cleanName,
-          scaleTier: newProjTier,
-          contractValueInr: Number.isFinite(budgetNum) && budgetNum >= 0 ? budgetNum : 0,
-          members: [
-            {
-              actorId,
-              displayName: cleanFounder,
-              role: founderRole,
-              licenseRef: founderLicense.trim() || undefined,
-            },
-          ],
-        }),
-      });
-      const json = await res.json();
-      if (res.ok) {
-        setNewProjName("");
-        setNewProjBudget("");
-        setFounderName("");
-        setFounderLicense("");
-        setShowTeamPanel(true);
-        setToast({
-          kind: "ok",
-          title: `Workspace '${cleanName}' Created`,
-          detail: "Signed role session active. Register your Architect, SEOR, MEP Engineer & Contractor to generate their 1-tap invite links.",
-        });
-        await loadWorkspace();
-      } else {
-        setToast({ kind: "error", title: "Creation Failed", detail: json.error || "Could not create project." });
-      }
-    } finally {
-      setBusyAction(null);
-    }
+  const handleLeaveProject = async () => {
+    setBusyAction("LEAVE");
+    await fetch("/api/v2/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "LEAVE_PROJECT" }),
+    });
+    router.push("/projects");
   };
 
   const handleLogout = async () => {
@@ -478,7 +434,7 @@ export default function LiveViewV2OperatingSystemPage() {
           action: "ADD_MEMBER",
           newActorId,
           displayName: memberName.trim(),
-          designationCode: memberRole,
+          designationCode: memberDesignation,
           licenseRef: memberLicense.trim() || undefined,
         }),
       });
@@ -491,7 +447,7 @@ export default function LiveViewV2OperatingSystemPage() {
         setToast({
           kind: "ok",
           title: `${json.addedMember.displayName} Added`,
-          detail: `Role-locked invite link minted for ${ROLE_META[json.addedMember.role as Role].label}. Share it on WhatsApp so they sign in on their own device.`,
+          detail: "1-tap role invite link minted. Share it directly on WhatsApp.",
         });
         await loadWorkspace();
       } else {
@@ -518,7 +474,7 @@ export default function LiveViewV2OperatingSystemPage() {
         setToast({
           kind: "ok",
           title: `Invite Link Ready for ${json.displayName}`,
-          detail: "Copied to clipboard. Opening this link signs them into their role-locked outlook only.",
+          detail: "Copied to clipboard — or tap Share on WhatsApp below.",
         });
       } else {
         setToast({ kind: "blocked", title: "Invite Blocked", detail: json.error || "Cannot mint invite." });
@@ -563,7 +519,6 @@ export default function LiveViewV2OperatingSystemPage() {
         setToast({ kind: "blocked", title: "Upload Rejected", detail: json.error || "Failed to store file." });
       }
     } catch {
-      // Basement / zero-signal fallback: cache photo locally for automatic sync once online
       const reader = new FileReader();
       reader.onload = () => {
         const entry = {
@@ -583,7 +538,7 @@ export default function LiveViewV2OperatingSystemPage() {
         setToast({
           kind: "ok",
           title: "Saved to Offline Field Queue",
-          detail: `No signal detected — '${file.name}' is safely cached on your device and will auto-sync when online.`,
+          detail: `No signal — '${file.name}' is safely cached and will auto-sync when online.`,
         });
       };
       reader.readAsDataURL(file);
@@ -599,7 +554,7 @@ export default function LiveViewV2OperatingSystemPage() {
       return;
     }
     if (typeof navigator === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      setToast({ kind: "error", title: "Microphone Unavailable", detail: "Allow microphone access or type your site notes directly." });
+      setToast({ kind: "error", title: "Microphone Unavailable", detail: "Allow microphone access or type notes directly." });
       return;
     }
     try {
@@ -641,11 +596,11 @@ export default function LiveViewV2OperatingSystemPage() {
       recorder.start();
       setRecordingGateId(gateId);
     } catch {
-      setToast({ kind: "error", title: "Mic Permission Denied", detail: "Enable microphone permission in browser settings to record site notes." });
+      setToast({ kind: "error", title: "Mic Permission Denied", detail: "Enable microphone permission in browser settings." });
     }
   };
 
-    const runAction = async (label: string, payload: Record<string, unknown>) => {
+  const runAction = async (label: string, payload: Record<string, unknown>) => {
     setBusyAction(label);
     setToast(null);
     try {
@@ -656,6 +611,10 @@ export default function LiveViewV2OperatingSystemPage() {
       });
       const json = await res.json();
       if (res.ok) {
+        if (json.deletedProjectId) {
+          router.replace("/projects");
+          return;
+        }
         setToast({
           kind: "ok",
           title: label,
@@ -668,8 +627,6 @@ export default function LiveViewV2OperatingSystemPage() {
               ? `Hold active • Escrow locked (${formatInr(json.escrowLockedInr)}) • ${json.ncrId}`
               : json.revisionNo
               ? `${json.drawingCode} Rev ${json.revisionNo} frozen as Active GFC.`
-              : json.deletedProjectId
-              ? "Project and all private evidence removed cleanly."
               : `Recorded cleanly (Status: ${json.status || "OK"}).`,
         });
       } else {
@@ -692,6 +649,7 @@ export default function LiveViewV2OperatingSystemPage() {
   const isTeamAdmin = ["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(viewerRole);
   const isBudgetAdmin = ["HOMEOWNER", "QS_FINANCE"].includes(viewerRole);
   const canAnnotatePins = ["SEOR", "ARCHITECT", "MEP_ENGINEER"].includes(viewerRole);
+  const canManageFloors = ["HOMEOWNER", "ARCHITECT", "SEOR"].includes(viewerRole);
   const activeStructDrawing = workspace?.activeDrawings?.find((d) => d.drawing_code === "STR-S1");
 
   const visibleGates = useMemo(() => {
@@ -701,6 +659,16 @@ export default function LiveViewV2OperatingSystemPage() {
     }
     return gates;
   }, [workspace?.gates, isSupervisorFieldMode]);
+
+  const priorityGate = useMemo(() => {
+    return (
+      visibleGates.find((g) => g.laymanView.trafficLight === "RED") ||
+      visibleGates.find((g) => g.proView.status === "IN_REVIEW") ||
+      visibleGates.find((g) => g.proView.status !== "APPROVED") ||
+      visibleGates[0] ||
+      null
+    );
+  }, [visibleGates]);
 
   const handlePinsUpdated = (assetId: string, pins: FaultPin[]) => {
     setLightboxAsset((prev) => (prev && prev.asset_id === assetId ? { ...prev, fault_pins: pins } : prev));
@@ -713,55 +681,104 @@ export default function LiveViewV2OperatingSystemPage() {
     return "bg-amber-500/12 text-amber-700 border-amber-500/30";
   };
 
-  return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased selection:bg-slate-900 selection:text-white">
-      {/* Top Frosted Glass Bar */}
-      <header className="sticky top-0 z-30 backdrop-blur-xl bg-white/85 border-b border-black/[0.06]">
-        <div className="max-w-6xl mx-auto px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm tracking-tight shadow-sm">
-              Q
+  // =========================================================================
+  // MICRO / FLIP COVER / WATCH-SCALE GLANCE VIEW (< 340px width)
+  // =========================================================================
+  if (vp.hydrated && vp.tier === "MICRO" && !expandMicroMode && workspace?.authenticated && workspace.project && workspace.laymanSummary && viewer) {
+    const light = workspace.laymanSummary.overallTrafficLight;
+    return (
+      <div className="min-h-[100dvh] bg-[#0B0C0E] text-white p-3 pt-safe pb-safe flex flex-col justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold tracking-tight truncate">{workspace.project.project_name}</span>
+          <span
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+              light === "GREEN" ? "bg-emerald-400" : light === "RED" ? "bg-rose-500 animate-pulse" : "bg-amber-400"
+            }`}
+          />
+        </div>
+
+        <div className="rounded-2xl bg-white/[0.08] border border-white/10 p-3 text-center space-y-1">
+          <div className="text-[10px] uppercase tracking-wider text-white/55">
+            {light === "GREEN" ? "All Verified" : light === "RED" ? "Hold Active" : "In Progress"}
+          </div>
+          {!isSupervisorFieldMode && (
+            <div className="text-xl font-semibold tabular-nums tracking-tight">
+              {formatInr(workspace.laymanSummary.moneySafeInEscrowInr)}
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-semibold text-[15px] tracking-tight">Quadillar LiveView</span>
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-black/[0.05] text-black/65">
+          )}
+          <div className="text-[11px] text-white/65">{workspace.laymanSummary.stagesCleared}</div>
+        </div>
+
+        {priorityGate && (
+          <div className="rounded-2xl bg-white/[0.06] border border-white/10 p-2.5 space-y-1">
+            <div className="text-[10px] uppercase tracking-wider text-white/50 truncate">{priorityGate.stageName}</div>
+            <div className="text-xs font-semibold leading-snug line-clamp-2">{priorityGate.laymanView.headline}</div>
+            <div className="text-[10px] text-white/70 line-clamp-2">{priorityGate.laymanView.whatYouNeedToDo}</div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            onClick={() => void loadWorkspace()}
+            className="min-h-[42px] rounded-xl bg-white/10 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
+          </button>
+          <button
+            onClick={() => setExpandMicroMode(true)}
+            className="min-h-[42px] rounded-xl bg-white text-black text-[11px] font-semibold cursor-pointer"
+          >
+            Full OS
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-[100dvh] bg-[#F5F5F7] text-[#1D1D1F] antialiased selection:bg-slate-900 selection:text-white pb-24 lg:pb-10">
+      {/* ADAPTIVE FROSTED HEADER — Single Clean Row on Mobile/Flip/Tablet, Full Cockpit on Desktop */}
+      <header className="sticky top-0 z-30 backdrop-blur-xl bg-white/85 border-b border-black/[0.06] pt-safe">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              onClick={() => void handleLeaveProject()}
+              title="Back to Projects Hub"
+              className="w-9 h-9 shrink-0 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm shadow-sm cursor-pointer"
+            >
+              Q
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <span className="font-semibold text-[14px] sm:text-[15px] tracking-tight truncate">
+                  {workspace?.project?.project_name || "Quadillar LiveView"}
+                </span>
+                <span className="hidden sm:inline text-[11px] font-medium px-2 py-0.5 rounded-full bg-black/[0.05] text-black/65 shrink-0">
                   Universal OS
                 </span>
               </div>
-              <p className="text-[11px] text-black/50">
-                Cryptographically role-locked • Private visual proof • Zero bypasses
+              <p className="text-[11px] text-black/50 truncate">
+                {viewer ? `${viewer.displayName} • ${ROLE_META[viewerRole].label}` : "Loading workspace…"}
               </p>
             </div>
           </div>
 
+          {/* Desktop Controls (>= lg) */}
           {workspace?.authenticated && viewer && (
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="hidden lg:flex items-center gap-2 shrink-0">
               <button
-                onClick={async () => {
-                  await fetch("/api/v2/account", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ action: "LEAVE_PROJECT" }),
-                  });
-                  router.push("/projects");
-                }}
+                onClick={() => void handleLeaveProject()}
                 className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1 cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" /> Projects
               </button>
-              <div className="px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-900 text-xs font-medium flex items-center gap-1.5">
-                {roleIcon(viewerRole)}
-                <span>{viewer.displayName}</span>
-                <span className="opacity-65">({ROLE_META[viewerRole].label})</span>
-              </div>
 
               {isTeamAdmin && (
                 <button
                   onClick={() => setShowTeamPanel((v) => !v)}
                   className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-black/10 hover:bg-black/[0.03] text-black/80 flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Users className="w-3.5 h-3.5" /> Team & Invites ({workspace.members?.length || 0})
+                  <Users className="w-3.5 h-3.5" /> Team ({workspace.members?.length || 0})
                 </button>
               )}
 
@@ -794,40 +811,145 @@ export default function LiveViewV2OperatingSystemPage() {
                 onClick={() => void handleLogout()}
                 disabled={busyAction !== null}
                 className="p-2 rounded-full bg-black/[0.04] hover:bg-black/[0.09] text-black/65 cursor-pointer"
-                title="Sign out of this role session"
+                title="Sign out"
               >
                 <LogOut className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          {/* Mobile / Tablet Compact Action Pair (< lg) */}
+          {workspace?.authenticated && viewer && (
+            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
+              {vp.tier === "MICRO" && (
+                <button
+                  onClick={() => setExpandMicroMode(false)}
+                  className="px-2.5 py-1.5 rounded-full bg-black/[0.06] text-[11px] font-semibold cursor-pointer"
+                >
+                  Glance
+                </button>
+              )}
+              <button
+                onClick={() => void loadWorkspace()}
+                className="w-10 h-10 rounded-full bg-black/[0.04] flex items-center justify-center text-black/70 cursor-pointer"
+                aria-label="Refresh workspace"
+              >
+                <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
+              </button>
+              <button
+                onClick={() => setShowMobileMenu((v) => !v)}
+                className="w-10 h-10 rounded-full bg-[#1D1D1F] text-white flex items-center justify-center cursor-pointer"
+                aria-label="Open workspace menu"
+              >
+                {showMobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
             </div>
           )}
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-5 py-7 space-y-6">
+      {/* MOBILE / TABLET SLIDE-DOWN UTILITY SHEET */}
+      {showMobileMenu && workspace?.authenticated && viewer && (
+        <div className="lg:hidden fixed inset-x-0 top-[62px] z-40 px-3.5">
+          <div className="rounded-3xl bg-white/95 backdrop-blur-2xl border border-black/10 shadow-2xl p-4 space-y-2.5">
+            <div className="flex items-center justify-between pb-2 border-b border-black/[0.06] text-xs">
+              <span className="font-semibold flex items-center gap-1.5">
+                {roleIcon(viewerRole)} {viewer.displayName}
+              </span>
+              <span className="text-[11px] text-black/55">{ROLE_META[viewerRole].label}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => {
+                  setShowMobileMenu(false);
+                  void handleLeaveProject();
+                }}
+                className="min-h-[44px] px-3 rounded-2xl bg-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> All Projects
+              </button>
+
+              {canManageFloors && (
+                <button
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    setShowFloorModal((v) => !v);
+                  }}
+                  className="min-h-[44px] px-3 rounded-2xl bg-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Building2 className="w-3.5 h-3.5" /> + Add Floor
+                </button>
+              )}
+
+              {!isLaymanMode && !isSupervisorFieldMode && (
+                <>
+                  <button
+                    onClick={() => {
+                      setShowMobileMenu(false);
+                      setShowRailsPanel((v) => !v);
+                    }}
+                    className="min-h-[44px] px-3 rounded-2xl bg-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Activity className="w-3.5 h-3.5 text-emerald-600" />
+                    Rails ({railsStatus.filter((r) => r.status === "LIVE").length}/{railsStatus.length || 5})
+                  </button>
+                  <Link
+                    href="/console"
+                    onClick={() => setShowMobileMenu(false)}
+                    className="min-h-[44px] px-3 rounded-2xl bg-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5"
+                  >
+                    Pro Console <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </>
+              )}
+
+              {isLaymanMode && (
+                <button
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    setShowLegalSeal((v) => !v);
+                  }}
+                  className="min-h-[44px] px-3 rounded-2xl bg-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Eye className="w-3.5 h-3.5" /> {showLegalSeal ? "Hide Seals" : "Legal Seals"}
+                </button>
+              )}
+
+              <button
+                onClick={() => {
+                  setShowMobileMenu(false);
+                  void handleLogout();
+                }}
+                className="min-h-[44px] px-3 rounded-2xl bg-rose-50 text-rose-700 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Sign Out
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <main className="max-w-6xl mx-auto px-3.5 sm:px-5 py-4 sm:py-7 space-y-4 sm:space-y-6">
         {/* External Production Rails Status Panel */}
         {showRailsPanel && railsStatus.length > 0 && (
-          <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-5 shadow-sm space-y-3">
+          <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-600" /> External Production Rails Status
+                <Activity className="w-4 h-4 text-emerald-600" /> External Production Rails
               </div>
-              <button
-                onClick={() => setShowRailsPanel(false)}
-                className="text-xs text-black/50 hover:text-black cursor-pointer"
-              >
+              <button onClick={() => setShowRailsPanel(false)} className="text-xs text-black/50 hover:text-black cursor-pointer">
                 Close
               </button>
             </div>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
               {railsStatus.map((r) => (
                 <div key={r.id} className="rounded-2xl bg-[#F5F5F7] p-3 border border-black/[0.05]">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-semibold">{r.label}</span>
                     <span
-                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                        r.status === "LIVE"
-                          ? "bg-emerald-500/15 text-emerald-800"
-                          : "bg-amber-500/15 text-amber-800"
+                      className={`text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0 ${
+                        r.status === "LIVE" ? "bg-emerald-500/15 text-emerald-800" : "bg-amber-500/15 text-amber-800"
                       }`}
                     >
                       {r.status}
@@ -856,220 +978,71 @@ export default function LiveViewV2OperatingSystemPage() {
             ) : (
               <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
             )}
-            <div className="text-xs leading-relaxed">
+            <div className="text-xs leading-relaxed flex-1 min-w-0">
               <div className="font-semibold text-[13px]">{toast.title}</div>
-              <div className="opacity-85 mt-0.5">{toast.detail}</div>
+              <div className="opacity-85 mt-0.5 break-words">{toast.detail}</div>
             </div>
+            <button onClick={() => setToast(null)} className="text-black/40 hover:text-black cursor-pointer">
+              <X className="w-4 h-4" />
+            </button>
           </div>
         )}
 
-        {/* UNAUTHENTICATED CLEAN-SLATE ENTRY (Zero Cross-Tenant Leakage, Zero Demo Data) */}
-        {!loading && !workspace?.authenticated && (
-          <div className="grid lg:grid-cols-[1.2fr_0.8fr] gap-6 items-start max-w-5xl mx-auto">
-            {/* Left: Initialize a New Real Project */}
-            <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-6 sm:p-8 shadow-sm">
-              <div className="flex items-center gap-3 mb-5">
-                <div className="w-10 h-10 rounded-2xl bg-[#1D1D1F] text-white flex items-center justify-center">
-                  <FolderPlus className="w-5 h-5" />
-                </div>
-                <div>
-                  <h1 className="text-lg font-semibold tracking-tight">Initialize a Governed Project</h1>
-                  <p className="text-xs text-black/55">
-                    Clean zero-state workspace. Adaptive controls scale from a family home to Mega-EPC.
-                  </p>
-                </div>
-              </div>
-
-              <form onSubmit={handleCreateProject} className="space-y-4">
-                <div className="grid sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                      Project Name
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={newProjName}
-                      onChange={(e) => setNewProjName(e.target.value)}
-                      placeholder="Enter real project or site name"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                      Project Scale Tier
-                    </label>
-                    <select
-                      value={newProjTier}
-                      onChange={(e) => setNewProjTier(e.target.value as ScaleTier)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                    >
-                      <option value="HOME_VILLA">Home / Villa (Guided Photos, Zero PLC)</option>
-                      <option value="COMMERCIAL_MIDRISE">Commercial / Mid-Rise (GFC + NABL + 3D)</option>
-                      <option value="MEGA_EPC">Mega-EPC / Infra (Full PLC, ULIP, EVM)</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-3 gap-3.5">
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                      Contract Budget (INR)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={newProjBudget}
-                      onChange={(e) => setNewProjBudget(e.target.value)}
-                      placeholder="0"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm tabular-nums focus:outline-none focus:border-black/35"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                      Your Name
-                    </label>
-                    <input
-                      required
-                      type="text"
-                      value={founderName}
-                      onChange={(e) => setFounderName(e.target.value)}
-                      placeholder="Full name"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                      Your Role
-                    </label>
-                    <select
-                      value={founderRole}
-                      onChange={(e) => setFounderRole(e.target.value as Role)}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                    >
-                      {(Object.keys(ROLE_META) as Role[]).map((r) => (
-                        <option key={r} value={r}>
-                          {ROLE_META[r].label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {["ARCHITECT", "SEOR", "MEP_ENGINEER"].includes(founderRole) && (
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/55 mb-1">
-                      Professional License / Registration ID
-                    </label>
-                    <input
-                      type="text"
-                      value={founderLicense}
-                      onChange={(e) => setFounderLicense(e.target.value)}
-                      placeholder="COA / Structural / MEP Registration Number"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/35"
-                    />
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={busyAction !== null}
-                  className="w-full py-2.5 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer shadow-sm"
-                >
-                  {busyAction === "CREATE_PROJECT" ? "Creating Clean Workspace…" : "Initialize Clean Workspace"}
-                </button>
-              </form>
-            </section>
-
-            {/* Right: Claim Role-Locked Invite Link */}
-            <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-6 sm:p-8 shadow-sm space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-600/12 text-emerald-800 flex items-center justify-center">
-                  <KeyRound className="w-5 h-5" />
-                </div>
-                <div>
-                  <h2 className="text-base font-semibold tracking-tight">Join via Role Invite</h2>
-                  <p className="text-xs text-black/55">
-                    Architects, Engineers, Contractors & Supervisors sign in strictly to their assigned authority.
-                  </p>
-                </div>
-              </div>
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void claimInviteToken(inviteInput);
-                }}
-                className="space-y-3"
-              >
-                <input
-                  required
-                  type="text"
-                  value={inviteInput}
-                  onChange={(e) => setInviteInput(e.target.value)}
-                  placeholder="Paste invite link or token from project owner"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs font-mono focus:outline-none focus:border-black/35"
-                />
-                <button
-                  type="submit"
-                  disabled={busyAction !== null || !inviteInput.trim()}
-                  className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-45 text-white text-xs font-semibold cursor-pointer"
-                >
-                  {busyAction === "CLAIM_INVITE" ? "Verifying Invite…" : "Unlock My Role Session"}
-                </button>
-              </form>
-            </section>
+        {/* Loading Placeholder */}
+        {loading && !workspace?.project && (
+          <div className="rounded-3xl bg-white/80 border border-black/[0.06] p-12 text-center text-xs text-black/45">
+            Loading governed workspace…
           </div>
         )}
 
-        {/* TEAM & 1-TAP ROLE INVITE ROSTER (Owner / Architect / QS Only) */}
+        {/* TEAM & 1-TAP WHATSAPP INVITE ROSTER */}
         {workspace?.authenticated && isTeamAdmin && showTeamPanel && (
-          <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-6 shadow-sm space-y-4">
+          <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-4 sm:p-6 shadow-sm space-y-4">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-black/75" />
-                <h2 className="text-sm font-semibold">Team Authority Roster & 1-Tap Role Invites</h2>
+                <h2 className="text-sm font-semibold">Team Roster & 1-Tap Invites</h2>
               </div>
               <button onClick={() => setShowTeamPanel(false)} className="text-xs text-black/50 hover:text-black cursor-pointer">
                 Close
               </button>
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {(workspace.members || []).map((m) => (
-                <div key={m.actor_id} className="rounded-2xl bg-[#F5F5F7] p-3.5 border border-black/[0.05] space-y-2">
+                <div key={m.actor_id} className="rounded-2xl bg-[#F5F5F7] p-3.5 border border-black/[0.05] space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-xs font-semibold flex items-center gap-1.5">
-                        {roleIcon(m.role)} {m.display_name}
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold flex items-center gap-1.5 truncate">
+                        {roleIcon(m.role)} <span className="truncate">{m.display_name}</span>
                       </div>
-                      <div className="text-[11px] text-black/55 mt-0.5">
-                        {ROLE_META[m.role].label}
+                      <div className="text-[11px] text-black/55 mt-0.5 truncate">
+                        {m.designation_label || ROLE_META[m.role].label}
                         {m.license_ref ? ` • ${m.license_ref}` : ""}
                       </div>
                     </div>
                     <button
                       onClick={() => void mintInviteForExisting(m.actor_id)}
                       disabled={busyAction !== null}
-                      className="px-2.5 py-1.5 rounded-xl bg-white border border-black/10 hover:bg-black/[0.04] text-[11px] font-medium flex items-center gap-1 cursor-pointer"
+                      className="shrink-0 min-h-[38px] px-3 py-1.5 rounded-xl bg-white border border-black/10 hover:bg-black/[0.04] text-[11px] font-semibold flex items-center gap-1 cursor-pointer"
                     >
-                      <Copy className="w-3 h-3" /> Mint Invite Link
+                      <Copy className="w-3 h-3" /> Invite
                     </button>
                   </div>
                   {inviteLinksByActor[m.actor_id] && (
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <div className="rounded-xl bg-white border border-emerald-500/30 px-2.5 py-1.5 text-[10px] font-mono text-emerald-900 break-all">
                         {inviteLinksByActor[m.actor_id]}
                       </div>
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
-                          `Quadillar LiveView Invite — ${workspace.project?.project_name || "Project"}\nRole: ${ROLE_META[m.role].label}\nTap to open your verified workspace: ${inviteLinksByActor[m.actor_id]}`
+                          `Quadillar LiveView Invite — ${workspace.project?.project_name || "Project"}\nRole: ${m.designation_label || ROLE_META[m.role].label}\nTap to open your verified workspace: ${inviteLinksByActor[m.actor_id]}`
                         )}`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold"
+                        className="inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold w-full sm:w-auto"
                       >
-                        <MessageCircle className="w-3 h-3" /> Share on WhatsApp
+                        <MessageCircle className="w-3.5 h-3.5" /> Share on WhatsApp
                       </a>
                     </div>
                   )}
@@ -1077,19 +1050,19 @@ export default function LiveViewV2OperatingSystemPage() {
               ))}
             </div>
 
-            <form onSubmit={handleAddMember} className="pt-3 border-t border-black/[0.06] grid sm:grid-cols-4 gap-2.5">
+            <form onSubmit={handleAddMember} className="pt-3 border-t border-black/[0.06] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
               <input
                 required
                 type="text"
                 value={memberName}
                 onChange={(e) => setMemberName(e.target.value)}
-                placeholder="Collaborator name"
-                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
+                placeholder="Collaborator full name"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs focus:outline-none"
               />
               <select
-                value={memberRole}
-                onChange={(e) => setMemberRole(e.target.value as Role)}
-                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
+                value={memberDesignation}
+                onChange={(e) => setMemberDesignation(e.target.value)}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs focus:outline-none"
               >
                 {STAKEHOLDER_GROUPS.map((grp) => (
                   <optgroup key={grp} label={grp}>
@@ -1106,12 +1079,12 @@ export default function LiveViewV2OperatingSystemPage() {
                 value={memberLicense}
                 onChange={(e) => setMemberLicense(e.target.value)}
                 placeholder="License / Reg. ID (optional)"
-                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={busyAction !== null}
-                className="px-4 py-2 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
               >
                 Add & Mint Invite
               </button>
@@ -1125,7 +1098,7 @@ export default function LiveViewV2OperatingSystemPage() {
                     void runAction("Delete Project", { action: "DELETE_PROJECT" });
                   }
                 }}
-                className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 text-[11px] font-medium flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" /> Wipe Project & Storage
               </button>
@@ -1136,12 +1109,13 @@ export default function LiveViewV2OperatingSystemPage() {
         {/* AUTHENTICATED ROLE-LOCKED WORKSPACE */}
         {workspace?.authenticated && workspace.project && workspace.laymanSummary && viewer && (
           <>
-            <section className="rounded-3xl bg-white/90 backdrop-blur-xl border border-black/[0.07] p-6 shadow-[0_2px_20px_rgba(0,0,0,0.03)]">
-              <div className="flex flex-wrap items-start justify-between gap-4">
+            {/* Adaptive Hero Card */}
+            <section className="rounded-3xl bg-white/90 backdrop-blur-xl border border-black/[0.07] p-4 sm:p-6 shadow-[0_2px_20px_rgba(0,0,0,0.03)]">
+              <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
                 <div className="max-w-2xl">
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${trafficBadge(
+                      className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold px-2.5 py-1 rounded-full border ${trafficBadge(
                         workspace.laymanSummary.overallTrafficLight
                       )}`}
                     >
@@ -1157,43 +1131,49 @@ export default function LiveViewV2OperatingSystemPage() {
                       {workspace.laymanSummary.overallTrafficLight === "GREEN"
                         ? "All Active Gates Verified"
                         : workspace.laymanSummary.overallTrafficLight === "RED"
-                        ? "Safety Hold Active — Escrow Protected"
+                        ? "Hold Active — Escrow Safe"
                         : "Verification In Progress"}
                     </span>
-                    <span className="text-xs px-2.5 py-1 rounded-full bg-black/[0.04] text-black/65 font-medium">
+                    <span className="text-[11px] px-2.5 py-1 rounded-full bg-black/[0.04] text-black/65 font-medium">
                       {workspace.project.scale_tier.replace("_", " ")}
                     </span>
-                    <span className="text-xs px-2.5 py-1 rounded-full bg-black/[0.04] text-black/65 font-medium">
+                    <span className="hidden sm:inline text-[11px] px-2.5 py-1 rounded-full bg-black/[0.04] text-black/65 font-medium">
                       {ROLE_META[viewerRole].outlook}
                     </span>
                   </div>
 
-                  <h1 className="text-2xl font-semibold tracking-tight mt-3">{workspace.project.project_name}</h1>
-                  <p className="text-sm text-black/60 mt-1">{ROLE_META[viewerRole].helper}</p>
+                  <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-2.5">
+                    {workspace.project.project_name}
+                  </h1>
+                  <p className="text-xs sm:text-sm text-black/60 mt-1 leading-relaxed">
+                    {ROLE_META[viewerRole].helper}
+                  </p>
                 </div>
 
                 {!isSupervisorFieldMode && (
-                  <div className="flex flex-wrap items-stretch gap-3">
-                    <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3 border border-black/[0.05] min-w-[170px]">
+                  <div className="grid grid-cols-2 lg:flex items-stretch gap-2.5 sm:gap-3">
+                    <div className="rounded-2xl bg-[#F5F5F7] px-3.5 py-3 border border-black/[0.05] lg:min-w-[175px]">
                       <div className="text-[11px] text-black/50 font-medium flex items-center gap-1">
-                        <IndianRupee className="w-3 h-3" /> Protected in Escrow
+                        <IndianRupee className="w-3 h-3" /> In Escrow
                       </div>
-                      <div className="text-xl font-semibold tracking-tight tabular-nums mt-0.5">
+                      <div className="text-lg sm:text-xl font-semibold tracking-tight tabular-nums mt-0.5 truncate">
                         {formatInr(workspace.laymanSummary.moneySafeInEscrowInr)}
                       </div>
-                      <div className="text-[11px] text-black/50 mt-0.5">{workspace.laymanSummary.stagesCleared}</div>
+                      <div className="text-[11px] text-black/50 mt-0.5 truncate">
+                        {workspace.laymanSummary.stagesCleared}
+                      </div>
                     </div>
 
-                    <div className="rounded-2xl bg-[#F5F5F7] px-4 py-3 border border-black/[0.05] min-w-[165px]">
+                    <div className="rounded-2xl bg-[#F5F5F7] px-3.5 py-3 border border-black/[0.05] lg:min-w-[170px]">
                       <div className="text-[11px] text-black/50 font-medium flex items-center gap-1">
-                        <FileCheck2 className="w-3 h-3" /> Active GFC Drawing
+                        <FileCheck2 className="w-3 h-3" /> Active GFC
                       </div>
-                      <div className="text-sm font-semibold mt-1">
+                      <div className="text-xs sm:text-sm font-semibold mt-1 truncate">
                         {activeStructDrawing
                           ? `${activeStructDrawing.drawing_code} • Rev ${activeStructDrawing.revision_no}`
                           : "Awaiting Freeze"}
                       </div>
-                      <div className="text-[11px] text-black/50 font-mono mt-0.5">
+                      <div className="text-[10px] sm:text-[11px] text-black/50 font-mono mt-0.5 truncate">
                         {activeStructDrawing ? `${activeStructDrawing.file_sha256.slice(0, 12)}…` : "No active GFC"}
                       </div>
                     </div>
@@ -1201,8 +1181,8 @@ export default function LiveViewV2OperatingSystemPage() {
                 )}
               </div>
 
-              {/* Navigation Pills: Stage Gates vs Owner Wall X-Ray Vault */}
-              <div className="mt-5 pt-4 border-t border-black/[0.05] flex flex-wrap items-center justify-between gap-3">
+              {/* Desktop Inline Sub-Nav (>= lg) — Mobile uses Bottom Thumb Dock */}
+              <div className="hidden lg:flex mt-5 pt-4 border-t border-black/[0.05] items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setActiveTab("GATES")}
@@ -1227,7 +1207,7 @@ export default function LiveViewV2OperatingSystemPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  {["HOMEOWNER", "ARCHITECT", "SEOR"].includes(viewerRole) && (
+                  {canManageFloors && (
                     <button
                       onClick={() => setShowFloorModal((v) => !v)}
                       className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-black/[0.05] hover:bg-black/[0.10] text-black/80 flex items-center gap-1.5 cursor-pointer"
@@ -1246,7 +1226,7 @@ export default function LiveViewV2OperatingSystemPage() {
                   )}
                   <button
                     onClick={() => void loadWorkspace()}
-                    className="p-1.5 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] text-black/70 cursor-pointer"
+                    className="p-2 rounded-xl bg-black/[0.04] hover:bg-black/[0.08] text-black/70 cursor-pointer"
                     title="Refresh live state"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
@@ -1259,17 +1239,17 @@ export default function LiveViewV2OperatingSystemPage() {
             {(isOffline || offlineQueue.length > 0) && (
               <div className="rounded-2xl bg-amber-50 border border-amber-500/30 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
                 <div className="flex items-center gap-2">
-                  <WifiOff className="w-4 h-4 text-amber-700" />
+                  <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
                   <span>
                     {isOffline
-                      ? `Offline Mode Active — ${offlineQueue.length} photo(s) queued safely on this device.`
-                      : `${offlineQueue.length} offline field photo(s) ready to sync to private storage.`}
+                      ? `Offline Mode — ${offlineQueue.length} photo(s) safely cached on device.`
+                      : `${offlineQueue.length} offline field photo(s) ready to sync.`}
                   </span>
                 </div>
                 {!isOffline && offlineQueue.length > 0 && (
                   <button
                     onClick={() => void syncOfflineQueue()}
-                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
+                    className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer"
                   >
                     Sync Now
                   </button>
@@ -1278,9 +1258,9 @@ export default function LiveViewV2OperatingSystemPage() {
             )}
 
             {/* DYNAMIC PER-FLOOR / WING COMPOSER */}
-            {showFloorModal && ["HOMEOWNER", "ARCHITECT", "SEOR"].includes(viewerRole) && (
-              <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-5 shadow-sm flex flex-wrap items-end gap-3">
-                <div className="flex-1 min-w-[200px]">
+            {showFloorModal && canManageFloors && (
+              <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-4 sm:p-5 shadow-sm grid grid-cols-1 sm:grid-cols-[1fr_180px_auto] gap-3 items-end">
+                <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/50 mb-1">
                     Floor / Wing / Zone Name
                   </label>
@@ -1289,12 +1269,12 @@ export default function LiveViewV2OperatingSystemPage() {
                     value={newFloorLabel}
                     onChange={(e) => setNewFloorLabel(e.target.value)}
                     placeholder="e.g. Second Floor, Terrace Slab, Wing B"
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs focus:outline-none"
                   />
                 </div>
-                <div className="w-44">
+                <div>
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-black/50 mb-1">
-                    Floor Escrow (INR, opt.)
+                    Floor Escrow (INR)
                   </label>
                   <input
                     type="number"
@@ -1302,7 +1282,7 @@ export default function LiveViewV2OperatingSystemPage() {
                     value={newFloorBudget}
                     onChange={(e) => setNewFloorBudget(e.target.value)}
                     placeholder="0"
-                    className="w-full px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs tabular-nums focus:outline-none"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs tabular-nums focus:outline-none"
                   />
                 </div>
                 <button
@@ -1317,7 +1297,7 @@ export default function LiveViewV2OperatingSystemPage() {
                     setNewFloorBudget("");
                     setShowFloorModal(false);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#1D1D1F] disabled:opacity-40 hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                  className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1D1D1F] disabled:opacity-40 hover:bg-black text-white text-xs font-semibold cursor-pointer"
                 >
                   Add Structural + MEP Gates
                 </button>
@@ -1326,22 +1306,22 @@ export default function LiveViewV2OperatingSystemPage() {
 
             {/* OWNER WALL X-RAY VAULT TAB */}
             {activeTab === "XRAY_VAULT" && (
-              <section className="rounded-3xl bg-white/95 border border-black/[0.07] p-6 space-y-4">
+              <section className="rounded-3xl bg-white/95 border border-black/[0.07] p-4 sm:p-6 space-y-4">
                 <div>
                   <h2 className="text-base font-semibold tracking-tight flex items-center gap-2">
                     <ScanLine className="w-4 h-4 text-sky-600" /> Permanent Wall & Slab X-Ray Vault
                   </h2>
                   <p className="text-xs text-black/60 mt-1">
-                    Every concealed plumbing, electrical conduit, and waterproofing proof uploaded in Stage 4 is preserved privately by room/zone so you always know what sits behind finished walls.
+                    Concealed plumbing, wiring, and waterproofing photos uploaded in Stage 4 are preserved privately by room/zone.
                   </p>
                 </div>
 
                 {!workspace.xrayVault || workspace.xrayVault.length === 0 ? (
                   <div className="rounded-2xl bg-[#F5F5F7] p-8 text-center text-xs text-black/50">
-                    No concealed service photos archived yet. Once Stage 4 photos are uploaded, they appear here automatically.
+                    No concealed service photos archived yet. Stage 4 uploads appear here automatically.
                   </div>
                 ) : (
-                  <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {workspace.xrayVault.map((item) => (
                       <button
                         key={item.asset_id}
@@ -1350,9 +1330,9 @@ export default function LiveViewV2OperatingSystemPage() {
                       >
                         {item.signed_url && item.mime_type.startsWith("image/") ? (
                           /* eslint-disable-next-line @next/next/no-img-element */
-                          <img src={item.signed_url} alt={item.file_name} className="w-full h-40 object-cover" />
+                          <img src={item.signed_url} alt={item.file_name} className="w-full h-44 object-cover" />
                         ) : (
-                          <div className="h-40 flex items-center justify-center text-xs text-black/45">Document</div>
+                          <div className="h-44 flex items-center justify-center text-xs text-black/45">Document</div>
                         )}
                         <div className="p-3">
                           <div className="text-xs font-semibold">{item.room_or_zone}</div>
@@ -1385,12 +1365,12 @@ export default function LiveViewV2OperatingSystemPage() {
                   return (
                     <div
                       key={gate.gateId}
-                      className="rounded-3xl bg-white/90 backdrop-blur-xl border border-black/[0.07] p-5 shadow-[0_1px_12px_rgba(0,0,0,0.025)] space-y-4"
+                      className="rounded-3xl bg-white/90 backdrop-blur-xl border border-black/[0.07] p-4 sm:p-5 shadow-[0_1px_12px_rgba(0,0,0,0.025)] space-y-4"
                     >
-                      <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3.5">
                         <div className="space-y-1.5 max-w-2xl">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[11px] font-semibold uppercase tracking-wider text-black/45">
+                          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                            <span className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-black/45">
                               {gate.stageName}
                             </span>
                             <span
@@ -1401,20 +1381,22 @@ export default function LiveViewV2OperatingSystemPage() {
                               {lv.trafficLight === "GREEN"
                                 ? "Verified Safe"
                                 : lv.trafficLight === "RED"
-                                ? "Paused — Fix Required"
+                                ? "Fix Required"
                                 : pv.status === "IN_REVIEW"
                                 ? "Pending Sign-Off"
-                                : "Awaiting Site Proof"}
+                                : "Awaiting Proof"}
                             </span>
                             {openPinCount > 0 && (
                               <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-rose-500/12 text-rose-700">
-                                <MapPin className="w-3 h-3" /> {openPinCount} Fault Pin(s)
+                                <MapPin className="w-3 h-3" /> {openPinCount} Pin(s)
                               </span>
                             )}
                           </div>
 
-                          <h2 className="text-[17px] font-semibold tracking-tight">{lv.headline}</h2>
-                          <p className="text-sm text-black/65 leading-relaxed">{lv.plainExplanation}</p>
+                          <h2 className="text-[16px] sm:text-[17px] font-semibold tracking-tight leading-snug">
+                            {lv.headline}
+                          </h2>
+                          <p className="text-xs sm:text-sm text-black/65 leading-relaxed">{lv.plainExplanation}</p>
 
                           <div
                             className={`mt-2 rounded-2xl px-3.5 py-2.5 text-xs leading-relaxed border ${
@@ -1431,13 +1413,15 @@ export default function LiveViewV2OperatingSystemPage() {
                         </div>
 
                         {!isSupervisorFieldMode && (
-                          <div className="flex flex-col items-end gap-2 min-w-[190px]">
+                          <div className="flex flex-row md:flex-col items-center md:items-end justify-between gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-black/[0.05] md:min-w-[190px]">
                             {!isDrawingGate && (
-                              <div className="text-right">
+                              <div className="md:text-right">
                                 <div className="text-[11px] text-black/45 font-medium">Stage Escrow</div>
-                                <div className="text-lg font-semibold tabular-nums">{formatInr(lv.moneyProtectedInr)}</div>
+                                <div className="text-base sm:text-lg font-semibold tabular-nums">
+                                  {formatInr(lv.moneyProtectedInr)}
+                                </div>
                                 {isBudgetAdmin && pv.status !== "APPROVED" && (
-                                  <div className="mt-1.5 flex items-center justify-end gap-1">
+                                  <div className="mt-1.5 flex items-center md:justify-end gap-1.5">
                                     <input
                                       type="number"
                                       min="0"
@@ -1446,7 +1430,7 @@ export default function LiveViewV2OperatingSystemPage() {
                                         setBudgetDraftByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
                                       }
                                       placeholder="Set INR"
-                                      className="w-24 px-2 py-1 rounded-lg bg-[#F5F5F7] border border-black/10 text-[11px] tabular-nums focus:outline-none"
+                                      className="w-28 px-2.5 py-1.5 rounded-lg bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-[11px] tabular-nums focus:outline-none"
                                     />
                                     <button
                                       disabled={busyAction !== null || !budgetDraftByGate[gate.gateId]}
@@ -1457,7 +1441,7 @@ export default function LiveViewV2OperatingSystemPage() {
                                           stagePayoutInr: Number(budgetDraftByGate[gate.gateId]),
                                         })
                                       }
-                                      className="px-2 py-1 rounded-lg bg-black/[0.07] hover:bg-black/[0.12] text-[11px] font-medium cursor-pointer"
+                                      className="px-3 py-1.5 rounded-lg bg-black/[0.07] hover:bg-black/[0.12] text-xs font-semibold cursor-pointer"
                                     >
                                       Save
                                     </button>
@@ -1466,44 +1450,44 @@ export default function LiveViewV2OperatingSystemPage() {
                               </div>
                             )}
                             <div className="text-right text-[11px] text-black/50">
-                              Sign-off authority:{" "}
+                              Sign-off:{" "}
                               <span className="font-semibold text-black/80">{pv.requiredApproverRoles.join(" + ")}</span>
                             </div>
                           </div>
                         )}
                       </div>
 
-                      {/* Real Visual Evidence Gallery (Click Any Photo for Zoomable Fault Pin-Drop Lightbox) */}
+                      {/* Horizontal Scroll-Snap Visual Evidence Gallery */}
                       {gate.media && gate.media.length > 0 && (
-                        <div className="pt-2">
+                        <div className="pt-1">
                           <div className="text-[11px] font-semibold uppercase tracking-wider text-black/45 mb-2">
-                            Verified Visual Proof ({gate.media.length}) —{" "}
-                            {canAnnotatePins ? "Click any photo to inspect or drop red fault pins" : "Click any photo to inspect"}
+                            Verified Proof ({gate.media.length}) —{" "}
+                            {canAnnotatePins ? "Tap to inspect, run 4K AI or pin" : "Tap to inspect"}
                           </div>
-                          <div className="flex items-center gap-3 overflow-x-auto pb-1">
+                          <div className="flex items-center gap-3 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-1">
                             {gate.media.map((m) => {
                               const unresolved = (m.fault_pins || []).filter((p) => !p.resolved).length;
                               return (
                                 <button
                                   key={m.asset_id}
                                   onClick={() => setLightboxAsset(m)}
-                                  className="shrink-0 w-36 rounded-2xl overflow-hidden border border-black/10 hover:border-black/35 bg-[#F5F5F7] text-left transition cursor-pointer relative"
+                                  className="snap-start shrink-0 w-36 sm:w-40 rounded-2xl overflow-hidden border border-black/10 hover:border-black/35 bg-[#F5F5F7] text-left transition cursor-pointer relative"
                                 >
                                   {m.signed_url && m.mime_type.startsWith("image/") ? (
                                     /* eslint-disable-next-line @next/next/no-img-element */
-                                    <img src={m.signed_url} alt={m.file_name} className="w-36 h-24 object-cover" />
+                                    <img src={m.signed_url} alt={m.file_name} className="w-full h-24 sm:h-28 object-cover" />
                                   ) : (
-                                    <div className="w-36 h-24 flex items-center justify-center text-[11px] text-black/50 font-mono">
+                                    <div className="w-full h-24 sm:h-28 flex items-center justify-center text-[11px] text-black/50 font-mono">
                                       PDF Blueprint
                                     </div>
                                   )}
                                   {unresolved > 0 && (
-                                    <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow">
+                                    <span className="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow">
                                       {unresolved} pin
                                     </span>
                                   )}
                                   <div className="p-2">
-                                    <div className="text-[11px] font-medium truncate">{m.room_or_zone}</div>
+                                    <div className="text-[11px] font-semibold truncate">{m.room_or_zone}</div>
                                     <div className="text-[10px] text-black/45 truncate">{m.file_name}</div>
                                   </div>
                                 </button>
@@ -1513,30 +1497,30 @@ export default function LiveViewV2OperatingSystemPage() {
                         </div>
                       )}
 
-                      {/* Role-Specific Controls */}
+                      {/* Adaptive Role-Specific Controls (Full-Width Touch Stack on Mobile/Flip, Inline Toolbar on Desktop) */}
                       <div className="pt-3 border-t border-black/[0.06]">
                         {isDrawingGate ? (
                           canFreezeDrawing ? (
-                            <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-center gap-2.5">
                               <input
                                 type="text"
                                 value={drawingCode}
                                 onChange={(e) => setDrawingCode(e.target.value.toUpperCase())}
                                 placeholder="STR-S1"
-                                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-32 font-mono"
+                                className="w-full lg:w-32 px-3 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs font-mono"
                               />
                               <select
                                 value={drawingDiscipline}
                                 onChange={(e) => setDrawingDiscipline(e.target.value as any)}
-                                className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs"
+                                className="w-full lg:w-auto px-3 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs"
                               >
                                 <option value="STRUCTURAL">Structural (SEOR)</option>
                                 <option value="ARCHITECTURAL">Architectural</option>
                                 <option value="MEP">MEP</option>
                               </select>
-                              <label className="px-3 py-2 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
-                                <Upload className="w-3.5 h-3.5" />
-                                {uploadedBlueprintName || "Upload Blueprint (.pdf / .png / .jpg)"}
+                              <label className="w-full lg:w-auto min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+                                <Upload className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{uploadedBlueprintName || "Upload Blueprint (.pdf / .png)"}</span>
                                 <input
                                   type="file"
                                   accept=".pdf,image/png,image/jpeg,image/webp"
@@ -1557,35 +1541,36 @@ export default function LiveViewV2OperatingSystemPage() {
                                     fileSha256: uploadedBlueprintSha,
                                   })
                                 }
-                                className="px-4 py-2 rounded-xl bg-[#1D1D1F] disabled:opacity-40 hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                className="w-full lg:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1D1D1F] disabled:opacity-40 hover:bg-black text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                               >
                                 <FileCheck2 className="w-3.5 h-3.5" /> Freeze Active GFC
                               </button>
                             </div>
                           ) : (
                             <div className="text-xs text-black/55 flex items-center gap-1.5">
-                              <Lock className="w-3.5 h-3.5 text-black/45" />
+                              <Lock className="w-3.5 h-3.5 text-black/45 shrink-0" />
                               Blueprint freeze authority is locked to licensed consultants.
                             </div>
                           )
                         ) : (
-                          <div className="flex flex-wrap items-center justify-between gap-3">
-                            <div className="flex flex-wrap items-center gap-2.5">
+                          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                            <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2.5 flex-1">
                               {canSubmit && pv.status !== "APPROVED" && (
                                 <>
                                   <input
                                     type="text"
                                     value={roomByGate[gate.gateId] || ""}
                                     onChange={(e) => setRoomByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))}
-                                    placeholder="Room / Zone (e.g. Master Bath / Slab 1)"
-                                    className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-52 focus:outline-none"
+                                    placeholder="Room / Zone (e.g. Slab 1)"
+                                    className="w-full sm:w-48 px-3 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs focus:outline-none"
                                   />
-                                  <label className="px-3.5 py-2 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-medium flex items-center gap-1.5 cursor-pointer">
-                                    <Camera className="w-3.5 h-3.5" />
+                                  <label className="w-full sm:w-auto min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] hover:bg-black/[0.07] border border-black/10 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+                                    <Camera className="w-4 h-4" />
                                     Upload Site Photo
                                     <input
                                       type="file"
                                       accept="image/jpeg,image/png,image/webp,application/pdf"
+                                      capture="environment"
                                       onChange={(e) => {
                                         const f = e.target.files?.[0];
                                         if (!f) return;
@@ -1600,37 +1585,41 @@ export default function LiveViewV2OperatingSystemPage() {
                                       className="hidden"
                                     />
                                   </label>
-                                  <input
-                                    type="text"
-                                    value={proofNotesByGate[gate.gateId] || ""}
-                                    onChange={(e) =>
-                                      setProofNotesByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
-                                    }
-                                    placeholder="Work / fix notes…"
-                                    className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-44 focus:outline-none"
-                                  />
-                                  <button
-                                    type="button"
-                                    disabled={transcribingGateId === gate.gateId}
-                                    onClick={() => void toggleVoiceNote(gate.gateId, lv.headline)}
-                                    title="Record Hindi / Hinglish / English voice note"
-                                    className={`px-2.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1 cursor-pointer border transition ${
-                                      recordingGateId === gate.gateId
-                                        ? "bg-rose-600 border-rose-600 text-white animate-pulse"
-                                        : "bg-[#F5F5F7] hover:bg-black/[0.08] border-black/10 text-black/75"
-                                    }`}
-                                  >
-                                    {recordingGateId === gate.gateId ? (
-                                      <>
-                                        <Square className="w-3 h-3" /> Stop
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Mic className="w-3.5 h-3.5" />
-                                        {transcribingGateId === gate.gateId ? "…" : "Voice"}
-                                      </>
-                                    )}
-                                  </button>
+
+                                  <div className="flex items-center gap-2 w-full sm:w-auto">
+                                    <input
+                                      type="text"
+                                      value={proofNotesByGate[gate.gateId] || ""}
+                                      onChange={(e) =>
+                                        setProofNotesByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
+                                      }
+                                      placeholder="Site notes…"
+                                      className="flex-1 sm:w-44 px-3 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs focus:outline-none"
+                                    />
+                                    <button
+                                      type="button"
+                                      disabled={transcribingGateId === gate.gateId}
+                                      onClick={() => void toggleVoiceNote(gate.gateId, lv.headline)}
+                                      title="Record Hindi / Hinglish / English voice note"
+                                      className={`shrink-0 min-h-[44px] px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer border transition ${
+                                        recordingGateId === gate.gateId
+                                          ? "bg-rose-600 border-rose-600 text-white animate-pulse"
+                                          : "bg-[#F5F5F7] hover:bg-black/[0.08] border-black/10 text-black/75"
+                                      }`}
+                                    >
+                                      {recordingGateId === gate.gateId ? (
+                                        <>
+                                          <Square className="w-3.5 h-3.5" /> Stop
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Mic className="w-4 h-4" />
+                                          {transcribingGateId === gate.gateId ? "…" : "Voice"}
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+
                                   <button
                                     disabled={busyAction !== null}
                                     onClick={() =>
@@ -1645,7 +1634,7 @@ export default function LiveViewV2OperatingSystemPage() {
                                         },
                                       })
                                     }
-                                    className="px-4 py-2 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
+                                    className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold cursor-pointer"
                                   >
                                     {pv.status === "REJECTED_REMEDIATION" ? "Re-Submit Fix" : "Submit for Sign-Off"}
                                   </button>
@@ -1664,9 +1653,9 @@ export default function LiveViewV2OperatingSystemPage() {
                                         remarks: `Verified & signed off by ${viewer.displayName} (${viewerRole}).`,
                                       })
                                     }
-                                    className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                    className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                                   >
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> Sign Off & Approve
+                                    <CheckCircle2 className="w-4 h-4" /> Sign Off & Approve
                                   </button>
                                   <input
                                     type="text"
@@ -1675,7 +1664,7 @@ export default function LiveViewV2OperatingSystemPage() {
                                       setRejectRemarksByGate((prev) => ({ ...prev, [gate.gateId]: e.target.value }))
                                     }
                                     placeholder="Required rectification instruction…"
-                                    className="px-3 py-2 rounded-xl bg-[#F5F5F7] border border-black/10 text-xs w-60 focus:outline-none"
+                                    className="w-full sm:w-60 px-3 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-xs focus:outline-none"
                                   />
                                   <button
                                     disabled={busyAction !== null || !(rejectRemarksByGate[gate.gateId] || "").trim()}
@@ -1687,76 +1676,76 @@ export default function LiveViewV2OperatingSystemPage() {
                                         remarks: (rejectRemarksByGate[gate.gateId] || "").trim(),
                                       })
                                     }
-                                    className="px-4 py-2 rounded-xl bg-rose-600 disabled:opacity-40 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                    className="w-full sm:w-auto min-h-[44px] px-4 py-2.5 rounded-xl bg-rose-600 disabled:opacity-40 hover:bg-rose-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                                   >
-                                    <AlertTriangle className="w-3.5 h-3.5" /> Hold & Lock Escrow
+                                    <AlertTriangle className="w-4 h-4" /> Hold & Lock Escrow
                                   </button>
                                 </>
                               )}
 
                               {pv.status === "IN_REVIEW" && !isAuthorizedApprover && (
                                 <div className="text-xs text-black/55 flex items-center gap-1.5">
-                                  <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                                   Sign-off is locked exclusively to{" "}
                                   <strong className="text-black/80">{pv.requiredApproverRoles.join(" + ")}</strong>.
                                 </div>
                               )}
                             </div>
 
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 shrink-0">
                               {pv.status === "APPROVED" && !isSupervisorFieldMode && (
                                 <button
                                   onClick={() => setCertGate(gate)}
-                                  className="px-3.5 py-2 rounded-xl bg-black/[0.05] hover:bg-black/[0.10] text-black/80 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                                  className="min-h-[44px] px-3.5 py-2 rounded-xl bg-black/[0.05] hover:bg-black/[0.10] text-black/80 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                                 >
-                                  <FileBadge2 className="w-3.5 h-3.5" /> Signed Cert (PDF)
+                                  <FileBadge2 className="w-4 h-4" /> Signed Cert (PDF)
                                 </button>
                               )}
-                            {!isSupervisorFieldMode && lv.moneyProtectedInr > 0 && (
-                              <button
-                                disabled={busyAction !== null || pv.status !== "APPROVED"}
-                                onClick={() =>
-                                  void runAction(`Release Escrow (${formatInr(lv.moneyProtectedInr)})`, {
-                                    action: "RELEASE_STAGE_PAYMENT",
-                                    gateId: gate.gateId,
-                                  })
-                                }
-                                className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition ${
-                                  pv.status === "APPROVED"
-                                    ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm"
-                                    : "bg-black/[0.04] text-black/45 cursor-not-allowed"
-                                }`}
-                              >
-                                {pv.status === "APPROVED" ? (
-                                  <>
-                                    <Unlock className="w-3.5 h-3.5" /> Release {formatInr(lv.moneyProtectedInr)}
-                                  </>
-                                ) : (
-                                  <>
-                                    <Clock className="w-3.5 h-3.5" /> Escrow Locked
-                                  </>
-                                )}
-                              </button>
-                            )}
+                              {!isSupervisorFieldMode && lv.moneyProtectedInr > 0 && (
+                                <button
+                                  disabled={busyAction !== null || pv.status !== "APPROVED"}
+                                  onClick={() =>
+                                    void runAction(`Release Escrow (${formatInr(lv.moneyProtectedInr)})`, {
+                                      action: "RELEASE_STAGE_PAYMENT",
+                                      gateId: gate.gateId,
+                                    })
+                                  }
+                                  className={`min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition ${
+                                    pv.status === "APPROVED"
+                                      ? "bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer shadow-sm"
+                                      : "bg-black/[0.04] text-black/45 cursor-not-allowed"
+                                  }`}
+                                >
+                                  {pv.status === "APPROVED" ? (
+                                    <>
+                                      <Unlock className="w-3.5 h-3.5" /> Release {formatInr(lv.moneyProtectedInr)}
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Clock className="w-3.5 h-3.5" /> Escrow Locked
+                                    </>
+                                  )}
+                                </button>
+                              )}
                             </div>
                           </div>
                         )}
                       </div>
 
                       {(showLegalSeal || (!isLaymanMode && !isSupervisorFieldMode)) && (
-                        <div className="pt-3 border-t border-dashed border-black/[0.08] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono text-black/55">
-                          <div>
+                        <div className="pt-3 border-t border-dashed border-black/[0.08] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1.5 text-[11px] font-mono text-black/55">
+                          <div className="truncate">
                             <span className="text-black/35">GATE:</span> {pv.gateType}
                           </div>
-                          <div>
+                          <div className="truncate">
                             <span className="text-black/35">SIGN-OFFS:</span> {pv.approvedByRoles.length}/
                             {pv.requiredApproverRoles.length}
                           </div>
-                          <div>
+                          <div className="truncate">
                             <span className="text-black/35">GFC SHA:</span>{" "}
                             {pv.activeDrawingSha256 ? `${pv.activeDrawingSha256.slice(0, 12)}…` : "N/A"}
                           </div>
-                          <div>
+                          <div className="truncate">
                             <span className="text-black/35">PROOF SHA:</span>{" "}
                             {pv.submissionSha256 ? `${pv.submissionSha256.slice(0, 12)}…` : "pending"}
                           </div>
@@ -1771,6 +1760,87 @@ export default function LiveViewV2OperatingSystemPage() {
         )}
       </main>
 
+      {/* APPLE-HIG FROSTED BOTTOM THUMB DOCK (Phones, Flips & Tablets < lg) */}
+      {workspace?.authenticated && viewer && (
+        <nav
+          aria-label="Workspace quick navigation"
+          className="lg:hidden fixed bottom-0 inset-x-0 z-30 backdrop-blur-2xl bg-white/90 border-t border-black/[0.08] pb-safe"
+        >
+          <div className="max-w-lg mx-auto px-2 pt-1.5 grid grid-cols-4 gap-1">
+            <button
+              onClick={() => {
+                setActiveTab("GATES");
+                setShowTeamPanel(false);
+                setShowMobileMenu(false);
+              }}
+              className={`min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
+                activeTab === "GATES" && !showTeamPanel ? "bg-[#1D1D1F] text-white" : "text-black/60"
+              }`}
+            >
+              <Layers className="w-4 h-4" />
+              <span>Stages ({visibleGates.length})</span>
+            </button>
+
+            {!isSupervisorFieldMode ? (
+              <button
+                onClick={() => {
+                  setActiveTab("XRAY_VAULT");
+                  setShowTeamPanel(false);
+                  setShowMobileMenu(false);
+                }}
+                className={`min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
+                  activeTab === "XRAY_VAULT" && !showTeamPanel ? "bg-[#1D1D1F] text-white" : "text-black/60"
+                }`}
+              >
+                <ScanLine className="w-4 h-4" />
+                <span>X-Ray ({workspace.xrayVault?.length || 0})</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => void loadWorkspace()}
+                className="min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-black/60 cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                <span>Field Sync</span>
+              </button>
+            )}
+
+            {isTeamAdmin ? (
+              <button
+                onClick={() => {
+                  setShowTeamPanel((v) => !v);
+                  setShowMobileMenu(false);
+                }}
+                className={`min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
+                  showTeamPanel ? "bg-[#1D1D1F] text-white" : "text-black/60"
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>Team ({workspace.members?.length || 0})</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => void handleLeaveProject()}
+                className="min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-black/60 cursor-pointer"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>Projects</span>
+              </button>
+            )}
+
+            <button
+              onClick={() => setShowMobileMenu((v) => !v)}
+              className={`min-h-[50px] rounded-2xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold cursor-pointer ${
+                showMobileMenu ? "bg-[#1D1D1F] text-white" : "text-black/60"
+              }`}
+            >
+              <Menu className="w-4 h-4" />
+              <span>More</span>
+            </button>
+          </div>
+        </nav>
+      )}
+
       {/* Printable BSA-63 Signed Stage Certificate Modal */}
       {certGate && workspace?.project && (
         <InspectionCertificateModal
@@ -1782,7 +1852,7 @@ export default function LiveViewV2OperatingSystemPage() {
         />
       )}
 
-      {/* Zoomable Visual Proof Lightbox with Fault Pin-Drop */}
+      {/* Zoomable Visual Proof Lightbox with 4K AI Pre-Check & Fault Pin-Drop */}
       {lightboxAsset && (
         <VisualProofLightbox
           asset={lightboxAsset}

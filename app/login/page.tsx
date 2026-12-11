@@ -154,7 +154,7 @@ export default function LoginAndVerificationPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] flex flex-col justify-between p-5 sm:p-8">
+    <div className="min-h-[100dvh] bg-[#F5F5F7] text-[#1D1D1F] flex flex-col justify-between px-3.5 py-4 sm:p-8 pt-safe pb-safe">
       {/* Minimal Brand Header — Zero Navigation Tabs */}
       <div className="max-w-5xl w-full mx-auto flex items-center justify-between">
         <div className="flex items-center gap-3">
@@ -166,7 +166,7 @@ export default function LoginAndVerificationPage() {
             <div className="text-[11px] text-black/50">Universal Construction Governance OS</div>
           </div>
         </div>
-        <div className="text-[11px] text-black/50 flex items-center gap-1.5">
+        <div className="hidden sm:flex text-[11px] text-black/50 items-center gap-1.5">
           <Lock className="w-3.5 h-3.5" /> Verified Identity Required
         </div>
       </div>
@@ -185,7 +185,7 @@ export default function LoginAndVerificationPage() {
           </div>
         )}
 
-        <div className="rounded-3xl bg-white/95 backdrop-blur-xl border border-black/[0.08] p-6 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.05)] space-y-6">
+        <div className="rounded-3xl bg-white/95 backdrop-blur-xl border border-black/[0.08] p-4 sm:p-8 shadow-[0_12px_40px_rgba(0,0,0,0.05)] space-y-5 sm:space-y-6">
           {/* Mode Switch */}
           <div className="grid grid-cols-2 p-1 rounded-2xl bg-[#F5F5F7] border border-black/[0.05]">
             <button
@@ -244,7 +244,7 @@ export default function LoginAndVerificationPage() {
                       value={loginEmail}
                       onChange={(e) => setLoginEmail(e.target.value)}
                       placeholder="name@company.com"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                     />
                   </div>
                 </div>
@@ -261,7 +261,7 @@ export default function LoginAndVerificationPage() {
                       value={loginPassword}
                       onChange={(e) => setLoginPassword(e.target.value)}
                       placeholder="Enter your password"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                     />
                   </div>
                 </div>
@@ -270,7 +270,7 @@ export default function LoginAndVerificationPage() {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full py-3 rounded-2xl bg-[#1D1D1F] hover:bg-black disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="w-full min-h-[46px] py-3 rounded-2xl bg-[#1D1D1F] hover:bg-black disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 {busy ? "Verifying Session…" : "Sign In"} <ArrowRight className="w-4 h-4" />
               </button>
@@ -303,7 +303,7 @@ export default function LoginAndVerificationPage() {
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="Enter your full name"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                   />
                 </div>
 
@@ -318,7 +318,7 @@ export default function LoginAndVerificationPage() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="name@firm.com"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                     />
                   </div>
                   <div>
@@ -332,7 +332,7 @@ export default function LoginAndVerificationPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Create strong password"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                     />
                   </div>
                 </div>
@@ -345,7 +345,7 @@ export default function LoginAndVerificationPage() {
                     required
                     value={designationCode}
                     onChange={(e) => setDesignationCode(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                   >
                     <option value="">— Select your exact role in construction —</option>
                     {STAKEHOLDER_GROUPS.map((group) => (
@@ -380,7 +380,7 @@ export default function LoginAndVerificationPage() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-2xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                className="w-full min-h-[46px] py-3 rounded-2xl bg-[#1D1D1F] hover:bg-black text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
               >
                 Continue to Contact & Credential Verification <ArrowRight className="w-4 h-4" />
               </button>
@@ -416,7 +416,7 @@ export default function LoginAndVerificationPage() {
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
                         placeholder="+91 98XXXXXXXX"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                       />
                     </div>
                   </div>
@@ -431,7 +431,7 @@ export default function LoginAndVerificationPage() {
                       value={cityState}
                       onChange={(e) => setCityState(e.target.value)}
                       placeholder="e.g. Lucknow, UP"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                     />
                   </div>
                 </div>
@@ -449,7 +449,7 @@ export default function LoginAndVerificationPage() {
                         value={organizationName}
                         onChange={(e) => setOrganizationName(e.target.value)}
                         placeholder="Registered firm, studio, or agency name"
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm focus:outline-none focus:border-black/40"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm min-h-[44px] focus:outline-none focus:border-black/40"
                       />
                     </div>
                   </div>
@@ -469,7 +469,7 @@ export default function LoginAndVerificationPage() {
                         value={credentialNumber}
                         onChange={(e) => setCredentialNumber(e.target.value)}
                         placeholder={selectedDesignation.credentialPlaceholder}
-                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-sm font-mono focus:outline-none focus:border-black/40"
+                        className="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-[#F5F5F7] border border-black/10 text-[16px] sm:text-sm font-mono min-h-[44px] focus:outline-none focus:border-black/40"
                       />
                     </div>
                   </div>
@@ -487,14 +487,14 @@ export default function LoginAndVerificationPage() {
                 <button
                   type="button"
                   onClick={() => setSignupStep(1)}
-                  className="px-4 py-3 rounded-2xl bg-black/[0.05] hover:bg-black/[0.09] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 min-h-[46px] py-3 rounded-2xl bg-black/[0.05] hover:bg-black/[0.09] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <ArrowLeft className="w-4 h-4" /> Back
                 </button>
                 <button
                   type="submit"
                   disabled={busy}
-                  className="flex-1 py-3 rounded-2xl bg-[#1D1D1F] hover:bg-black disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
+                  className="flex-1 min-h-[46px] py-3 rounded-2xl bg-[#1D1D1F] hover:bg-black disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   {busy ? "Creating Verified Profile…" : "Complete Verification & Enter Hub"}
