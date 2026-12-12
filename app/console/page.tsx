@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import AwsAecComputeWorkbench from "@/components/console/AwsAecComputeWorkbench";
 import {
   Activity,
   ArrowLeft,
@@ -382,6 +383,9 @@ export default function ProEngineeringCommandCenterPage() {
         ))}
       </div>
 
+      {/* Deterministic AWS Mumbai AEC Compute Workbench */}
+      <AwsAecComputeWorkbench />
+
       {/* Active GFC Drawings & External Rails Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Active GFC Registry */}
@@ -429,7 +433,7 @@ export default function ProEngineeringCommandCenterPage() {
               <Activity className="w-4 h-4 text-emerald-400" /> Live External Production Rails
             </h2>
             <span className="text-[11px] text-zinc-400">
-              {rails.filter((r) => r.status === "LIVE").length}/{rails.length || 5} Live
+              {rails.filter((r) => r.status === "LIVE").length}/{rails.length || 6} Live
             </span>
           </div>
           <div className="space-y-2">
