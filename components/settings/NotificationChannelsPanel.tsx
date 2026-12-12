@@ -160,7 +160,7 @@ export function NotificationChannelsPanel() {
   const handleTestDesktopPopup = async () => {
     setTestingChannel("device");
     const res = await fireDesktopDevicePopup({
-      title: "HTTP 422 Hold • Transfer Girder TG-03",
+      title: "HTTP 422 Hold • Active Structural Gate",
       body: "₹62,00,000 frozen on RA-BILL-14 (IS 456 cube & thermal breach). Click to inspect.",
       url: "/finance/ra-bills",
       tag: `quadillar-test-${Date.now()}`,

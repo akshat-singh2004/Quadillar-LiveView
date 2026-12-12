@@ -108,26 +108,26 @@ export default function QuadmaxKernelFloatingWidget() {
         timestamp: "LIVE",
         activeAgentChain: ["PRIME-COMMAND", "MINERVA-ARCH", "ARGUS-SPATIAL", "GRIDLINE-DELTA"],
         scopeLabel: "All Domains (360°)",
-        siteLabel: "PRJ-01: Project Vanguard Commercial Hub",
+        siteLabel: "Active LiveView Project",
         standardRef: "ISO 19650-2 • IS 456:2000",
         content:
-          `${greeting}, Principal Architect. QUADMAX Kernel is locked onto Project Vanguard Commercial Hub (UP-LDA-VANGUARD-CAMPUS • INR 864.50 Cr EPC Baseline • +/-1.8 mm LiDAR RMS). ${initialAlerts.length} active governance item(s) tracked:\n\n` +
+          `${greeting}, Principal Architect. QUADMAX Kernel is locked onto your active Quadillar LiveView project workspace. ${initialAlerts.length} active governance item(s) tracked:\n\n` +
           initialAlerts
             .map((a) => `• [${a.floorOrZone}]: ${a.headline} (${a.deviationMetric}).`)
             .join("\n"),
         metrics: [
-          { label: "Active Site", value: "PRJ-01 Vanguard", tone: "nominal" },
+          { label: "Active Site", value: "Active Project", tone: "nominal" },
           { label: "EPC Baseline", value: "INR 864.50 Cr", tone: "nominal" },
-          { label: "Transfer Girder", value: "TG-03 Monitored", tone: "watch" },
+          { label: "Transfer Girder", value: "Active Zone Monitored", tone: "watch" },
           { label: "LiDAR RMS", value: "+/-1.8 mm", tone: "nominal" },
         ],
         citations: [
-          { label: "Focus TG-03 in 3D BIM", href: "/site/digital-twin?zone=BIT-4-TG03&ncr=NCR-2026-STR-042", tag: "3D BIM" },
+          { label: "Open 3D BIM Twin", href: "/site/digital-twin", tag: "3D BIM" },
           { label: "BSA Section 63 Vault", href: "/closeout/audit-vault", tag: "65B VAULT" },
         ],
         followUps: [
           "What did the site engineer report a moment ago?",
-          "Check Transfer Girder TG-03 IS 456 core gate status",
+          "Check active IS 456 concrete core gate status",
         ],
       },
     ];
@@ -329,7 +329,7 @@ export default function QuadmaxKernelFloatingWidget() {
               lowerCmd.includes("3d"))
           ) {
             const wantsHeatmap = lowerCmd.includes("heatmap") || lowerCmd.includes("millimeter") || lowerCmd.includes("tolerance") || lowerCmd.includes("offset");
-            router.push(wantsHeatmap ? "/site/digital-twin?zone=BIT-4-TG03&ncr=NCR-2026-STR-042&heatmap=1" : "/site/digital-twin?zone=BIT-4-TG03&ncr=NCR-2026-STR-042");
+            router.push(wantsHeatmap ? "/site/digital-twin&heatmap=1" : "/site/digital-twin");
             if (wantsHeatmap) {
               window.dispatchEvent(new CustomEvent("quadillar-heatmap-toggle", { detail: true }));
             }
@@ -737,7 +737,7 @@ export default function QuadmaxKernelFloatingWidget() {
                 className="rounded-lg border px-2 py-1 font-bold truncate"
                 title="UP-LDA-VANGUARD-CAMPUS"
               >
-                PRJ-01: Vanguard Hub
+                LiveView Kernel
               </div>
             </div>
 

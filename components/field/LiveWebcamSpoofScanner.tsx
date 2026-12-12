@@ -26,7 +26,7 @@ export default function LiveWebcamSpoofScanner({
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [claimedElement, setClaimedElement] = useState(
-    "Tower A / BIT-4 – Level 3 Transfer Girder TG-03 (M50 Concrete)"
+    "Active Structural Zone — RCC Pour Verification"
   );
   const [isScanning, setIsScanning] = useState(false);
   const [verdict, setVerdict] = useState<VisionSpoofVerdict | null>(null);
@@ -131,7 +131,7 @@ export default function LiveWebcamSpoofScanner({
     ctx.font = "bold 20px monospace";
     ctx.fillText("CORRUGATED CARDBOARD EDGE SPOOF", 48, 150);
     ctx.font = "14px monospace";
-    ctx.fillText("CLAIMED AS: M50 CONCRETE GIRDER TG-03", 68, 185);
+    ctx.fillText("CLAIMED AS: STRUCTURAL RCC POUR", 68, 185);
     await runForensicScan(canvas.toDataURL("image/jpeg", 0.85));
   };
 
