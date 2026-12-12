@@ -15,7 +15,7 @@ import {
   PortfolioProjectNode,
 } from "@/lib/agents/portfolioSentinelMesh";
 
-export const CANONICAL_DEFAULT_PROJECT_ID = "GOMTI-NAGAR-PH1-FITOUT";
+export const CANONICAL_DEFAULT_PROJECT_ID = "";
 export const ACTIVE_PROJECT_COOKIE = "quadillar_active_project";
 export const PROJECT_CHANGE_EVENT = "quadillar:project-changed";
 

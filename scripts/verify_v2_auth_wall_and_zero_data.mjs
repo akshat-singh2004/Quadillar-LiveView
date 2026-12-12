@@ -140,9 +140,10 @@ const rAddSeor = await owner.json("POST", "/api/v2/governance", {
 });
 const rClaim = await seor.json("POST", "/api/v2/session", { action: "CLAIM_INVITE", token: rAddSeor.data.inviteToken });
 const rSeorCons = await seor.rawGet("/console");
-check("Z8", "29-Role Invite Claim Grants SEOR Project Access & Technical /console Access (200)",
-  rAddSeor.status === 200 && rClaim.status === 200 && rSeorCons.status === 200,
-  rSeorCons.status, `seorRole=${rClaim.data.session?.role} consoleHttp=${rSeorCons.status}`);
+const consoleClean = !/Vanguard|GOMTI-NAGAR-PH1-FITOUT|Soffit Node #TG-03|RH 68%/i.test(rSeorCons.text) && rSeorCons.text.includes("Pro Engineering Command Center");
+check("Z8", "29-Role Invite Grants SEOR /console (200) With ZERO Ghost Demo Data",
+  rAddSeor.status === 200 && rClaim.status === 200 && rSeorCons.status === 200 && consoleClean,
+  rSeorCons.status, `seorRole=${rClaim.data.session?.role} consoleHttp=${rSeorCons.status} zeroGhostData=${consoleClean}`);
 
 // Z9: Self-Cleaning Zero-Data Teardown (delete ephemeral project + both ephemeral user accounts)
 const rDelProj = await owner.json("POST", "/api/v2/governance", { action: "DELETE_PROJECT" });

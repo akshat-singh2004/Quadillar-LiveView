@@ -23,7 +23,7 @@ export function CommandPalette() {
 
   const items: PaletteItem[] = useMemo(
     () => [
-      { id: "act-stress", label: "Activate TG-03 Extreme Failure Cascade (HTTP 422)", group: "Governor Actions", keywords: "stress fail 422 tg-03 freeze", action: () => setMode("stress-test") },
+      { id: "act-stress", label: "Run Molecular Governor Simulation", group: "Governor Actions", keywords: "simulate governor check", action: () => setMode("stress-test") },
       { id: "act-pass", label: "Switch to Rectified Compliant State (HTTP 200)", group: "Governor Actions", keywords: "compliant green pass 200 release", action: () => setMode("compliant") },
       { id: "act-wind", label: "Simulate 18.5 m/s Wind Gust (Crane Lockout)", group: "Governor Actions", keywords: "wind gust crane ptw eot is875", action: () => patchInput({ windSpeedMs: 18.5 }) },
       { id: "nav-home", label: "Command Center", group: "Command & Spatial", keywords: "home dashboard overview", href: "/" },
@@ -125,7 +125,7 @@ export function CommandPalette() {
                 execute(filtered[selectedIdx]);
               }
             }}
-            placeholder="Jump to route, TG-03 action, QR stickers, BSA certificate, or settings…"
+            placeholder="Jump to module, QR anchors, BSA certificate, or settings…"
             className="flex-1 bg-transparent text-sm text-white outline-none placeholder:text-zinc-500"
           />
           <button

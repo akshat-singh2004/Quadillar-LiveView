@@ -1,865 +1,493 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, ArrowUpRight, ShieldCheck, Activity, Mic, Box, Camera, FileCheck, SlidersHorizontal, Play, Compass, AlertOctagon } from "lucide-react";
-import { supabase } from "@/lib/supabaseClient";
-import { VANGUARD_GENOME } from "@/lib/project/vanguardGenome";
-import { FieldGroundingRecord } from "@/lib/grounding/fieldGroundingSchema";
-import FieldGroundingDrawer from "@/components/field/FieldGroundingDrawer";
-import WhatsAppFieldCommsDrawer from "@/components/field/WhatsAppFieldCommsDrawer";
-import LiveWebcamSpoofScanner from "@/components/field/LiveWebcamSpoofScanner";
-import ComplianceCertificateModal from "@/components/commercial/ComplianceCertificateModal";
-import QualityEscrowKillSwitch from "@/components/commercial/QualityEscrowKillSwitch";
-import NCRDrawer from "@/components/quality/NCRDrawer";
-import ProvenancePill from "@/components/ui/ProvenancePill";
-import { useActiveProject } from "@/context/ProjectContext";
-import { useLiveviewTheme } from "@/lib/theme/liveviewTheme";
+import {
+  Activity,
+  ArrowLeft,
+  ArrowUpRight,
+  Building2,
+  CheckCircle2,
+  Compass,
+  FileCheck2,
+  IndianRupee,
+  Layers,
+  LogOut,
+  MapPin,
+  RefreshCw,
+  ScanLine,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
 
-interface AuditStreamEntry {
-  id: string;
-  timeStr: string;
-  governor: string;
-  provenance: string;
-  title: string;
-  detail: string;
-  hash: string;
-}
-
-interface GovernorTerminalOption {
-  label: string;
-  href: string;
-  metric: string;
-}
-
-interface GovernorCardSpec {
-  id: string;
-  name: string;
-  domain: string;
+interface ActiveDrawing {
+  id: number;
+  drawing_code: string;
+  discipline: string;
+  revision_no: number;
+  file_sha256: string;
   status: string;
-  summary: string;
-  defaultHref: string;
-  defaultMetric: string;
-  terminals: GovernorTerminalOption[];
 }
 
-const GOVERNOR_DIRECTORY: GovernorCardSpec[] = [
-  {
-    id: "ARGUS",
-    name: "ARGUS",
-    domain: "Site CV, LiDAR & Spatial Radar",
-    status: "NOMINAL",
-    summary: "Standby — awaiting physical scale-model captures and spatial telemetry.",
-    defaultHref: "/quality/governance-hub",
-    defaultMetric: "0 Scans",
-    terminals: [
-      { label: "360° Reality Tour", href: "/site/360-tour", metric: "0 Pts" },
-      { label: "Crane & Wind Stability Envelope", href: "/site/wind-stability", metric: "Standby" },
-      { label: "Structural NDT & SonReb Register", href: "/site/ndt", metric: "0 Tests" },
-      { label: "Permit-to-Work (PTW) & HSE", href: "/safety/ptw", metric: "0 Active" },
-      { label: "Weighbridge & Gate Inward", href: "/site/gate-inward", metric: "0 GRNs" },
-    ],
-  },
-  {
-    id: "MIDAS",
-    name: "MIDAS",
-    domain: "Commercial, BOQ & Escrow Billing",
-    status: "NOMINAL",
-    summary: "Clean financial ledger — ₹0.00 certified, ₹0.00 retention, 0 active liens.",
-    defaultHref: "/finance/ra-bills",
-    defaultMetric: "₹0.00",
-    terminals: [
-      { label: "Commercial & RA Billing Ledger", href: "/finance/ra-bills", metric: "₹0.00" },
-      { label: "CPWD Clause 42 Material Recon", href: "/materials/reconciliation", metric: "0 Entries" },
-      { label: "Clause 10CA / 10CC Escalation", href: "/finance/price-escalation", metric: "₹0.00" },
-      { label: "Statutory Escrow Gates", href: "/system/commercial-gates", metric: "Clear" },
-      { label: "Executive EVM S-Curve", href: "/executive/evm-scurve", metric: "₹0.00" },
-    ],
-  },
-  {
-    id: "MINERVA",
-    name: "MINERVA",
-    domain: "3D BIM, Multi-Ray & Spatial LOD",
-    status: "NOMINAL",
-    summary: "Upload a reference IFC/GLB or dispatch MapAnything 3D reconstruction.",
-    defaultHref: "/site/digital-twin",
-    defaultMetric: "0 Zones",
-    terminals: [
-      { label: "Federated 3D BIM & Spatial Twin", href: "/site/digital-twin", metric: "Empty" },
-      { label: "Master CPM Schedule & Gantt", href: "/schedule/gantt", metric: "0 Tasks" },
-      { label: "Navisworks Clash Matrix", href: "/engineering/clashes", metric: "0 Clashes" },
-      { label: "As-Built & COBie Handover Vault", href: "/handover/as-built", metric: "0% Linked" },
-      { label: "Scan-vs-BIM Deviation Audit", href: "/quality/scan-vs-bim", metric: "No Scan" },
-    ],
-  },
-  {
-    id: "HERMES",
-    name: "HERMES",
-    domain: "BSA Sec. 63 Cryptographic Notarization",
-    status: "NOMINAL",
-    summary: "BSA Section 63 hash chain initialized clean — awaiting first verified event.",
-    defaultHref: "/closeout/audit-vault",
-    defaultMetric: "Block #0",
-    terminals: [
-      { label: "BSA Section 63 Evidence Vault", href: "/closeout/audit-vault", metric: "Block #0" },
-      { label: "Hindrance & SCL EOT Register", href: "/commercial/hindrance-eot", metric: "0 Events" },
-      { label: "NCR & Defect Lien Register", href: "/quality/ncr", metric: "0 Holds" },
-      { label: "Studio Workspace & Project Tokens", href: "/workspace", metric: "SCALE-01" },
-    ],
-  },
-];
+interface GateRow {
+  gateId: string;
+  stageName: string;
+  media?: Array<{ asset_id: string; fault_pins?: Array<{ resolved: boolean }> }>;
+  laymanView: {
+    trafficLight: "GREEN" | "AMBER" | "RED";
+    headline: string;
+    moneyProtectedInr: number;
+  };
+  proView: {
+    gateType: string;
+    status: string;
+    requiredApproverRoles: string[];
+    approvedByRoles: string[];
+  };
+}
 
-export default function MasterCommandCenterPage() {
+interface WorkspacePayload {
+  authenticated: boolean;
+  project: {
+    project_id: string;
+    project_name: string;
+    scale_tier: string;
+    contract_value_inr: number;
+  } | null;
+  viewer?: {
+    actorId: string;
+    displayName: string;
+    role: string;
+    licenseRef: string | null;
+  };
+  laymanSummary?: {
+    overallTrafficLight: "GREEN" | "AMBER" | "RED";
+    moneySafeInEscrowInr: number;
+    stagesCleared: string;
+  };
+  members?: Array<{
+    actor_id: string;
+    display_name: string;
+    role: string;
+    designation_label?: string | null;
+    license_ref: string | null;
+  }>;
+  activeDrawings?: ActiveDrawing[];
+  xrayVault?: Array<{ asset_id: string }>;
+  gates?: GateRow[];
+}
+
+interface RailStatus {
+  id: string;
+  label: string;
+  status: string;
+  detail: string;
+}
+
+function formatInr(val: number): string {
+  return `₹${Math.round(val || 0).toLocaleString("en-IN")}`;
+}
+
+export default function ProEngineeringCommandCenterPage() {
   const router = useRouter();
-  const { activeProject } = useActiveProject();
-  const { isLight } = useLiveviewTheme();
-  const isVanguard = activeProject.projectId === VANGUARD_GENOME.projectId;
+  const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
+  const [rails, setRails] = useState<RailStatus[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
-  const [craneAzimuth, setCraneAzimuth] = useState<number>(VANGUARD_GENOME.craneTelemetry.azimuthDeg);
-  const [craneTilt, setCraneTilt] = useState<number>(-24.0);
-  const [airspaceBreach, setAirspaceBreach] = useState<boolean>(false);
-
-  const [isFieldDrawerOpen, setIsFieldDrawerOpen] = useState<boolean>(false);
-  const [isWhatsAppOpen, setIsWhatsAppOpen] = useState<boolean>(false);
-  const [isNcrDrawerOpen, setIsNcrDrawerOpen] = useState<boolean>(false);
-  const [isHeaderToolsOpen, setIsHeaderToolsOpen] = useState<boolean>(false);
-  const [isSpoofScannerOpen, setIsSpoofScannerOpen] = useState<boolean>(false);
-  const [isCertModalOpen, setIsCertModalOpen] = useState<boolean>(false);
-  const [latestFieldRecord, setLatestFieldRecord] = useState<FieldGroundingRecord | null>(null);
-
-  const [iotTimestampIso, setIotTimestampIso] = useState<string>(() =>new Date().toISOString());
-  const [simulateStaleFeed, setSimulateStaleFeed] = useState<boolean>(false);
-
-  // Per-Governor Selected Terminal State + Header Governor Filter
-  const [governorFilter, setGovernorFilter] = useState<string>("ALL");
-  const [selectedTerminals, setSelectedTerminals] = useState<Record<string, string>>({
-    ARGUS: "/site/360-tour?zone=BIT-2",
-    MIDAS: "/finance/ra-bills",
-    MINERVA: "/site/digital-twin",
-    HERMES: "/closeout/audit-vault",
-  });
-
-  const effectiveTelemetryIso = simulateStaleFeed
-    ? new Date(Date.now() - 22 * 60 * 1000).toISOString()
-    : iotTimestampIso;
-
-  const [auditEntries, setAuditEntries] = useState<AuditStreamEntry[]>([]);
+  const loadLiveState = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [wsRes, railRes] = await Promise.all([
+        fetch("/api/v2/governance", { cache: "no-store" }),
+        fetch("/api/v2/readiness", { cache: "no-store" }),
+      ]);
+      if (wsRes.ok) {
+        const ws = (await wsRes.json()) as WorkspacePayload;
+        if (!ws.authenticated || !ws.project) {
+          router.replace("/projects");
+          return;
+        }
+        setWorkspace(ws);
+      } else {
+        router.replace("/projects");
+        return;
+      }
+      if (railRes.ok) {
+        const rj = await railRes.json();
+        if (Array.isArray(rj.rails)) setRails(rj.rails);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [router]);
 
   useEffect(() => {
-    const fetchRecentLedger = async () => {
-      try {
-        const { data } = await supabase
-          .from("section_65b_audit_ledger")
-          .select("*")
-          .eq("project_id", activeProject.projectId)
-          .order("timestamp", { ascending: false })
-          .limit(5);
+    void loadLiveState();
+  }, [loadLiveState]);
 
-        if (data && data.length >0) {
-          const mapped: AuditStreamEntry[] = data.map((row: any, idx: number) => ({
-            id: `BLOCK-${18403 + idx}`,
-            timeStr: new Date(row.timestamp || row.created_at || Date.now()).toTimeString().slice(0, 8),
-            governor: row.primary_governor || "HERMES-65B",
-            provenance: "BSA Sec. 63 / BSA Sec 63 Vault",
-            title: (row.synthesis_report || "").split("•")[0] || "BSA Section 63 Telemetry Attestation",
-            detail: row.synthesis_report || "",
-            hash: row.merkle_root_hash || "",
-          }));
-          setAuditEntries((prev) => [...mapped, ...prev].slice(0, 5));
-        }
-      } catch {}
+  const metrics = useMemo(() => {
+    const gates = workspace?.gates || [];
+    const totalMedia = gates.reduce((sum, g) => sum + (g.media?.length || 0), 0);
+    const openPins = gates.reduce(
+      (sum, g) =>
+        sum +
+        (g.media || []).reduce(
+          (mSum, m) => mSum + (m.fault_pins || []).filter((p) => !p.resolved).length,
+          0
+        ),
+      0
+    );
+    const approvedGates = gates.filter((g) => g.proView.status === "APPROVED").length;
+    const heldGates = gates.filter((g) => g.proView.status === "REJECTED_REMEDIATION").length;
+    const drawingsCount = workspace?.activeDrawings?.length || 0;
+    const xrayCount = workspace?.xrayVault?.length || 0;
+    const membersCount = workspace?.members?.length || 0;
+    return {
+      totalGates: gates.length,
+      approvedGates,
+      heldGates,
+      totalMedia,
+      openPins,
+      drawingsCount,
+      xrayCount,
+      membersCount,
     };
-    fetchRecentLedger();
-    const onBurst = (e: Event) => {
-      const detail = (e as CustomEvent<any>).detail;
-      if (!detail) return;
-      setIotTimestampIso(new Date().toISOString());
-      setAuditEntries((prev) =>
-        [
-          {
-            id: `IOT-${Date.now()}`,
-            timeStr: new Date().toTimeString().slice(0, 8),
-            governor: "ARGUS-MULTI-RAY",
-            provenance: "Live IoT Feed",
-            title: `[${detail.projectCode}] Edge Multi-Ray LiDAR / IR / GPR Interlock`,
-            detail: `${detail.projectName} • ${detail.zone} • Dielectric εr = 1.6 hollow anomaly sealed`,
-            hash: detail.hash,
-          },
-          ...prev,
-        ].slice(0, 6)
-      );
-    };
-    window.addEventListener("quadillar-telemetry-burst", onBurst);
+  }, [workspace]);
 
-    const ledgerChannel = supabase
-      .channel(`command-center-live-${activeProject.projectId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "section_65b_audit_ledger",
-          filter: `project_id=eq.${activeProject.projectId}`,
-        },
-        (payload) => {
-          const row = payload.new as any;
-          if (!row) return;
-          setIotTimestampIso(new Date().toISOString());
-          setAuditEntries((prev) => {
-            if (row.merkle_root_hash && prev.some((e) => e.hash === row.merkle_root_hash)) {
-              return prev;
-            }
-            return [
-              {
-                id: `LIVE-${Date.now().toString().slice(-5)}`,
-                timeStr: new Date(row.timestamp || Date.now()).toTimeString().slice(0, 8),
-                governor: row.primary_governor || "HERMES-65B",
-                provenance: "Live Supabase 65B Stream",
-                title: (row.synthesis_report || "").split("•")[0] || "BSA Section 63 Telemetry Attestation",
-                detail: row.synthesis_report || "",
-                hash: row.merkle_root_hash || "",
-              },
-              ...prev,
-            ].slice(0, 6);
-          });
-        }
-      )
-      .subscribe();
+  const governorModules = useMemo(
+    () => [
+      {
+        id: "ARGUS",
+        name: "ARGUS — Vision, NDT & Field Capture",
+        metric: `${metrics.totalMedia} Proof • ${metrics.openPins} Open Pins`,
+        summary:
+          metrics.totalMedia === 0
+            ? "Clean standby — awaiting first verified site photo or scan capture."
+            : `${metrics.totalMedia} server-hashed evidence file(s) logged across active stages.`,
+        links: [
+          { label: "Quality Governance Hub", href: "/quality/governance-hub" },
+          { label: "Scan-vs-BIM Deviation Audit", href: "/quality/scan-vs-bim" },
+          { label: "Concrete Maturity & NDT", href: "/engineering/concrete-maturity" },
+          { label: "Site 360° Reality Tour", href: "/site/360-tour" },
+          { label: "Weighbridge & Gate Inward", href: "/site/gate-inward" },
+        ],
+      },
+      {
+        id: "MIDAS",
+        name: "MIDAS — Commercial, Escrow & BOQ",
+        metric: formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0),
+        summary:
+          (workspace?.laymanSummary?.moneySafeInEscrowInr || 0) === 0
+            ? "Clean financial ledger — ₹0 allocated in stage escrow so far."
+            : `${formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0)} protected across governed milestone gates.`,
+        links: [
+          { label: "RA Bills & Payment Ledger", href: "/finance/ra-bills" },
+          { label: "Statutory Escrow Gates", href: "/system/commercial-gates" },
+          { label: "Material Reconciliation (Cl. 42)", href: "/materials/reconciliation" },
+          { label: "Price Escalation (10CA/10CC)", href: "/finance/price-escalation" },
+          { label: "Executive EVM S-Curve", href: "/executive/evm-scurve" },
+        ],
+      },
+      {
+        id: "MINERVA",
+        name: "MINERVA — 3D BIM, GFC & Schedule",
+        metric: `${metrics.drawingsCount} Active GFC`,
+        summary:
+          metrics.drawingsCount === 0
+            ? "No GFC blueprint frozen yet — freeze Stage 0 drawing in Universal OS."
+            : `${metrics.drawingsCount} active GFC revision(s) locked with SHA-256 verification.`,
+        links: [
+          { label: "Federated 3D Digital Twin", href: "/site/digital-twin" },
+          { label: "Master Schedule & Gantt", href: "/schedule/gantt" },
+          { label: "Clash Detection Matrix", href: "/engineering/clashes" },
+          { label: "GFC Redline Drawings", href: "/drawings/redlines" },
+          { label: "As-Built Handover Vault", href: "/handover/as-built" },
+        ],
+      },
+      {
+        id: "HERMES",
+        name: "HERMES — BSA Sec. 63 & Legal Vault",
+        metric: `${metrics.approvedGates}/${metrics.totalGates} Verified`,
+        summary:
+          metrics.heldGates > 0
+            ? `${metrics.heldGates} stage hold(s) active — escrow automatically locked.`
+            : `${metrics.approvedGates} stage(s) cryptographically cleared with zero active holds.`,
+        links: [
+          { label: "BSA Section 63 Audit Vault", href: "/closeout/audit-vault" },
+          { label: "BSA Inspection Certificate", href: "/closeout/bsa-certificate" },
+          { label: "NCR & Defect Lien Register", href: "/quality/ncr" },
+          { label: "Hindrance & EOT Register", href: "/commercial/hindrance-eot" },
+          { label: "Voice-to-BIM Field Log", href: "/voice" },
+        ],
+      },
+    ],
+    [metrics, workspace]
+  );
 
-    return () => {
-      window.removeEventListener("quadillar-telemetry-burst", onBurst);
-      supabase.removeChannel(ledgerChannel);
-    };
-  }, [activeProject.projectId]);
-
-  const handleSimulateBreach = () => {
-    const next = !airspaceBreach;
-    setAirspaceBreach(next);
-    setIotTimestampIso(new Date().toISOString());
-    setCraneAzimuth(next ? 74.0 : VANGUARD_GENOME.craneTelemetry.azimuthDeg);
+  const handleSignOut = async () => {
+    await fetch("/api/v2/account", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "LOGOUT" }),
+    });
+    router.replace("/login");
   };
 
-  const rad = (craneAzimuth * Math.PI) / 180;
-  const jibEndX = 85 + Math.cos(rad) * 58;
-  const jibEndY = 95 + Math.sin(rad) * 58;
-
-  const visibleGovernors =
-    governorFilter === "ALL"
-      ? GOVERNOR_DIRECTORY
-      : GOVERNOR_DIRECTORY.filter((g) =>g.id === governorFilter);
-
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-3 sm:p-5 md:p-6 flex flex-col gap-4 sm:gap-5 font-mono max-w-[1600px] mx-auto">
-      {/* 1. Clean Executive Header Bar */}
-      <div className="border-b border-zinc-800/80 pb-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="space-y-1">
+    <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 pb-24 lg:pb-10">
+      {/* Top Navigation & Project Context Strip */}
+      <div className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
-              STATUTORY GOVERNANCE • {activeProject.code} • {activeProject.projectId}
+            <span className="text-[11px] font-semibold uppercase tracking-widest text-emerald-400">
+              Pro Engineering Command Center
             </span>
-            <ProvenancePill source="Live IoT Feed" lastUpdatedIso={effectiveTelemetryIso} />
+            {workspace?.project && (
+              <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-white/10 text-zinc-200 font-medium">
+                {workspace.project.scale_tier.replace("_", " ")}
+              </span>
+            )}
           </div>
-          <h1 className="text-2xl md:text-[26px] font-bold tracking-tight text-white leading-tight">
-            {activeProject.name}
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white truncate">
+            {workspace?.project?.project_name || "Loading Active Project…"}
           </h1>
           <p className="text-xs text-zinc-400">
-            {activeProject.subtitle} • Baseline ₹{activeProject.contractValueCr.toFixed(2)} Cr
+            {workspace?.viewer
+              ? `Verified Session: ${workspace.viewer.displayName} (${workspace.viewer.role}${workspace.viewer.licenseRef ? ` • ${workspace.viewer.licenseRef}` : ""})`
+              : "Verifying scoped project authority…"}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 text-xs w-full lg:w-auto shrink-0 relative">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/"
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Universal OS
+          </Link>
           <button
-            type="button"
-            data-quadmax-target="open-whatsapp-field"
-            onClick={() =>setIsWhatsAppOpen(true)}
-            className="px-3.5 py-2 bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/45 text-emerald-300 font-bold rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer"
+            onClick={async () => {
+              await fetch("/api/v2/account", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "LEAVE_PROJECT" }),
+              });
+              router.push("/projects");
+            }}
+            className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-100 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
-            <Mic className="w-3.5 h-3.5" />
-            <span>Site Report</span>
+            <Building2 className="w-3.5 h-3.5" /> Projects
           </button>
-
           <button
-            type="button"
-            data-quadmax-target="open-ncr-drawer"
-            onClick={() => setIsNcrDrawerOpen(true)}
-            className="px-3.5 py-2 bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/45 text-rose-300 font-bold rounded-xl transition inline-flex items-center gap-1.5 cursor-pointer"
+            onClick={() => void loadLiveState()}
+            className="min-h-[42px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-100 text-xs flex items-center gap-1.5 cursor-pointer"
+            aria-label="Refresh telemetry"
           >
-            <AlertOctagon className="w-3.5 h-3.5" />
-            <span>NCR &amp; Holds</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
           </button>
-
-          <a
-            data-guide-target="open-3d-twin"
-            href={`/site/digital-twin?project_id=${encodeURIComponent(activeProject.projectId)}`}
-            className="px-3.5 py-2 bg-zinc-100 hover:bg-white text-zinc-950 font-bold rounded-xl transition inline-flex items-center gap-1.5 shadow-sm"
+          <button
+            onClick={() => void handleSignOut()}
+            className="min-h-[42px] px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
           >
-            <Box className="w-3.5 h-3.5" />
-            <span>3D Building</span>
-          </a>
+            <LogOut className="w-3.5 h-3.5" /> Sign Out
+          </button>
+        </div>
+      </div>
 
-          <div className="relative">
-            <button
-              type="button"
-              data-quadmax-target="open-tools-menu"
-              onClick={() =>setIsHeaderToolsOpen((v) => !v)}
-              className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold rounded-xl transition inline-flex items-center gap-1 cursor-pointer"
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>Tools</span>
-              <ChevronDown className="w-3 h-3 opacity-70" />
-            </button>
+      {/* Live Project KPI Strip (100% Real Data — Zero Mock Fallbacks) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-4 space-y-1">
+          <div className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+            <Layers className="w-3.5 h-3.5 text-emerald-400" /> Stages Cleared
+          </div>
+          <div className="text-xl sm:text-2xl font-semibold tabular-nums text-white">
+            {metrics.approvedGates} / {metrics.totalGates}
+          </div>
+          <div className="text-[11px] text-zinc-500">
+            {metrics.heldGates > 0 ? `${metrics.heldGates} hold(s) active` : "Zero active holds"}
+          </div>
+        </div>
 
-            {isHeaderToolsOpen && (
-              <div className="absolute right-0 mt-1.5 w-60 bg-zinc-950 border border-zinc-800 rounded-2xl shadow-2xl p-1.5 z-40 flex flex-col gap-1 text-[11px]">
-                <button
-                  type="button"
-                  data-quadmax-target="open-spoof-scanner"
-                  onClick={() => {
-                    setIsHeaderToolsOpen(false);
-                    setIsSpoofScannerOpen(true);
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-rose-400 font-bold flex items-center justify-between"
-                >
-                  <span className="inline-flex items-center gap-2"><Camera className="w-3.5 h-3.5" />Verify Site Photo</span>
-                </button>
-                <button
-                  type="button"
-                  data-quadmax-target="open-65b-cert"
-                  onClick={() => {
-                    setIsHeaderToolsOpen(false);
-                    setIsCertModalOpen(true);
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-zinc-200 font-bold flex items-center justify-between"
-                >
-                  <span className="inline-flex items-center gap-2"><FileCheck className="w-3.5 h-3.5" />Legal Proof Cert (BSA Sec 63)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsHeaderToolsOpen(false);
-                    setIsFieldDrawerOpen(true);
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-zinc-200 font-bold flex items-center justify-between"
-                >
-                  <span>Structured Field Ingress</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsHeaderToolsOpen(false);
-                    setSimulateStaleFeed((s) => !s);
-                    if (simulateStaleFeed) setIotTimestampIso(new Date().toISOString());
-                  }}
-                  className="w-full text-left px-3 py-2 rounded-xl hover:bg-zinc-900 text-zinc-400 font-bold flex items-center justify-between"
-                >
-                  <span>{simulateStaleFeed ? "✓ Restore IoT Heartbeat" : "Test >15m Stale Feed"}</span>
-                </button>
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-4 space-y-1">
+          <div className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+            <IndianRupee className="w-3.5 h-3.5 text-sky-400" /> Protected Escrow
+          </div>
+          <div className="text-xl sm:text-2xl font-semibold tabular-nums text-white truncate">
+            {formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0)}
+          </div>
+          <div className="text-[11px] text-zinc-500 truncate">
+            Contract: {formatInr(workspace?.project?.contract_value_inr || 0)}
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-4 space-y-1">
+          <div className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-amber-400" /> Proof & Fault Pins
+          </div>
+          <div className="text-xl sm:text-2xl font-semibold tabular-nums text-white">
+            {metrics.totalMedia} files
+          </div>
+          <div className="text-[11px] text-zinc-500">
+            {metrics.openPins} open pin(s) • {metrics.xrayCount} X-Ray
+          </div>
+        </div>
+
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-4 space-y-1">
+          <div className="text-[11px] text-zinc-400 flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-violet-400" /> Verified Roster & GFC
+          </div>
+          <div className="text-xl sm:text-2xl font-semibold tabular-nums text-white">
+            {metrics.membersCount} member{metrics.membersCount === 1 ? "" : "s"}
+          </div>
+          <div className="text-[11px] text-zinc-500">
+            {metrics.drawingsCount} active GFC revision(s)
+          </div>
+        </div>
+      </div>
+
+      {/* Four Engineering Governors (Live Metrics + Direct Module Deep Links) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {governorModules.map((mod) => (
+          <section
+            key={mod.id}
+            className="rounded-3xl bg-zinc-900/75 border border-white/10 p-5 flex flex-col justify-between gap-4"
+          >
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <Compass className="w-4 h-4 text-emerald-400 shrink-0" />
+                  {mod.name}
+                </h2>
+                <span className="text-[11px] font-mono px-2.5 py-1 rounded-full bg-white/10 text-zinc-200 shrink-0">
+                  {mod.metric}
+                </span>
               </div>
+              <p className="text-xs text-zinc-400 leading-relaxed">{mod.summary}</p>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {mod.links.map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="min-h-[42px] px-3 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.10] border border-white/[0.07] text-xs text-zinc-200 flex items-center justify-between gap-2 transition"
+                >
+                  <span className="truncate">{l.label}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
+
+      {/* Active GFC Drawings & External Rails Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Active GFC Registry */}
+        <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+              <FileCheck2 className="w-4 h-4 text-sky-400" /> Frozen GFC Blueprints
+            </h2>
+            <Link href="/" className="text-xs text-sky-400 hover:underline">
+              Manage in Universal OS
+            </Link>
+          </div>
+          {!workspace?.activeDrawings || workspace.activeDrawings.length === 0 ? (
+            <div className="rounded-2xl bg-black/30 border border-white/5 p-6 text-center text-xs text-zinc-400">
+              No GFC blueprints frozen for this project yet. Upload and freeze Stage 0 drawings in the Universal OS.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {workspace.activeDrawings.map((d) => (
+                <div
+                  key={d.id}
+                  className="rounded-2xl bg-black/30 border border-white/10 p-3 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-white">
+                      {d.drawing_code} • Rev {d.revision_no} ({d.discipline})
+                    </div>
+                    <div className="text-[11px] font-mono text-zinc-400 truncate mt-0.5">
+                      SHA-256: {d.file_sha256}
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">
+                    ACTIVE GFC
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Live External Production Rails */}
+        <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+              <Activity className="w-4 h-4 text-emerald-400" /> Live External Production Rails
+            </h2>
+            <span className="text-[11px] text-zinc-400">
+              {rails.filter((r) => r.status === "LIVE").length}/{rails.length || 5} Live
+            </span>
+          </div>
+          <div className="space-y-2">
+            {rails.length === 0 ? (
+              <div className="rounded-2xl bg-black/30 border border-white/5 p-6 text-center text-xs text-zinc-400">
+                Checking production rail status…
+              </div>
+            ) : (
+              rails.map((r) => (
+                <div
+                  key={r.id}
+                  className="rounded-2xl bg-black/30 border border-white/10 p-3 flex items-center justify-between gap-3 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="font-semibold text-zinc-100">{r.label}</div>
+                    <div className="text-[11px] text-zinc-400 truncate">{r.detail}</div>
+                  </div>
+                  <span
+                    className={`shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                      r.status === "LIVE"
+                        ? "bg-emerald-500/20 text-emerald-300"
+                        : "bg-amber-500/20 text-amber-300"
+                    }`}
+                  >
+                    {r.status}
+                  </span>
+                </div>
+              ))
             )}
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* 2. Uniform, Pixel-Aligned 5-Card KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3.5 text-xs">
-        <div className="bg-zinc-900/65 border border-zinc-800 p-4 rounded-2xl flex flex-col justify-between gap-2.5 min-h-[124px]">
-          <div className="flex flex-col items-start gap-1.5">
-            <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-wider">
-              EPC BASELINE
-            </span>
-            <ProvenancePill source="UP-LDA Escrow Ledger" />
-          </div>
-          <div className="text-2xl font-bold text-white tracking-tight tabular-nums">
-            ₹{activeProject.contractValueCr.toFixed(2)} Cr
-          </div>
-          <div className="text-[10px] text-zinc-500 truncate">{activeProject.location}</div>
+      {/* Verified Active Project Roster */}
+      <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Verified Project Collaborators
+          </h2>
+          <span className="text-[11px] text-zinc-400 flex items-center gap-1">
+            <ScanLine className="w-3.5 h-3.5" /> Scoped to {workspace?.project?.project_id || "—"}
+          </span>
         </div>
-
-        <a
-          href="/site/digital-twin"
-          className="bg-zinc-900/65 hover:bg-zinc-900 border border-zinc-800 hover:border-zinc-600 p-4 rounded-2xl transition flex flex-col justify-between gap-2.5 min-h-[124px]"
-        >
-          <div className="flex flex-col items-start gap-1.5">
-            <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-wider">
-              SPATIAL BIM
-            </span>
-            <ProvenancePill source="LOD-400 BIM Sync" />
-          </div>
-          <div className="text-2xl font-bold text-white tracking-tight tabular-nums">
-            {isVanguard ? "6 Zones" : `±${activeProject.lidarRmsMm.toFixed(1)} mm`}
-          </div>
-          <div className="text-[10px] text-zinc-400 flex items-center justify-between">
-            <span>{isVanguard ? "LOD-400 Federated" : "LiDAR RMS Verified"}</span>
-            <span className="font-bold">Open →</span>
-          </div>
-        </a>
-
-        <div className="bg-zinc-900/65 border border-zinc-800 p-4 rounded-2xl flex flex-col justify-between gap-2.5 min-h-[124px]">
-          <div className="flex flex-col items-start gap-1.5">
-            <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-wider">
-              RETENTION (5%)
-            </span>
-            <ProvenancePill source="UP-LDA Escrow Ledger" />
-          </div>
-          <div className="text-2xl font-bold text-amber-500 tracking-tight tabular-nums">
-            ₹{activeProject.retentionCr.toFixed(2)} Cr
-          </div>
-          <div className="text-[10px] text-zinc-500 truncate">UP-LDA Escrow Reserved</div>
-        </div>
-
-        <div className="bg-zinc-900/65 border border-zinc-800 p-4 rounded-2xl flex flex-col justify-between gap-2.5 min-h-[124px]">
-          <div className="flex flex-col items-start gap-1.5">
-            <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-wider">
-              CERTIFIED RA
-            </span>
-            <ProvenancePill source="Lab Core Certificate" />
-          </div>
-          <div className="text-2xl font-bold text-emerald-500 tracking-tight tabular-nums">
-            ₹{activeProject.certifiedCr.toFixed(2)} Cr
-          </div>
-          <div className="text-[10px] text-zinc-500 truncate">
-            {activeProject.physicalPct}% Physical Progress
-          </div>
-        </div>
-
-        <div className="bg-zinc-900/65 border border-zinc-800 p-4 rounded-2xl flex flex-col justify-between gap-2.5 min-h-[124px]">
-          <div className="flex flex-col items-start gap-1.5">
-            <span className="text-[10.5px] font-bold text-zinc-400 uppercase tracking-wider">
-              CURING & CPI
-            </span>
-            <ProvenancePill source="Live IoT Feed"lastUpdatedIso={effectiveTelemetryIso} />
-          </div>
-          <div className="text-2xl font-bold text-white tracking-tight tabular-nums">
-            31.4°C • {activeProject.cpi.toFixed(3)}
-          </div>
-          <div className="text-[10px] text-zinc-500 truncate">
-            RH 68% • Soffit Node #TG-03
-          </div>
-        </div>
-      </div>
-
-      {/* 3. Site-Specific Geometric / Sequence Deviation Alert (for Sites PRJ-02..PRJ-10) */}
-      {!isVanguard && activeProject.activeAlerts.length >0 && (
-        <div className="bg-zinc-900/75 border border-rose-500/45 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2">
-            <span className="text-xs font-bold text-rose-400 uppercase tracking-wider">
-               ACTIVE SITE WRONGDOING & GEOMETRIC DEVIATION ({activeProject.code})
-            </span>
-            <span className="px-2.5 py-0.5 rounded-md bg-rose-500/15 border border-rose-500/40 text-rose-400 text-[10px] font-bold">
-              {activeProject.activeAlerts[0].deviationMetric}
-            </span>
-          </div>
-          {activeProject.activeAlerts.map((al) => (
-            <div
-              key={al.alertId}
-              className="p-3 rounded-xl bg-zinc-950/90 border border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
-            >
-              <div className="space-y-1">
-                <div className="font-bold text-white">
-                  [{al.alertId}] {al.headline} — {al.floorOrZone}
-                </div>
-                <div className="text-[11px] text-zinc-400 leading-relaxed">{al.detail}</div>
-                <div className="text-[10px] text-amber-500 font-bold">
-                  Escrow Hold: ₹{al.financialImpactInr.toLocaleString("en-IN")} • {al.standardRef}
-                </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          {(workspace?.members || []).map((m) => (
+            <div key={m.actor_id} className="rounded-2xl bg-black/30 border border-white/10 p-3 text-xs">
+              <div className="font-semibold text-white flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span className="truncate">{m.display_name}</span>
               </div>
-              <a
-                href={al.deepLink.href}
-                className="px-3.5 py-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 font-bold text-[11px] shrink-0 text-center"
-              >
-                {al.deepLink.label} →
-              </a>
+              <div className="text-[11px] text-zinc-400 mt-0.5 truncate">
+                {m.designation_label || m.role}
+                {m.license_ref ? ` • ${m.license_ref}` : ""}
+              </div>
             </div>
           ))}
         </div>
-      )}
-
-      {/* 4. Bidirectional Quality-to-Escrow Kill Switch */}
-      <QualityEscrowKillSwitch
-        latestFieldRecord={latestFieldRecord}
-        onFocusBimZone={(zoneId, ncrId) => {
-          const qs = new URLSearchParams({ zone: zoneId });
-          if (ncrId) qs.set("ncr", ncrId);
-          router.push(`/site/digital-twin?${qs.toString()}`);
-        }}
-        onAuditAppend={(entry) =>
-          setAuditEntries((prev) =>
-            [
-              {
-                ...entry,
-                provenance: "Lab Core Certificate",
-              },
-              ...prev,
-            ].slice(0, 6)
-          )
-        }
-      />
-
-      {/* 5. Reality Gateway + BSA Section 63 Notarized Audit Stream */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-6 bg-zinc-900/65 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2.5 text-xs">
-            <div className="flex items-center gap-2">
-              <span
-                className={`w-2 h-2 rounded-full ${
-                  airspaceBreach ? "bg-rose-500 animate-ping" : "bg-emerald-500"
-                }`}
-              />
-              <span className="font-bold text-zinc-100 uppercase tracking-wider">
-                {activeProject.code} REALITY GATEWAY (CRANE 01)
-              </span>
-            </div>
-            <ProvenancePill source="Live IoT Feed"lastUpdatedIso={effectiveTelemetryIso} />
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-            <div className="md:col-span-7 bg-zinc-950 border border-zinc-800 rounded-xl p-2 flex items-center justify-center">
-              <svg viewBox="0 0 260 185"className="w-full h-44">
-                <circle cx="85"cy="95"r="64"fill="none"stroke="#3f3f46"strokeDasharray="3 3" />
-                <text x="36"y="24"fill="#71717a"fontSize="7"fontFamily="monospace">
-                  CRANE-01 (65M JIB RADIUS)
-                </text>
-                <line
-                  x1="85"
-                  y1="95"
-                  x2={jibEndX}
-                  y2={jibEndY}
-                  stroke={airspaceBreach ? "#ef4444" : "#10b981"}
-                  strokeWidth="3"
-                />
-                <circle cx="85"cy="95"r="4"fill="#10b981" />
-                <ellipse
-                  cx="195"
-                  cy="65"
-                  rx="34"
-                  ry="18"
-                  fill={airspaceBreach ? "rgba(239,68,68,0.18)" : "rgba(16,185,129,0.08)"}
-                  stroke={airspaceBreach ? "#ef4444" : "#71717a"}
-                />
-                <text
-                  x="165"
-                  y="42"
-                  fill={airspaceBreach ? "#ef4444" : "#a1a1aa"}
-                  fontSize="7"
-                  fontFamily="monospace"
-                >
-                  BIT-2 DOME (16.5M)
-                </text>
-                <polygon
-                  points="168,105 222,105 236,155 154,155"
-                  fill="rgba(16,185,129,0.08)"
-                  stroke="#52525b"
-                />
-                <text x="163"y="135"fill="#a1a1aa"fontSize="7"fontFamily="monospace">
-                  BIT-1 GREEN WEDGE
-                </text>
-              </svg>
-            </div>
-
-            <div className="md:col-span-5 bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex flex-col justify-between gap-2.5 text-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] text-zinc-400 font-bold uppercase">PTZ & LMI</span>
-                <span className="text-[9px] text-emerald-500 font-bold">LMI SYNC</span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1.5 bg-zinc-900 border border-zinc-800 rounded-lg p-2 text-center">
-                <div>
-                  <div className="text-[9px] text-zinc-500">SLEW</div>
-                  <div className="text-[11px] font-bold text-zinc-100">{craneAzimuth.toFixed(1)}°</div>
-                </div>
-                <div className="border-x border-zinc-800">
-                  <div className="text-[9px] text-zinc-500">TROLLEY</div>
-                  <div className="text-[11px] font-bold text-zinc-100">
-                    {craneAzimuth < 20 ? "48.5m" : craneAzimuth < 55 ? "38.0m" : "54.0m"}
-                  </div>
-                </div>
-                <div>
-                  <div className="text-[9px] text-zinc-500">PITCH</div>
-                  <div className="text-[11px] font-bold text-zinc-100">{craneTilt.toFixed(1)}°</div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-1">
-                {[
-                  { label: "BIT-1", az: 38.5, tilt: -24.0 },
-                  { label: "BIT-2", az: 10.0, tilt: -16.5 },
-                  { label: "YARD", az: 78.0, tilt: -34.0 },
-                ].map((z) => {
-                  const active = Math.abs(craneAzimuth - z.az) < 1;
-                  return (
-                    <button
-                      key={z.label}
-                      type="button"
-                      onClick={() => {
-                        setCraneAzimuth(z.az);
-                        setCraneTilt(z.tilt);
-                        setIotTimestampIso(new Date().toISOString());
-                      }}
-                      className={`py-1.5 px-1 rounded border text-[9px] font-bold transition ${
-                        active
-                          ? "bg-zinc-100 border-white text-zinc-950"
-                          : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-600"
-                      }`}
-                    >
-                      {z.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                onClick={handleSimulateBreach}
-                className={`w-full py-2 px-2 rounded-lg border font-bold text-[10px] transition ${
-                  airspaceBreach
-                    ? "bg-rose-500 text-white border-rose-400 animate-pulse"
-                    : "bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 border-rose-500/40"
-                }`}
-              >
-                {airspaceBreach ? "RESET BREACH" : "SIMULATE BREACH"}
-              </button>
-            </div>
-          </div>
-
-          <div className="border-t border-zinc-800 pt-2 flex flex-wrap justify-between gap-2 text-[10px] text-zinc-400">
-            <span>
-              TARGET: <strong className="text-zinc-100">BIT-2 Silver Dome</strong>
-            </span>
-            <span>
-              BOOM: <strong className="text-zinc-100">{VANGUARD_GENOME.craneTelemetry.jibRadiusM}m ({VANGUARD_GENOME.craneTelemetry.model})</strong>
-            </span>
-            <span>
-              LATENCY: <strong className="text-emerald-500">{VANGUARD_GENOME.craneTelemetry.latencyMs} ms</strong>
-            </span>
-          </div>
-        </div>
-
-        <div className="lg:col-span-6 bg-zinc-900/65 border border-zinc-800 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="flex flex-wrap justify-between items-center gap-2 border-b border-zinc-800 pb-2.5 text-xs">
-            <span className="font-bold text-emerald-500 uppercase tracking-wider flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4" />
-              BSA Section 63 / BSA NOTARIZED AUDIT STREAM
-            </span>
-            <ProvenancePill source="BSA Sec. 63 / BSA Sec 63 Vault" />
-          </div>
-
-          <div className="flex flex-col gap-2.5 overflow-y-auto max-h-64">
-            {auditEntries.map((entry) => (
-              <div
-                key={entry.id + entry.timeStr}
-                className="p-3 bg-zinc-950 border border-zinc-800 rounded-xl flex flex-col gap-1.5 text-xs"
-              >
-                <div className="flex flex-wrap justify-between items-center gap-2">
-                  <span className="font-bold text-white">{entry.title}</span>
-                  <div className="flex items-center gap-1.5">
-                    <ProvenancePill source={entry.provenance} />
-                    <span className="text-[10px] text-zinc-500">{entry.timeStr}</span>
-                  </div>
-                </div>
-                <div className="text-[11px] text-zinc-400 leading-relaxed">{entry.detail}</div>
-                <div className="flex justify-between items-center pt-1.5 mt-0.5 border-t border-zinc-900 text-[10px]">
-                  <span className="text-zinc-400 truncate max-w-[70%]">SHA-256: {entry.hash}</span>
-                  <span className="text-emerald-500 font-bold">BSA Sec. 63 Sealed</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* 6. Primary View Governors (With Interactive Sub-Module Dropdowns) */}
-      <div className="flex flex-col gap-3 pb-12">
-        <div className="flex flex-wrap justify-between items-center gap-2 text-xs">
-          <div className="flex items-center gap-2">
-            <Activity className="w-4 h-4 text-emerald-500" />
-            <span className="font-bold text-zinc-100 uppercase tracking-wider">
-              PRIMARY VIEW GOVERNORS ({visibleGovernors.length})
-            </span>
-          </div>
-
-          {/* Section-Level Governor Filter Dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] text-zinc-400 hidden sm:inline">FILTER GOVERNOR:</span>
-            <select
-              aria-label="Filter Primary View Governors"
-              value={governorFilter}
-              onChange={(e) =>setGovernorFilter(e.target.value)}
-              style={{
-                backgroundColor: isLight ? "#FDFCF9" : "#09090B",
-                borderColor: isLight ? "#D6CFC2" : "#27272A",
-                color: isLight ? "#1F1E1B" : "#FAFAFA",
-              }}
-              className="rounded-xl border px-3 py-1.5 text-[11px] font-bold outline-none cursor-pointer"
-            >
-              <option value="ALL">All View Governors (4)</option>
-              {GOVERNOR_DIRECTORY.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name} — {g.domain}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5 text-xs">
-          {visibleGovernors.map((gov) => {
-            const selectedHref = selectedTerminals[gov.id] || gov.defaultHref;
-            const activeTerm =
-              gov.terminals.find((t) =>t.href === selectedHref) || gov.terminals[0];
-
-            return (
-              <div
-                key={gov.id}
-                className="bg-zinc-900/65 border border-zinc-800 hover:border-zinc-600 p-4 rounded-2xl flex flex-col justify-between gap-3 transition"
-              >
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="font-bold text-white text-sm tracking-tight">{gov.name}</span>
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-500 text-[10px] font-bold">
-                      {gov.status}
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-zinc-400 font-semibold">{gov.domain}</div>
-                  <p className="text-[11px] text-zinc-300 leading-relaxed">{gov.summary}</p>
-                </div>
-
-                {/* Interactive Governor Sub-Module Dropdown + Direct Launch */}
-                <div className="pt-2.5 border-t border-zinc-800/80 flex flex-col gap-2">
-                  <div className="flex flex-col gap-1">
-                    <span className="text-[9px] text-zinc-400 uppercase font-bold">
-                      SELECT {gov.name} TERMINAL
-                    </span>
-                    <div className="relative">
-                      <select
-                        aria-label={`${gov.name} Terminal Dropdown`}
-                        value={selectedHref}
-                        onChange={(e) => {
-                          const nextHref = e.target.value;
-                          setSelectedTerminals((prev) => ({ ...prev, [gov.id]: nextHref }));
-                        }}
-                        style={{
-                          backgroundColor: isLight ? "#FDFCF9" : "#09090B",
-                          borderColor: isLight ? "#D6CFC2" : "#27272A",
-                          color: isLight ? "#1F1E1B" : "#FAFAFA",
-                        }}
-                        className="w-full appearance-none rounded-xl border px-2.5 py-1.5 pr-7 text-[10.5px] font-bold outline-none cursor-pointer"
-                      >
-                        {gov.terminals.map((term) => (
-                          <option key={term.href} value={term.href}>
-                            {term.label} ({term.metric})
-                          </option>
-                        ))}
-                      </select>
-                      <ChevronDown className="w-3.5 h-3.5 text-zinc-400 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>router.push(selectedHref)}
-                    className="w-full py-2 px-3 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-100 font-bold text-[10.5px] flex items-center justify-between transition"
-                  >
-                    <span className="truncate pr-2">Launch {activeTerm.label.split("(")[0].trim()}</span>
-                    <span className="inline-flex items-center gap-1 text-emerald-500 shrink-0">
-                      {activeTerm.metric}
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      <LiveWebcamSpoofScanner
-        isOpen={isSpoofScannerOpen}
-        onClose={() =>setIsSpoofScannerOpen(false)}
-        projectId={activeProject.projectId}
-        projectName={activeProject.name}
-        onAuditCommit={(v) =>
-          setAuditEntries((prev) =>
-            [
-              {
-                id: `VISION-${Date.now()}`,
-                timeStr: new Date(v.timestampIso).toTimeString().slice(0, 8),
-                governor: "ARGUS-VISION-3.8",
-                provenance: "Verified Field Audio + Photo",
-                title: `[${v.verdict}] ${v.materialDetected}`,
-                detail: `${v.multiRayHardwareDirective} (Est. εr = ${v.estimatedDielectricEr})`,
-                hash: v.sha256FrameSeal,
-              },
-              ...prev,
-            ].slice(0, 6)
-          )
-        }
-      />
-
-      <ComplianceCertificateModal
-        isOpen={isCertModalOpen}
-        onClose={() =>setIsCertModalOpen(false)}
-        projectCode={activeProject.code}
-        projectId={activeProject.projectId}
-        projectName={activeProject.name}
-        location={activeProject.location}
-        contractValueCr={activeProject.contractValueCr}
-      />
-
-      <WhatsAppFieldCommsDrawer
-        isOpen={isWhatsAppOpen}
-        onClose={() =>setIsWhatsAppOpen(false)}
-        onRecordCommitted={(rec) => {
-          setLatestFieldRecord(rec);
-          setIotTimestampIso(new Date().toISOString());
-          setAuditEntries((prev) => {
-            if (prev.some((e) => e.hash === rec.canonical_65b_sha256)) return prev;
-            return [
-              {
-                id: rec.linked_ncr_id || `FLD-${Date.now().toString().slice(-4)}`,
-                timeStr: new Date().toTimeString().slice(0, 8),
-                governor: "QUADMAX-GEMINI-3.5",
-                provenance: "Field Voice / Photo Seal",
-                title: `[${rec.matched_bim_zone_id}] ${rec.zone_label}`,
-                detail: rec.engineering_summary,
-                hash: rec.canonical_65b_sha256,
-              },
-              ...prev,
-            ].slice(0, 6);
-          });
-        }}
-      />
-
-      <FieldGroundingDrawer
-        isOpen={isFieldDrawerOpen}
-        onClose={() =>setIsFieldDrawerOpen(false)}
-        onRecordCommitted={(rec) => {
-          setLatestFieldRecord(rec);
-          setAuditEntries((prev) =>
-            [
-              {
-                id: rec.id,
-                timeStr: new Date(rec.ingested_at).toTimeString().slice(0, 8),
-                governor: "QUADMAX-GEMINI-3.8",
-                provenance: rec.provenance_label || "Verified Field Audio + Photo",
-                title: `[${rec.linked_ncr_id}] ${rec.zone_label}`,
-                detail: `${rec.engineering_summary} (${rec.is_code_clause})`,
-                hash: rec.canonical_65b_sha256,
-              },
-              ...prev,
-            ].slice(0, 6)
-          );
-        }}
-        onFocusBimZone={(zoneId) =>
-          router.push(`/site/digital-twin?zone=${encodeURIComponent(zoneId)}`)
-        }
-      />
-
-      <NCRDrawer
-        isOpen={isNcrDrawerOpen}
-        onClose={() => setIsNcrDrawerOpen(false)}
-        projectId={activeProject.projectId}
-      />
-    
+      </section>
     </div>
   );
 }

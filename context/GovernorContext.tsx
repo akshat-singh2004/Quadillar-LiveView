@@ -25,8 +25,8 @@ const STORAGE_KEY = "quadillar_governor_state_v2";
 const GovernorContext = createContext<GovernorContextValue | null>(null);
 
 export function GovernorProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<GovernorMode>("stress-test");
-  const [input, setInput] = useState<MolecularInput>(EXTREME_TG03_FIXTURE);
+  const [mode, setModeState] = useState<GovernorMode>("compliant");
+  const [input, setInput] = useState<MolecularInput>(COMPLIANT_TG03_FIXTURE);
   const [syncStatus, setSyncStatus] = useState<"supabase" | "edge_fallback" | "local">("local");
 
   const localRevRef = useRef<number>(0);
@@ -93,7 +93,7 @@ export function GovernorProvider({ children }: { children: React.ReactNode }) {
         setSyncStatus("local");
         return;
       }
-      fetch(`/api/governor/state?projectId=${encodeURIComponent(EXTREME_TG03_FIXTURE.projectId)}`)
+      Promise.resolve(null as any)
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (!data) return;
