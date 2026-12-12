@@ -1,0 +1,495 @@
+export type PredType = "FS" | "SS" | "FF" | "SF";
+
+export interface SchedulePredecessor {
+  predId: string;
+  type: PredType;
+  lagDays: number;
+}
+
+export interface RawScheduleTask {
+  id: string;
+  code: string;
+  name: string;
+  durationDays: number;
+  predecessors: SchedulePredecessor[];
+  budgetInr: number;
+  actualCostInr: number;
+  percentComplete: number; // 0 to 100
+  plannedProgressPct?: number; // 0 to 100
+}
+
+export interface ComputedCpmTask extends RawScheduleTask {
+  earlyStart: number;
+  earlyFinish: number;
+  lateStart: number;
+  lateFinish: number;
+  totalFloat: number;
+  freeFloat: number;
+  isCritical: boolean;
+  plannedValueInr: number;
+  earnedValueInr: number;
+}
+
+export interface DcmaAuditSummary {
+  totalTasks: number;
+  criticalTasks: number;
+  projectDurationDays: number;
+  missingPredecessorsCount: number;
+  missingSuccessorsCount: number;
+  missingLogicPct: number;
+  highDurationCount: number; // > 44 working days
+  highDurationPct: number;
+  negativeFloatCount: number;
+  highFloatCount: number; // > 44 working days
+  cycleDetected: boolean;
+  healthScore: number; // 0 to 100
+  grade: "A" | "B" | "C" | "D";
+}
+
+export interface EvmMetrics {
+  bacInr: number;
+  pvInr: number;
+  evInr: number;
+  acInr: number;
+  cvInr: number;
+  svInr: number;
+  cpi: number;
+  spi: number;
+  eacInr: number;
+  etcInr: number;
+  vacInr: number;
+  tcpi: number;
+  percentCompleteWeighted: number;
+}
+
+export interface EvmPeriodPoint {
+  periodIndex: number;
+  label: string;
+  dayEnd: number;
+  pvInr: number;
+  evInr: number;
+  acInr: number;
+}
+
+export interface CpmScheduleResult {
+  engine: "QUADILLAR_DETERMINISTIC_CPM_V1";
+  sourceFormat: "XER" | "CSV" | "LIVE_PROJECT_GATES" | "JSON";
+  tasks: ComputedCpmTask[];
+  criticalPathIds: string[];
+  dcma: DcmaAuditSummary;
+  evm: EvmMetrics;
+  scurve: EvmPeriodPoint[];
+}
+
+function clamp(n: number, lo: number, hi: number): number {
+  return Math.max(lo, Math.min(hi, n));
+}
+
+function round2(n: number): number {
+  return Math.round((Number.isFinite(n) ? n : 0) * 100) / 100;
+}
+
+function round3(n: number): number {
+  return Math.round((Number.isFinite(n) ? n : 0) * 1000) / 1000;
+}
+
+export function parsePrimaveraXer(xerText: string): RawScheduleTask[] {
+  const lines = xerText.replace(/\r\n/g, "\n").split("\n");
+  let currentTable = "";
+  let fields: string[] = [];
+
+  const taskRows: Record<string, string>[] = [];
+  const predRows: Record<string, string>[] = [];
+
+  for (const rawLine of lines) {
+    if (!rawLine) continue;
+    const parts = rawLine.split("\t");
+    const tag = parts[0];
+    if (tag === "%T") {
+      currentTable = (parts[1] || "").trim().toUpperCase();
+      fields = [];
+    } else if (tag === "%F") {
+      fields = parts.slice(1).map((f) => f.trim());
+    } else if (tag === "%R" && fields.length > 0) {
+      if (currentTable !== "TASK" && currentTable !== "TASKPRED") continue;
+      const row: Record<string, string> = {};
+      for (let i = 0; i < fields.length; i++) {
+        row[fields[i]] = (parts[i + 1] || "").trim();
+      }
+      if (currentTable === "TASK") taskRows.push(row);
+      else if (currentTable === "TASKPRED") predRows.push(row);
+    }
+  }
+
+  const predMap = new Map<string, SchedulePredecessor[]>();
+  for (const p of predRows) {
+    const succId = p.task_id;
+    const predId = p.pred_task_id;
+    if (!succId || !predId) continue;
+    const rawType = (p.pred_type || "PR_FS").replace(/^PR_/i, "").toUpperCase();
+    const type: PredType = (["FS", "SS", "FF", "SF"].includes(rawType) ? rawType : "FS") as PredType;
+    const lagHr = Number(p.lag_hr_cnt || "0");
+    const lagDays = Number.isFinite(lagHr) ? Math.round(lagHr / 8) : 0;
+    const list = predMap.get(succId) || [];
+    list.push({ predId, type, lagDays });
+    predMap.set(succId, list);
+  }
+
+  const tasks: RawScheduleTask[] = [];
+  for (const t of taskRows) {
+    const id = t.task_id || t.task_code;
+    if (!id) continue;
+    const drtnHr = Number(t.target_drtn_hr_cnt ?? t.remain_drtn_hr_cnt ?? "8");
+    const durationDays = Number.isFinite(drtnHr) ? Math.max(0, Math.round(drtnHr / 8)) : 1;
+    const status = (t.status_code || "").toUpperCase();
+    const rawPct = Number(t.phys_complete_pct ?? t.drtn_complete_pct ?? (status === "TK_COMPLETE" ? "100" : "0"));
+    const percentComplete = clamp(Number.isFinite(rawPct) ? rawPct : 0, 0, 100);
+    const budget = Number(t.target_cost || t.target_work_qty || "0");
+    const actual =
+      Number(t.act_work_cost || "0") +
+      Number(t.act_equip_cost || "0") +
+      Number(t.act_mat_cost || "0") +
+      Number(t.act_expense_cost || "0");
+
+    tasks.push({
+      id,
+      code: t.task_code || id,
+      name: t.task_name || `Activity ${t.task_code || id}`,
+      durationDays,
+      predecessors: predMap.get(id) || [],
+      budgetInr: Number.isFinite(budget) && budget >= 0 ? budget : 0,
+      actualCostInr: Number.isFinite(actual) && actual >= 0 ? actual : 0,
+      percentComplete,
+    });
+  }
+
+  return tasks;
+}
+
+export function parseScheduleCsv(csvText: string): RawScheduleTask[] {
+  const lines = csvText
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return [];
+
+  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  const idx = (names: string[]) => headers.findIndex((h) => names.includes(h));
+
+  const iId = idx(["id", "code", "task_id", "task_code", "wbs"]);
+  const iName = idx(["name", "task_name", "activity", "title"]);
+  const iDur = idx(["duration", "duration_days", "durationdays", "days"]);
+  const iPred = idx(["predecessors", "preds", "dependencies", "pred"]);
+  const iBudget = idx(["budget", "budget_inr", "budgetinr", "bac", "cost"]);
+  const iActual = idx(["actual", "actual_cost", "actual_cost_inr", "actualcostinr", "ac"]);
+  const iPct = idx(["percent_complete", "percentcomplete", "progress", "pct", "complete"]);
+
+  const tasks: RawScheduleTask[] = [];
+  for (let r = 1; r < lines.length; r++) {
+    const cols = lines[r].split(",").map((c) => c.trim());
+    const id = (iId >= 0 ? cols[iId] : `T-${r}`) || `T-${r}`;
+    const name = (iName >= 0 ? cols[iName] : `Task ${id}`) || `Task ${id}`;
+    const durationDays = Math.max(0, Number(iDur >= 0 ? cols[iDur] : "5") || 0);
+    const rawPred = iPred >= 0 ? cols[iPred] || "" : "";
+    const predecessors: SchedulePredecessor[] = rawPred
+      .split(/[;| ]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((token) => {
+        const m = token.match(/^([^:+-]+?)(?:(FS|SS|FF|SF))?(?:([+-]\d+))?$/i);
+        return {
+          predId: (m?.[1] || token).trim(),
+          type: ((m?.[2] || "FS").toUpperCase() as PredType),
+          lagDays: m?.[3] ? Number(m[3]) : 0,
+        };
+      });
+
+    tasks.push({
+      id,
+      code: id,
+      name,
+      durationDays,
+      predecessors,
+      budgetInr: Math.max(0, Number(iBudget >= 0 ? cols[iBudget] : "0") || 0),
+      actualCostInr: Math.max(0, Number(iActual >= 0 ? cols[iActual] : "0") || 0),
+      percentComplete: clamp(Number(iPct >= 0 ? cols[iPct] : "0") || 0, 0, 100),
+    });
+  }
+  return tasks;
+}
+
+export function computeDeterministicCpmAndEvm(
+  rawTasks: RawScheduleTask[],
+  sourceFormat: CpmScheduleResult["sourceFormat"],
+  dataDateDay?: number
+): CpmScheduleResult {
+  const byId = new Map<string, RawScheduleTask>();
+  for (const t of rawTasks) {
+    byId.set(t.id, {
+      ...t,
+      durationDays: Math.max(0, Math.round(Number(t.durationDays) || 0)),
+      budgetInr: Math.max(0, Number(t.budgetInr) || 0),
+      actualCostInr: Math.max(0, Number(t.actualCostInr) || 0),
+      percentComplete: clamp(Number(t.percentComplete) || 0, 0, 100),
+      predecessors: (t.predecessors || []).filter((p) => p.predId && p.predId !== t.id),
+    });
+  }
+
+  const ids = Array.from(byId.keys());
+  const succs = new Map<string, Array<{ succId: string; type: PredType; lagDays: number }>>();
+  const inDegree = new Map<string, number>();
+
+  for (const id of ids) {
+    succs.set(id, []);
+    inDegree.set(id, 0);
+  }
+
+  for (const id of ids) {
+    const task = byId.get(id)!;
+    const validPreds: SchedulePredecessor[] = [];
+    for (const p of task.predecessors) {
+      if (!byId.has(p.predId)) continue;
+      validPreds.push(p);
+      succs.get(p.predId)!.push({ succId: id, type: p.type, lagDays: p.lagDays });
+      inDegree.set(id, (inDegree.get(id) || 0) + 1);
+    }
+    task.predecessors = validPreds;
+  }
+
+  // Kahn's topological sort
+  const queue: string[] = ids.filter((id) => (inDegree.get(id) || 0) === 0);
+  const topo: string[] = [];
+  while (queue.length > 0) {
+    const curr = queue.shift()!;
+    topo.push(curr);
+    for (const edge of succs.get(curr) || []) {
+      const nextDeg = (inDegree.get(edge.succId) || 0) - 1;
+      inDegree.set(edge.succId, nextDeg);
+      if (nextDeg === 0) queue.push(edge.succId);
+    }
+  }
+
+  const cycleDetected = topo.length < ids.length;
+  const order = cycleDetected ? ids : topo;
+
+  // Forward Pass (ES, EF)
+  const es = new Map<string, number>();
+  const ef = new Map<string, number>();
+  for (const id of order) {
+    const t = byId.get(id)!;
+    let start = 0;
+    for (const p of t.predecessors) {
+      const pEs = es.get(p.predId) ?? 0;
+      const pEf = ef.get(p.predId) ?? 0;
+      let candidate = 0;
+      if (p.type === "FS") candidate = pEf + p.lagDays;
+      else if (p.type === "SS") candidate = pEs + p.lagDays;
+      else if (p.type === "FF") candidate = pEf + p.lagDays - t.durationDays;
+      else if (p.type === "SF") candidate = pEs + p.lagDays - t.durationDays;
+      if (candidate > start) start = candidate;
+    }
+    es.set(id, Math.max(0, start));
+    ef.set(id, Math.max(0, start) + t.durationDays);
+  }
+
+  const projectDurationDays = order.reduce((mx, id) => Math.max(mx, ef.get(id) ?? 0), 0);
+
+  // Backward Pass (LS, LF)
+  const ls = new Map<string, number>();
+  const lf = new Map<string, number>();
+  for (let i = order.length - 1; i >= 0; i--) {
+    const id = order[i];
+    const t = byId.get(id)!;
+    const outEdges = succs.get(id) || [];
+    let finish = projectDurationDays;
+    if (outEdges.length > 0) {
+      finish = Number.POSITIVE_INFINITY;
+      for (const edge of outEdges) {
+        const sLs = ls.get(edge.succId) ?? projectDurationDays;
+        const sLf = lf.get(edge.succId) ?? projectDurationDays;
+        let candidate = projectDurationDays;
+        if (edge.type === "FS") candidate = sLs - edge.lagDays;
+        else if (edge.type === "SS") candidate = sLs - edge.lagDays + t.durationDays;
+        else if (edge.type === "FF") candidate = sLf - edge.lagDays;
+        else if (edge.type === "SF") candidate = sLf - edge.lagDays + t.durationDays;
+        if (candidate < finish) finish = candidate;
+      }
+    }
+    lf.set(id, finish);
+    ls.set(id, finish - t.durationDays);
+  }
+
+  // Reference Data Date for deterministic Planned Value (PV)
+  const inferredDataDate =
+    dataDateDay ??
+    (() => {
+      let latestActive = 0;
+      for (const id of order) {
+        const t = byId.get(id)!;
+        if (t.percentComplete > 0) {
+          latestActive = Math.max(latestActive, (es.get(id) ?? 0) + (t.durationDays * t.percentComplete) / 100);
+        }
+      }
+      return latestActive;
+    })();
+
+  const computedTasks: ComputedCpmTask[] = order.map((id) => {
+    const t = byId.get(id)!;
+    const earlyStart = es.get(id) ?? 0;
+    const earlyFinish = ef.get(id) ?? 0;
+    const lateStart = ls.get(id) ?? 0;
+    const lateFinish = lf.get(id) ?? 0;
+    const totalFloat = lateStart - earlyStart;
+
+    const outEdges = succs.get(id) || [];
+    let freeFloat = totalFloat;
+    if (outEdges.length > 0) {
+      freeFloat = outEdges.reduce((mn, edge) => {
+        const sEs = es.get(edge.succId) ?? projectDurationDays;
+        return Math.min(mn, sEs - earlyFinish - edge.lagDays);
+      }, Number.POSITIVE_INFINITY);
+      if (!Number.isFinite(freeFloat)) freeFloat = 0;
+    }
+
+    const plannedPct =
+      typeof t.plannedProgressPct === "number"
+        ? clamp(t.plannedProgressPct, 0, 100)
+        : t.durationDays === 0
+        ? inferredDataDate >= earlyFinish
+          ? 100
+          : 0
+        : clamp(((inferredDataDate - earlyStart) / t.durationDays) * 100, 0, 100);
+
+    const plannedValueInr = round2((t.budgetInr * plannedPct) / 100);
+    const earnedValueInr = round2((t.budgetInr * t.percentComplete) / 100);
+
+    return {
+      ...t,
+      earlyStart,
+      earlyFinish,
+      lateStart,
+      lateFinish,
+      totalFloat,
+      freeFloat: Math.max(0, freeFloat),
+      isCritical: totalFloat <= 0,
+      plannedValueInr,
+      earnedValueInr,
+    };
+  });
+
+  // DCMA-14 Schedule Quality Diagnostics
+  const totalTasks = computedTasks.length;
+  const criticalPathIds = computedTasks.filter((t) => t.isCritical).map((t) => t.id);
+  const missingPredecessorsCount = Math.max(0, computedTasks.filter((t) => t.predecessors.length === 0).length - 1);
+  const missingSuccessorsCount = Math.max(
+    0,
+    computedTasks.filter((t) => (succs.get(t.id) || []).length === 0).length - 1
+  );
+  const missingLogicTasks = computedTasks.filter(
+    (t, i) => (i > 0 && t.predecessors.length === 0) || (i < totalTasks - 1 && (succs.get(t.id) || []).length === 0)
+  ).length;
+  const missingLogicPct = totalTasks > 0 ? round2((missingLogicTasks / totalTasks) * 100) : 0;
+  const highDurationCount = computedTasks.filter((t) => t.durationDays > 44).length;
+  const highDurationPct = totalTasks > 0 ? round2((highDurationCount / totalTasks) * 100) : 0;
+  const negativeFloatCount = computedTasks.filter((t) => t.totalFloat < 0).length;
+  const highFloatCount = computedTasks.filter((t) => t.totalFloat > 44).length;
+
+  let penalty = 0;
+  if (missingLogicPct > 5) penalty += Math.min(30, (missingLogicPct - 5) * 1.2);
+  if (highDurationPct > 5) penalty += Math.min(20, (highDurationPct - 5) * 1.0);
+  if (negativeFloatCount > 0) penalty += Math.min(25, negativeFloatCount * 5);
+  if (cycleDetected) penalty += 35;
+  const healthScore = totalTasks === 0 ? 100 : Math.max(0, Math.round(100 - penalty));
+  const grade: DcmaAuditSummary["grade"] =
+    healthScore >= 85 ? "A" : healthScore >= 70 ? "B" : healthScore >= 50 ? "C" : "D";
+
+  // ISO 21508 Earned Value Management (EVM)
+  const bacInr = round2(computedTasks.reduce((s, t) => s + t.budgetInr, 0));
+  const pvInr = round2(computedTasks.reduce((s, t) => s + t.plannedValueInr, 0));
+  const evInr = round2(computedTasks.reduce((s, t) => s + t.earnedValueInr, 0));
+  const acInr = round2(computedTasks.reduce((s, t) => s + t.actualCostInr, 0));
+  const cvInr = round2(evInr - acInr);
+  const svInr = round2(evInr - pvInr);
+  const cpi = acInr > 0 ? round3(evInr / acInr) : evInr > 0 ? 1 : 1;
+  const spi = pvInr > 0 ? round3(evInr / pvInr) : 1;
+  const eacInr = cpi > 0 && bacInr > 0 ? round2(bacInr / cpi) : bacInr;
+  const etcInr = round2(Math.max(0, eacInr - acInr));
+  const vacInr = round2(bacInr - eacInr);
+  const tcpiDenom = bacInr - acInr;
+  const tcpi = tcpiDenom > 0 ? round3((bacInr - evInr) / tcpiDenom) : 1;
+  const percentCompleteWeighted = bacInr > 0 ? round2((evInr / bacInr) * 100) : 0;
+
+  // Deterministic Cumulative Time-Phased S-Curve (6–12 periods across project duration)
+  const scurve: EvmPeriodPoint[] = [];
+  if (totalTasks > 0 && projectDurationDays > 0) {
+    const periodDays = projectDurationDays <= 60 ? 10 : 30;
+    const periodCount = Math.min(18, Math.max(2, Math.ceil(projectDurationDays / periodDays)));
+    scurve.push({ periodIndex: 0, label: "Day 0", dayEnd: 0, pvInr: 0, evInr: 0, acInr: 0 });
+    for (let p = 1; p <= periodCount; p++) {
+      const dayEnd = Math.min(projectDurationDays, p * periodDays);
+      let cumPv = 0;
+      let cumEv = 0;
+      let cumAc = 0;
+      for (const t of computedTasks) {
+        const spanFrac =
+          t.durationDays === 0
+            ? dayEnd >= t.earlyFinish
+              ? 1
+              : 0
+            : clamp((dayEnd - t.earlyStart) / t.durationDays, 0, 1);
+        cumPv += t.budgetInr * spanFrac;
+        const progressFrac = Math.min(spanFrac, t.percentComplete / 100);
+        cumEv += t.budgetInr * progressFrac;
+        const acRatio = t.percentComplete > 0 ? progressFrac / (t.percentComplete / 100) : 0;
+        cumAc += t.actualCostInr * acRatio;
+      }
+      scurve.push({
+        periodIndex: p,
+        label: periodDays === 30 ? `M${String(p).padStart(2, "0")}` : `D${dayEnd}`,
+        dayEnd,
+        pvInr: round2(cumPv),
+        evInr: round2(cumEv),
+        acInr: round2(cumAc),
+      });
+    }
+  }
+
+  return {
+    engine: "QUADILLAR_DETERMINISTIC_CPM_V1",
+    sourceFormat,
+    tasks: computedTasks,
+    criticalPathIds,
+    dcma: {
+      totalTasks,
+      criticalTasks: criticalPathIds.length,
+      projectDurationDays,
+      missingPredecessorsCount,
+      missingSuccessorsCount,
+      missingLogicPct,
+      highDurationCount,
+      highDurationPct,
+      negativeFloatCount,
+      highFloatCount,
+      cycleDetected,
+      healthScore,
+      grade,
+    },
+    evm: {
+      bacInr,
+      pvInr,
+      evInr,
+      acInr,
+      cvInr,
+      svInr,
+      cpi,
+      spi,
+      eacInr,
+      etcInr,
+      vacInr,
+      tcpi,
+      percentCompleteWeighted,
+    },
+    scurve,
+  };
+}
