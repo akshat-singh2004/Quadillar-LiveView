@@ -8,6 +8,34 @@ export async function GET() {
 
   const rails = [
     {
+      id: "autodesk_aps",
+      label: "Autodesk APS (.RVT / .DWG Free Tier)",
+      status:
+        Boolean(
+          process.env.APS_CLIENT_ID?.trim() &&
+          process.env.APS_CLIENT_SECRET?.trim() &&
+          !process.env.APS_CLIENT_ID.includes("<YOUR_") &&
+          !process.env.APS_CLIENT_SECRET.includes("<YOUR_")
+        )
+          ? "LIVE"
+          : "STANDBY",
+      detail:
+        Boolean(
+          process.env.APS_CLIENT_ID?.trim() &&
+          process.env.APS_CLIENT_SECRET?.trim() &&
+          !process.env.APS_CLIENT_ID.includes("<YOUR_") &&
+          !process.env.APS_CLIENT_SECRET.includes("<YOUR_")
+        )
+          ? "OAuth2 v2 + Model Derivative SVF2 active for native Revit/AutoCAD translation."
+          : "Set real APS_CLIENT_ID & APS_CLIENT_SECRET in Vercel to enable .rvt/.dwg translation.",
+    },
+    {
+      id: "deterministic_cpm_evm",
+      label: "Deterministic CPM / Primavera P6 .XER / EVM",
+      status: "LIVE",
+      detail: "Topological forward/backward pass, DCMA-14 health audit & ISO 21508 S-Curve engine active.",
+    },
+    {
       id: "aws_aec_sidecar",
       label: "AWS AEC Compute Sidecar (ap-south-1)",
       status:
@@ -58,7 +86,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.3.0", liveCount, totalRails: rails.length, rails },
+    { ok: true, apiVersion: "3.4.0", liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

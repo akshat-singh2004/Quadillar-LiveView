@@ -1,309 +1,212 @@
-// @refresh reset
 "use client";
-import { GovernorInterlockBanner } from "@/components/governor/GovernorInterlockBanner";
 
-import React, { useState, useEffect, useMemo } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import { VANGUARD_GENOME } from "@/lib/project/vanguardGenome";
-import { computeVanguardEvmMetrics } from "@/lib/calculations/cpmScheduleEngine";
-import { useLiveviewTheme } from "@/lib/theme/liveviewTheme";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, CalendarClock, Loader2, RefreshCw, ShieldAlert, TrendingUp, Upload } from "lucide-react";
+import type { CpmScheduleResult, EvmPeriodPoint } from "@/lib/v2/deterministicCpmEngine";
 
-interface MonthlyEvmPoint {
-  monthLabel: string;
-  pvCr: number;
-  evCr: number;
-  acCr: number;
-  monthlyBillingCr: number;
-  retentionHeldCr: number;
+interface ScheduleResponse extends CpmScheduleResult {
+  ok: boolean;
+  project?: {
+    project_id: string;
+    project_name: string;
+    scale_tier: string;
+    contract_value_inr: number;
+  };
 }
 
-const CANONICAL_EVM_SERIES: MonthlyEvmPoint[] = [
-  { monthLabel: "M00 (Clean Baseline)", pvCr: 0.0, evCr: 0.0, acCr: 0.0, monthlyBillingCr: 0.0, retentionHeldCr: 0.0 },
-];
+function formatInr(n: number): string {
+  return `₹${Math.round(n || 0).toLocaleString("en-IN")}`;
+}
 
-export default function CanonicalEvmScurvePage() {
-  const { isLight } = useLiveviewTheme();
-  const evmSummary = useMemo(() => computeVanguardEvmMetrics(), []);
-  const [series, setSeries] = useState<MonthlyEvmPoint[]>(CANONICAL_EVM_SERIES);
-  const [selectedMonthIndex, setSelectedMonthIndex] = useState<number>(
-    CANONICAL_EVM_SERIES.length - 1
-  );
-  const [dataSourceLabel, setDataSourceLabel] = useState<string>("LIVE SUPABASE (CLEAN BASELINE)");
+export default function LiveEvmScurvePage() {
+  const [data, setData] = useState<ScheduleResponse | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [uploading, setUploading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
-    const syncOptionalLedger = async () => {
-      try {
-        const { data, error } = await supabase
-          .from("evm_monthly_snapshots")
-          .select("*")
-          .eq("project_id", VANGUARD_GENOME.projectId)
-          .order("month_index", { ascending: true });
-
-        if (!active) return;
-        if (!error && Array.isArray(data) && data.length > 0) {
-          const mapped: MonthlyEvmPoint[] = data.map((row: any, idx: number) => ({
-            monthLabel: row.month_label || `M0${idx + 1}`,
-            pvCr: Number(row.pv_cr ?? 0),
-            evCr: Number(row.ev_cr ?? 0),
-            acCr: Number(row.ac_cr ?? 0),
-            monthlyBillingCr: Number(row.monthly_billing_cr ?? 0),
-            retentionHeldCr: Number(row.retention_held_cr ?? 0),
-          }));
-          setSeries(mapped);
-          setSelectedMonthIndex(mapped.length - 1);
-          setDataSourceLabel("SUPABASE + GENOME SYNCED");
-        }
-      } catch {
-        // Retain deterministic CANONICAL_EVM_SERIES without throwing console errors
-      }
-    };
-    syncOptionalLedger();
-    return () => {
-      active = false;
-    };
+  const loadLiveEvm = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v2/schedule-cpm", { cache: "no-store" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error || `Failed to load EVM baseline (HTTP ${res.status})`);
+      else setData(json as ScheduleResponse);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const activePoint = series[selectedMonthIndex] || series[series.length - 1];
-  const maxSeriesCr = Math.max(
-    ...series.map((p) => Math.max(Number(p.pvCr) || 0, Number(p.evCr) || 0, Number(p.acCr) || 0)),
-    600
-  );
-  const bac =
-    Number.isFinite(Number(evmSummary?.bacCr)) && Number(evmSummary.bacCr) > 0
-      ? Math.max(Number(evmSummary.bacCr), maxSeriesCr)
-      : maxSeriesCr;
+  useEffect(() => {
+    void loadLiveEvm();
+  }, [loadLiveEvm]);
 
-  // SVG S-Curve Coordinates (640 x 240 plot box)
-  const plotW = 560;
-  const plotH = 180;
-  const padL = 52;
+  const handleUpload = async (file: File) => {
+    setUploading(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch("/api/v2/schedule-cpm", { method: "POST", body: form });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error || `Schedule parse error (HTTP ${res.status})`);
+      else setData((prev) => ({ ...(prev || {}), ...json }));
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const series: EvmPeriodPoint[] = data?.scurve || [];
+  const maxVal = Math.max(
+    1,
+    data?.evm?.bacInr || 0,
+    ...series.map((p) => Math.max(p.pvInr, p.evInr, p.acInr))
+  );
+
+  const plotW = 620;
+  const plotH = 220;
+  const padL = 56;
   const padT = 20;
 
-  const toChartCoords = (idx: number, valCr: number): [number, number] => {
-    const x = padL + (idx / Math.max(series.length - 1, 1)) * plotW;
-    const safeVal = Number.isFinite(Number(valCr)) ? Number(valCr) : 0;
-    const y = padT + plotH - (Math.min(safeVal, bac) / bac) * plotH;
+  const toCoords = (idx: number, val: number): [number, number] => {
+    const x = padL + (idx / Math.max(1, series.length - 1)) * plotW;
+    const y = padT + plotH - (Math.min(val, maxVal) / maxVal) * plotH;
     return [x, y];
   };
 
-  const buildPolyline = (selector: (pt: MonthlyEvmPoint) => number) =>
-    series
-      .map((pt, idx) => toChartCoords(idx, selector(pt)).join(","))
-      .join(" ");
+  const polyline = (sel: (p: EvmPeriodPoint) => number) =>
+    series.map((pt, idx) => toCoords(idx, sel(pt)).join(",")).join(" ");
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6 flex flex-col gap-5 font-mono">
+    <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">
       {/* Header */}
-      <div className="border-b border-slate-800 pb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="px-2 py-0.5 text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded">
-              ISO 21508 EARNED VALUE & CASHFLOW S-CURVE
-            </span>
-            <span className="px-2 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">
-              {VANGUARD_GENOME.projectId} • {dataSourceLabel}
-            </span>
+      <div className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+            ISO 21508 Earned Value Management • S-Curve
           </div>
-          <h1 className="text-xl font-bold text-white mt-1">
-            EVM S-CURVE CASHFLOW & ESCROW RETENTION TELEMETRY
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white truncate">
+            {data?.project?.project_name || "Executive EVM S-Curve"}
           </h1>
-          <p className="text-xs text-slate-400">
-            {VANGUARD_GENOME.projectName} • EPC Baseline ₹{bac.toFixed(2)} Cr • Statutory Retention ₹{VANGUARD_GENOME.financials.statutoryRetentionCr.toFixed(2)} Cr
+          <p className="text-xs text-zinc-400">
+            Cumulative Planned Value (PV), Earned Value (EV), and Actual Cost (AC) computed deterministically from your active project — zero hardcoded fixtures.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs">
-          <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition">
-            ← COMMAND CENTER
-          </a>
-          <a href="/schedule/gantt" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 rounded-lg transition">
-            📊 MASTER CPM GANTT
-          </a>
-          <a href="/finance/ra-bills" className="px-3 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 rounded-lg transition">
-            💼 RA BILLING LEDGER
-          </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/console"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Console
+          </Link>
+          <Link
+            href="/schedule/gantt"
+            className="min-h-[42px] px-3.5 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-xs font-semibold text-sky-200 flex items-center gap-1.5"
+          >
+            <CalendarClock className="w-3.5 h-3.5" /> CPM Gantt
+          </Link>
+          <label className="min-h-[42px] px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+            {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+            Load P6 .XER / .CSV
+            <input
+              type="file"
+              accept=".xer,.csv,text/csv,text/plain"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void handleUpload(f);
+              }}
+              className="hidden"
+            />
+          </label>
+          <button
+            onClick={() => void loadLiveEvm()}
+            className="min-h-[42px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-100 cursor-pointer"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} />
+          </button>
         </div>
       </div>
 
-      {/* Top 6 ISO 21508 KPI Tiles */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-3 text-xs">
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">BUDGET AT COMPLETION</div>
-          <div className="text-lg font-bold text-white mt-1">₹{bac.toFixed(2)} Cr</div>
-          <div className="text-[10px] text-slate-500">6 Architectural Bits</div>
+      {error && (
+        <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{error}</span>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">EARNED VALUE (EV)</div>
-          <div className="text-lg font-bold text-cyan-400 mt-1">₹{activePoint.evCr.toFixed(2)} Cr</div>
-          <div className="text-[10px] text-slate-500">PV: ₹{activePoint.pvCr.toFixed(2)} Cr</div>
-        </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">ACTUAL COST (AC)</div>
-          <div className="text-lg font-bold text-emerald-400 mt-1">₹{activePoint.acCr.toFixed(2)} Cr</div>
-          <div className="text-[10px] text-emerald-400">
-            CV: +₹{(activePoint.evCr - activePoint.acCr).toFixed(2)} Cr
+      )}
+
+      {data && (
+        <>
+          {/* EVM KPI Grid */}
+          <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+            {[
+              { label: "BAC (Budget)", val: formatInr(data.evm.bacInr), sub: `${data.evm.percentCompleteWeighted}% earned`, color: "text-white" },
+              { label: "PV (Planned)", val: formatInr(data.evm.pvInr), sub: "Baseline to date", color: "text-zinc-200" },
+              { label: "EV (Earned)", val: formatInr(data.evm.evInr), sub: `SV: ${formatInr(data.evm.svInr)}`, color: "text-sky-400" },
+              { label: "AC (Actual)", val: formatInr(data.evm.acInr), sub: `CV: ${formatInr(data.evm.cvInr)}`, color: "text-emerald-400" },
+              { label: "CPI / SPI", val: `${data.evm.cpi.toFixed(2)} / ${data.evm.spi.toFixed(2)}`, sub: `TCPI ${data.evm.tcpi.toFixed(2)}`, color: "text-amber-300" },
+              { label: "EAC Forecast", val: formatInr(data.evm.eacInr), sub: `VAC: ${formatInr(data.evm.vacInr)}`, color: "text-white" },
+            ].map((k) => (
+              <div key={k.label} className="rounded-2xl bg-zinc-900/75 border border-white/10 p-3.5">
+                <div className="text-[10px] text-zinc-400 uppercase">{k.label}</div>
+                <div className={`text-lg font-semibold tabular-nums mt-1 truncate ${k.color}`}>{k.val}</div>
+                <div className="text-[11px] text-zinc-500 truncate">{k.sub}</div>
+              </div>
+            ))}
           </div>
-        </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">COST PERF. INDEX (CPI)</div>
-          <div className="text-lg font-bold text-emerald-400 mt-1">{evmSummary.cpi.toFixed(3)}</div>
-          <div className="text-[10px] text-slate-500">SPI: {evmSummary.spi.toFixed(3)} (0d Float)</div>
-        </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">EST. AT COMPLETION (EAC)</div>
-          <div className="text-lg font-bold text-cyan-400 mt-1">₹{evmSummary.eacCr.toFixed(2)} Cr</div>
-          <div className="text-[10px] text-emerald-400">Savings: ₹{evmSummary.vacCr.toFixed(2)} Cr</div>
-        </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">UP-LDA RETENTION (5%)</div>
-          <div className="text-lg font-bold text-amber-400 mt-1">₹{activePoint.retentionHeldCr.toFixed(2)} Cr</div>
-          <div className="text-[10px] text-slate-500">Escrow Reserve</div>
-        </div>
-      </div>
 
-      {/* Interactive S-Curve Chart + Monthly Cashflow Breakdown */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="flex flex-wrap justify-between items-center border-b border-slate-800 pb-2 text-xs">
-            <span className="font-bold text-white uppercase">
-              CUMULATIVE EVM S-CURVE (PV / EV VS. ACTUAL COST)
-            </span>
-            <div className="flex items-center gap-3 text-[10px]">
-              <span className="text-cyan-400 font-bold">● EV / PV (₹{activePoint.evCr.toFixed(2)} Cr)</span>
-              <span className="text-emerald-400 font-bold">● AC (₹526.88 Cr)</span>
+          {/* Responsive Cumulative S-Curve SVG */}
+          <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-emerald-400" />
+                Cumulative Financial S-Curve ({data.sourceFormat})
+              </h2>
+              <div className="flex items-center gap-4 text-[11px] text-zinc-300">
+                <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 bg-zinc-400" /> PV</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 bg-sky-400" /> EV</span>
+                <span className="flex items-center gap-1.5"><span className="w-3 h-0.5 bg-emerald-400" /> AC</span>
+              </div>
             </div>
-          </div>
 
-          <div className="bg-slate-950/90 border border-slate-800 rounded-xl p-2">
-            <svg viewBox="0 0 640 235" className="w-full h-60">
-              {/* Horizontal Y-Axis Grid Lines */}
-              {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
-                const y = padT + plotH - ratio * plotH;
-                const val = (ratio * bac).toFixed(0);
-                return (
-                  <g key={ratio}>
-                    <line
-                      x1={padL}
-                      y1={y}
-                      x2={padL + plotW}
-                      y2={y}
-                      stroke={isLight ? "#E2DDD2" : "#1e293b"}
-                      strokeWidth="1"
-                    />
-                    <text
-                      x={padL - 8}
-                      y={y + 3}
-                      textAnchor="end"
-                      fill={isLight ? "#78736A" : "#64748b"}
-                      fontSize="8.5"
-                      fontFamily="monospace"
-                    >
-                      ₹{val}
-                    </text>
-                  </g>
-                );
-              })}
+            {series.length < 2 || data.evm.bacInr === 0 ? (
+              <div className="rounded-2xl bg-black/35 border border-white/5 p-8 text-center text-xs text-zinc-400">
+                Stage escrow budgets are currently ₹0. Allocate stage budgets in the Universal OS or upload a cost-loaded P6 <span className="font-mono">.xer</span> / <span className="font-mono">.csv</span> above to plot the live S-Curve.
+              </div>
+            ) : (
+              <div className="w-full overflow-x-auto">
+                <svg viewBox="0 0 700 280" className="w-full min-w-[540px] h-auto">
+                  {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
+                    const y = padT + plotH - frac * plotH;
+                    return (
+                      <g key={frac}>
+                        <line x1={padL} y1={y} x2={padL + plotW} y2={y} stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" />
+                        <text x={padL - 8} y={y + 4} textAnchor="end" fill="#a1a1aa" fontSize="10" fontFamily="monospace">
+                          {Math.round(frac * 100)}%
+                        </text>
+                      </g>
+                    );
+                  })}
 
-              {/* Earned Value / Planned Value Curve */}
-              <polyline
-                fill="none"
-                stroke={isLight ? "#C96442" : "#22d3ee"}
-                strokeWidth="3"
-                points={buildPolyline((pt) => pt.evCr)}
-              />
+                  <polyline fill="none" stroke="#a1a1aa" strokeWidth="2" strokeDasharray="5 4" points={polyline((p) => p.pvInr)} />
+                  <polyline fill="none" stroke="#38bdf8" strokeWidth="3" points={polyline((p) => p.evInr)} />
+                  <polyline fill="none" stroke="#34d399" strokeWidth="2.5" points={polyline((p) => p.acInr)} />
 
-              {/* Actual Cost Curve */}
-              <polyline
-                fill="none"
-                stroke={isLight ? "#3B7A57" : "#34d399"}
-                strokeWidth="2.5"
-                strokeDasharray="5 3"
-                points={buildPolyline((pt) => pt.acCr)}
-              />
-
-              {/* Interactive Data Nodes */}
-              {series.map((pt, idx) => {
-                const [cx, cy] = toChartCoords(idx, pt.evCr);
-                const isSelected = idx === selectedMonthIndex;
-                return (
-                  <g
-                    key={pt.monthLabel}
-                    onClick={() => setSelectedMonthIndex(idx)}
-                    className="cursor-pointer"
-                  >
-      <GovernorInterlockBanner module="EVM_SCURVE" />
-                    <circle
-                      cx={cx}
-                      cy={cy}
-                      r={isSelected ? 6 : 4}
-                      fill={isLight ? "#C96442" : "#22d3ee"}
-                      stroke={isLight ? "#FDFCF9" : "#020617"}
-                      strokeWidth="2"
-                    />
-                    <text
-                      x={cx}
-                      y={padT + plotH + 16}
-                      textAnchor="middle"
-                      fill={
-                        isSelected
-                          ? isLight
-                            ? "#1F1E1B"
-                            : "#f8fafc"
-                          : isLight
-                          ? "#78736A"
-                          : "#64748b"
-                      }
-                      fontSize="8"
-                      fontWeight={isSelected ? "bold" : "normal"}
-                      fontFamily="monospace"
-                    >
-                      {pt.monthLabel.split(" ")[0]}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
-          </div>
-        </div>
-
-        {/* Right: Monthly Billing & Retention Ledger */}
-        <div className="lg:col-span-5 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="text-xs font-bold text-white uppercase border-b border-slate-800 pb-2">
-            MONTHLY RA BILLING & ESCROW RETENTION SCHEDULE
-          </div>
-          <div className="overflow-y-auto max-h-64">
-            <div className="w-full overflow-x-auto"><table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/80 text-[10px] text-slate-500 uppercase border-b border-slate-800">
-                <tr>
-                  <th className="py-2 px-2">PERIOD</th>
-                  <th className="py-2 px-2">CUM. EV</th>
-                  <th className="py-2 px-2">CUM. AC</th>
-                  <th className="py-2 px-2 text-right">ESCROW RET.</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/80 text-[11px]">
-                {series.map((row, idx) => (
-                  <tr
-                    key={row.monthLabel}
-                    onClick={() => setSelectedMonthIndex(idx)}
-                    className={`cursor-pointer transition ${
-                      idx === selectedMonthIndex ? "bg-cyan-500/20" : "hover:bg-slate-900/40"
-                    }`}
-                  >
-                    <td className="py-2 px-2 font-bold text-white">{row.monthLabel}</td>
-                    <td className="py-2 px-2 text-cyan-400 font-bold">₹{row.evCr.toFixed(2)} Cr</td>
-                    <td className="py-2 px-2 text-emerald-400">₹{row.acCr.toFixed(2)} Cr</td>
-                    <td className="py-2 px-2 text-right text-amber-400 font-bold">
-                      ₹{row.retentionHeldCr.toFixed(2)} Cr
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table></div>
-          </div>
-        </div>
-      </div>
+                  {series.map((pt, idx) => {
+                    const [x] = toCoords(idx, 0);
+                    return (
+                      <text key={pt.periodIndex} x={x} y={padT + plotH + 22} textAnchor="middle" fill="#a1a1aa" fontSize="10" fontFamily="monospace">
+                        {pt.label}
+                      </text>
+                    );
+                  })}
+                </svg>
+              </div>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }
