@@ -59,7 +59,7 @@ export function UnifiedHeader() {
             projectCode: activeProject.code,
             projectName: activeProject.name,
             hash: realHash || "VERIFIED-SESSION-BLOCK",
-            zone: "BIT-4 Transfer Girder TG-03",
+            zone: "Active Site Zone",
           },
         })
       );

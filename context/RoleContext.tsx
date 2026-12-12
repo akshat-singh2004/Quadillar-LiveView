@@ -1,7 +1,6 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { supabase } from '@/lib/supabaseClient';
 import {
   PILOT_ROLE_POLICIES,
   getRolePolicy,
@@ -45,8 +44,6 @@ export interface RoleContextType {
   [key: string]: any;
 }
 
-const ACTIVE_PROJECT_COOKIE = 'quadillar_active_project';
-const ACTIVE_ROLE_COOKIE = 'quadillar_active_role';
 const PROJECT_CHANGE_EVENT = 'quadillar:project-changed';
 
 export const ROLES = Object.values(PILOT_ROLE_POLICIES).map((p) => ({
@@ -58,73 +55,66 @@ export const ROLES = Object.values(PILOT_ROLE_POLICIES).map((p) => ({
 
 const DEFAULT_ROLE = ROLES[0];
 
-const DEFAULT_PROJECT: ProjectContextData = {
-  id: 'GOMTI-NAGAR-PH1-FITOUT',
-  project_id: 'GOMTI-NAGAR-PH1-FITOUT',
-  project_name: 'Quadillar Live Site 01',
+const EMPTY_PROJECT: ProjectContextData = {
+  id: '',
+  project_id: '',
+  project_name: 'Active Workspace',
   tier: 'COMMERCIAL',
 };
-
-function readCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  const m = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]+)`));
-  return m?.[1] ? decodeURIComponent(m[1]) : null;
-}
-
-function writeCookie(name: string, value: string) {
-  if (typeof document === 'undefined') return;
-  document.cookie = `${name}=${encodeURIComponent(value)}; path=/; max-age=2592000; SameSite=Lax`;
-}
 
 const RoleContext = createContext<RoleContextType | undefined>(undefined);
 
 export function RoleProvider({ children }: { children: ReactNode }) {
   const [role, setRoleState] = useState<any>(DEFAULT_ROLE);
-  const [project, setProjectState] = useState<ProjectContextData>(DEFAULT_PROJECT);
+  const [project, setProjectState] = useState<ProjectContextData>(EMPTY_PROJECT);
   const [authUser, setAuthUser] = useState<AuthSessionUser | null>(null);
 
-  const canPreviewRoles =
-    !authUser || String(authUser.appRole || '').toUpperCase() === 'DIRECTOR';
+  // Zero client-side role spoofing in v3 Zero-Trust mode
+  const canPreviewRoles = false;
 
   useEffect(() => {
-    const cookiePid = readCookie(ACTIVE_PROJECT_COOKIE);
-    if (cookiePid) {
-      setProjectState((prev) => ({ ...prev, id: cookiePid, project_id: cookiePid }));
-    }
-
-    const cookieRole = readCookie(ACTIVE_ROLE_COOKIE);
-    if (cookieRole) {
-      const match = ROLES.find((r) => r.id === cookieRole);
-      if (match) setRoleState(match);
-    }
-
-    const syncAuthUser = async () => {
+    let active = true;
+    const hydrateFromV3Session = async () => {
       try {
-        const { data } = await supabase.auth.getUser();
-        const u = data?.user;
-        if (!u) {
-          setAuthUser(null);
-          return;
-        }
-        const appRole = String((u.app_metadata as any)?.role || '').toUpperCase() || null;
-        setAuthUser({ id: u.id, email: u.email ?? null, appRole });
+        const [accRes, govRes] = await Promise.all([
+          fetch('/api/v2/account', { cache: 'no-store' }),
+          fetch('/api/v2/governance', { cache: 'no-store' }),
+        ]);
+        if (!active) return;
 
-        // Lock non-DIRECTOR authenticated users to their server-assigned role
-        if (appRole && appRole !== 'DIRECTOR') {
-          const lockedId = mapAuthAppRoleToPilotRole(appRole);
-          const match = ROLES.find((r) => r.id === lockedId);
-          if (match) setRoleState(match);
+        if (accRes.ok) {
+          const acc = await accRes.json();
+          if (acc?.authenticated && acc?.account) {
+            setAuthUser({
+              id: acc.account.userId,
+              email: acc.account.email,
+              appRole: acc.account.mappedRole,
+            });
+          }
+        }
+
+        if (govRes.ok) {
+          const gov = await govRes.json();
+          if (gov?.authenticated && gov?.project) {
+            setProjectState({
+              id: gov.project.project_id,
+              project_id: gov.project.project_id,
+              project_name: gov.project.project_name,
+              tier: gov.project.scale_tier || 'COMMERCIAL',
+            });
+          }
+          if (gov?.viewer?.role) {
+            const mappedId = mapAuthAppRoleToPilotRole(String(gov.viewer.role));
+            const match = ROLES.find((r) => r.id === mappedId);
+            if (match) setRoleState(match);
+          }
         }
       } catch {
-        setAuthUser(null);
+        // Keep clean empty defaults on transient network error
       }
     };
 
-    void syncAuthUser();
-
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      void syncAuthUser();
-    });
+    void hydrateFromV3Session();
 
     const onProjectChanged = (ev: Event) => {
       const detail = (ev as CustomEvent).detail || {};
@@ -139,41 +129,39 @@ export function RoleProvider({ children }: { children: ReactNode }) {
 
     window.addEventListener(PROJECT_CHANGE_EVENT, onProjectChanged);
     return () => {
-      sub.subscription.unsubscribe();
+      active = false;
       window.removeEventListener(PROJECT_CHANGE_EVENT, onProjectChanged);
     };
   }, []);
 
   const setProject = (next: any) => {
     if (!next) return;
-    const pid = next.project_id || next.id || DEFAULT_PROJECT.project_id;
-    const pname = next.project_name || next.name || DEFAULT_PROJECT.project_name;
+    const pid = next.project_id || next.id || '';
+    const pname = next.project_name || next.name || 'Active Workspace';
     setProjectState({
-      ...DEFAULT_PROJECT,
+      ...EMPTY_PROJECT,
       ...next,
       id: pid,
       project_id: pid,
       project_name: pname,
     });
-    writeCookie(ACTIVE_PROJECT_COOKIE, pid);
   };
 
-  const setRole = (r: any) => {
-    if (!canPreviewRoles) return;
-    const nextId = typeof r === 'string' ? r : r?.id;
-    const match = ROLES.find((item) => item.id === nextId);
-    const resolved = match || (typeof r === 'string' ? { id: r, label: r, shortLabel: r, category: 'GENERAL' } : r);
-    setRoleState(resolved);
-    if (resolved?.id) writeCookie(ACTIVE_ROLE_COOKIE, resolved.id);
+  const setRole = (_r: any) => {
+    // Role is cryptographically locked to the verified server cookie
   };
 
   const setRoleId = (id: any) => setRole(id);
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await fetch('/api/v2/account', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'LOGOUT' }),
+    }).catch(() => {});
     setAuthUser(null);
     if (typeof window !== 'undefined') {
-      window.location.href = '/auth';
+      window.location.href = '/login';
     }
   };
 
@@ -216,11 +204,11 @@ export function useActiveRole(): RoleContextType {
       setActiveRole: () => {},
       rolePolicy: getRolePolicy(DEFAULT_ROLE.id),
       authUser: null,
-      canPreviewRoles: true,
+      canPreviewRoles: false,
       signOut: async () => {},
-      project: DEFAULT_PROJECT,
+      project: EMPTY_PROJECT,
       setProject: () => {},
-      activeProject: DEFAULT_PROJECT,
+      activeProject: EMPTY_PROJECT,
       setActiveProject: () => {},
       tier: 'COMMERCIAL',
     };
