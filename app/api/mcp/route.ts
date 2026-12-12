@@ -5,7 +5,7 @@ import { getGovernorState } from "@/lib/repositories/governorRepo";
 import { buildSiteOntologyGraph, simulateScenarioFork, traceBlastRadius } from "@/lib/domain/ontologyEngine";
 import { fetchLiveSiteWeather } from "@/lib/mcp/outboundConnectors";
 import { getAndVerifyProjectChain } from "@/lib/repositories/eventLedgerRepo";
-import { VANGUARD_CLEAN_POUR_FIXTURE, VANGUARD_FRAUD_FIXTURE, evaluateFiveWayTriangulation, type TriangulationInput } from "@/lib/domain/triangulationEngine";
+import { evaluateFiveWayTriangulation, type TriangulationInput } from "@/lib/domain/triangulationEngine";
 import type { MolecularInput } from "@/lib/engines/molecularGovernor";
 import {
   parseConcreteGradeMpa,
@@ -13,14 +13,26 @@ import {
 } from "@/lib/grounding/is456Validator";
 import { CubeStatisticalAcceptanceEngine } from "@/lib/agents/sub-agents/aegis/cube-statistics";
 import { findBimZone } from "@/lib/grounding/bimZoneRegistry";
-import { VANGUARD_GENOME } from "@/lib/project/vanguardGenome";
+import {
+  computeDeterministicCpmAndEvm,
+  parsePrimaveraXer,
+  parseScheduleCsv,
+  type RawScheduleTask,
+} from "@/lib/v2/deterministicCpmEngine";
+import {
+  getApsAccessToken,
+  getApsConfig,
+  getApsManifest,
+  getApsMetadataAndProperties,
+} from "@/lib/v2/autodeskAps";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "3.1.0",
+  version: "3.5.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -34,15 +46,16 @@ const MCP_TOOLS = [
   {
     name: "get_project_escrow_status",
     description:
-      "Query live Supabase commercial escrow gate status, active NCR holds, withholding lien (INR), and concrete grade rules for a construction project.",
+      "Query live Supabase commercial escrow gate status, active NCR holds, withholding lien (INR), and concrete grade rules for a tenant project.",
     inputSchema: {
       type: "object",
       properties: {
         project_id: {
           type: "string",
-          description: "Project ID (e.g., UP-LDA-VANGUARD-CAMPUS or LKO-SUMMIT-TOWER).",
+          description: "Registered LiveView project identifier.",
         },
       },
+      required: ["project_id"],
     },
   },
   {
@@ -101,7 +114,7 @@ const MCP_TOOLS = [
   {
     name: "verify_section_65b_hash",
     description:
-      "Verify a SHA-256 Merkle/record hash against Quadillar LiveView's trigger-locked Postgres BSA Section 63 / BSA Sec. 63 statutory audit ledger.",
+      "Verify a SHA-256 Merkle/record hash against Quadillar LiveView's trigger-locked Postgres BSA Section 63 statutory audit ledger.",
     inputSchema: {
       type: "object",
       properties: {
@@ -122,7 +135,7 @@ const MCP_TOOLS = [
       properties: {
         bim_zone_id: {
           type: "string",
-          description: "BIM zone identifier (e.g., BIT-4-TG03, BIT-2-DOME, BIT-4-PODIUM).",
+          description: "Registered BIM spatial zone identifier.",
         },
       },
       required: ["bim_zone_id"],
@@ -137,9 +150,10 @@ const MCP_TOOLS = [
       properties: {
         project_id: {
           type: "string",
-          description: "Project ID (defaults to active VANGUARD-LKO-01).",
+          description: "Registered LiveView project identifier.",
         },
       },
+      required: ["project_id"],
     },
   },
   {
@@ -151,13 +165,14 @@ const MCP_TOOLS = [
       properties: {
         project_id: {
           type: "string",
-          description: "Project ID (optional).",
+          description: "Registered LiveView project identifier.",
         },
         focus_node_id: {
           type: "string",
           description: "Optional node ID to trace from (defaults to active ASSET:<zoneId>).",
         },
       },
+      required: ["project_id"],
     },
   },
   {
@@ -167,7 +182,7 @@ const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        project_id: { type: "string", description: "Project ID (optional)." },
+        project_id: { type: "string", description: "Registered LiveView project identifier." },
         scenario_name: { type: "string", description: "Label for this what-if fork." },
         wind_speed_ms: { type: "number", description: "Simulated wind speed in m/s (IS 875 crane lockout >= 15 m/s)." },
         overrides: {
@@ -175,6 +190,7 @@ const MCP_TOOLS = [
           description: "Optional partial MolecularInput field overrides.",
         },
       },
+      required: ["project_id"],
     },
   },
   {
@@ -184,10 +200,12 @@ const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        latitude: { type: "number", description: "Site latitude (default 26.8467 Lucknow)." },
-        longitude: { type: "number", description: "Site longitude (default 80.9462 Lucknow)." },
-        location_label: { type: "string", description: "Site name." },
+        latitude: { type: "number", description: "Site latitude in decimal degrees." },
+        longitude: { type: "number", description: "Site longitude in decimal degrees." },
+        location_label: { type: "string", description: "Site name or city label." },
+        project_id: { type: "string", description: "Optional project ID for live governor shock preview." },
       },
+      required: ["latitude", "longitude"],
     },
   },
   {
@@ -197,31 +215,130 @@ const MCP_TOOLS = [
     inputSchema: {
       type: "object",
       properties: {
-        project_id: { type: "string", description: "Project ID (optional)." },
+        project_id: { type: "string", description: "Registered LiveView project identifier." },
         simulate_tamper: { type: "boolean", description: "If true, runs a read-only ₹1 tamper simulation in memory to demonstrate detection." },
       },
+      required: ["project_id"],
     },
   },
   {
     name: "run_triangulation_audit",
     description:
-      "Run the 5-way Cross-Signal Triangulation Lie Detector (Paper Challan vs. Gate Weighbridge ANPR vs. Batching PLC vs. Revit BIM Quantity vs. In-Situ Curing Maturity) to detect ghost billing, grade dilution, and CPWD Clause 42 cement shortages.",
+      "Run the 5-way Cross-Signal Triangulation Lie Detector (Paper Challan vs. Gate Weighbridge ANPR vs. Batching PLC vs. Revit BIM Quantity vs. In-Situ Curing Maturity) against explicit live site telemetry.",
     inputSchema: {
       type: "object",
       properties: {
-        preset: { type: "string", enum: ["fraud", "clean"], description: "Fixture baseline (defaults to Vanguard TG-03 fraud scenario)." },
-        overrides: { type: "object", description: "Optional partial TriangulationInput fields to override." },
+        input: {
+          type: "object",
+          description: "Explicit TriangulationInput object with challan, weighbridge, batching PLC, BIM quantity, and curing maturity readings.",
+        },
       },
+      required: ["input"],
+    },
+  },
+  {
+    name: "analyze_primavera_xer_cpm",
+    description:
+      "Run deterministic IS 15883 / Primavera P6 forward & backward pass CPM (ES, EF, LS, LF, Total Float, Free Float, Critical Path), DCMA-14 schedule health audit, and ISO 21508 EVM S-Curve from raw .xer text, CSV, or structured JSON tasks.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        xer_text: { type: "string", description: "Raw Primavera P6 .xer file content." },
+        csv_text: { type: "string", description: "CSV schedule with columns id, name, duration_days, predecessors, budget_inr, actual_cost_inr, percent_complete." },
+        tasks: { type: "array", description: "Structured RawScheduleTask[] array." },
+        data_date_day: { type: "number", description: "Optional status/data date in working days for PV calculation." },
+      },
+    },
+  },
+  {
+    name: "compute_iso21508_evm",
+    description:
+      "Compute deterministic ISO 21508 Earned Value Management KPIs (BAC, PV, EV, AC, CV, SV, CPI, SPI, EAC, ETC, VAC, TCPI) and cumulative S-Curve series from a Primavera P6 .xer, CSV, or task array.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        xer_text: { type: "string", description: "Raw Primavera P6 .xer file content." },
+        csv_text: { type: "string", description: "CSV cost-loaded schedule text." },
+        tasks: { type: "array", description: "Structured RawScheduleTask[] array." },
+        data_date_day: { type: "number", description: "Optional status/data date in working days." },
+      },
+    },
+  },
+  {
+    name: "audit_dcma14_schedule",
+    description:
+      "Run deterministic DCMA-14 schedule integrity diagnostics (missing predecessors/successors %, >44d tasks, negative float, high float, circular logic detection, and A-D health grade) on a Primavera P6 .xer, CSV, or JSON task network.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        xer_text: { type: "string", description: "Raw Primavera P6 .xer file content." },
+        csv_text: { type: "string", description: "CSV schedule text." },
+        tasks: { type: "array", description: "Structured RawScheduleTask[] array." },
+      },
+    },
+  },
+  {
+    name: "query_autodesk_aps_model",
+    description:
+      "Check live Autodesk Platform Services (APS) OAuth2 connectivity, inspect Model Derivative SVF2 translation manifest status, or extract deterministic BIM object properties for an uploaded .rvt/.dwg/.ifc URN.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        action: {
+          type: "string",
+          enum: ["STATUS", "MANIFEST", "PROPERTIES"],
+          description: "STATUS verifies live APS OAuth2; MANIFEST checks SVF2 job progress; PROPERTIES returns BIM object metadata.",
+        },
+        urn: {
+          type: "string",
+          description: "Base64-URL encoded Autodesk APS Model URN (required for MANIFEST and PROPERTIES).",
+        },
+        verify_oauth: {
+          type: "boolean",
+          description: "When action is STATUS, performs a live OAuth2 v2 token handshake with developer.api.autodesk.com.",
+        },
+      },
+      required: ["action"],
     },
   },
 ];
 
 const getServerSupabase = getSupabaseAdmin;
 
+function parseScheduleFromArgs(args: Record<string, any>): {
+  tasks: RawScheduleTask[];
+  sourceFormat: "XER" | "CSV" | "JSON";
+  dataDateDay?: number;
+} {
+  let tasks: RawScheduleTask[] = [];
+  let sourceFormat: "XER" | "CSV" | "JSON" = "JSON";
+
+  if (typeof args.xer_text === "string" && args.xer_text.trim()) {
+    sourceFormat = "XER";
+    tasks = parsePrimaveraXer(args.xer_text);
+  } else if (typeof args.csv_text === "string" && args.csv_text.trim()) {
+    sourceFormat = "CSV";
+    tasks = parseScheduleCsv(args.csv_text);
+  } else if (Array.isArray(args.tasks)) {
+    sourceFormat = "JSON";
+    tasks = args.tasks as RawScheduleTask[];
+  }
+
+  const dataDateDay =
+    typeof args.data_date_day === "number" && Number.isFinite(args.data_date_day)
+      ? args.data_date_day
+      : undefined;
+
+  return { tasks, sourceFormat, dataDateDay };
+}
+
 async function executeTool(name: string, args: Record<string, any>) {
   switch (name) {
     case "get_project_escrow_status": {
-      const projectId = String(args.project_id || VANGUARD_GENOME.projectId).trim();
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) {
+        return { error: "project_id is required (zero hardcoded fallback projects)." };
+      }
       const supabase = getServerSupabase();
       if (!supabase) {
         return { error: "Supabase client unavailable in environment." };
@@ -325,7 +442,7 @@ async function executeTool(name: string, args: Record<string, any>) {
         (packetRows?.length || 0);
       return {
         verified: totalMatches > 0,
-        statutory_basis: "Bharatiya Sakshya Adhiniyam 2023 Sec. 63 / Indian Evidence Act BSA Sec 63",
+        statutory_basis: "Bharatiya Sakshya Adhiniyam 2023 Sec. 63",
         postgres_immutability_enforced: true,
         match_count: totalMatches,
         ledger_matches: ledgerRows || [],
@@ -336,16 +453,19 @@ async function executeTool(name: string, args: Record<string, any>) {
     }
 
     case "get_bim_zone_spec": {
-      const zoneId = String(args.bim_zone_id || "BIT-4-TG03").trim();
+      const zoneId = String(args.bim_zone_id || "").trim();
+      if (!zoneId) {
+        return { error: "bim_zone_id is required." };
+      }
       const meta = findBimZone(zoneId);
-      return {
-        requested_zone: zoneId,
-        zone: meta,
-      };
+      return { requested_zone: zoneId, zone: meta };
     }
 
     case "get_live_governor_state": {
-      const projectId = args.project_id ? String(args.project_id).trim() : undefined;
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) {
+        return { error: "project_id is required." };
+      }
       const state = await getGovernorState(projectId);
       return {
         storage_mode: state.storageMode,
@@ -364,7 +484,10 @@ async function executeTool(name: string, args: Record<string, any>) {
     }
 
     case "trace_causal_blast_radius": {
-      const projectId = args.project_id ? String(args.project_id).trim() : undefined;
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) {
+        return { error: "project_id is required." };
+      }
       const state = await getGovernorState(projectId);
       const graph = buildSiteOntologyGraph(state.input, state.snapshot);
       const focusNodeId = args.focus_node_id ? String(args.focus_node_id).trim() : `ASSET:${state.input.zoneId}`;
@@ -378,7 +501,10 @@ async function executeTool(name: string, args: Record<string, any>) {
     }
 
     case "simulate_governor_shock": {
-      const projectId = args.project_id ? String(args.project_id).trim() : undefined;
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) {
+        return { error: "project_id is required." };
+      }
       const state = await getGovernorState(projectId);
       const overrides: Partial<MolecularInput> = {
         ...(args.overrides && typeof args.overrides === "object" ? (args.overrides as Partial<MolecularInput>) : {}),
@@ -391,13 +517,16 @@ async function executeTool(name: string, args: Record<string, any>) {
     }
 
     case "get_live_site_weather": {
-      const lat = typeof args.latitude === "number" ? args.latitude : 26.8467;
-      const lon = typeof args.longitude === "number" ? args.longitude : 80.9462;
-      const label = args.location_label ? String(args.location_label) : "Gomti Nagar Extension, Lucknow";
-      const [weather, liveState] = await Promise.all([
-        fetchLiveSiteWeather(lat, lon, label),
-        getGovernorState(),
-      ]);
+      if (typeof args.latitude !== "number" || typeof args.longitude !== "number") {
+        return { error: "Numeric latitude and longitude are required." };
+      }
+      const label = args.location_label ? String(args.location_label) : "Active Site Coordinates";
+      const weather = await fetchLiveSiteWeather(args.latitude, args.longitude, label);
+      const projectId = args.project_id ? String(args.project_id).trim() : "";
+      if (!projectId) {
+        return { weather };
+      }
+      const liveState = await getGovernorState(projectId);
       const preview = simulateScenarioFork(
         liveState.input,
         { windSpeedMs: weather.interlocks.effectiveWindForGovernorMs },
@@ -406,6 +535,7 @@ async function executeTool(name: string, args: Record<string, any>) {
       return {
         weather,
         governor_impact_preview: {
+          project_id: projectId,
           simulated_http_status: preview.simulated.httpStatus,
           newly_triggered_codes: preview.deltas.newlyTriggeredCodes,
           resolved_codes: preview.deltas.resolvedCodes,
@@ -414,18 +544,100 @@ async function executeTool(name: string, args: Record<string, any>) {
     }
 
     case "verify_audit_hash_chain": {
-      const projectId = args.project_id ? String(args.project_id).trim() : undefined;
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) {
+        return { error: "project_id is required." };
+      }
       const simulateTamper = Boolean(args.simulate_tamper);
       return await getAndVerifyProjectChain(projectId, simulateTamper);
     }
 
     case "run_triangulation_audit": {
-      const base = args.preset === "clean" ? VANGUARD_CLEAN_POUR_FIXTURE : VANGUARD_FRAUD_FIXTURE;
-      const overrides =
-        args.overrides && typeof args.overrides === "object"
-          ? (args.overrides as Partial<TriangulationInput>)
-          : {};
-      return evaluateFiveWayTriangulation({ ...base, ...overrides });
+      const inputObj = args.input && typeof args.input === "object" ? args.input : null;
+      if (!inputObj || Object.keys(inputObj).length === 0) {
+        return {
+          error:
+            "Explicit live telemetry object required under 'input' (hardcoded sample fixtures have been purged).",
+        };
+      }
+      return evaluateFiveWayTriangulation(inputObj as TriangulationInput);
+    }
+
+    case "analyze_primavera_xer_cpm": {
+      const { tasks, sourceFormat, dataDateDay } = parseScheduleFromArgs(args);
+      if (tasks.length === 0) {
+        return { error: "Provide non-empty xer_text, csv_text, or tasks[] array." };
+      }
+      return computeDeterministicCpmAndEvm(tasks, sourceFormat, dataDateDay);
+    }
+
+    case "compute_iso21508_evm": {
+      const { tasks, sourceFormat, dataDateDay } = parseScheduleFromArgs(args);
+      if (tasks.length === 0) {
+        return { error: "Provide non-empty xer_text, csv_text, or tasks[] array." };
+      }
+      const computed = computeDeterministicCpmAndEvm(tasks, sourceFormat, dataDateDay);
+      return {
+        engine: computed.engine,
+        sourceFormat: computed.sourceFormat,
+        projectDurationDays: computed.dcma.projectDurationDays,
+        totalTasks: computed.dcma.totalTasks,
+        criticalPathIds: computed.criticalPathIds,
+        evm: computed.evm,
+        scurve: computed.scurve,
+      };
+    }
+
+    case "audit_dcma14_schedule": {
+      const { tasks, sourceFormat } = parseScheduleFromArgs(args);
+      if (tasks.length === 0) {
+        return { error: "Provide non-empty xer_text, csv_text, or tasks[] array." };
+      }
+      const computed = computeDeterministicCpmAndEvm(tasks, sourceFormat);
+      return {
+        engine: computed.engine,
+        sourceFormat: computed.sourceFormat,
+        dcma: computed.dcma,
+        criticalPathIds: computed.criticalPathIds,
+      };
+    }
+
+    case "query_autodesk_aps_model": {
+      const action = String(args.action || "STATUS").trim().toUpperCase();
+      const cfg = getApsConfig();
+      if (!cfg.configured) {
+        return { ok: false, status: "STANDBY", configured: false, error: "Autodesk APS credentials not configured." };
+      }
+
+      if (action === "STATUS") {
+        if (args.verify_oauth) {
+          const tok = await getApsAccessToken("data:read bucket:read viewables:read");
+          return {
+            ok: true,
+            status: "LIVE",
+            configured: true,
+            bucketKey: cfg.bucketKey,
+            tokenType: tok.tokenType,
+            expiresIn: tok.expiresIn,
+            engine: "AUTODESK_APS_OAUTH2_V2",
+          };
+        }
+        return { ok: true, status: "LIVE", configured: true, bucketKey: cfg.bucketKey };
+      }
+
+      const urn = String(args.urn || "").trim();
+      if (!urn) {
+        return { ok: false, error: "urn is required for MANIFEST and PROPERTIES actions." };
+      }
+      if (action === "MANIFEST") {
+        const m = await getApsManifest(urn);
+        return { ok: m.ok, status: m.status, urn, manifest: m.data };
+      }
+      if (action === "PROPERTIES") {
+        const p = await getApsMetadataAndProperties(urn);
+        return { urn, ...p };
+      }
+      return { ok: false, error: `Unsupported action '${action}'.` };
     }
 
     default:
@@ -444,6 +656,7 @@ export async function GET() {
       protocolVersion: MCP_PROTOCOL_VERSION,
       serverInfo: SERVER_INFO,
       endpoint: "/api/mcp",
+      toolCount: MCP_TOOLS.length,
       tools: MCP_TOOLS,
       exampleRequest: {
         jsonrpc: "2.0",

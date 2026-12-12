@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "mcp_kernel",
+      label: "MCP v3.5 Deterministic Tool Kernel (/api/mcp)",
+      status: "LIVE",
+      detail: "15 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+    },
+    {
       id: "autodesk_aps",
       label: "Autodesk APS (.RVT / .DWG Free Tier)",
       status:
@@ -86,7 +92,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.4.0", liveCount, totalRails: rails.length, rails },
+    { ok: true, apiVersion: "3.5.0", liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
