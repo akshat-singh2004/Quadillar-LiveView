@@ -49,7 +49,7 @@ export default function QualityEscrowKillSwitch({
     gate_status: "LOCKED",
     withholding_lien_inr: 450000,
     blocking_reason:
-      "28-day concrete cube compressive strength 41.2 MPa (< 46.0 MPa IS 456 acceptance) + post-deshuttering honeycombing on Transfer Girder TG-03.",
+      "28-day concrete cube compressive strength 41.2 MPa (< 46.0 MPa IS 456 acceptance) + post-deshuttering honeycombing on active structural beam.",
     core_readings_mpa: null,
     verified_mean_mpa: null,
     lab_certificate_ref: null,

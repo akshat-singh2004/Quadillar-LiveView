@@ -569,7 +569,7 @@ export default function WhatsAppFieldCommsDrawer({
               type="button"
               onClick={() =>
                 setInputText(
-                  "Transfer Girder TG-03 Level 3 28-day M50 cube failed at 41.2 MPa with soffit honeycombing"
+                  "Active structural element 28-day cube test failed IS 456 threshold with soffit honeycombing"
                 )
               }
               className="text-zinc-400 hover:text-zinc-200 underline underline-offset-2 cursor-pointer"

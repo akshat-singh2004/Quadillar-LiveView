@@ -37,7 +37,7 @@ const ZONE_ANCHORS = [
   { zoneId: "ZONE-1", bimGlobalId: "SLAB-Z1", label: "Zone 1 — Foundation / Slab" },
   { zoneId: "ZONE-2", bimGlobalId: "SLAB-Z2", label: "Zone 2 — East Bay" },
   { zoneId: "ZONE-3", bimGlobalId: "SLAB-Z3", label: "Zone 3 — Hotel Core" },
-  { zoneId: "ZONE-4", bimGlobalId: "TG-03", label: "Zone 4 — Transfer Girder TG-03" },
+  { zoneId: "ZONE-4", bimGlobalId: "STRUCT-ZONE-04", label: "Zone 4 — Primary Structural Zone" },
   { zoneId: "ZONE-5", bimGlobalId: "CORE-Z5", label: "Zone 5 — MEP Risers" },
   { zoneId: "ZONE-6", bimGlobalId: "CORE-Z6", label: "Zone 6 — Roof / Crown" },
   { zoneId: "FOAP-PILOT", bimGlobalId: "FOAP-BAY-01", label: "FOAP Studio Bay (Pilot)" },
@@ -709,7 +709,7 @@ export function ZeroCostFieldCapturePanel() {
             type="text"
             value={qrPayload}
             onChange={(e) => setQrPayload(e.target.value)}
-            placeholder="QUADILLAR|ZONE-4|TG-03 or ULR / e-Way No."
+            placeholder="QUADILLAR|ZONE-ID|ELEMENT-ID or ULR / e-Way No."
             className="w-full min-h-[44px] rounded-lg border border-zinc-800 bg-zinc-900 px-3 text-xs font-mono text-white placeholder:text-zinc-500"
           />
         </div>
@@ -720,7 +720,7 @@ export function ZeroCostFieldCapturePanel() {
             type="text"
             value={noteText}
             onChange={(e) => setNoteText(e.target.value)}
-            placeholder="e.g. TG-03 beam honeycombing + 28mm sag"
+            placeholder="e.g. beam soffit honeycombing + surface spalling"
             className="w-full min-h-[44px] rounded-lg border border-zinc-800 bg-zinc-900 px-3 text-xs text-white placeholder:text-zinc-500"
           />
         </div>

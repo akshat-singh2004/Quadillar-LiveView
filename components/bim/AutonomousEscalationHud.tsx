@@ -33,7 +33,7 @@ export default function AutonomousEscalationHud({
   const [selectedZone, setSelectedZone] = useState<string>(activeZoneId || "SCALE-ZONE-01");
   const [transcript, setTranscript] = useState<string>(
     initialTranscript ||
-      "Bhaiya Tower A Level 3 transfer girder TG-03 mein honeycombing aur internal void lag raha hai, photo clear nahi hai"
+      "Site structural beam zone mein honeycombing aur surface void lag raha hai, photo clear nahi hai"
   );
   const [hasPhoto, setHasPhoto] = useState<boolean>(true);
   const [isRunning, setIsRunning] = useState<boolean>(false);

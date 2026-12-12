@@ -57,7 +57,7 @@ export function GovernorGlobalBar() {
                 : "bg-zinc-900 text-zinc-400 border border-zinc-800 hover:text-white"
             }`}
           >
-            TG-03 Stress
+            Stress Sim
           </button>
           <button
             type="button"
