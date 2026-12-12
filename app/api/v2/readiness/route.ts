@@ -8,6 +8,18 @@ export async function GET() {
 
   const rails = [
     {
+      id: "aws_aec_sidecar",
+      label: "AWS AEC Compute Sidecar (ap-south-1)",
+      status:
+        Boolean(process.env.AWS_AEC_SIDECAR_URL?.trim() && process.env.AWS_AEC_SIDECAR_SECRET?.trim())
+          ? "LIVE"
+          : "STANDBY",
+      detail:
+        Boolean(process.env.AWS_AEC_SIDECAR_URL?.trim() && process.env.AWS_AEC_SIDECAR_SECRET?.trim())
+          ? "Mumbai Lambda active: IfcOpenShell, SciPy KDTree deviation, Textract & S3 Vault."
+          : "Pre-wired — add AWS_AEC_SIDECAR_URL & AWS_AEC_SIDECAR_SECRET in Vercel to go LIVE.",
+    },
+    {
       id: "supabase_core",
       label: "Supabase DB & Private Storage",
       status: has("NEXT_PUBLIC_SUPABASE_URL") && has("SUPABASE_SERVICE_ROLE_KEY") ? "LIVE" : "MISSING",
@@ -46,7 +58,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.2.0", liveCount, totalRails: rails.length, rails },
+    { ok: true, apiVersion: "3.3.0", liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
