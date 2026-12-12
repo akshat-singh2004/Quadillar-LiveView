@@ -19,6 +19,7 @@ import {
   parseScheduleCsv,
   type RawScheduleTask,
 } from "@/lib/v2/deterministicCpmEngine";
+import { runIfcIdsAudit } from "@/lib/v2/ifcIdsEngine";
 import {
   getApsAccessToken,
   getApsConfig,
@@ -32,7 +33,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "3.5.0",
+  version: "3.6.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -299,6 +300,19 @@ const MCP_TOOLS = [
         },
       },
       required: ["action"],
+    },
+  },
+  {
+    name: "audit_ifc_ids_compliance",
+    description:
+      "Run deterministic ISO-10303-21 IFC parsing, GFC revision GlobalId diffing, and buildingSMART IDS 1.0 compliance checks (GlobalId uniqueness, ISO 19650 naming, IS 456 RCC concrete grade, Pset_WallCommon fire/load-bearing) returning GFC_READY or IDS_HOLD with a BSA-63 SHA-256 audit hash.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ifc_text: { type: "string", description: "Raw ISO-10303-21 .ifc file content." },
+        prev_ifc_text: { type: "string", description: "Optional previous revision .ifc text for GlobalId diffing." },
+      },
+      required: ["ifc_text"],
     },
   },
 ];
@@ -638,6 +652,15 @@ async function executeTool(name: string, args: Record<string, any>) {
         return { urn, ...p };
       }
       return { ok: false, error: `Unsupported action '${action}'.` };
+    }
+
+    case "audit_ifc_ids_compliance": {
+      const ifcText = typeof args.ifc_text === "string" ? args.ifc_text : "";
+      const prevIfcText = typeof args.prev_ifc_text === "string" ? args.prev_ifc_text : undefined;
+      if (!ifcText.trim() || !ifcText.includes("ISO-10303-21")) {
+        return { error: "Valid ISO-10303-21 STEP .ifc text is required under 'ifc_text'." };
+      }
+      return runIfcIdsAudit(ifcText, prevIfcText);
     }
 
     default:

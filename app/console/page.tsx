@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AwsAecComputeWorkbench from "@/components/console/AwsAecComputeWorkbench";
 import AutodeskApsCard from "@/components/console/AutodeskApsCard";
+import IfcIdsAuditCard from "@/components/console/IfcIdsAuditCard";
 import {
   Activity,
   ArrowLeft,
@@ -390,6 +391,9 @@ export default function ProEngineeringCommandCenterPage() {
       {/* Autodesk Platform Services (.RVT / .DWG Model Derivative Free Tier) */}
       <AutodeskApsCard />
 
+      {/* Native Zero-AWS IFC Revision Diff & buildingSMART IDS 1.0 GFC Gate */}
+      <IfcIdsAuditCard />
+
       {/* Active GFC Drawings & External Rails Split */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Active GFC Registry */}
@@ -437,7 +441,7 @@ export default function ProEngineeringCommandCenterPage() {
               <Activity className="w-4 h-4 text-emerald-400" /> Live External Production Rails
             </h2>
             <span className="text-[11px] text-zinc-400">
-              {rails.filter((r) => r.status === "LIVE").length}/{rails.length || 8} Live
+              {rails.filter((r) => r.status === "LIVE").length}/{rails.length || 9} Live
             </span>
           </div>
           <div className="space-y-2">
