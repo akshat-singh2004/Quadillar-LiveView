@@ -8,10 +8,16 @@ export async function GET() {
 
   const rails = [
     {
-      id: "mcp_kernel",
-      label: "MCP v3.5 Deterministic Tool Kernel (/api/mcp)",
+      id: "ifc_ids_engine",
+      label: "buildingSMART IDS 1.0 & IFC Diff Engine (Native)",
       status: "LIVE",
-      detail: "15 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "Zero-AWS ISO-10303-21 IFC parser, GlobalId GFC revision diff & IS 456 RCC IDS 1.0 gate active.",
+    },
+    {
+      id: "mcp_kernel",
+      label: "MCP v3.6 Deterministic Tool Kernel (/api/mcp)",
+      status: "LIVE",
+      detail: "16 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -92,7 +98,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.5.0", liveCount, totalRails: rails.length, rails },
+    { ok: true, apiVersion: "3.6.0", liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
