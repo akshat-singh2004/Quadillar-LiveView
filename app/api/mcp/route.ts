@@ -20,6 +20,8 @@ import {
   type RawScheduleTask,
 } from "@/lib/v2/deterministicCpmEngine";
 import { runIfcIdsAudit } from "@/lib/v2/ifcIdsEngine";
+import { buildBcf3Package, type BcfTopicInput } from "@/lib/v2/bcf3Engine";
+import { computeIs2502Bbs, parseBbsCsv, type RawBbsItem } from "@/lib/v2/is2502BbsEngine";
 import {
   getApsAccessToken,
   getApsConfig,
@@ -33,7 +35,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "3.6.0",
+  version: "3.7.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -313,6 +315,36 @@ const MCP_TOOLS = [
         prev_ifc_text: { type: "string", description: "Optional previous revision .ifc text for GlobalId diffing." },
       },
       required: ["ifc_text"],
+    },
+  },
+  {
+    name: "generate_bcf3_issue_package",
+    description:
+      "Generate a buildingSMART BCF 3.0 (.bcf ZIP archive) with markup.bcf, viewpoint.bcfv, IFC GlobalId component selections, red NCR highlight coloring, and BSA-63 SHA-256 digest for direct import into Revit, Navisworks, Solibri, or BIMcollab.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "string", description: "Registered project identifier." },
+        topics: {
+          type: "array",
+          description: "Array of BCF topics with title, description, priority, and ifcGlobalIds[].",
+        },
+      },
+      required: ["project_id", "topics"],
+    },
+  },
+  {
+    name: "compute_is2502_rebar_bbs",
+    description:
+      "Compute a deterministic IS 2502:1963 / IS 456 / IS 13920 Bar Bending Schedule (exact cut lengths, bend deductions, 135-deg seismic stirrup hooks, 12m stock 50d lap splices, d^2/162.2 unit weight, diameter-wise tonnage, and BSA-63 SHA-256 hash).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        items: { type: "array", description: "Array of RawBbsItem objects (barMark, memberRef, shapeCode, diaMm, count, dimAMm, dimBMm, dimCMm, coverMm)." },
+        csv_text: { type: "string", description: "Optional CSV text with BBS bar rows." },
+        wastage_pct: { type: "number", description: "Rolling/cutting wastage percentage (default 3%)." },
+        rate_per_mt_inr: { type: "number", description: "Optional steel procurement rate in INR per Metric Tonne." },
+      },
     },
   },
 ];
@@ -661,6 +693,32 @@ async function executeTool(name: string, args: Record<string, any>) {
         return { error: "Valid ISO-10303-21 STEP .ifc text is required under 'ifc_text'." };
       }
       return runIfcIdsAudit(ifcText, prevIfcText);
+    }
+
+    case "generate_bcf3_issue_package": {
+      const projectId = String(args.project_id || "").trim();
+      const topics = Array.isArray(args.topics) ? (args.topics as BcfTopicInput[]) : [];
+      if (!projectId || topics.length === 0) {
+        return { error: "project_id and non-empty topics[] array are required." };
+      }
+      const { meta } = buildBcf3Package(projectId, topics);
+      return meta;
+    }
+
+    case "compute_is2502_rebar_bbs": {
+      let items: RawBbsItem[] = [];
+      if (typeof args.csv_text === "string" && args.csv_text.trim()) {
+        items = parseBbsCsv(args.csv_text);
+      } else if (Array.isArray(args.items)) {
+        items = args.items as RawBbsItem[];
+      }
+      if (items.length === 0) {
+        return { error: "Provide non-empty items[] or csv_text for IS 2502 BBS calculation." };
+      }
+      return computeIs2502Bbs(items, {
+        wastagePct: typeof args.wastage_pct === "number" ? args.wastage_pct : 3,
+        ratePerMtInr: typeof args.rate_per_mt_inr === "number" ? args.rate_per_mt_inr : undefined,
+      });
     }
 
     default:

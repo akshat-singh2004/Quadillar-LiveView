@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CheckCircle2, FileCheck2, GitCompare, Loader2, ShieldAlert } from "lucide-react";
+import { CheckCircle2, Download, FileCheck2, GitCompare, Loader2, ShieldAlert } from "lucide-react";
 import type { IfcIdsAuditResult } from "@/lib/v2/ifcIdsEngine";
 
 export default function IfcIdsAuditCard() {
@@ -10,6 +10,44 @@ export default function IfcIdsAuditCard() {
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<IfcIdsAuditResult | null>(null);
+  const [exportingBcf, setExportingBcf] = useState<boolean>(false);
+
+  const downloadViolationsAsBcf = async () => {
+    if (!result || result.idsAudit.violationsSample.length === 0) return;
+    setExportingBcf(true);
+    setError(null);
+    try {
+      const topics = result.idsAudit.violationsSample.slice(0, 25).map((v) => ({
+        title: `[${v.ruleId}] ${v.entityType} ${v.elementName}`,
+        description: `buildingSMART IDS 1.0 Violation: ${v.requirement} (IFC Schema: ${result.schema}, Audit SHA-256: ${result.reportSha256.slice(0, 16)})`,
+        topicType: "Error",
+        priority: v.severity === "CRITICAL" ? "Critical" : "Normal",
+        labels: ["IDS-1.0", v.ruleId, v.entityType],
+        ifcGlobalIds: [v.globalId],
+      }));
+      const res = await fetch("/api/v2/bcf-export?format=binary", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topics, format: "binary" }),
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        setError(err.error || `BCF export failed (HTTP ${res.status})`);
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `quadillar-ids-violations-${Date.now()}.bcf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } finally {
+      setExportingBcf(false);
+    }
+  };
 
   const runAudit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -140,12 +178,28 @@ export default function IfcIdsAuditCard() {
           )}
 
           {result.idsAudit.violationsSample.length > 0 && (
-            <div className="space-y-1 max-h-48 overflow-y-auto">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold text-rose-300">
+                  {result.idsAudit.violationsSample.length} IDS Violations Ready for Revit / Navisworks Round-Trip
+                </span>
+                <button
+                  type="button"
+                  disabled={exportingBcf}
+                  onClick={() => void downloadViolationsAsBcf()}
+                  className="min-h-[36px] px-3 py-1.5 rounded-xl bg-rose-500 hover:bg-rose-400 disabled:opacity-40 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  {exportingBcf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                  Export BCF 3.0 (.bcf)
+                </button>
+              </div>
+              <div className="space-y-1 max-h-48 overflow-y-auto">
               {result.idsAudit.violationsSample.map((v, idx) => (
                 <div key={idx} className="text-[11px] font-mono bg-rose-500/10 border border-rose-500/20 rounded-lg px-3 py-1.5 text-rose-200">
                   [{v.ruleId}] {v.entityType} {v.elementName} ({v.globalId}) — {v.requirement}
                 </div>
               ))}
+              </div>
             </div>
           )}
 

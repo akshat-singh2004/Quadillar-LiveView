@@ -8,6 +8,18 @@ export async function GET() {
 
   const rails = [
     {
+      id: "bcf3_interop",
+      label: "buildingSMART BCF 3.0 Round-Trip Exporter",
+      status: "LIVE",
+      detail: "Exports IDS 1.0 violations & NCR GlobalIds to Revit/Navisworks/Solibri .bcf ZIP packages.",
+    },
+    {
+      id: "is2502_bbs_engine",
+      label: "IS 2502 / IS 13920 Rebar BBS Engine",
+      status: "LIVE",
+      detail: "Deterministic cut lengths, bend deductions, 12m 50d lap splicing & diameter-wise tonnage active.",
+    },
+    {
       id: "ifc_ids_engine",
       label: "buildingSMART IDS 1.0 & IFC Diff Engine (Native)",
       status: "LIVE",
@@ -15,9 +27,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v3.6 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v3.7 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "16 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "18 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -98,7 +110,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.6.0", liveCount, totalRails: rails.length, rails },
+    { ok: true, apiVersion: "3.7.0", liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
