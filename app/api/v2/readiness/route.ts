@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "cpwd_billing_engine",
+      label: "CPWD Clause 10CA/10CC & IS 1200 e-MB Engine",
+      status: "LIVE",
+      detail: "Deterministic WPI escalation, e-MB takeoffs, GST/TDS/BOCW/Retention cascade & NCR escrow holds.",
+    },
+    {
       id: "bcf3_interop",
       label: "buildingSMART BCF 3.0 Round-Trip Exporter",
       status: "LIVE",
@@ -27,9 +33,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v3.7 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v3.8 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "18 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "20 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -110,7 +116,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.7.0",
+    { ok: true, apiVersion: "3.8.0",
     shellZeroGhost: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );

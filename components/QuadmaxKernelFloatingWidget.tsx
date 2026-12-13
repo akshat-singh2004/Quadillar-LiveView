@@ -636,7 +636,7 @@ export default function QuadmaxKernelFloatingWidget() {
                 style={{ backgroundColor: surfaceBg, borderColor: borderSubtle, color: accentColor }}
                 className="px-1.5 py-0.5 rounded border text-[9px] font-bold"
               >
-                PRJ-01 • VANGUARD KERNEL
+                QUADMAX GOVERNANCE KERNEL
               </span>
             </div>
 
@@ -735,7 +735,7 @@ export default function QuadmaxKernelFloatingWidget() {
                   color: isLight ? "#1F1E1B" : "#FAFAFA",
                 }}
                 className="rounded-lg border px-2 py-1 font-bold truncate"
-                title="UP-LDA-VANGUARD-CAMPUS"
+                title="Active LiveView Project"
               >
                 LiveView Kernel
               </div>
