@@ -152,8 +152,8 @@ const [rMan, rTok] = await Promise.all([
   seor.json("GET", "/api/v2/autodesk-aps/viewer-token"),
 ]);
 check("S4", "Assembled 6 MiB Model URN Recognized By APS Model Derivative + Scoped Viewer Token Live",
-  rMan.status === 200 && Boolean(rMan.data.manifest?.status) && rTok.status === 200 && Boolean(rTok.data.access_token),
-  rMan.status, `manifestStatus=${rMan.data.manifest?.status} progress=${rMan.data.manifest?.progress} viewerToken=${Boolean(rTok.data.access_token)}`);
+  rMan.status === 200 && Boolean(rMan.data.manifest?.status) && rTok.status === 200 && Boolean(rTok.data.access_token || rTok.data.accessToken),
+  rMan.status, `manifestStatus=${rMan.data.manifest?.status} progress=${rMan.data.manifest?.progress} viewerToken=${Boolean((rTok.data.access_token || rTok.data.accessToken))}`);
 
 // S5: MCP Tool #27 (550 MB .RVT Plan) + MCP Tool #26 (Canonical SHA-256 Ledger Verifies BIM_MODEL_UPLOAD)
 const [rMcp27, rMcp26] = await Promise.all([
