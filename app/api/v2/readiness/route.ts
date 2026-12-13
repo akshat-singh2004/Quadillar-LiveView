@@ -8,6 +8,18 @@ export async function GET() {
 
   const rails = [
     {
+      id: "clause42_reconciliation",
+      label: "CPWD Clause 42 Material Reconciliation Engine",
+      status: "LIVE",
+      detail: "Automated Cement ±3% / Steel ±2% tolerance audit, 2x penal recovery & lean-mix IS 456 quality holds.",
+    },
+    {
+      id: "scl_hindrance_eot",
+      label: "SCL Delay Protocol & CPWD Clause 2/5 EOT Engine",
+      status: "LIVE",
+      detail: "Day-by-day critical-path concurrency resolution, justified EOT, prolongation claims & capped LD exposure.",
+    },
+    {
       id: "cpwd_billing_engine",
       label: "CPWD Clause 10CA/10CC & IS 1200 e-MB Engine",
       status: "LIVE",
@@ -33,9 +45,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v3.8 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v3.9 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "20 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "22 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -116,7 +128,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.8.0",
+    { ok: true, apiVersion: "3.9.0",
     shellZeroGhost: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );

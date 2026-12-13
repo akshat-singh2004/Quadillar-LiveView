@@ -1,196 +1,181 @@
-import { GovernorInterlockBanner } from "@/components/governor/GovernorInterlockBanner";
-import React from "react";
-import { ReconcileMaterialModal } from "@/components/materials/ReconcileMaterialModal";
-import { OptimizeBbsModal } from "@/components/materials/OptimizeBbsModal";
-import { createClient } from "@/lib/supabase/server";
-import { resolveActiveProjectServer } from "@/lib/server/activeProject";
-import { Box, Layers, Scissors, ShieldAlert, CheckCircle2, AlertTriangle } from "lucide-react";
+"use client";
 
-export default async function MaterialReconciliationPage() {
-  const supabase = await createClient();
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Calculator, CheckCircle2, Loader2, PackageCheck, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import type { Clause42Category, Clause42ItemInput, Clause42ReconciliationResult } from "@/lib/v2/clause42EotEngine";
 
-  const activeProject = await resolveActiveProjectServer();
-  const projectRow = {
-    project_id: activeProject.projectId,
-    project_code: activeProject.projectCode,
-    project_name: activeProject.projectName,
-    contract_value: activeProject.contractValue,
+const CATEGORIES: Array<{ code: Clause42Category; label: string }> = [
+  { code: "CEMENT", label: "Cement (±3%)" },
+  { code: "REBAR_STEEL", label: "Rebar Steel (±2%)" },
+  { code: "STRUCTURAL_STEEL", label: "Structural Steel (±2%)" },
+  { code: "BITUMEN", label: "Bitumen (±2.5%)" },
+  { code: "OTHER", label: "Other (±3%)" },
+];
+
+export default function ZeroGhostClause42ReconciliationPage() {
+  const [items, setItems] = useState<Clause42ItemInput[]>([
+    { material: "OPC 53 Cement", category: "CEMENT", unit: "MT", theoreticalQty: 100, actualIssuedQty: 90, issueRateInr: 7000, permissibleVarPct: 3, penalMultiplier: 2 },
+    { material: "Fe-550D Rebar Steel", category: "REBAR_STEEL", unit: "MT", theoreticalQty: 50, actualIssuedQty: 55, issueRateInr: 60000, permissibleVarPct: 2, penalMultiplier: 2 },
+  ]);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<Clause42ReconciliationResult | null>(null);
+
+  const addItem = () => {
+    setItems((prev) => [
+      ...prev,
+      { material: "Structural Steel", category: "STRUCTURAL_STEEL", unit: "MT", theoreticalQty: 25, actualIssuedQty: 25.3, issueRateInr: 68000, permissibleVarPct: 2, penalMultiplier: 2 },
+    ]);
   };
 
+  const updateItem = (idx: number, patch: Partial<Clause42ItemInput>) => {
+    setItems((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  };
 
-  const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
-  const projectName = projectRow?.project_name || "Quadillar Live Site 01";
-
-  // Fetch material reconciliations & cutting schedules
-  const [reconcileRes, bbsRes] = await Promise.all([
-    supabase.from("material_reconciliation_records").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
-    supabase.from("rebar_cutting_schedules").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
-  ]);
-
-  const reconciliations = reconcileRes.data || [];
-  const bbsSchedules = bbsRes.data || [];
-
-  const totalPenalDebitInr = reconciliations.reduce((s, r) => s + (Number(r.penal_recovery_inr) || 0), 0);
-  const breachedCount = reconciliations.filter((r) => r.status === "PENAL_RECOVERY_DEBITED").length;
-  const compliantBbsCount = bbsSchedules.filter((b) => b.is_compliant).length;
+  const runAudit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v2/clause42-eot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "CLAUSE42", items }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error || `Clause 42 reconciliation failed (HTTP ${res.status})`);
+      else setResult(json as Clause42ReconciliationResult);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-mono text-xs select-none space-y-6">
-      <header className="border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-[10px] text-amber-400 uppercase tracking-widest font-bold">
-            <Box className="w-3.5 h-3.5" />
-            <span>MATERIALS &amp; METALLURGY GOVERNANCE • CPWD GCC CL. 42 / IS 2502 • {projectId}</span>
+    <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">
+      <div className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+            CPWD GCC Clause 42 • Theoretical vs. Actual Consumption Gate
           </div>
-          <h1 className="text-xl font-bold text-white uppercase mt-0.5">
-            Material Reconciliation &amp; 1D Rebar Nesting
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white flex items-center gap-2">
+            <PackageCheck className="w-5 h-5 text-amber-400" />
+            Material Reconciliation & Penal Recovery Auditor
           </h1>
-          <p className="text-[11px] text-zinc-400 font-sans mt-0.5">
-            {projectName} • Clause 42 penal recoveries, 1D billet cutting-stock optimization, and BSA Section 63 notarized material manifests.
+          <p className="text-xs text-zinc-400">
+            Detects lean-mix quality fraud (short consumption below tolerance) and pilferage (2× penal recovery above permissible wastage) with BSA-63 SHA-256 sealing.
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <OptimizeBbsModal projectId={projectId} />
-          <ReconcileMaterialModal projectId={projectId} />
-        </div>
-      </header>
-
-      {/* 4 STATUTORY KPI TILES */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 font-mono">
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">Audits Committed</span>
-          <div className="text-xl font-bold text-white mt-1 tabular-nums">{reconciliations.length} Records</div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">Theoretical vs Inward</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">Clause 42 Penal Debits</span>
-          <div className={`text-xl font-bold mt-1 tabular-nums ${totalPenalDebitInr > 0 ? "text-rose-400" : "text-emerald-400"}`}>
-            ₹{(totalPenalDebitInr / 100000).toFixed(2)} Lakh
-          </div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">Assessed at 2x stipulated rate</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">BBS Optimizations</span>
-          <div className="text-xl font-bold text-cyan-400 mt-1 tabular-nums">{bbsSchedules.length} Schedules</div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">{compliantBbsCount} compliant with &le; 3% scrap</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">Tolerance Ceiling Breaches</span>
-          <div className={`text-xl font-bold mt-1 tabular-nums ${breachedCount > 0 ? "text-amber-400" : "text-emerald-400"}`}>
-            {breachedCount} Breaches
-          </div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">
-            {breachedCount > 0 ? "Excess wastage debited to IPC" : "100% within statutory limit"}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/commercial/hindrance-eot" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center">
+            SCL Hindrance / EOT
+          </Link>
+          <Link href="/console" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <ArrowLeft className="w-3.5 h-3.5" /> Console
+          </Link>
+          <button
+            onClick={() => void runAudit()}
+            disabled={busy || items.length === 0}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-40 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
+            Run Clause 42 Audit
+          </button>
         </div>
       </div>
 
-      {/* DUAL PANELS: CLAUSE 42 AUDITS & BBS SCHEDULES */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* PANEL 1: CLAUSE 42 RECONCILIATIONS */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-zinc-800 flex justify-between items-center">
-            <span className="font-bold text-white uppercase text-xs">
-              CPWD Clause 42 Material Register ({reconciliations.length})
-            </span>
-            <span className="text-[10px] text-zinc-500">2x Rate Penal Audit</span>
-          </div>
-
-          <div className="divide-y divide-zinc-800 max-h-[500px] overflow-y-auto">
-            {reconciliations.length === 0 ? (
-              <div className="p-8 text-center text-zinc-600 font-sans">
-                Zero reconciliations logged. Click &quot;+ Run Cl. 42 Reconciliation&quot; to audit consumed materials.
-              </div>
-            ) : (
-              reconciliations.map((rec: any) => {
-                const hasExcess = Number(rec.excess_consumption_qty) > 0;
-                return (
-                  <div key={rec.id} className="p-4 space-y-1.5 hover:bg-zinc-850/50 transition">
-      <GovernorInterlockBanner module="MATERIAL_RECON" />
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-amber-950 border border-amber-800 text-amber-300 font-bold text-[10px]">
-                          {rec.reconciliation_code}
-                        </span>
-                        <strong className="text-white text-xs">{rec.material_type}</strong>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
-                        hasExcess ? "bg-rose-950 border border-rose-800 text-rose-300" : "bg-emerald-950 border border-emerald-800 text-emerald-300"
-                      }`}>
-                        {hasExcess ? `+${rec.excess_consumption_qty} MT Excess` : "Within Ceiling"}
-                      </span>
-                    </div>
-
-                    <div className="text-[11px] text-zinc-400 font-sans">
-                      {rec.structural_element}
-                    </div>
-
-                    <div className="flex justify-between text-[10px] text-zinc-400 border-t border-zinc-800/80 pt-1.5 font-mono">
-                      <span>Theo: <strong className="text-zinc-200">{rec.theoretical_qty} MT</strong></span>
-                      <span>Actual: <strong className="text-zinc-200">{rec.actual_consumed_qty} MT</strong></span>
-                      <span>Penal: <strong className={hasExcess ? "text-rose-400" : "text-emerald-400"}>
-                        ₹{Number(rec.penal_recovery_inr).toLocaleString("en-IN")}
-                      </strong></span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+      <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-white">Measured Theoretical vs. Issued Store Quantities</h2>
+          <button
+            type="button"
+            onClick={addItem}
+            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center gap-1 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Material
+          </button>
         </div>
 
-        {/* PANEL 2: REBAR BBS NESTING SCHEDULES */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-zinc-800 flex justify-between items-center">
-            <span className="font-bold text-white uppercase text-xs">
-              Optimized BBS Cutting Schedules ({bbsSchedules.length})
-            </span>
-            <span className="text-[10px] text-zinc-500">IS 2502 12m Billet Nesting</span>
-          </div>
-
-          <div className="divide-y divide-zinc-800 max-h-[500px] overflow-y-auto">
-            {bbsSchedules.length === 0 ? (
-              <div className="p-8 text-center text-zinc-600 font-sans">
-                Zero BBS schedules optimized. Click &quot;+ Optimize Rebar BBS&quot; to nest cut lengths against 12m stock.
+        <div className="space-y-2">
+          {items.map((it, idx) => (
+            <div key={idx} className="rounded-2xl bg-black/35 border border-white/10 p-3 grid grid-cols-2 lg:grid-cols-8 gap-2 items-end text-xs">
+              <div className="col-span-2 lg:col-span-1">
+                <label className="block text-[10px] text-zinc-400 mb-1">Material</label>
+                <input value={it.material} onChange={(e) => updateItem(idx, { material: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
               </div>
-            ) : (
-              bbsSchedules.map((bbs: any) => (
-                <div key={bbs.id} className="p-4 space-y-1.5 hover:bg-zinc-850/50 transition">
-                  <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 font-bold text-[10px]">
-                        {bbs.schedule_code}
-                      </span>
-                      <strong className="text-white text-xs">{bbs.bar_diameter_mm} mm TMT</strong>
-                    </div>
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
-                      bbs.is_compliant ? "bg-emerald-950 border border-emerald-800 text-emerald-300" : "bg-amber-950 border border-amber-800 text-amber-300"
-                    }`}>
-                      {bbs.is_compliant ? "Scrap &le; 3% Compliant" : `${bbs.true_scrap_pct}% Scrap (High)`}
-                    </span>
-                  </div>
-
-                  <div className="text-[11px] text-zinc-400 font-sans">
-                    {bbs.structural_element}
-                  </div>
-
-                  <div className="flex justify-between text-[10px] text-zinc-400 border-t border-zinc-800/80 pt-1.5 font-mono">
-                    <span>12m Billets: <strong className="text-zinc-200">{bbs.billets_required_count}</strong></span>
-                    <span>Salvaged: <strong className="text-cyan-400">{bbs.salvaged_offcut_m}m</strong></span>
-                    <span>True Scrap: <strong className={bbs.is_compliant ? "text-emerald-400" : "text-amber-400"}>
-                      {bbs.true_scrap_pct}% ({bbs.total_waste_m}m)
-                    </strong></span>
-                  </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">CPWD Class</label>
+                <select value={it.category || "CEMENT"} onChange={(e) => updateItem(idx, { category: e.target.value as Clause42Category })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs">
+                  {CATEGORIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Unit</label>
+                <input value={it.unit} onChange={(e) => updateItem(idx, { unit: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Theoretical</label>
+                <input type="number" step="0.01" value={it.theoreticalQty} onChange={(e) => updateItem(idx, { theoreticalQty: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Actual Issued</label>
+                <input type="number" step="0.01" value={it.actualIssuedQty} onChange={(e) => updateItem(idx, { actualIssuedQty: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Issue Rate (₹)</label>
+                <input type="number" value={it.issueRateInr} onChange={(e) => updateItem(idx, { issueRateInr: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Var % / Mult</label>
+                <div className="grid grid-cols-2 gap-1">
+                  <input type="number" step="0.5" value={it.permissibleVarPct ?? 3} onChange={(e) => updateItem(idx, { permissibleVarPct: Number(e.target.value) || 0 })} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                  <input type="number" step="0.5" value={it.penalMultiplier ?? 2} onChange={(e) => updateItem(idx, { penalMultiplier: Number(e.target.value) || 2 })} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
                 </div>
-              ))
-            )}
-          </div>
+              </div>
+              <button type="button" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
         </div>
-      </div>
+      </section>
+
+      {error && (
+        <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {result && (
+        <section className="rounded-3xl bg-zinc-900/80 border border-amber-500/30 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-amber-300 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Verdict: {result.totals.overallVerdict}
+            </h2>
+            <span className="text-[10px] font-mono text-zinc-400 truncate">
+              BSA-63 SHA-256: {result.certificateSha256}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">2× Penal Recovery</div>
+              <div className="text-lg font-semibold text-rose-400 mt-1">₹{result.totals.totalPenalRecoveryInr.toLocaleString("en-IN")}</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Shortage Deduction</div>
+              <div className="text-lg font-semibold text-amber-400 mt-1">₹{result.totals.totalShortageDeductionInr.toLocaleString("en-IN")}</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-rose-500/30 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Total Recovery</div>
+              <div className="text-lg font-semibold text-white mt-1">₹{result.totals.totalCommercialRecoveryInr.toLocaleString("en-IN")}</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">IS 456 Quality Holds</div>
+              <div className="text-lg font-semibold text-rose-400 mt-1">{result.totals.qualityHoldCount}</div>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

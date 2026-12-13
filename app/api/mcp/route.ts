@@ -23,6 +23,7 @@ import { runIfcIdsAudit } from "@/lib/v2/ifcIdsEngine";
 import { buildBcf3Package, type BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import { computeIs2502Bbs, parseBbsCsv, type RawBbsItem } from "@/lib/v2/is2502BbsEngine";
 import { computeCpwdEscalation, computeIs1200MbAndRaBill, type Clause10CaItemInput, type Clause10CcInput, type RaBillCascadeInput } from "@/lib/v2/cpwdBillingEngine";
+import { computeClause42Reconciliation, computeSclHindranceEot, type Clause42ItemInput, type EotCalculationInput } from "@/lib/v2/clause42EotEngine";
 import {
   getApsAccessToken,
   getApsConfig,
@@ -36,7 +37,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "3.8.0",
+  version: "3.9.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -385,6 +386,39 @@ const MCP_TOOLS = [
         ncrHoldInr: { type: "number", description: "Active NCR escrow withholding lien in INR." },
       },
       required: ["mbEntries"],
+    },
+  },
+  {
+    name: "audit_cpwd_clause42_reconciliation",
+    description:
+      "Run deterministic CPWD GCC Clause 42 material reconciliation (theoretical vs. actual issued Cement ±3%, Rebar/Structural Steel ±2%, Bitumen ±2.5%) calculating 2x excess penal recovery, short-consumption IS 456 quality holds, and BSA-63 SHA-256 certificate digest.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        items: {
+          type: "array",
+          description: "Array of Clause42ItemInput objects (material, category, unit, theoreticalQty, actualIssuedQty, issueRateInr, permissibleVarPct, penalMultiplier).",
+        },
+      },
+      required: ["items"],
+    },
+  },
+  {
+    name: "compute_scl_hindrance_eot",
+    description:
+      "Run deterministic Society of Construction Law (SCL 2nd Ed.) & CPWD Clause 2/5 Hindrance Register analysis with day-by-day critical-path concurrency resolution, justified Extension of Time (EOT), prolongation cost claim, and capped Liquidated Damages exposure.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        contractValueInr: { type: "number", description: "Total contract value in INR." },
+        originalDurationDays: { type: "number", description: "Original contract duration in calendar days." },
+        actualOrForecastDurationDays: { type: "number", description: "Actual or forecast completion duration in days." },
+        ldRatePerDayPct: { type: "number", description: "Liquidated damages rate per day (% of contract value, default 0.05)." },
+        maxLdPct: { type: "number", description: "Maximum LD cap (% of contract value, default 10)." },
+        prolongationCostPerDayInr: { type: "number", description: "Daily prolongation overhead rate for pure employer-compensable days." },
+        hindrances: { type: "array", description: "Array of HindranceEventInput objects (id, title, startDay, endDay, attribution, onCriticalPath, weightageFactor)." },
+      },
+      required: ["contractValueInr", "originalDurationDays", "actualOrForecastDurationDays", "hindrances"],
     },
   },
 ];
@@ -775,6 +809,21 @@ async function executeTool(name: string, args: Record<string, any>) {
         return { error: "Provide non-empty mbEntries[] array." };
       }
       return computeIs1200MbAndRaBill(args as unknown as RaBillCascadeInput);
+    }
+
+    case "audit_cpwd_clause42_reconciliation": {
+      const items = Array.isArray(args.items) ? (args.items as Clause42ItemInput[]) : [];
+      if (items.length === 0) {
+        return { error: "Provide non-empty items[] array for CPWD Clause 42 reconciliation." };
+      }
+      return computeClause42Reconciliation(items);
+    }
+
+    case "compute_scl_hindrance_eot": {
+      if (!Array.isArray(args.hindrances)) {
+        return { error: "Provide hindrances[] array along with contractValueInr, originalDurationDays, and actualOrForecastDurationDays." };
+      }
+      return computeSclHindranceEot(args as unknown as EotCalculationInput);
     }
 
     default:
