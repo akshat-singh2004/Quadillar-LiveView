@@ -73,8 +73,19 @@ function getAdminSupabase() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+function canonicalizeJson(value: unknown): unknown {
+  if (value === null || typeof value !== "object") return value;
+  if (Array.isArray(value)) return value.map(canonicalizeJson);
+  const sorted: Record<string, unknown> = {};
+  for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+    const v = (value as Record<string, unknown>)[key];
+    if (v !== undefined) sorted[key] = canonicalizeJson(v);
+  }
+  return sorted;
+}
+
 function sha256Hex(obj: unknown): string {
-  return crypto.createHash("sha256").update(JSON.stringify(obj), "utf8").digest("hex");
+  return crypto.createHash("sha256").update(JSON.stringify(canonicalizeJson(obj)), "utf8").digest("hex");
 }
 
 function round2(n: number): number {

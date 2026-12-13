@@ -148,7 +148,8 @@ export async function GET() {
   return NextResponse.json(
     { ok: true, apiVersion: "4.2.0",
     shellZeroGhost: true,
-    repoZeroGhost: true, liveCount, totalRails: rails.length, rails },
+    repoZeroGhost: true,
+    ledgerChainCanonical: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
