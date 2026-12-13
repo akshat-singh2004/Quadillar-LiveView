@@ -26,6 +26,8 @@ import { computeCpwdEscalation, computeIs1200MbAndRaBill, type Clause10CaItemInp
 import { computeClause42Reconciliation, computeSclHindranceEot, type Clause42ItemInput, type EotCalculationInput } from "@/lib/v2/clause42EotEngine";
 import { loadProjectLedgerSnapshot, MAX_OFFLINE_SURVIVAL_HOURS, type FieldOfflineCapturePayload } from "@/lib/v2/projectLedger";
 import { computeDirectS3MultipartPlan } from "@/lib/v2/autodeskAps";
+import { parseVernacularFieldUpdate } from "@/lib/v2/vernacularFieldParser";
+import { evaluateCommercialDefenseGate } from "@/lib/v2/dossierBundleEngine";
 import { computeAstmC1074Maturity, computeIs6403GeotechSbc, computeIs875WindCrane, type ConcreteMaturityInput, type GeotechSbcInput, type WindCraneInput } from "@/lib/v2/sitePhysicsEngine";
 import {
   getApsAccessToken,
@@ -40,7 +42,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "4.4.0",
+  version: "4.5.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -524,6 +526,31 @@ const MCP_TOOLS = [
       required: ["project_id"],
     },
   },
+  {
+    name: "parse_vernacular_field_update",
+    description:
+      "Deterministically parse a Hindi, Hinglish, or English WhatsApp/voice field update into a structured NCR defect, IS 1200 measurement, HSE observation, or shift DPR — extracting zone, Indian Standard code ref, crew count, measured quantity, and automatic RA Bill withholding lien in under 5ms.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        text: { type: "string", description: "Raw Hindi, Hinglish, or English site message (required)." },
+        default_zone: { type: "string", description: "Optional fallback zone/grid if not stated in message." },
+      },
+      required: ["text"],
+    },
+  },
+  {
+    name: "evaluate_commercial_defense_gate",
+    description:
+      "Run Quadillar LiveView's 5-vector Commercial Defense Gate on a project's persisted Supabase ledger (Chain Integrity, Active Lien Exposure, Billing Drift Guard, Offline Resilience, Statutory Export Readiness) and return defenseScore (0-100) plus RTGS releaseDecision.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "string", description: "Registered project identifier (required)." },
+      },
+      required: ["project_id"],
+    },
+  },
 ];
 
 const getServerSupabase = getSupabaseAdmin;
@@ -994,6 +1021,25 @@ async function executeTool(name: string, args: Record<string, any>) {
         activeOfflineNcrLiens: offlineNcrLiens,
         totalActiveLienInr: snapshot.totalActiveLienInr,
         chainValid: snapshot.chainVerification.valid,
+      };
+    }
+
+    case "parse_vernacular_field_update": {
+      const text = String(args.text || "").trim();
+      if (!text) return { error: "text is required to parse a vernacular field update." };
+      return parseVernacularFieldUpdate({
+        text,
+        defaultZone: typeof args.default_zone === "string" ? args.default_zone : undefined,
+      });
+    }
+
+    case "evaluate_commercial_defense_gate": {
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) return { error: "project_id is required to evaluate the commercial defense gate." };
+      const { snapshot, dbQueryLatencyMs } = await loadProjectLedgerSnapshot(projectId);
+      return {
+        dbQueryLatencyMs,
+        ...evaluateCommercialDefenseGate(snapshot),
       };
     }
 

@@ -126,6 +126,9 @@ export default function PersistedMeasurementBookPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <a href="/api/v2/project-ledger/dossier" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/35 text-xs font-semibold text-emerald-200 flex items-center gap-1.5">
+            <Download className="w-3.5 h-3.5" /> BSA-63 Dossier (.zip)
+          </a>
           <Link href="/materials/reconciliation" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center">
             Clause 42 Liens
           </Link>

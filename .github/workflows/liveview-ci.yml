@@ -1,0 +1,47 @@
+name: Quadillar LiveView — TypeScript & Comparative KPI Audit
+
+on:
+  push:
+    branches: [main, finale-stable]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_live_kpi_audits:
+        description: "Execute self-cleaning v4.1-v4.5 KPI audits against production"
+        required: false
+        default: "true"
+
+jobs:
+  typecheck:
+    name: TypeScript Zero-Error Gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - run: npm ci
+      - run: npx tsc --noEmit
+
+  live_kpi_regression:
+    name: Live Production Comparative KPI Audit (v4.1-v4.5)
+    runs-on: ubuntu-latest
+    needs: typecheck
+    if: github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Run v4.1 Zero-Ghost & MCP Audit
+        run: node scripts/verify_v41_zero_ghost_and_mcp25.mjs
+      - name: Run v4.2 KPI-1/2/4/6 Ledger Audit
+        run: node scripts/verify_v42_kpi_ledger.mjs
+      - name: Run v4.3 KPI-3 Direct-S3 BIM Audit
+        run: node scripts/verify_v43_direct_s3_bim.mjs
+      - name: Run v4.4 KPI-5 Offline PWA Sync Audit
+        run: node scripts/verify_v44_offline_pwa_sync.mjs
+      - name: Run v4.5 Giant-Exploit Vernacular & Dossier Audit
+        run: node scripts/verify_v45_giant_exploit.mjs
