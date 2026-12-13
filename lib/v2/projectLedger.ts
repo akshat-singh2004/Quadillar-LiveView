@@ -4,7 +4,40 @@ import type { Clause42ReconciliationResult } from "@/lib/v2/clause42EotEngine";
 import type { CpwdEscalationResult, RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import type { BbsCalculationResult } from "@/lib/v2/is2502BbsEngine";
 
-export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD";
+export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD" | "FIELD_OFFLINE_CAPTURE";
+
+export type OfflineCaptureType = "DPR_SHIFT" | "MB_MEASUREMENT" | "NCR_DEFECT" | "SAFETY_OBSERVATION";
+
+export interface OfflineFieldCaptureInput {
+  clientEventId: string;
+  captureType: OfflineCaptureType;
+  capturedAtIso: string;
+  zoneRef: string;
+  summary: string;
+  metrics?: Record<string, string | number | boolean>;
+  gpsLat?: number;
+  gpsLng?: number;
+  withholdingLienInr?: number;
+  deviceId?: string;
+  clientPayloadSha256?: string;
+}
+
+export interface FieldOfflineCapturePayload {
+  engine: "QUADILLAR_OFFLINE_PWA_SYNC_V1";
+  clientEventId: string;
+  captureType: OfflineCaptureType;
+  capturedAtIso: string;
+  syncedAtIso: string;
+  offlineAgeHours: number;
+  zoneRef: string;
+  summary: string;
+  metrics: Record<string, string | number | boolean>;
+  gpsLat: number | null;
+  gpsLng: number | null;
+  withholdingLienInr: number;
+  deviceId: string;
+  clientPayloadSha256: string;
+}
 
 export interface BimModelUploadLedgerPayload {
   engine: "AUTODESK_APS_DIRECT_S3_MULTIPART_V2";
@@ -36,7 +69,8 @@ export interface LedgerEntryMetadata {
     | BbsCalculationResult
     | RaBillCascadeResult
     | { resolvedHoldEntryId: string; reason: string; releasedAmountInr: number }
-    | BimModelUploadLedgerPayload;
+    | BimModelUploadLedgerPayload
+    | FieldOfflineCapturePayload;
   interlockSummary?: {
     requestedNcrHoldInr: number;
     autoDetectedLienInr: number;
@@ -49,7 +83,7 @@ export interface LedgerEntryMetadata {
 }
 
 export interface ActiveLienItem {
-  source: "NCR_ESCROW_GATE" | "CLAUSE42_LEDGER";
+  source: "NCR_ESCROW_GATE" | "CLAUSE42_LEDGER" | "OFFLINE_FIELD_NCR";
   holdId: string;
   reason: string;
   amountInr: number;
@@ -87,7 +121,7 @@ function getAdminSupabase() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
-function canonicalizeJson(value: unknown): unknown {
+export function canonicalizeJson(value: unknown): unknown {
   if (value === null || typeof value !== "object") return value;
   if (Array.isArray(value)) return value.map(canonicalizeJson);
   const sorted: Record<string, unknown> = {};
@@ -98,7 +132,7 @@ function canonicalizeJson(value: unknown): unknown {
   return sorted;
 }
 
-function sha256Hex(obj: unknown): string {
+export function sha256Hex(obj: unknown): string {
   return crypto.createHash("sha256").update(JSON.stringify(canonicalizeJson(obj)), "utf8").digest("hex");
 }
 
@@ -193,6 +227,18 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
           holdId: e.entryId,
           reason: `CPWD Clause 42 (${c42.totals.overallVerdict})`,
           amountInr: rec,
+        });
+      }
+    }
+    if (e.entryType === "FIELD_OFFLINE_CAPTURE" && !resolvedIds.has(e.entryId)) {
+      const cap = e.payload as FieldOfflineCapturePayload;
+      const lien = round2(Number(cap?.withholdingLienInr) || 0);
+      if (cap?.captureType === "NCR_DEFECT" && lien > 0) {
+        activeLiens.push({
+          source: "OFFLINE_FIELD_NCR",
+          holdId: e.entryId,
+          reason: `Offline Field NCR (${cap.zoneRef}): ${cap.summary.slice(0, 60)}`,
+          amountInr: lien,
         });
       }
     }
@@ -291,4 +337,250 @@ export async function appendProjectLedgerEntry(params: {
 export async function getLedgerEntryById(projectId: string, entryId: string): Promise<LedgerEntryMetadata | null> {
   const { snapshot } = await loadProjectLedgerSnapshot(projectId);
   return snapshot.entries.find((e) => e.entryId === entryId) || null;
+}
+
+
+export const OFFLINE_DEDUP_NAMESPACE = "v2_offline_dedup";
+export const MAX_OFFLINE_SURVIVAL_HOURS = 168; // 7 days (exceeds 72h KPI-5 target)
+
+export function computeOfflineCaptureCanonicalHash(input: {
+  clientEventId: string;
+  captureType: OfflineCaptureType;
+  capturedAtIso: string;
+  zoneRef: string;
+  summary: string;
+  withholdingLienInr?: number;
+}): string {
+  return sha256Hex({
+    clientEventId: String(input.clientEventId || "").trim(),
+    captureType: String(input.captureType || "DPR_SHIFT").trim().toUpperCase(),
+    capturedAtIso: String(input.capturedAtIso || "").trim(),
+    zoneRef: String(input.zoneRef || "").trim(),
+    summary: String(input.summary || "").trim(),
+    withholdingLienInr: round2(Math.max(0, Number(input.withholdingLienInr) || 0)),
+  });
+}
+
+export async function ingestOfflineFieldBatch(params: {
+  projectId: string;
+  actorId: string;
+  actorRole: string;
+  events: OfflineFieldCaptureInput[];
+}): Promise<{
+  acceptedCount: number;
+  duplicateCount: number;
+  maxOfflineAgeHours: number;
+  newLiensCreatedInr: number;
+  results: Array<{
+    clientEventId: string;
+    status: "ACCEPTED" | "DUPLICATE_IGNORED";
+    ledgerEntryId?: string;
+    chainSha256?: string;
+    offlineAgeHours: number;
+  }>;
+  syncLatencyMs: number;
+}> {
+  const t0 = Date.now();
+  const events = Array.isArray(params.events) ? params.events : [];
+  if (events.length === 0) throw new Error("Provide at least one queued capture under 'events[]'.");
+  if (events.length > 50) throw new Error("Maximum 50 offline captures per sync batch.");
+
+  const nowMs = Date.now();
+  const syncedAtIso = new Date(nowMs).toISOString();
+  const allowedTypes = new Set<OfflineCaptureType>(["DPR_SHIFT", "MB_MEASUREMENT", "NCR_DEFECT", "SAFETY_OBSERVATION"]);
+
+  // 1) Validate every event + verify optional WebCrypto clientPayloadSha256 before writing anything
+  const validated = events.map((ev, idx) => {
+    const clientEventId = String(ev.clientEventId || "").trim();
+    if (!clientEventId || clientEventId.length < 4 || clientEventId.length > 96) {
+      throw new Error(`Event #${idx + 1} has invalid clientEventId.`);
+    }
+    const captureType = String(ev.captureType || "DPR_SHIFT").trim().toUpperCase() as OfflineCaptureType;
+    if (!allowedTypes.has(captureType)) {
+      throw new Error(`Event '${clientEventId}' has unsupported captureType '${captureType}'.`);
+    }
+    const capturedMs = Date.parse(String(ev.capturedAtIso || ""));
+    if (!Number.isFinite(capturedMs)) {
+      throw new Error(`Event '${clientEventId}' has invalid capturedAtIso timestamp.`);
+    }
+    if (capturedMs - nowMs > 15 * 60 * 1000) {
+      throw new Error(`Event '${clientEventId}' timestamp is more than 15 minutes in the future.`);
+    }
+    const offlineAgeHours = round2(Math.max(0, (nowMs - capturedMs) / (1000 * 60 * 60)));
+    if (offlineAgeHours > MAX_OFFLINE_SURVIVAL_HOURS) {
+      throw new Error(`Event '${clientEventId}' exceeds ${MAX_OFFLINE_SURVIVAL_HOURS}h offline retention window.`);
+    }
+    const zoneRef = String(ev.zoneRef || "GENERAL-SITE").trim();
+    const summary = String(ev.summary || "").trim();
+    if (!summary) throw new Error(`Event '${clientEventId}' requires a non-empty summary.`);
+    const withholdingLienInr = captureType === "NCR_DEFECT" ? round2(Math.max(0, Number(ev.withholdingLienInr) || 0)) : 0;
+
+    const expectedClientHash = computeOfflineCaptureCanonicalHash({
+      clientEventId,
+      captureType,
+      capturedAtIso: String(ev.capturedAtIso).trim(),
+      zoneRef,
+      summary,
+      withholdingLienInr,
+    });
+    if (ev.clientPayloadSha256 && ev.clientPayloadSha256.trim().toLowerCase() !== expectedClientHash) {
+      const err = new Error(`PAYLOAD_HASH_MISMATCH: Offline capture '${clientEventId}' failed SHA-256 integrity check.`);
+      (err as Error & { code?: string }).code = "PAYLOAD_HASH_MISMATCH";
+      throw err;
+    }
+
+    return {
+      clientEventId,
+      captureType,
+      capturedAtIso: String(ev.capturedAtIso).trim(),
+      offlineAgeHours,
+      zoneRef,
+      summary,
+      metrics: ev.metrics && typeof ev.metrics === "object" ? ev.metrics : {},
+      gpsLat: typeof ev.gpsLat === "number" && Number.isFinite(ev.gpsLat) ? round3(ev.gpsLat) : null,
+      gpsLng: typeof ev.gpsLng === "number" && Number.isFinite(ev.gpsLng) ? round3(ev.gpsLng) : null,
+      withholdingLienInr,
+      deviceId: String(ev.deviceId || "PWA-FIELD-DEVICE").trim().slice(0, 64),
+      clientPayloadSha256: expectedClientHash,
+    };
+  });
+
+  // 2) Atomically claim dedup keys in parallel (Postgres 23505 prevents duplicate replay on flaky 4G)
+  const supabase = getAdminSupabase();
+  const dedupChecks = await Promise.all(
+    validated.map(async (v) => {
+      const safeId = v.clientEventId.toLowerCase().replace(/[^a-z0-9._:-]/g, "_");
+      const dedupKey = `${params.projectId.toLowerCase()}:offline:${safeId}`;
+      const { error } = await supabase.from("v2_document_claims").insert({
+        namespace: OFFLINE_DEDUP_NAMESPACE,
+        claim_key: dedupKey,
+        owner_signature: `${params.actorId}:${params.actorRole}:${v.clientPayloadSha256.slice(0, 16)}`,
+        metadata: {
+          clientEventId: v.clientEventId,
+          captureType: v.captureType,
+          capturedAtIso: v.capturedAtIso,
+          syncedAtIso,
+          offlineAgeHours: v.offlineAgeHours,
+          clientPayloadSha256: v.clientPayloadSha256,
+        },
+      });
+      if (!error) return { item: v, claimed: true };
+      if (error.code === "23505" || /duplicate key|unique constraint/i.test(error.message || "")) {
+        return { item: v, claimed: false };
+      }
+      throw new Error(`Offline dedup claim failed for '${v.clientEventId}': ${error.message}`);
+    })
+  );
+
+  const newlyClaimed = dedupChecks.filter((d) => d.claimed).map((d) => d.item);
+  const resultsMap = new Map<
+    string,
+    { clientEventId: string; status: "ACCEPTED" | "DUPLICATE_IGNORED"; ledgerEntryId?: string; chainSha256?: string; offlineAgeHours: number }
+  >();
+
+  for (const d of dedupChecks) {
+    if (!d.claimed) {
+      resultsMap.set(d.item.clientEventId, {
+        clientEventId: d.item.clientEventId,
+        status: "DUPLICATE_IGNORED",
+        offlineAgeHours: d.item.offlineAgeHours,
+      });
+    }
+  }
+
+  let newLiensCreatedInr = 0;
+
+  // 3) Chain all newly claimed offline events into v2_commercial_ledger in a single batch insert
+  if (newlyClaimed.length > 0) {
+    const { snapshot } = await loadProjectLedgerSnapshot(params.projectId);
+    let seq = snapshot.entries.length > 0 ? snapshot.entries[snapshot.entries.length - 1].seq : 0;
+    let prevHash = snapshot.chainVerification.headSha256;
+
+    const insertRows: Array<{
+      namespace: string;
+      claim_key: string;
+      owner_signature: string;
+      metadata: LedgerEntryMetadata;
+    }> = [];
+
+    for (const v of newlyClaimed) {
+      seq += 1;
+      const payload: FieldOfflineCapturePayload = {
+        engine: "QUADILLAR_OFFLINE_PWA_SYNC_V1",
+        clientEventId: v.clientEventId,
+        captureType: v.captureType,
+        capturedAtIso: v.capturedAtIso,
+        syncedAtIso,
+        offlineAgeHours: v.offlineAgeHours,
+        zoneRef: v.zoneRef,
+        summary: v.summary,
+        metrics: v.metrics,
+        gpsLat: v.gpsLat,
+        gpsLng: v.gpsLng,
+        withholdingLienInr: v.withholdingLienInr,
+        deviceId: v.deviceId,
+        clientPayloadSha256: v.clientPayloadSha256,
+      };
+      const payloadSha256 = sha256Hex(payload);
+      const chainSha256 = sha256Hex({
+        projectId: params.projectId,
+        seq,
+        entryType: "FIELD_OFFLINE_CAPTURE",
+        prevChainSha256: prevHash,
+        payloadSha256,
+      });
+      const entryId = `LDG-${String(seq).padStart(4, "0")}-${chainSha256.slice(0, 8).toUpperCase()}`;
+      const entry: LedgerEntryMetadata = {
+        entryId,
+        projectId: params.projectId,
+        seq,
+        entryType: "FIELD_OFFLINE_CAPTURE",
+        recordedAt: syncedAtIso,
+        recordedByActorId: params.actorId,
+        recordedByRole: params.actorRole,
+        prevChainSha256: prevHash,
+        payloadSha256,
+        chainSha256,
+        payload,
+      };
+
+      insertRows.push({
+        namespace: LEDGER_NAMESPACE,
+        claim_key: `${params.projectId.toLowerCase()}:ledger:${String(seq).padStart(6, "0")}`,
+        owner_signature: `${params.actorId}:${params.actorRole}:${chainSha256.slice(0, 16)}`,
+        metadata: entry,
+      });
+
+      if (v.captureType === "NCR_DEFECT" && v.withholdingLienInr > 0) {
+        newLiensCreatedInr = round2(newLiensCreatedInr + v.withholdingLienInr);
+      }
+
+      resultsMap.set(v.clientEventId, {
+        clientEventId: v.clientEventId,
+        status: "ACCEPTED",
+        ledgerEntryId: entryId,
+        chainSha256,
+        offlineAgeHours: v.offlineAgeHours,
+      });
+
+      prevHash = chainSha256;
+    }
+
+    const { error: batchErr } = await supabase.from("v2_document_claims").insert(insertRows);
+    if (batchErr) {
+      throw new Error(`Ledger batch append failed: ${batchErr.message}`);
+    }
+  }
+
+  const orderedResults = validated.map((v) => resultsMap.get(v.clientEventId)!);
+  const maxOfflineAgeHours = validated.reduce((m, v) => Math.max(m, v.offlineAgeHours), 0);
+
+  return {
+    acceptedCount: newlyClaimed.length,
+    duplicateCount: validated.length - newlyClaimed.length,
+    maxOfflineAgeHours,
+    newLiensCreatedInr,
+    results: orderedResults,
+    syncLatencyMs: Math.max(1, Date.now() - t0),
+  };
 }

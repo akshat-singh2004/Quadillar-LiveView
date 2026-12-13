@@ -24,7 +24,7 @@ import { buildBcf3Package, type BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import { computeIs2502Bbs, parseBbsCsv, type RawBbsItem } from "@/lib/v2/is2502BbsEngine";
 import { computeCpwdEscalation, computeIs1200MbAndRaBill, type Clause10CaItemInput, type Clause10CcInput, type RaBillCascadeInput } from "@/lib/v2/cpwdBillingEngine";
 import { computeClause42Reconciliation, computeSclHindranceEot, type Clause42ItemInput, type EotCalculationInput } from "@/lib/v2/clause42EotEngine";
-import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
+import { loadProjectLedgerSnapshot, MAX_OFFLINE_SURVIVAL_HOURS, type FieldOfflineCapturePayload } from "@/lib/v2/projectLedger";
 import { computeDirectS3MultipartPlan } from "@/lib/v2/autodeskAps";
 import { computeAstmC1074Maturity, computeIs6403GeotechSbc, computeIs875WindCrane, type ConcreteMaturityInput, type GeotechSbcInput, type WindCraneInput } from "@/lib/v2/sitePhysicsEngine";
 import {
@@ -40,7 +40,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "4.3.0",
+  version: "4.4.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -512,6 +512,18 @@ const MCP_TOOLS = [
       required: ["file_name", "file_size_bytes"],
     },
   },
+  {
+    name: "audit_offline_sync_resilience",
+    description:
+      "Audit KPI-5 offline field PWA sync resilience for a project: reports synced offline captures, maximum verified offline outage survival duration (hours), active offline-logged NCR escrow liens, and canonical SHA-256 ledger integrity.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "string", description: "Registered project identifier (required)." },
+      },
+      required: ["project_id"],
+    },
+  },
 ];
 
 const getServerSupabase = getSupabaseAdmin;
@@ -958,6 +970,31 @@ async function executeTool(name: string, args: Record<string, any>) {
         return { error: "file_name and positive file_size_bytes are required." };
       }
       return computeDirectS3MultipartPlan(fileName, fileSizeBytes);
+    }
+
+    case "audit_offline_sync_resilience": {
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) {
+        return { error: "project_id is required to audit offline field sync resilience." };
+      }
+      const { snapshot, dbQueryLatencyMs } = await loadProjectLedgerSnapshot(projectId);
+      const offlineEntries = snapshot.entries.filter((e) => e.entryType === "FIELD_OFFLINE_CAPTURE");
+      const maxVerifiedOfflineAgeHours = offlineEntries.reduce((mx, e) => {
+        const p = e.payload as FieldOfflineCapturePayload;
+        return Math.max(mx, Number(p?.offlineAgeHours) || 0);
+      }, 0);
+      const offlineNcrLiens = snapshot.activeLiens.filter((l) => l.source === "OFFLINE_FIELD_NCR");
+      return {
+        dbQueryLatencyMs,
+        projectId: snapshot.projectId,
+        maxSupportedOfflineHours: MAX_OFFLINE_SURVIVAL_HOURS,
+        syncedOfflineCount: offlineEntries.length,
+        maxVerifiedOfflineAgeHours,
+        kpi5Target72hMet: maxVerifiedOfflineAgeHours >= 72,
+        activeOfflineNcrLiens: offlineNcrLiens,
+        totalActiveLienInr: snapshot.totalActiveLienInr,
+        chainValid: snapshot.chainVerification.valid,
+      };
     }
 
     default:

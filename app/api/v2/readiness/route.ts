@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "offline_field_pwa_sync",
+      label: "Offline-First Field PWA & Idempotent SHA-256 Outbox (72h–168h)",
+      status: "LIVE",
+      detail: "IndexedDB outbox + SW cache + Postgres 23505 dedup + instant basement NCR-to-RA-Bill escrow lien interlock.",
+    },
+    {
       id: "direct_s3_bim_500mb",
       label: "Direct-to-S3 Signed Multipart BIM Pipeline (Up to 2,048 MB)",
       status: "LIVE",
@@ -69,9 +75,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.3 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v4.4 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "27 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "28 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -152,11 +158,12 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.3.0",
+    { ok: true, apiVersion: "4.4.0",
     shellZeroGhost: true,
     repoZeroGhost: true,
     ledgerChainCanonical: true,
-    maxBimPayloadMb: 2048, liveCount, totalRails: rails.length, rails },
+    maxBimPayloadMb: 2048,
+    offlineFieldSurvivalHours: 168, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

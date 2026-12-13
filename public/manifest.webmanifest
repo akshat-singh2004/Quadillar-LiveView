@@ -1,10 +1,19 @@
 {
-  "name": "Quadillar LiveView — Field OS",
+  "name": "Quadillar LiveView — Field Governance OS",
   "short_name": "LiveView Field",
-  "description": "Offline-capable construction governance, 6-DoF field capture, and BSA Sec 63 audit ledger",
+  "description": "Offline-first construction governance, IS 1200 e-MB, CPWD billing, and BSA-63 cryptographic field capture.",
   "start_url": "/site/dpr",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#09090b",
-  "theme_color": "#09090b",
-  "orientation": "portrait-primary"
+  "theme_color": "#10b981",
+  "orientation": "portrait-primary",
+  "shortcuts": [
+    { "name": "Offline Field DPR & NCR", "url": "/site/dpr" },
+    { "name": "IS 1200 e-MB & RA Bills", "url": "/finance/measurement-book" },
+    { "name": "LiveView Console", "url": "/console" }
+  ],
+  "icons": [
+    { "src": "/globe.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
 }
