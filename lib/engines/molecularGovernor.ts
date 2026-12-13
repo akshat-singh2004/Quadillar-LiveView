@@ -465,10 +465,10 @@ export function evaluateMolecularGovernor(input: MolecularInput): GovernorSnapsh
 }
 
 export const EXTREME_TG03_FIXTURE: MolecularInput = {
-  projectId: "VANGUARD-LKO-01",
+  projectId: "ACTIVE-SITE-01",
   raBillNo: "RA-BILL-14",
   zoneId: "ZONE-4",
-  bimGlobalId: "TG-03",
+  bimGlobalId: "STRUCT-G03",
   recordedAtUtc: "2026-11-23T06:00:00.000Z",
   prevLedgerHash: "0000000000000000000000000000000000000000000000000000000000000000",
   designVolumeM3: 42.0,
@@ -506,7 +506,7 @@ export const EXTREME_TG03_FIXTURE: MolecularInput = {
   priorVerifiedEvInr: 0,
   tranches: [
     { boqCode: "BOQ-301", description: "Zone 1-3 Typical Slabs", bimGlobalIds: ["SLAB-Z1", "SLAB-Z2", "SLAB-Z3"], claimedInr: 14800000 },
-    { boqCode: "BOQ-302", description: "Zone 4 Transfer Girder TG-03", bimGlobalIds: ["TG-03"], claimedInr: 6200000 },
+    { boqCode: "BOQ-302", description: "Zone 4 Primary Structural Girder", bimGlobalIds: ["STRUCT-G03"], claimedInr: 6200000 },
     { boqCode: "BOQ-303", description: "Zone 5-6 MEP Risers & Core", bimGlobalIds: ["CORE-Z5", "CORE-Z6"], claimedInr: 3500000 },
   ],
 };

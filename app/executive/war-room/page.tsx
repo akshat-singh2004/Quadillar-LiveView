@@ -251,7 +251,7 @@ const DEFAULT_DEMO_PINS: Record<OperatorRole, string> = {
 export default function ExecutiveWarRoomPage() {
   const [projects, setProjects] = useState<PortfolioProjectSummary[]>([]);
   const [rollup, setRollup] = useState<PortfolioRollupResponse["rollup"] | null>(null);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("VANGUARD-LKO-01");
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("ACTIVE-SITE-01");
 
   const [ontology, setOntology] = useState<OntologyResponse | null>(null);
   const [weather, setWeather] = useState<WeatherResponse | null>(null);
@@ -333,7 +333,7 @@ export default function ExecutiveWarRoomPage() {
   const [lastReceipt, setLastReceipt] = useState<ActionReceipt | null>(null);
   const [lastProbeReceipt, setLastProbeReceipt] = useState<ProbeExecutionReceipt | null>(null);
   const [vernacularNote, setVernacularNote] = useState<string>(
-    "Sir TG-03 Transfer Girder pour mein CHLN-HINGLISH-422 aaya hai UP32-KT-4220 se. Challan mein 42 cum M50 aur 355 bori cement likha hai, par kanta weighbridge pe weight 90720 kg aaya aur PLC mein sirf 13800 kg cement aur paani zyada mila diya w/c 0.56. Rebound test 36.4 MPa aa raha hai."
+    "Sir STRUCT-G03 Transfer Girder pour mein CHLN-HINGLISH-422 aaya hai UP32-KT-4220 se. Challan mein 42 cum M50 aur 355 bori cement likha hai, par kanta weighbridge pe weight 90720 kg aaya aur PLC mein sirf 13800 kg cement aur paani zyada mila diya w/c 0.56. Rebound test 36.4 MPa aa raha hai."
   );
   const [groundingBusy, setGroundingBusy] = useState(false);
   const [groundingResult, setGroundingResult] = useState<{
@@ -1044,12 +1044,12 @@ export default function ExecutiveWarRoomPage() {
                 type="button"
                 onClick={() =>
                   setVernacularNote(
-                    "Sir TG-03 Transfer Girder pour mein CHLN-HINGLISH-422 aaya hai UP32-KT-4220 se. Challan mein 42 cum M50 aur 355 bori cement likha hai, par kanta weighbridge pe weight 90720 kg aaya aur PLC mein sirf 13800 kg cement aur paani zyada mila diya w/c 0.56. Rebound test 36.4 MPa aa raha hai."
+                    "Sir STRUCT-G03 Transfer Girder pour mein CHLN-HINGLISH-422 aaya hai UP32-KT-4220 se. Challan mein 42 cum M50 aur 355 bori cement likha hai, par kanta weighbridge pe weight 90720 kg aaya aur PLC mein sirf 13800 kg cement aur paani zyada mila diya w/c 0.56. Rebound test 36.4 MPa aa raha hai."
                   )
                 }
                 className="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-mono text-zinc-200 cursor-pointer"
               >
-                Hinglish Fraud (TG-03)
+                Hinglish Fraud (STRUCT-G03)
               </button>
               <button
                 type="button"

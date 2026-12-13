@@ -37,7 +37,7 @@ const SEED_BASELINE_ENGRAMS: MemoryEngram[] = [
     category: "STATE_DELTA",
     source: "IS456_ESCROW_GATE",
     projectCode: "PRJ-01",
-    projectName: "Project Vanguard Commercial Hub",
+    projectName: "Active LiveView Project",
     zoneOrElement: "BIT-4-TG03 (Level 3 Transfer Girder M50)",
     title: "28-Day Cube Break Failure Triggered Automatic Escrow Hold",
     detail: "Cube compressive strength 41.2 MPa fell below 46.0 MPa M50 acceptance with post-deshuttering honeycombing.",

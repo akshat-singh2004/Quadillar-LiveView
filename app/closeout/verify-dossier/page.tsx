@@ -77,10 +77,10 @@ export default function OfflineDossierVerifierPage() {
     setBusy(true);
     setErrorMsg(null);
     try {
-      const res = await fetch("/api/audit/dossier?projectId=VANGUARD-LKO-01&download=1", {
+      const res = await fetch("/api/audit/dossier?projectId=ACTIVE-SITE-01&download=1", {
         cache: "no-store",
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status} fetching live Vanguard dossier`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} fetching live LiveView dossier`);
       const text = await res.text();
       await runVerification(text, "quadillar-bsa63-dossier-vanguard-lko-01 (live fetch).json", false);
     } catch (err) {
@@ -195,7 +195,7 @@ export default function OfflineDossierVerifierPage() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-950/40 hover:bg-cyan-900/50 disabled:opacity-50 px-3.5 py-2 text-xs font-mono font-bold text-cyan-200 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />
-                <span>Load Live Vanguard Dossier</span>
+                <span>Load Live LiveView Dossier</span>
               </button>
 
               {rawJson && !localTampered && (

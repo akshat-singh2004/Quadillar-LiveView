@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
     const body = (await req.json()) as Partial<MolecularInput> & { enforceHttp422?: boolean; clearSafetyLatch?: boolean };
     const { enforceHttp422 = true, clearSafetyLatch = false, ...overrides } = body;
     const rawAny = overrides as Record<string, unknown>;
-    const projectKey = String(rawAny.projectId || EXTREME_TG03_FIXTURE.projectId || "VANGUARD-LKO-01");
+    const projectKey = String(rawAny.projectId || EXTREME_TG03_FIXTURE.projectId || "ACTIVE-SITE-01");
     const incomingWind =
       typeof rawAny.windSpeedMs === "number"
         ? rawAny.windSpeedMs

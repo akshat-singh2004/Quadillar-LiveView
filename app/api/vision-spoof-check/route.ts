@@ -84,10 +84,10 @@ export async function POST(req: NextRequest) {
     const rawBase64 = rawInput.replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, "");
 
     const claimedElement = String(
-      body.claimedElement || "Tower A / BIT-4 - Level 3 Transfer Girder TG-03 (M50 Cast-in-Situ RCC)"
+      body.claimedElement || "Tower A / BIT-4 - Level 3 Primary Structural Girder (M50 Cast-in-Situ RCC)"
     ).slice(0, 240);
     const bimZoneId = String(body.bimZoneId || "BIT-4-TG03").slice(0, 64);
-    const projectId = String(body.projectId || "UP-LDA-VANGUARD-CAMPUS").slice(0, 64);
+    const projectId = String(body.projectId || "ACTIVE-PROJECT").slice(0, 64);
 
     if (!rawBase64) {
       return NextResponse.json({ error: "imageBase64 is required" }, { status: 400 });

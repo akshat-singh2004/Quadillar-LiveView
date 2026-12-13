@@ -297,10 +297,10 @@ export async function POST(req: NextRequest) {
         : "",
       manualPinZoneId
         ? `The site engineer explicitly pinned BIM zone ${manualPinZoneId}.`
-        : `ZONE & ELEMENT HONESTY RULE: NEVER default unrelated reports onto Transfer Girder TG-03.
+        : `ZONE & ELEMENT HONESTY RULE: NEVER default unrelated reports onto Primary Structural Girder.
 - If the engineer mentions a roof, ceiling, slab, or "chhat", set structural_element to "Roof / Slab Ceiling Inspection (Chhat)" and pick BIT-5-WING, with confidence_score ~0.68 if exact floor/grid was not named.
 - If the engineer mentions a wall, right wall, partition, masonry, plaster, or seepage, set structural_element to "Wall / Masonry Inspection" and pick BIT-3-CORE, with confidence_score ~0.68 if exact floor/grid was not named.
-- Only assign Transfer Girder TG-03 (BIT-4-TG03) if the report actually discusses a girder, beam, transfer floor, or M50 cube failure.`,
+- Only assign Primary Structural Girder (BIT-4-TG03) if the report actually discusses a girder, beam, transfer floor, or M50 cube failure.`,
       `Only set escrow_action to FREEZE_MILESTONE if a severe structural failure (e.g. M50 cube fail, girder honeycombing, major structural crack with zone confirmed) is clearly reported.`,
     ]
       .filter(Boolean)

@@ -1,5 +1,5 @@
 /**
- * PROJECT VANGUARD: PERMIT TO WORK (PTW) & HIGH-HAZARD SAFETY GOVERNOR
+ * PROJECT LIVEVIEW: PERMIT TO WORK (PTW) & HIGH-HAZARD SAFETY GOVERNOR
  * Formulated strictly under:
  * - IS 3521:1999 (Industrial Safety Belts and Full-Body Harnesses)
  * - IS 3696 (Part 1 & 2): Safety Code for Scaffolds and Ladders

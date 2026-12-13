@@ -80,7 +80,7 @@ export interface TriangulationReport {
 }
 
 export const VANGUARD_FRAUD_FIXTURE: TriangulationInput = {
-  projectId: "VANGUARD-LKO-01",
+  projectId: "ACTIVE-SITE-01",
   zoneId: "BIT-4-TG03",
   challanNo: "CHLN-LKO-2026-0842",
   vendorName: "Avadh ReadyMix Infra Pvt. Ltd.",
@@ -100,7 +100,7 @@ export const VANGUARD_FRAUD_FIXTURE: TriangulationInput = {
 };
 
 export const VANGUARD_CLEAN_POUR_FIXTURE: TriangulationInput = {
-  projectId: "VANGUARD-LKO-01",
+  projectId: "ACTIVE-SITE-01",
   zoneId: "BIT-4-TG03",
   challanNo: "CHLN-LKO-2026-0899",
   vendorName: "Avadh ReadyMix Infra Pvt. Ltd.",

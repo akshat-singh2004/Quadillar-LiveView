@@ -66,7 +66,7 @@ export function resolvePortfolioProject(projectId?: string | null): PortfolioPro
   const upper = raw.toUpperCase();
   const primary = PORTFOLIO_10_PROJECTS[0];
 
-  // Canonical Vanguard alias normalization (eliminates ad-hoc fallback for VANGUARD-LKO-01)
+  // Canonical LiveView alias normalization (eliminates ad-hoc fallback for ACTIVE-SITE-01)
   if (
     !raw ||
     upper === "GOMTI-NAGAR-PH1-FITOUT" ||
@@ -100,7 +100,7 @@ export function resolvePortfolioProject(projectId?: string | null): PortfolioPro
 export function getPortfolioProjectBaseline(projectId?: string | null): PortfolioBaseline {
   const project = resolvePortfolioProject(projectId);
 
-  // Preserve byte-for-byte canonical Vanguard fixture for zero regression
+  // Preserve byte-for-byte canonical LiveView fixture for zero regression
   if (project.projectId === EXTREME_TG03_FIXTURE.projectId) {
     return {
       project,

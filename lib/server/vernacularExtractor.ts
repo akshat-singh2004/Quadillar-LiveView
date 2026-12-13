@@ -106,7 +106,7 @@ export async function extractVernacularFieldReport(params: {
         "Convert metric tons to kg (1 ton = 1000 kg) and 50 kg bags to kg when reporting plcCementKg.",
         "If water adulteration ('paani zyada' / 'paani daal diya' / 'पानी ज्यादा') is reported without a number, set plcWaterCementRatio to 0.56.",
         "Always populate structuralDefects with matching enum tags when mentioned: STRUCTURAL_CRACK_OR_DEFECT (cracks/darar/honeycomb/spalling), CURING_FAILURE_DRY_SURFACE (sookh chuka/dry curing/no curing), ENGINEER_PAYMENT_HOLD_FLAG (payment rokna/hold payment/stop work).",
-        "Set zoneHint accurately including wall/deewal, slab/chhat, column, footing/raft, or girder/TG-03.",
+        "Set zoneHint accurately including wall/deewal, slab/chhat, column, footing/raft, or girder/STRUCT-G03.",
         `Project: ${params.projectId}. Default zone: ${params.defaultZoneId || "BIT-4-TG03"}.`,
         params.transcript ? `Transcript: ${params.transcript}` : "Transcript: (see attached media)",
       ].join("\n"),

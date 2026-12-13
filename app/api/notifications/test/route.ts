@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
   const { channel, target } = body;
   const message =
     body.message ||
-    "Quadillar LiveView Alert: Transfer Girder TG-03 (Zone 4) triggered HTTP 422 hold (₹62,00,000 frozen). Review in RA Bills.";
+    "Quadillar LiveView Alert: Primary Structural Girder (Zone 4) triggered HTTP 422 hold (₹62,00,000 frozen). Review in RA Bills.";
 
   if (!channel || !target?.trim()) {
     return NextResponse.json({ error: "Channel and destination contact are required." }, { status: 400 });

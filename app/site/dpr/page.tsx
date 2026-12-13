@@ -64,7 +64,7 @@ export default function DailyProgressReportPage() {
       await supabase.from("section_65b_audit_ledger").insert({
         project_id: VANGUARD_GENOME.projectId,
         primary_governor: "ARGUS-DPR-TELEMETRY",
-        synthesis_report: `DPR #084 TRIPARTITE SEALED: 66 Workers (103.3% IS 7272 Productivity) • ${VANGUARD_GENOME.craneTelemetry.model} (6.8h Run, Azimuth ${VANGUARD_GENOME.craneTelemetry.azimuthDeg}°) • 0 LTI / Zero Accidents`,
+        synthesis_report: `Active Shift DPR TRIPARTITE SEALED: 66 Workers (103.3% IS 7272 Productivity) • ${VANGUARD_GENOME.craneTelemetry.model} (6.8h Run, Azimuth ${VANGUARD_GENOME.craneTelemetry.azimuthDeg}°) • 0 LTI / Zero Accidents`,
         merkle_root_hash: hash,
       });
     } catch (e) {}
@@ -87,7 +87,7 @@ export default function DailyProgressReportPage() {
             </span>
           </div>
           <h1 className="text-xl font-bold text-white mt-1">
-            DAILY PROGRESS REPORT (DPR #084) — {VANGUARD_GENOME.projectName.toUpperCase()}
+            DAILY PROGRESS REPORT (Active Shift DPR) — {VANGUARD_GENOME.projectName.toUpperCase()}
           </h1>
           <p className="text-xs text-slate-400">
             Shift: Day Shift (08:00 - 17:00 IST) • Synchronized with 6 Architectural Bits & BSA Section 63 Ledger
@@ -184,7 +184,7 @@ export default function DailyProgressReportPage() {
         <div className="lg:col-span-5 flex flex-col gap-4">
           <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5">
             <span className="text-xs font-bold text-white uppercase border-b border-slate-800 pb-2">
-              PLANT & MACHINERY TELEMETRY (VANGUARD FLEET)
+              PLANT & MACHINERY TELEMETRY (LIVEVIEW FLEET)
             </span>
             {plantTelemetry.map((p) => (
               <div
@@ -211,13 +211,13 @@ export default function DailyProgressReportPage() {
                 BSA Section 63 TRIPARTITE DPR SEAL
               </div>
               <div className="text-[11px] text-slate-300 mt-1">
-                Jointly signed by L&T Project Manager, CBRE Resident Engineer, and Vanguard Safety Director.
+                Jointly signed by L&T Project Manager, CBRE Resident Engineer, and LiveView Safety Director.
               </div>
             </div>
 
             {sealedHash ? (
               <div className="p-2.5 bg-emerald-950/60 border border-emerald-500/40 rounded-xl text-center">
-                <div className="text-xs font-bold text-emerald-300">✔ DPR #084 NOTARIZED IN SUPABASE</div>
+                <div className="text-xs font-bold text-emerald-300">✔ Active Shift DPR NOTARIZED IN SUPABASE</div>
                 <div className="text-[9px] text-slate-400 mt-1 truncate select-all">{sealedHash}</div>
               </div>
             ) : (

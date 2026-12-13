@@ -54,8 +54,8 @@ function pickTargetMilestone(
     if (slabMatch) return slabMatch;
   }
 
-  // 2. Transfer Girder TG-03 / IfcBeam -> MS-03
-  if (ifcClass === "IfcBeam" || zoneUpper.includes("TG03") || zoneUpper.includes("TG-03")) {
+  // 2. Primary Structural Girder / IfcBeam -> MS-03
+  if (ifcClass === "IfcBeam" || zoneUpper.includes("TG03") || zoneUpper.includes("STRUCT-G03")) {
     const girderMatch = pool.find((r) =>
       /(tg-03|girder|level 3|ms-03)/i.test(`${r.sequence_label} ${r.title}`)
     );

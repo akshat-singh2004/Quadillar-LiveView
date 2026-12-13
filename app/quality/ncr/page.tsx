@@ -45,7 +45,7 @@ async function generateSHA256(str: string): Promise<string> {
 }
 
 export default function NcrQualityDefectLiensPage() {
-  // Master Non-Conformance Register linked to Vanguard 3D BIM structural components
+  // Master Non-Conformance Register linked to LiveView 3D BIM structural components
   const [ncrList, setNcrList] = useState<NcrRecordItem[]>([
     {
       ncrId: "NCR-VGD-2026-009",
@@ -202,7 +202,7 @@ export default function NcrQualityDefectLiensPage() {
             STATUTORY QUALITY NCR & ULTRASONIC NDT REGISTER
           </h1>
           <p className="text-xs text-slate-400">
-            Project Vanguard • Ultrasonic Pulse Velocity (UPV) & Rebound Hammer SonReb In-Situ Verifications
+            Active LiveView Project • Ultrasonic Pulse Velocity (UPV) & Rebound Hammer SonReb In-Situ Verifications
           </p>
         </div>
 

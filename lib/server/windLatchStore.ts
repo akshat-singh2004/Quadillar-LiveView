@@ -28,7 +28,7 @@ export function evaluateWindLatch(
   incomingWindMs: number | undefined,
   clearSafetyLatch = false
 ): { effectiveWindMs: number | undefined; latch: WindLatchState } {
-  const key = (projectId || "VANGUARD-LKO-01").trim().toUpperCase();
+  const key = (projectId || "ACTIVE-SITE-01").trim().toUpperCase();
 
   if (clearSafetyLatch) {
     windLatches.delete(key);
