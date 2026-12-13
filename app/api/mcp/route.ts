@@ -22,6 +22,7 @@ import {
 import { runIfcIdsAudit } from "@/lib/v2/ifcIdsEngine";
 import { buildBcf3Package, type BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import { computeIs2502Bbs, parseBbsCsv, type RawBbsItem } from "@/lib/v2/is2502BbsEngine";
+import { computeCpwdEscalation, computeIs1200MbAndRaBill, type Clause10CaItemInput, type Clause10CcInput, type RaBillCascadeInput } from "@/lib/v2/cpwdBillingEngine";
 import {
   getApsAccessToken,
   getApsConfig,
@@ -35,7 +36,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "3.7.0",
+  version: "3.8.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -345,6 +346,45 @@ const MCP_TOOLS = [
         wastage_pct: { type: "number", description: "Rolling/cutting wastage percentage (default 3%)." },
         rate_per_mt_inr: { type: "number", description: "Optional steel procurement rate in INR per Metric Tonne." },
       },
+    },
+  },
+  {
+    name: "compute_cpwd_escalation_10ca_10cc",
+    description:
+      "Compute deterministic CPWD GCC Clause 10CA (WPI-indexed Cement/Steel/Bitumen escalation) and Clause 10CC (0.85-weighted Material, Labour & POL escalation) with a BSA-63 SHA-256 certificate digest.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        clause10CaItems: {
+          type: "array",
+          description: "Array of Clause 10CA material items (material, unit, quantity, baseRateInr, baseIndex, currentIndex).",
+        },
+        clause10Cc: {
+          type: "object",
+          description: "Optional Clause 10CC input (workValueInr, effectiveFactor, materialPct/BaseIndex/CurrentIndex, labourPct/BaseIndex/CurrentIndex, polPct/BaseIndex/CurrentIndex).",
+        },
+      },
+    },
+  },
+  {
+    name: "compute_is1200_mb_ra_bill",
+    description:
+      "Compute deterministic IS 1200 Measurement Book (e-MB) quantities and Indian EPC Running Account (RA) Bill commercial cascade (GST, 5% security retention, Sec 194C TDS, GST TDS, 1% BOCW labour cess, mobilization advance recovery, and NCR escrow withholding liens).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        raBillNumber: { type: "string", description: "RA Bill identifier (e.g., RA-BILL-04)." },
+        mbEntries: { type: "array", description: "Array of IS 1200 MB entries (boqCode, description, unit, nos, lengthM, breadthM, depthM, deductionQty, previousBilledQty, rateInr)." },
+        escalationAddedInr: { type: "number", description: "Optional CPWD 10CA/10CC escalation amount to add." },
+        gstPct: { type: "number", description: "GST percentage (default 18)." },
+        retentionPct: { type: "number", description: "Security retention percentage (default 5)." },
+        tdsPct: { type: "number", description: "Income Tax TDS Sec 194C percentage (default 2)." },
+        gstTdsPct: { type: "number", description: "GST TDS Sec 51 percentage (default 0)." },
+        labourCessPct: { type: "number", description: "BOCW Labour Cess percentage (default 1)." },
+        mobilizationRecoveryInr: { type: "number", description: "Mobilization advance recovery in INR." },
+        ncrHoldInr: { type: "number", description: "Active NCR escrow withholding lien in INR." },
+      },
+      required: ["mbEntries"],
     },
   },
 ];
@@ -719,6 +759,22 @@ async function executeTool(name: string, args: Record<string, any>) {
         wastagePct: typeof args.wastage_pct === "number" ? args.wastage_pct : 3,
         ratePerMtInr: typeof args.rate_per_mt_inr === "number" ? args.rate_per_mt_inr : undefined,
       });
+    }
+
+    case "compute_cpwd_escalation_10ca_10cc": {
+      const items = Array.isArray(args.clause10CaItems) ? (args.clause10CaItems as Clause10CaItemInput[]) : [];
+      const cc = args.clause10Cc && typeof args.clause10Cc === "object" ? (args.clause10Cc as Clause10CcInput) : null;
+      if (items.length === 0 && !cc) {
+        return { error: "Provide clause10CaItems[] or clause10Cc object." };
+      }
+      return computeCpwdEscalation(items, cc);
+    }
+
+    case "compute_is1200_mb_ra_bill": {
+      if (!Array.isArray(args.mbEntries) || args.mbEntries.length === 0) {
+        return { error: "Provide non-empty mbEntries[] array." };
+      }
+      return computeIs1200MbAndRaBill(args as unknown as RaBillCascadeInput);
     }
 
     default:
