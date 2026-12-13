@@ -37,6 +37,8 @@ export default function OfflineFirstFieldDprPage() {
   const [outbox, setOutbox] = useState<QueuedOfflineCapture[]>([]);
   const [serverSyncedCount, setServerSyncedCount] = useState<number>(0);
   const [busy, setBusy] = useState<boolean>(false);
+  const [hinglishText, setHinglishText] = useState<string>("Basement B2 Column C14 mein honeycombing mila hai, 95000 hold lagao");
+  const [hinglishBusy, setHinglishBusy] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -104,6 +106,32 @@ export default function OfflineFirstFieldDprPage() {
       window.removeEventListener("offline", onOffline);
     };
   }, [loadLocalAndRemote, simulateBasementOffline, syncNow]);
+
+  const submitHinglish = async () => {
+    if (!hinglishText.trim()) return;
+    setHinglishBusy(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/v2/vernacular-intake", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: hinglishText, channel: "DPR-HINGLISH-BAR", commitToLedger: true }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error || `Vernacular intake failed (HTTP ${res.status})`);
+      else {
+        setStatusMsg(
+          `Parsed [${json.parsed?.detectedLanguage} • ${json.parsed?.captureType} • ${json.parsed?.zoneRef}] & sealed to Supabase${
+            json.parsed?.withholdingLienInr > 0 ? ` (₹${json.parsed.withholdingLienInr.toLocaleString("en-IN")} RA Bill lien active)` : ""
+          }.`
+        );
+        await loadLocalAndRemote();
+      }
+    } finally {
+      setHinglishBusy(false);
+    }
+  };
 
   const recordCapture = async () => {
     setError(null);
@@ -189,6 +217,29 @@ export default function OfflineFirstFieldDprPage() {
           <div className="text-sm font-semibold text-emerald-300 mt-1">{swReady ? "ACTIVE (168h Window)" : "READY"}</div>
         </div>
       </div>
+
+      {/* Zero-Friction Hinglish / WhatsApp Quick-Intake Bar */}
+      <section className="rounded-3xl bg-zinc-900/80 border border-sky-500/25 p-4 sm:p-5 space-y-3 text-xs">
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-400">
+          Zero-Friction Hindi / Hinglish Field-to-Escrow Intake (WhatsApp-Style)
+        </div>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <input
+            value={hinglishText}
+            onChange={(e) => setHinglishText(e.target.value)}
+            placeholder="e.g. Basement B2 Column C14 mein honeycombing mila, 95000 hold lagao"
+            className="flex-1 px-3 py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-white text-xs"
+          />
+          <button
+            type="button"
+            disabled={hinglishBusy || !effectiveOnline}
+            onClick={() => void submitHinglish()}
+            className="min-h-[40px] px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-zinc-950 text-xs font-semibold shrink-0 cursor-pointer"
+          >
+            {hinglishBusy ? "Sealing…" : "Parse & Seal Hinglish"}
+          </button>
+        </div>
+      </section>
 
       {/* Capture Composer */}
       <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-4 text-xs">

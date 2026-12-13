@@ -42,7 +42,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "4.5.0",
+  version: "4.6.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
