@@ -16,7 +16,7 @@ const DEFAULT_ANCHORS: AnchorSpec[] = [
   { id: "A1", zoneId: "ZONE-1", bimGlobalId: "SLAB-Z1", floor: "Ground / Plinth", location: "Stairwell A Landing", datumRl: "+0.45m RL" },
   { id: "A2", zoneId: "ZONE-2", bimGlobalId: "SLAB-Z2", floor: "Level 1", location: "East Bay Column C-04", datumRl: "+4.20m RL" },
   { id: "A3", zoneId: "ZONE-3", bimGlobalId: "SLAB-Z3", floor: "Level 2", location: "Hotel Core Lift Lobby", datumRl: "+8.00m RL" },
-  { id: "A4", zoneId: "ZONE-4", bimGlobalId: "TG-03", floor: "Level 3 Podium", location: "Transfer Girder TG-03 Soffit", datumRl: "+12.60m RL" },
+  { id: "A4", zoneId: "ZONE-4", bimGlobalId: "STRUCT-G03", floor: "Level 3 Podium", location: "Primary Structural Girder Soffit", datumRl: "+12.60m RL" },
   { id: "A5", zoneId: "ZONE-5", bimGlobalId: "CORE-Z5", floor: "Level 4", location: "MEP Riser Shaft North", datumRl: "+16.40m RL" },
   { id: "A6", zoneId: "ZONE-6", bimGlobalId: "CORE-Z6", floor: "Terrace / Crown", location: "Weather & Roof Anchor", datumRl: "+54.00m RL" },
   { id: "A7", zoneId: "FOAP-PILOT", bimGlobalId: "FOAP-BAY-01", floor: "FOAP Studio", location: "AKTU FOAP NIC Incubation Bay", datumRl: "+0.00m Local" },

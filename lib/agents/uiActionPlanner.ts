@@ -185,8 +185,8 @@ function planUiActionsInternal(command: string): UiActionPlan | null {
       planId: `PLAN-${Date.now()}`,
       commandText: command,
       summaryOutcome: wantsAutoEscalate
-        ? "Navigate to the 3D BIM Digital Twin, focus Transfer Girder TG-03, and autonomously fire onsite PTZ Camera + 905nm LiDAR Laser + 24GHz mmWave Radar."
-        : "Navigate to the 3D BIM Digital Twin and activate the Millimeter Tolerance Heatmap on Transfer Girder TG-03.",
+        ? "Navigate to the 3D BIM Digital Twin, focus Primary Structural Girder, and autonomously fire onsite PTZ Camera + 905nm LiDAR Laser + 24GHz mmWave Radar."
+        : "Navigate to the 3D BIM Digital Twin and activate the Millimeter Tolerance Heatmap on Primary Structural Girder.",
       steps: [
         {
           id: "s1",

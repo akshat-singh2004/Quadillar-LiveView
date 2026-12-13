@@ -26,7 +26,7 @@ export interface ExternalMcpServerConfig {
 
 /**
  * Fetches live zero-cost meteorological telemetry from Open-Meteo for site WGS84 coordinates
- * (defaults to Project Vanguard / Gomti Nagar Extension, Lucknow) and evaluates IS 875 Part 3
+ * (defaults to Active LiveView Project / Gomti Nagar Extension, Lucknow) and evaluates IS 875 Part 3
  * crane overturning and hot-weather concreting interlocks.
  */
 export async function fetchLiveSiteWeather(

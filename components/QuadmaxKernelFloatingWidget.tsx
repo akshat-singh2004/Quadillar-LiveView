@@ -75,7 +75,7 @@ export default function QuadmaxKernelFloatingWidget() {
   const { snapshot: govSnap } = useGovernor();
   const [isExpanded, setIsExpanded] = useState(true);
 
-  const [selectedProjectId, setSelectedProjectId] = useState<string>("UP-LDA-VANGUARD-CAMPUS");
+  const [selectedProjectId, setSelectedProjectId] = useState<string>("ACTIVE-PROJECT");
   const [selectedScope, setSelectedScope] = useState<ScopeDomainId>("ALL_SCOPES");
   const [selectedAgentId, setSelectedAgentId] = useState<string>("AUTO");
 
@@ -98,7 +98,7 @@ export default function QuadmaxKernelFloatingWidget() {
   const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => {
-    const initialAlerts = getAllPortfolioAlerts("UP-LDA-VANGUARD-CAMPUS", "ALL_SCOPES");
+    const initialAlerts = getAllPortfolioAlerts("ACTIVE-PROJECT", "ALL_SCOPES");
     const greeting = getIstGreeting();
 
     return [
@@ -315,8 +315,8 @@ export default function QuadmaxKernelFloatingWidget() {
           // Live UI Actuation on explicit voice/text navigation commands
           const lowerCmd = prompt.toLowerCase();
           if (lowerCmd.includes("vanguard")) {
-            selectProject("UP-LDA-VANGUARD-CAMPUS");
-            setSelectedProjectId("UP-LDA-VANGUARD-CAMPUS");
+            selectProject("ACTIVE-PROJECT");
+            setSelectedProjectId("ACTIVE-PROJECT");
           }
           if (
             (lowerCmd.includes("open") ||
@@ -516,7 +516,7 @@ export default function QuadmaxKernelFloatingWidget() {
 
   const latestAssistant = [...messages].reverse().find((m) =>m.role === "assistant");
   const activeFollowUps = latestAssistant?.followUps || [];
-  const totalPortfolioAlerts = getAllPortfolioAlerts("UP-LDA-VANGUARD-CAMPUS", "ALL_SCOPES").length;
+  const totalPortfolioAlerts = getAllPortfolioAlerts("ACTIVE-PROJECT", "ALL_SCOPES").length;
 
   const panelStyle: React.CSSProperties = isLight
     ? { backgroundColor: "rgba(253, 252, 249, 0.98)", borderColor: "#D6CFC2", color: "#1F1E1B" }

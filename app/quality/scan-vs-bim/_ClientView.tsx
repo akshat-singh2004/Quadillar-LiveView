@@ -203,7 +203,7 @@ export default function ScanVsBimDeviationPage() {
   };
 
   // 1. Raw Total Station / Terrestrial Laser Scanning (TLS) Point Dataset
-  // Aligned to Project Vanguard's 10.3m x 10.9m x 15m coordinates
+  // Aligned to Active LiveView Project's 10.3m x 10.9m x 15m coordinates
   const fallbackScanPoints: PointCloudSamplePoint[] = useMemo(() => [
     {
       id: "PTS-001",
@@ -405,7 +405,7 @@ export default function ScanVsBimDeviationPage() {
             AS-BUILT SCAN-VS-BIM DEVIATION & SURFACE TOLERANCES
           </h1>
           <p className="text-xs text-slate-400">
-            Terrestrial LiDAR Point-Cloud Alignment against Vanguard 10.3m x 10.9m x 15m BIM Coordination Model
+            Terrestrial LiDAR Point-Cloud Alignment against LiveView 10.3m x 10.9m x 15m BIM Coordination Model
           </p>
         </div>
 

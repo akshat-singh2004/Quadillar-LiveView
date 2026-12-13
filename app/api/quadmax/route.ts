@@ -355,8 +355,8 @@ function buildPortfolioDeterministicSynthesis(params: {
         ...a,
         severity: isLocked ? ("CRITICAL" as const) : ("WATCH" as const),
         headline: isLocked
-          ? `Transfer Girder TG-03 Cube Break & Honeycombing Hold (${vanguardLienStr} Locked)`
-          : `Transfer Girder TG-03 Cleared via IS 456 Core Test (${params.escrowGate?.verified_mean_mpa ?? 44.07} MPa)`,
+          ? `Primary Structural Girder Cube Break & Honeycombing Hold (${vanguardLienStr} Locked)`
+          : `Primary Structural Girder Cleared via IS 456 Core Test (${params.escrowGate?.verified_mean_mpa ?? 44.07} MPa)`,
       };
     }
     return a;
@@ -395,12 +395,12 @@ function buildPortfolioDeterministicSynthesis(params: {
         { label: "Escrow Hold", value: `INR ${(totalHeldInr / 100000).toFixed(2)} L`, tone: totalHeldInr > 0 ? "watch" : "nominal" },
       ],
       citations: [
-        { label: "Open 3D BIM Twin (TG-03)", href: "/site/digital-twin?zone=BIT-4-TG03&autoEscalate=1", tag: "3D AGENT" },
+        { label: "Open 3D BIM Twin (STRUCT-G03)", href: "/site/digital-twin?zone=BIT-4-TG03&autoEscalate=1", tag: "3D AGENT" },
         { label: "Open BSA Section 63 Evidence Vault", href: "/closeout/audit-vault", tag: "65B VAULT" },
       ],
       followUps: [
         "Investigate the latest site engineer report with sensor escalation",
-        "Focus strictly on Project Vanguard Commercial Hub",
+        "Focus strictly on Active LiveView Project",
       ],
       sha256Seal: params.sha256Seal,
       engineMode: "QUADMAX_DETERMINISTIC_KERNEL",

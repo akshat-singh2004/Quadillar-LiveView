@@ -1,5 +1,5 @@
 /**
- * PROJECT VANGUARD: CONCRETE CTM CUBE TESTING & IS 456 STATISTICAL ACCEPTANCE ENGINE
+ * PROJECT LIVEVIEW: CONCRETE CTM CUBE TESTING & IS 456 STATISTICAL ACCEPTANCE ENGINE
  * Formulated strictly under:
  * - IS 456:2000 Clause 15 (Sampling and Strength of Designed Concrete Mix)
  * - IS 456:2000 Clause 16 & Table 11 (Characteristic Compressive Strength Acceptance Criteria)
@@ -7,7 +7,7 @@
  * - IS 1199 (Fresh Concrete - Sampling, Slump, and Temperature Testing)
  * - Bharatiya Sakshya Adhiniyam (BSA) Section 63 (Calibrated Digital CTM Testing Attestation)
  *
- * Project Vanguard Concrete Baseline:
+ * Active LiveView Project Concrete Baseline:
  * - Design Grade: M35 (Characteristic 28-day target f_ck = 35.0 N/mm2)
  * - Standard Test Specimen: 150mm x 150mm x 150mm Cast Iron Moulds (Area = 22,500 mm2)
  * - 7-Day Target Benchmark: >= 0.67 * f_ck = 23.45 N/mm2

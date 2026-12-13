@@ -86,7 +86,7 @@ export default function PermitToWorkPage() {
   const [isNotarizing, setIsNotarizing] = useState(false);
   const [sealedHash, setSealedHash] = useState<string | null>(null);
 
-  // Active Statutory Permit Register for Project Vanguard
+  // Active Statutory Permit Register for Active LiveView Project
   const [permits, setPermits] = useState<PermitToWorkItem[]>([
     {
       permitId: "PTW-VGD-01",
@@ -250,14 +250,14 @@ export default function PermitToWorkPage() {
             STATUTORY PERMIT TO WORK & SAFETY INTERLOCK ENGINE
           </h1>
           <p className="text-xs text-slate-400">
-            Project Vanguard • Real-Time Fall Arrest Physics, Atmospheric Gas Telemetry & Wind Gust Interlocks
+            Active LiveView Project • Real-Time Fall Arrest Physics, Atmospheric Gas Telemetry & Wind Gust Interlocks
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs rounded-lg transition">← COMMAND CENTER</a>
           <a href="/site/digital-twin" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 text-xs rounded-lg transition">🏛️ 3D BIM TWIN</a>
-          <a href="/site/dpr" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 text-xs rounded-lg transition">📋 DPR #084</a>
+          <a href="/site/dpr" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 text-xs rounded-lg transition">📋 Active Shift DPR</a>
           <a href="/site/gis" className="px-3 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 text-xs rounded-lg transition">📡 GIS RADAR</a>
         </div>
       </div>

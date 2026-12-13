@@ -67,10 +67,10 @@ export interface VernacularFieldPreset {
 export const VERNACULAR_FIELD_PRESETS: VernacularFieldPreset[] = [
   {
     presetId: "HINGLISH_FRAUD_POUR",
-    label: "Hinglish Voice Note — Ghost Volume + Water Adulteration (TG-03)",
+    label: "Hinglish Voice Note — Ghost Volume + Water Adulteration (STRUCT-G03)",
     language: "hi-Latn",
     transcript:
-      "Sir TG-03 Transfer Girder pour mein CHLN-HINGLISH-422 aaya hai UP32-KT-4220 se. Challan mein 42 cum M50 aur 355 bori cement likha hai, par kanta weighbridge pe weight 90720 kg aaya aur PLC mein sirf 13800 kg cement aur paani zyada mila diya w/c 0.56. Rebound test 36.4 MPa aa raha hai.",
+      "Sir STRUCT-G03 Transfer Girder pour mein CHLN-HINGLISH-422 aaya hai UP32-KT-4220 se. Challan mein 42 cum M50 aur 355 bori cement likha hai, par kanta weighbridge pe weight 90720 kg aaya aur PLC mein sirf 13800 kg cement aur paani zyada mila diya w/c 0.56. Rebound test 36.4 MPa aa raha hai.",
     expectedHttpStatus: 422,
   },
   {
@@ -111,7 +111,7 @@ export function resolveBimZoneBinding(text: string, fallbackZoneId = "BIT-4-TG03
       zoneId: "BIT-4-TG03",
       bimGlobalId: "2O2Fr$t4X7Zf8NOew3FL9r",
       ifcClass: "IfcBeam",
-      elementLabel: "Tower Core Transfer Girder TG-03",
+      elementLabel: "Tower Core Primary Structural Girder",
     };
   }
   if (/(raft|footing|foundation|pile\s*cap|राफ्ट|नींव|फाउंडेशन)/i.test(t)) {

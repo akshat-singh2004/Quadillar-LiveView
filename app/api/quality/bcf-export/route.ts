@@ -19,7 +19,7 @@ function loadDefaultAuditForBcf(): {
   const auditPath = path.join(modelsDir, "latest_bim_scan_audit.json");
   const snapPath = path.join(modelsDir, "latest_bim_scan_heatmap.png");
 
-  let projectName = "Quadillar LiveView — Vanguard Tower A";
+  let projectName = "Quadillar LiveView — LiveView Tower A";
   let ifcFileName = "Building-Structural.ifc";
   let viewpoints: BcfViewpointInput[] = [];
 

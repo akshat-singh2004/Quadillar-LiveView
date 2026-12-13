@@ -107,7 +107,7 @@ export default function DigitalTwinBimPage() {
   );
 
   const [layers, setLayers] = useState<DisciplineLayerUI[]>([
-    { id: "STRUCTURAL", label: "Structural Slabs, Core & Girder TG-03", colorHex: "#38bdf8", active: true, meshCount: 0 },
+    { id: "STRUCTURAL", label: "Structural Slabs, Core & Girder STRUCT-G03", colorHex: "#38bdf8", active: true, meshCount: 0 },
     { id: "ARCHITECTURE", label: "Partitions, Ceilings, Pelmets, Doors & Glass", colorHex: "#f59e0b", active: true, meshCount: 0 },
     { id: "HVAC", label: "HVAC Ducts, VAV Diffusers, VRV ACs & Chillers", colorHex: "#4ade80", active: true, meshCount: 0 },
     { id: "PLUMBING", label: "Fire Hydrant Cabinets & Wet Riser Mains", colorHex: "#ef4444", active: true, meshCount: 0 },
@@ -199,7 +199,7 @@ export default function DigitalTwinBimPage() {
   useEffect(() => {
     const fetchGate = async () => {
       try {
-        const res = await fetch("/api/escrow-gate?project_id=UP-LDA-VANGUARD-CAMPUS", { cache: "no-store" });
+        const res = await fetch("/api/escrow-gate?project_id=ACTIVE-PROJECT", { cache: "no-store" });
         const data = await res.json();
         if (data?.ok && data.gate) {
           setEscrowLocked(data.gate.gate_status === "LOCKED");
@@ -214,7 +214,7 @@ export default function DigitalTwinBimPage() {
       .channel("bim-twin-escrow-sync")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "ncr_escrow_gates", filter: "project_id=eq.UP-LDA-VANGUARD-CAMPUS" },
+        { event: "*", schema: "public", table: "ncr_escrow_gates", filter: "project_id=eq.ACTIVE-PROJECT" },
         (payload) => {
           const row = payload.new as any;
           if (row) {
@@ -936,7 +936,7 @@ export default function DigitalTwinBimPage() {
                   }`}
                 >
                   <div className="flex justify-between items-center font-bold">
-                    <span>{activeNcrCode} (TG-03)</span>
+                    <span>{activeNcrCode} (STRUCT-G03)</span>
                     <span>{escrowLocked ? "₹4.50L HOLD" : "CLEARED"}</span>
                   </div>
                   <span className="text-[9px] text-zinc-400">

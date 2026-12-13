@@ -131,7 +131,7 @@ export function buildBcf3ZipPackage(req: BcfExportRequest): {
   sha256: string;
 } {
   const nowIso = new Date().toISOString();
-  const projectName = req.projectName || "Quadillar LiveView — Vanguard Tower A";
+  const projectName = req.projectName || "Quadillar LiveView — LiveView Tower A";
   const author = req.author || "akshat.rathore@quadillarcontech.me";
   const projectGuid = deterministicUuid(`quadillar-project:${projectName}`);
 

@@ -1,6 +1,6 @@
 /**
  * QUADILLAR LIVEVIEW — CANONICAL PROJECT GENOME (SINGLE SOURCE OF TRUTH)
- * Project: Project Vanguard Commercial Hub (UP-LDA-VANGUARD-CAMPUS)
+ * Project: Active LiveView Project (ACTIVE-PROJECT)
  * Location: Gomti Nagar Extension, Lucknow, Uttar Pradesh (26.8467° N, 80.9462° E)
  *
  * Every view (Command Center, 3D BIM Twin, 360° LiDAR Reality Tour, DPR,

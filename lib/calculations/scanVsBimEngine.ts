@@ -1,5 +1,5 @@
 /**
- * PROJECT VANGUARD: SCAN-VS-BIM AS-BUILT DEVIATION & SURFACE TOLERANCE ENGINE
+ * PROJECT LIVEVIEW: SCAN-VS-BIM AS-BUILT DEVIATION & SURFACE TOLERANCE ENGINE
  * Formulated strictly under:
  * - IS 456:2000 Clause 20 & Table 20 (Permissible Tolerances for Concrete Construction)
  * - ASTM E1155-14 (Standard Test Method for Determining FF Floor Flatness and FL Floor Levelness)

@@ -422,7 +422,7 @@ export async function POST(req: NextRequest) {
       new Set([
         resolvedProjectId,
         payload.project_id,
-        "UP-LDA-VANGUARD-CAMPUS",
+        "ACTIVE-PROJECT",
         "GOMTI-NAGAR-PH1-FITOUT",
       ])
     );

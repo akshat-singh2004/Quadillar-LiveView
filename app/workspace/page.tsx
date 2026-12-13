@@ -128,7 +128,7 @@ export default function StudioWorkspacePage() {
       id: "DEL-02",
       email: "str.lead@quadillar.com",
       roleTitle: "Senior Structural Engineer",
-      bimModelScope: "BIT-4 Transfer Girder TG-03 & BIT-3 Core",
+      bimModelScope: "BIT-4 Primary Structural Girder & BIT-3 Core",
       domain: "STRUCTURAL_IS456",
       kpiTarget: "M50 Core Strength ≥ 42.5 MPa (IS 456 Cl. 17.4.3)",
       endorsedAt: "Active Token",
@@ -145,7 +145,7 @@ export default function StudioWorkspacePage() {
     },
     {
       id: "BM-02",
-      milestoneName: "Tranche 2: Podium & Level 3 Transfer Girder TG-03",
+      milestoneName: "Tranche 2: Podium & Level 3 Primary Structural Girder",
       digitalRule: "IS 456:2000 Cl. 17.4.3 M50 Cube/Core Pass + ±2mm LiDAR",
       raTranchePct: 30,
       status: "GATED_PENDING",

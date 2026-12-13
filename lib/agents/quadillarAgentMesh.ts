@@ -114,7 +114,7 @@ export const CONSTRUCTION_PROFILES: ConstructionProfileMeta[] = [
     department: "Field Operations, CPM & Logistics",
     primaryGovernor: "ARGUS",
     secondaryGovernor: "MINERVA",
-    authorityScope: "DPR #084 • Liebherr 280 EC-H • 0d CPM Float • Weighbridge",
+    authorityScope: "Active Shift DPR • Liebherr 280 EC-H • 0d CPM Float • Weighbridge",
     defaultRoute: "/schedule/gantt",
   },
   {
@@ -188,8 +188,8 @@ export const QUADMAX_FUNCTION_REGISTRY: QuadmaxFunctionDefinition[] = [
     followUpIds: ["pd_critical_exposure", "qs_ra_escrow_reconcile", "lgl_section65b_verify"],
     execute: () => ({
       primaryGovernor: "MINERVA",
-      headline: `UP-LDA Vanguard Campus: On Baseline (0d Float) • CPI 1.014`,
-      summary: `Cumulative Earned Value stands at ₹534.26 Cr against ₹526.88 Cr Actual Cost (+₹7.38 Cr favorable CV) across all 6 Architectural Bits. DPR #084 logs 66 active biometric workers with 0 safety breaches.`,
+      headline: `UP-LDA LiveView Campus: On Baseline (0d Float) • CPI 1.014`,
+      summary: `Cumulative Earned Value stands at ₹534.26 Cr against ₹526.88 Cr Actual Cost (+₹7.38 Cr favorable CV) across all 6 Architectural Bits. Active Shift DPR logs 66 active biometric workers with 0 safety breaches.`,
       standardRef: "ISO 21508 EVM & UP-LDA Concession Agreement",
       complianceStatus: "CERTIFIED",
       telemetryMetrics: [
@@ -294,8 +294,8 @@ export const QUADMAX_FUNCTION_REGISTRY: QuadmaxFunctionDefinition[] = [
     id: "site_cpm_float_audit",
     profileId: "SITE_PLANNING_ENGINEER",
     governor: "MINERVA",
-    commandLabel: "WBS Critical Path & DPR #084 Lookahead",
-    shortLabel: "CPM & DPR #084",
+    commandLabel: "WBS Critical Path & Active Shift DPR Lookahead",
+    shortLabel: "CPM & Active Shift DPR",
     description: "Inspect 0d total float critical activities & shift crew deployment.",
     standardRef: "ISO 21508 & PMI CPM Network",
     keywords: ["cpm", "schedule", "gantt", "dpr", "float", "lookahead", "workers"],
@@ -303,12 +303,12 @@ export const QUADMAX_FUNCTION_REGISTRY: QuadmaxFunctionDefinition[] = [
     followUpIds: ["site_weighbridge_dispatch", "str_node14b_spaceframe"],
     execute: () => ({
       primaryGovernor: "MINERVA",
-      headline: `Master CPM Network: 0d Critical Float • DPR #084 (66 Workers Active)`,
+      headline: `Master CPM Network: 0d Critical Float • Active Shift DPR (66 Workers Active)`,
       summary: `Critical chain runs through BIT-2 Kalzip Dome closure and BIT-1 14th-floor MEP riser pressure testing. Non-critical interior fit-out retains 14d–22d free float buffer.`,
       standardRef: "ISO 21508 Work Breakdown & CPM Scheduling",
       complianceStatus: "ACTIVE_MONITORING",
       telemetryMetrics: [
-        { label: "Active DPR", value: "DPR #084", status: "NOMINAL" },
+        { label: "Active DPR", value: "Active Shift DPR", status: "NOMINAL" },
         { label: "Critical Float", value: "0 Days", status: "WATCH" },
         { label: "Schedule Index", value: "SPI 1.000", status: "NOMINAL" },
         { label: "Shift Strength", value: "66 Biometric", status: "NOMINAL" },
@@ -617,7 +617,7 @@ export const QUADMAX_FUNCTION_REGISTRY: QuadmaxFunctionDefinition[] = [
     execute: () => ({
       primaryGovernor: "ARGUS",
       headline: `Zero LTI Streak • 9 Active PTW Tokens Biometrically Bound`,
-      summary: `All 66 active workers on DPR #084 hold valid TBT sign-offs and zone-specific PTWs (including BIT-2 space-frame rigging at +16.50m RL and BIT-1 shaft work). Zero Lost-Time Injuries recorded.`,
+      summary: `All 66 active workers on Active Shift DPR hold valid TBT sign-offs and zone-specific PTWs (including BIT-2 space-frame rigging at +16.50m RL and BIT-1 shaft work). Zero Lost-Time Injuries recorded.`,
       standardRef: "BOCW Rules & ISO 45001 Occupational Health & Safety",
       complianceStatus: "CERTIFIED",
       telemetryMetrics: [

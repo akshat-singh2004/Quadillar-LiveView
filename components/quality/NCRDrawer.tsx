@@ -89,7 +89,7 @@ function stripEvidenceTag(text: string): string {
 export default function NCRDrawer({
   isOpen,
   onClose,
-  projectId = "UP-LDA-VANGUARD-CAMPUS",
+  projectId = "ACTIVE-PROJECT",
 }: NCRDrawerProps) {
   const [ncrs, setNcrs] = useState<RawNcrRow[]>([]);
   const [gates, setGates] = useState<RawGateRow[]>([]);

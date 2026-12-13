@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
 
   const report = evaluateFiveWayTriangulation(merged);
   const salamiDrift = recordAndEvaluateSalamiDrift({
-    projectId: String((rawInput.projectId as string) || merged.projectId || "VANGUARD-LKO-01"),
+    projectId: String((rawInput.projectId as string) || merged.projectId || "ACTIVE-SITE-01"),
     zoneId: typeof rawInput.zoneId === "string" ? rawInput.zoneId : undefined,
     billedVolumeCum:
       rawInput.billedVolumeCum ??

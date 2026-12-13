@@ -51,7 +51,7 @@ export function recordAndEvaluateSalamiDrift(raw: {
   cementBatchedKgPerCum?: unknown;
   nominalCementKgPerCum?: unknown;
 }): SalamiDriftVerdict {
-  const key = (raw.projectId || "VANGUARD-LKO-01").trim().toUpperCase();
+  const key = (raw.projectId || "ACTIVE-SITE-01").trim().toUpperCase();
   const billed = toFiniteNumber(raw.billedVolumeCum, 0);
   const batched = toFiniteNumber(raw.batchingPlantVolumeCum, 0);
   const cementActual = raw.cementBatchedKgPerCum !== undefined ? toFiniteNumber(raw.cementBatchedKgPerCum, 400) : 400;

@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     const rawZoneId = String(body.bimZoneId || "BIT-4-TG03");
     const transcript = String(
       body.transcript ||
-        "Bhaiya Tower A Level 3 transfer girder TG-03 mein honeycombing aur internal void lag raha hai, photo clear nahi aa rahi"
+        "Bhaiya Tower A Level 3 transfer girder STRUCT-G03 mein honeycombing aur internal void lag raha hai, photo clear nahi aa rahi"
     ).slice(0, 600);
     const hasPhoto = Boolean(body.hasPhoto);
     const photoQualityHint = String(body.photoQualityHint || "LOW_LUX_SURFACE_ONLY");

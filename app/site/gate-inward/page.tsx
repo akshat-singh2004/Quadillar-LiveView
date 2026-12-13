@@ -198,7 +198,7 @@ export default function VanguardWeighbridgePage() {
               GATE INWARD & WEIGHBRIDGE TELEMETRY
             </span>
             <span className="px-2 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">
-              PROJECT VANGUARD
+              PROJECT LIVEVIEW
             </span>
           </div>
           <h1 className="text-xl font-bold tracking-tight text-white mt-1">
@@ -212,7 +212,7 @@ export default function VanguardWeighbridgePage() {
         <div className="flex flex-wrap items-center gap-2">
           <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs rounded-lg transition">← COMMAND CENTER</a>
           <a href="/site/digital-twin" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 text-xs rounded-lg transition">🏛️ 3D BIM TWIN</a>
-          <a href="/site/dpr" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 text-xs rounded-lg transition">📋 DPR #084</a>
+          <a href="/site/dpr" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 text-xs rounded-lg transition">📋 Active Shift DPR</a>
           <a href="/safety/ptw" className="px-3 py-1.5 bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-300 text-xs rounded-lg transition">⚠️ PTW SAFETY</a>
         </div>
       </div>

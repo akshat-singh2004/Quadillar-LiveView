@@ -1,11 +1,11 @@
 /**
- * Single Source of Truth Correlated Dataset for Project Vanguard Commercial Hub (VANGUARD-LKO-01).
- * Every figure reconciles across DPR #084 (66 workers, 4 active plant units, 102.5 L diesel),
+ * Single Source of Truth Correlated Dataset for Active LiveView Project (ACTIVE-SITE-01).
+ * Every figure reconciles across Active Shift DPR (66 workers, 4 active plant units, 102.5 L diesel),
  * Weighbridge (47.51 MT), BBS (8.02 MT rebar), Pour Card BIT-4-TG03 (M40 cube/maturity hold),
  * Measurement Book <-> RA Bill #14 (₹2,40,80,000 gross / ₹62,00,000 frozen escrow), and BSA Sec 63 Vault.
  */
 
-const PROJECT_ID = "VANGUARD-LKO-01";
+const PROJECT_ID = "ACTIVE-SITE-01";
 const PROJECT_NAME = "Physical Scale Model — Live Bench";
 
 export const VANGUARD_CORRELATED_DATASET = {
@@ -20,12 +20,12 @@ export const VANGUARD_CORRELATED_DATASET = {
 
   concreteMaturityReadings: [] as any[],
 
-  // 3. BOCW Labor Muster (/site/labor — reconciles with DPR #084 active crew)
+  // 3. BOCW Labor Muster (/site/labor — reconciles with Active Shift DPR active crew)
   bocwWorkmenRegistry: [] as any[],
 
   biometricTurnstileEvents: [] as any[],
 
-  // 4. Plant & Machinery Fleet (/operations/plant-machinery — matches DPR #084: 4 units, 102.5 L diesel)
+  // 4. Plant & Machinery Fleet (/operations/plant-machinery — matches Active Shift DPR: 4 units, 102.5 L diesel)
   equipmentFleetTelematics: [] as any[],
 
   equipmentShiftLogs: [] as any[],

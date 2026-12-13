@@ -22,7 +22,7 @@ export default function BsaSection63CertificatePage() {
   const { input: fallbackInput, snapshot: fallbackSnapshot } = useGovernor();
 
   const [projects, setProjects] = useState<PortfolioOption[]>([]);
-  const [selectedProjectId, setSelectedProjectId] = useState<string>(fallbackInput.projectId || "VANGUARD-LKO-01");
+  const [selectedProjectId, setSelectedProjectId] = useState<string>(fallbackInput.projectId || "ACTIVE-SITE-01");
   const [dossier, setDossier] = useState<SealedForensicDossier | null>(null);
   const [simulateTamper, setSimulateTamper] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -60,7 +60,7 @@ export default function BsaSection63CertificatePage() {
   }, []);
 
   useEffect(() => {
-    let initialId = fallbackInput.projectId || "VANGUARD-LKO-01";
+    let initialId = fallbackInput.projectId || "ACTIVE-SITE-01";
     if (typeof window !== "undefined") {
       const qp = new URLSearchParams(window.location.search).get("projectId");
       if (qp && qp.trim()) initialId = qp.trim();
@@ -83,7 +83,7 @@ export default function BsaSection63CertificatePage() {
 
   // Use live server dossier when loaded; gracefully fall back to client context before hydration
   const projectId = dossier?.project.projectId ?? fallbackInput.projectId;
-  const projectName = dossier?.project.name ?? "Project Vanguard Commercial Hub";
+  const projectName = dossier?.project.name ?? "Active LiveView Project";
   const projectLocation = dossier?.project.location ?? "Lucknow, Uttar Pradesh";
   const raBillNo = dossier?.project.raBillNo ?? fallbackInput.raBillNo;
   const zoneId = dossier?.project.zoneId ?? fallbackInput.zoneId;

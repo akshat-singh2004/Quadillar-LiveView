@@ -87,13 +87,13 @@ function setBoundedMemLedger(
 }
 
 export function sanitizeProjectSlug(projectId?: string): string {
-  const cleaned = (projectId || "VANGUARD-LKO-01")
+  const cleaned = (projectId || "ACTIVE-SITE-01")
     .trim()
     .replace(/[^a-zA-Z0-9_-]/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 64);
-  return cleaned || "VANGUARD-LKO-01";
+  return cleaned || "ACTIVE-SITE-01";
 }
 
 export function buildEvidenceObjectPath(

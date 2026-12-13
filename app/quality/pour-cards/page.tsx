@@ -50,7 +50,7 @@ async function generateSHA256(str: string): Promise<string> {
 export default function DigitalPourCardPage() {
   const targetFck = 35.0; // M35 Design Grade
 
-  // Active Pour Cards for Project Vanguard
+  // Active Pour Cards for Active LiveView Project
   const [pourCards] = useState<DigitalPourCardRecord[]>([
     {
       pourCardNo: "PC-VGD-2026-042",
@@ -183,7 +183,7 @@ export default function DigitalPourCardPage() {
             DIGITAL POUR CARDS & CTM COMPRESSIVE STRENGTH REGISTER
           </h1>
           <p className="text-xs text-slate-400">
-            Project Vanguard • 150mm Cube Crushing Telemetry • 4-Consecutive Batch Statistical Verification (f_ck = 35.0 MPa)
+            Active LiveView Project • 150mm Cube Crushing Telemetry • 4-Consecutive Batch Statistical Verification (f_ck = 35.0 MPa)
           </p>
         </div>
 
@@ -328,7 +328,7 @@ export default function DigitalPourCardPage() {
             </div>
             <div className="flex items-center gap-2 text-slate-300">
               <span className="text-emerald-400 font-bold">✔</span>
-              <span>Joint Inspection Sign-Off: L&T (GC), CBRE (PMC) & Vanguard Holdings (Client)</span>
+              <span>Joint Inspection Sign-Off: L&T (GC), CBRE (PMC) & LiveView Holdings (Client)</span>
             </div>
           </div>
 

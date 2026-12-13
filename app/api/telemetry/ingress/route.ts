@@ -101,7 +101,7 @@ export async function POST(req: Request) {
 
   try {
     const supabase = getSupabaseAdmin();
-    const projectId = String(body.projectId || body.project_id || "VANGUARD-LKO-01").trim();
+    const projectId = String(body.projectId || body.project_id || "ACTIVE-SITE-01").trim();
     const deviceId = String(body.deviceId || body.device_id || "EDGE-NODE-01").trim();
     const protocol = String(body.protocol || "HTTP_REST").trim();
     const category = String(body.category || body.telemetry_category || "").trim();
