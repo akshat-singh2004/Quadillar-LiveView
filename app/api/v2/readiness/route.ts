@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "whatsapp_vernacular_gateway",
+      label: "Signed WhatsApp Cloud API Webhook & Live Defense War Room",
+      status: "LIVE",
+      detail: "Meta HMAC-verified Hinglish WhatsApp intake -> SHA-256 ledger -> live /executive/war-room defense score.",
+    },
+    {
       id: "vernacular_to_ledger",
       label: "Zero-Friction Hindi/Hinglish Field-to-Escrow Intake",
       status: "LIVE",
@@ -87,7 +93,7 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.5 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v4.6 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
       detail: "30 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
@@ -170,13 +176,14 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.5.0",
+    { ok: true, apiVersion: "4.6.0",
     shellZeroGhost: true,
     repoZeroGhost: true,
     ledgerChainCanonical: true,
     maxBimPayloadMb: 2048,
     offlineFieldSurvivalHours: 168,
-    giantExploitSuite: true, liveCount, totalRails: rails.length, rails },
+    giantExploitSuite: true,
+    whatsappWebhookReady: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

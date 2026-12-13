@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run_live_kpi_audits:
-        description: "Execute self-cleaning v4.1-v4.5 KPI audits against production"
+        description: "Execute self-cleaning v4.1-v4.6 KPI audits against production"
         required: false
         default: "true"
 
@@ -26,7 +26,7 @@ jobs:
       - run: npx tsc --noEmit
 
   live_kpi_regression:
-    name: Live Production Comparative KPI Audit (v4.1-v4.5)
+    name: Live Production Comparative KPI Audit (v4.1-v4.6)
     runs-on: ubuntu-latest
     needs: typecheck
     if: github.event_name == 'workflow_dispatch'
@@ -45,3 +45,5 @@ jobs:
         run: node scripts/verify_v44_offline_pwa_sync.mjs
       - name: Run v4.5 Giant-Exploit Vernacular & Dossier Audit
         run: node scripts/verify_v45_giant_exploit.mjs
+      - name: Run v4.6 WhatsApp Webhook & War Room Audit
+        run: node scripts/verify_v46_whatsapp_warroom.mjs
