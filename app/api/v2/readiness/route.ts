@@ -8,6 +8,18 @@ export async function GET() {
 
   const rails = [
     {
+      id: "vernacular_to_ledger",
+      label: "Zero-Friction Hindi/Hinglish Field-to-Escrow Intake",
+      status: "LIVE",
+      detail: "Deterministic Hinglish/WhatsApp parser seals defects straight into Supabase SHA-256 ledger & RA Bill liens.",
+    },
+    {
+      id: "bsa63_dossier_bundle",
+      label: "One-Click BSA-63 Bank & Arbitration Dossier (.zip) + 5-Vector Defense Gate",
+      status: "LIVE",
+      detail: "Bundles Sec. 63 certificate, PDF RA Bill, OpenXML XLSX, balanced Tally XML & full SHA-256 chain in <500ms.",
+    },
+    {
       id: "offline_field_pwa_sync",
       label: "Offline-First Field PWA & Idempotent SHA-256 Outbox (72h–168h)",
       status: "LIVE",
@@ -75,9 +87,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.4 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v4.5 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "28 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "30 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -158,12 +170,13 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.4.0",
+    { ok: true, apiVersion: "4.5.0",
     shellZeroGhost: true,
     repoZeroGhost: true,
     ledgerChainCanonical: true,
     maxBimPayloadMb: 2048,
-    offlineFieldSurvivalHours: 168, liveCount, totalRails: rails.length, rails },
+    offlineFieldSurvivalHours: 168,
+    giantExploitSuite: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

@@ -152,7 +152,7 @@ function crc32(buf: Buffer): number {
   return (c ^ 0xffffffff) >>> 0;
 }
 
-function buildZipStore(entries: Array<{ name: string; content: Buffer }>): Buffer {
+export function buildZipStore(entries: Array<{ name: string; content: Buffer }>): Buffer {
   const localParts: Buffer[] = [];
   const centralParts: Buffer[] = [];
   let offset = 0;
