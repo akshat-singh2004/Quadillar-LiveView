@@ -1,127 +1,167 @@
-// @refresh reset
 "use client";
-import { GovernorInterlockBanner } from "@/components/governor/GovernorInterlockBanner";
 
-import React, { useState, useMemo } from "react";
-import { VANGUARD_GENOME } from "@/lib/project/vanguardGenome";
-import { evaluateVanguardTowerWind } from "@/lib/calculations/windStabilityEngine";
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Calculator, CheckCircle2, Loader2, ShieldAlert, Wind } from "lucide-react";
+import type { WindCraneResult } from "@/lib/v2/sitePhysicsEngine";
 
-export default function WindStabilityPage() {
-  const [windVb, setWindVb] = useState<number>(47.0); // Lucknow Basic Wind Speed = 47 m/s
-  const report = useMemo(() => evaluateVanguardTowerWind(windVb, 54.0), [windVb]);
+export default function ZeroGhostWindStabilityPage() {
+  const [siteLabel, setSiteLabel] = useState<string>("Active High-Rise Site");
+  const [basicWindSpeedMs, setBasicWindSpeedMs] = useState<string>("47");
+  const [k1, setK1] = useState<string>("1.0");
+  const [k2, setK2] = useState<string>("1.05");
+  const [k3, setK3] = useState<string>("1.0");
+  const [k4, setK4] = useState<string>("1.0");
+  const [siteGustSpeedMs, setSiteGustSpeedMs] = useState<string>("16.5");
+  const [craneExposedAreaM2, setCraneExposedAreaM2] = useState<string>("40");
+  const [mastHeightM, setMastHeightM] = useState<string>("35");
+  const [restoringMomentKnm, setRestoringMomentKnm] = useState<string>("8000");
+
+  const [busy, setBusy] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<WindCraneResult | null>(null);
+
+  const runCompute = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v2/site-physics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "WIND_CRANE",
+          siteLabel,
+          basicWindSpeedMs: Number(basicWindSpeedMs) || 47,
+          k1: Number(k1) || 1,
+          k2: Number(k2) || 1,
+          k3: Number(k3) || 1,
+          k4: Number(k4) || 1,
+          kd: 0.9,
+          ka: 0.9,
+          kc: 0.9,
+          siteGustSpeedMs: Number(siteGustSpeedMs) || 0,
+          craneExposedAreaM2: Number(craneExposedAreaM2) || undefined,
+          forceCoefficientCf: 1.6,
+          mastHeightM: Number(mastHeightM) || undefined,
+          restoringMomentKnm: Number(restoringMomentKnm) || undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error || `Wind stability audit failed (HTTP ${res.status})`);
+      else setResult(json as WindCraneResult);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6 flex flex-col gap-5 font-mono">
-      <GovernorInterlockBanner module="WIND_STABILITY" />
-      <div className="border-b border-slate-800 pb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded">
-              IS 875 (PART 3): 2015 / IS 456 CL. 20.5
-            </span>
-            <span className="px-2 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">
-              ZONE-3 HOTEL CORE (+54.00M RL) • {VANGUARD_GENOME.projectId}
-            </span>
+    <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-5 pb-24 lg:pb-10">
+      <div className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
+            IS 875 (Part 3):2015 • IS 4573 Tower Crane Lockout Interlock
           </div>
-          <h1 className="text-xl font-bold text-white mt-1">
-            AERODYNAMIC WIND LOAD & DIAGRID OVERTURNING STABILITY
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white flex items-center gap-2">
+            <Wind className="w-5 h-5 text-sky-400" />
+            Design Wind Load & Tower Crane Stability Gate
           </h1>
-          <p className="text-xs text-slate-400">
-            Gomti Nagar Extension, Lucknow • 14-Storey Diagrid Tower & 2,100-Ton Kalzip Space-Frame Envelope
+          <p className="text-xs text-zinc-400">
+            Evaluates Vz, design wind pressure pz/pd, mast overturning safety factor, and automated 15 m/s tower-crane lockout interlocks with BSA-63 sealing.
           </p>
         </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition">
-            ← COMMAND CENTER
-          </a>
-          <a href="/site/digital-twin?bit=ZONE-3" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 rounded-lg transition">
-            🏛️ INSPECT ZONE-3 IN 3D BIM
-          </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/console" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <ArrowLeft className="w-3.5 h-3.5" /> Console
+          </Link>
+          <button
+            onClick={() => void runCompute()}
+            disabled={busy}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 disabled:opacity-40 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
+            Evaluate IS 875 Wind Gate
+          </button>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">PEAK WIND SPEED (54M)</div>
-          <div className="text-xl font-bold text-cyan-400 mt-1">{report.maxDesignSpeedMs} m/s</div>
-          <div className="text-[10px] text-slate-500">Lucknow V_b = {windVb} m/s</div>
+      <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div className="col-span-2">
+          <label className="block text-[10px] text-zinc-400 mb-1">Site Label</label>
+          <input value={siteLabel} onChange={(e) => setSiteLabel(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white" />
         </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">CROWN DESIGN PRESSURE</div>
-          <div className="text-xl font-bold text-white mt-1">{report.peakPressureKpa} kN/m²</div>
-          <div className="text-[10px] text-slate-500">p_z = 0.6 × V_z²</div>
+        <div>
+          <label className="block text-[10px] text-zinc-400 mb-1">Basic Wind Vb (m/s)</label>
+          <input type="number" value={basicWindSpeedMs} onChange={(e) => setBasicWindSpeedMs(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">TOTAL BASE SHEAR</div>
-          <div className="text-xl font-bold text-amber-400 mt-1">{report.totalBaseShearKn} kN</div>
-          <div className="text-[10px] text-slate-500">OTM: {report.totalOverturningMomentKnm.toLocaleString()} kNm</div>
-        </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">OVERTURNING FOS</div>
-          <div className="text-xl font-bold text-emerald-400 mt-1">{report.overturningFos}×</div>
-          <div className="text-[10px] text-slate-500">Statutory Minimum: ≥ 1.50×</div>
-        </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400">ROOF LATERAL SWAY</div>
-          <div className={`text-xl font-bold mt-1 ${report.isStableAndCompliant ? "text-emerald-400" : "text-rose-400"}`}>
-            {report.topLateralSwayMm} mm
-          </div>
-          <div className="text-[10px] text-slate-500">Limit H/500: ≤ {report.allowableSwayMm} mm</div>
-        </div>
-      </div>
-
-      {/* Interactive Gust Simulator & Elevation Table */}
-      <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-3 text-xs">
-          <span className="font-bold text-white uppercase">
-            ELEVATION-ZONED WIND PROFILE — ZONE-3 DIAGRID TOWER (+54.00M RL)
-          </span>
-          <div className="flex items-center gap-3">
-            <span className="text-slate-400">GUST VELOCITY SIMULATOR:</span>
-            <input
-              type="range"
-              min="33"
-              max="65"
-              step="1"
-              value={windVb}
-              onChange={(e) => setWindVb(parseFloat(e.target.value))}
-              className="w-40 h-1.5 bg-slate-800 rounded appearance-none cursor-pointer accent-cyan-400"
-            />
-            <span className="text-cyan-400 font-bold">{windVb} m/s</span>
+        <div>
+          <label className="block text-[10px] text-zinc-400 mb-1">k1 / k2</label>
+          <div className="grid grid-cols-2 gap-1">
+            <input type="number" step="0.05" value={k1} onChange={(e) => setK1(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input type="number" step="0.05" value={k2} onChange={(e) => setK2(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
         </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="bg-slate-950/80 text-[10px] text-slate-500 uppercase border-b border-slate-800">
-              <tr>
-                <th className="py-2 px-2">STOREY ZONE</th>
-                <th className="py-2 px-2">ELEVATION (z)</th>
-                <th className="py-2 px-2">TERRAIN k2</th>
-                <th className="py-2 px-2">DESIGN V_z</th>
-                <th className="py-2 px-2">PRESSURE p_z</th>
-                <th className="py-2 px-2">LATERAL SHEAR</th>
-                <th className="py-2 px-2 text-right">OVERTURNING MOMENT</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/80 text-[11px]">
-              {report.slices.map((s) => (
-                <tr key={s.storeyLabel} className="hover:bg-slate-900/40">
-                  <td className="py-2.5 px-2 font-bold text-white">{s.storeyLabel}</td>
-                  <td className="py-2.5 px-2 text-slate-300">+{s.elevationM.toFixed(1)} m</td>
-                  <td className="py-2.5 px-2 text-slate-400">{s.k2Factor.toFixed(2)}</td>
-                  <td className="py-2.5 px-2 text-cyan-400 font-bold">{s.designWindSpeedMs} m/s</td>
-                  <td className="py-2.5 px-2 text-white">{s.windPressureKpa} kN/m²</td>
-                  <td className="py-2.5 px-2 text-amber-400 font-bold">{s.lateralForceKn} kN</td>
-                  <td className="py-2.5 px-2 text-right text-slate-300">{s.overturningMomentKnm.toLocaleString()} kNm</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div>
+          <label className="block text-[10px] text-zinc-400 mb-1">k3 / k4</label>
+          <div className="grid grid-cols-2 gap-1">
+            <input type="number" step="0.05" value={k3} onChange={(e) => setK3(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input type="number" step="0.05" value={k4} onChange={(e) => setK4(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
         </div>
-      </div>
+        <div>
+          <label className="block text-[10px] text-rose-300 mb-1">Live Site Gust (m/s)</label>
+          <input type="number" step="0.5" value={siteGustSpeedMs} onChange={(e) => setSiteGustSpeedMs(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-rose-500/40 text-rose-200 tabular-nums" />
+        </div>
+        <div>
+          <label className="block text-[10px] text-zinc-400 mb-1">Crane Area Ae (m²)</label>
+          <input type="number" value={craneExposedAreaM2} onChange={(e) => setCraneExposedAreaM2(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+        </div>
+        <div>
+          <label className="block text-[10px] text-zinc-400 mb-1">Mast Height (m)</label>
+          <input type="number" value={mastHeightM} onChange={(e) => setMastHeightM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+        </div>
+        <div className="col-span-2">
+          <label className="block text-[10px] text-zinc-400 mb-1">Restoring Moment Mr (kN·m)</label>
+          <input type="number" value={restoringMomentKnm} onChange={(e) => setRestoringMomentKnm(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+        </div>
+      </section>
+
+      {error && (
+        <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {result && (
+        <section className="rounded-3xl bg-zinc-900/80 border border-sky-500/30 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-sky-300 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Crane Gate: {result.craneGateStatus}
+            </h2>
+            <span className="text-[10px] font-mono text-zinc-400 truncate">BSA-63 SHA-256: {result.certificateSha256}</span>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Design Wind Vz</div>
+              <div className="text-lg font-semibold text-white mt-1">{result.designWindSpeedMs} m/s</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Design Pressure pz</div>
+              <div className="text-lg font-semibold text-sky-400 mt-1">{result.designWindPressurePa} Pa</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Factored Pressure pd</div>
+              <div className="text-lg font-semibold text-emerald-400 mt-1">{result.factoredDesignPressurePa} Pa</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Overturning FOS</div>
+              <div className="text-lg font-semibold text-white mt-1">
+                {result.craneStability ? `${result.craneStability.overturningSafetyFactor}×` : "—"}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }
