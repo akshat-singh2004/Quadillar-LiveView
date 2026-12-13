@@ -2,19 +2,29 @@ import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import {
+  completeDirectS3ApsUpload,
+  deleteApsObjectBestEffort,
   getApsAccessToken,
   getApsConfig,
   getApsManifest,
   getApsMetadataAndProperties,
+  initDirectS3ApsUpload,
+  MAX_DIRECT_S3_BIM_BYTES,
+  signNextDirectS3PartBatch,
   uploadAndTranslateApsModel,
 } from "@/lib/v2/autodeskAps";
+import { appendProjectLedgerEntry } from "@/lib/v2/projectLedger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const ALLOWED_ROLES = new Set(["SEOR", "ARCHITECT", "MEP_ENGINEER", "QS_FINANCE", "CONTRACTOR"]);
-const MAX_APS_UPLOAD_BYTES = 4 * 1024 * 1024;
+const MAX_LEGACY_PROXY_BYTES = 4 * 1024 * 1024;
+
+function assertTenantObjectKey(projectId: string, objectKey: string): boolean {
+  return Boolean(objectKey && objectKey.startsWith(`${projectId}-`));
+}
 
 export async function GET(req: NextRequest) {
   const session = readV2SessionFromRequest(req);
@@ -50,7 +60,10 @@ export async function GET(req: NextRequest) {
           tokenType: tok.tokenType,
           expiresIn: tok.expiresIn,
           bucketKey: cfg.bucketKey,
-          engine: "AUTODESK_APS_OAUTH2_V2",
+          directS3Multipart: true,
+          maxDirectUploadBytes: MAX_DIRECT_S3_BIM_BYTES,
+          maxDirectUploadMb: Math.round(MAX_DIRECT_S3_BIM_BYTES / (1024 * 1024)),
+          engine: "AUTODESK_APS_DIRECT_S3_MULTIPART_V2",
         },
         { headers: { "Cache-Control": "no-store" } }
       );
@@ -68,7 +81,15 @@ export async function GET(req: NextRequest) {
   }
 
   return NextResponse.json(
-    { ok: true, status: "LIVE", configured: true, bucketKey: cfg.bucketKey },
+    {
+      ok: true,
+      status: "LIVE",
+      configured: true,
+      bucketKey: cfg.bucketKey,
+      directS3Multipart: true,
+      maxDirectUploadBytes: MAX_DIRECT_S3_BIM_BYTES,
+      maxDirectUploadMb: Math.round(MAX_DIRECT_S3_BIM_BYTES / (1024 * 1024)),
+    },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -98,8 +119,15 @@ export async function POST(req: NextRequest) {
       if (!(file instanceof File) || file.size === 0) {
         return NextResponse.json({ ok: false, error: "Attach a .rvt, .dwg, .ifc, or .nwd file." }, { status: 400 });
       }
-      if (file.size > MAX_APS_UPLOAD_BYTES) {
-        return NextResponse.json({ ok: false, error: "Direct APS upload exceeds 4 MB proxy cap." }, { status: 400 });
+      if (file.size > MAX_LEGACY_PROXY_BYTES) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: "USE_DIRECT_S3_MULTIPART",
+            error: "Files above 4 MB must use Direct-to-S3 multipart actions (INIT_DIRECT_S3_UPLOAD -> S3 PUT -> COMPLETE_DIRECT_S3_UPLOAD).",
+          },
+          { status: 413 }
+        );
       }
       const bytes = Buffer.from(await file.arrayBuffer());
       const out = await uploadAndTranslateApsModel({
@@ -115,6 +143,102 @@ export async function POST(req: NextRequest) {
     const body = parsed.data;
     const action = String(body.action || "").trim().toUpperCase();
     const urn = String(body.urn || "").trim();
+
+    if (action === "INIT_DIRECT_S3_UPLOAD") {
+      const fileName = String(body.fileName || "").trim();
+      const fileSizeBytes = Number(body.fileSizeBytes || 0);
+      const init = await initDirectS3ApsUpload({
+        projectId: session.projectId,
+        fileName,
+        fileSizeBytes,
+        minutesExpiration: Number(body.minutesExpiration) || 30,
+      });
+      return NextResponse.json({ ok: true, projectId: session.projectId, ...init });
+    }
+
+    if (action === "SIGN_PART_BATCH") {
+      const objectKey = String(body.objectKey || "").trim();
+      const uploadKey = String(body.uploadKey || "").trim();
+      if (!assertTenantObjectKey(session.projectId, objectKey)) {
+        return NextResponse.json(
+          { ok: false, code: "TENANT_OBJECT_MISMATCH", error: "objectKey does not belong to the active project." },
+          { status: 403 }
+        );
+      }
+      if (!uploadKey) {
+        return NextResponse.json({ ok: false, error: "uploadKey is required." }, { status: 400 });
+      }
+      const batch = await signNextDirectS3PartBatch({
+        objectKey,
+        uploadKey,
+        firstPart: Number(body.firstPart || 1),
+        parts: Number(body.parts || 1),
+        minutesExpiration: Number(body.minutesExpiration) || 30,
+      });
+      return NextResponse.json({ ok: true, projectId: session.projectId, ...batch });
+    }
+
+    if (action === "COMPLETE_DIRECT_S3_UPLOAD") {
+      const objectKey = String(body.objectKey || "").trim();
+      const uploadKey = String(body.uploadKey || "").trim();
+      if (!assertTenantObjectKey(session.projectId, objectKey)) {
+        return NextResponse.json(
+          { ok: false, code: "TENANT_OBJECT_MISMATCH", error: "objectKey does not belong to the active project." },
+          { status: 403 }
+        );
+      }
+      if (!uploadKey) {
+        return NextResponse.json({ ok: false, error: "uploadKey is required." }, { status: 400 });
+      }
+
+      const completed = await completeDirectS3ApsUpload({
+        objectKey,
+        uploadKey,
+        triggerSvf2: body.triggerSvf2 !== false,
+      });
+
+      let ledgerEntry = null;
+      if (body.persistToLedger !== false) {
+        const persisted = await appendProjectLedgerEntry({
+          projectId: session.projectId,
+          actorId: session.actorId,
+          actorRole: session.role,
+          entryType: "BIM_MODEL_UPLOAD",
+          payload: {
+            engine: "AUTODESK_APS_DIRECT_S3_MULTIPART_V2",
+            fileName: String(body.fileName || objectKey),
+            objectKey: completed.objectKey,
+            objectId: completed.objectId,
+            urn: completed.urn,
+            assembledSizeBytes: completed.assembledSizeBytes,
+            totalParts: Math.max(1, Number(body.totalParts) || 1),
+            chunkSizeBytes: Math.max(1, Number(body.chunkSizeBytes) || completed.assembledSizeBytes),
+            translationResult: completed.translationResult,
+            ...(typeof body.fileSha256 === "string" && body.fileSha256 ? { fileSha256: body.fileSha256 } : {}),
+          },
+        });
+        ledgerEntry = persisted.entry;
+      }
+
+      return NextResponse.json({
+        ok: true,
+        projectId: session.projectId,
+        ...completed,
+        ledgerEntry,
+      });
+    }
+
+    if (action === "DELETE_OBJECT") {
+      const objectKey = String(body.objectKey || "").trim();
+      if (!assertTenantObjectKey(session.projectId, objectKey)) {
+        return NextResponse.json(
+          { ok: false, code: "TENANT_OBJECT_MISMATCH", error: "objectKey does not belong to the active project." },
+          { status: 403 }
+        );
+      }
+      const del = await deleteApsObjectBestEffort(objectKey);
+      return NextResponse.json({ ok: true, objectKey, ...del });
+    }
 
     if (action === "MANIFEST_STATUS") {
       if (!urn) return NextResponse.json({ ok: false, error: "urn is required." }, { status: 400 });
