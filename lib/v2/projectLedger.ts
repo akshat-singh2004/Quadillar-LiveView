@@ -4,7 +4,20 @@ import type { Clause42ReconciliationResult } from "@/lib/v2/clause42EotEngine";
 import type { CpwdEscalationResult, RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import type { BbsCalculationResult } from "@/lib/v2/is2502BbsEngine";
 
-export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION";
+export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD";
+
+export interface BimModelUploadLedgerPayload {
+  engine: "AUTODESK_APS_DIRECT_S3_MULTIPART_V2";
+  fileName: string;
+  objectKey: string;
+  objectId: string;
+  urn: string;
+  assembledSizeBytes: number;
+  totalParts: number;
+  chunkSizeBytes: number;
+  translationResult: string;
+  fileSha256?: string;
+}
 
 export interface LedgerEntryMetadata {
   entryId: string;
@@ -22,7 +35,8 @@ export interface LedgerEntryMetadata {
     | CpwdEscalationResult
     | BbsCalculationResult
     | RaBillCascadeResult
-    | { resolvedHoldEntryId: string; reason: string; releasedAmountInr: number };
+    | { resolvedHoldEntryId: string; reason: string; releasedAmountInr: number }
+    | BimModelUploadLedgerPayload;
   interlockSummary?: {
     requestedNcrHoldInr: number;
     autoDetectedLienInr: number;

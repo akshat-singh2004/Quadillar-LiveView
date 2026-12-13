@@ -25,6 +25,7 @@ import { computeIs2502Bbs, parseBbsCsv, type RawBbsItem } from "@/lib/v2/is2502B
 import { computeCpwdEscalation, computeIs1200MbAndRaBill, type Clause10CaItemInput, type Clause10CcInput, type RaBillCascadeInput } from "@/lib/v2/cpwdBillingEngine";
 import { computeClause42Reconciliation, computeSclHindranceEot, type Clause42ItemInput, type EotCalculationInput } from "@/lib/v2/clause42EotEngine";
 import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
+import { computeDirectS3MultipartPlan } from "@/lib/v2/autodeskAps";
 import { computeAstmC1074Maturity, computeIs6403GeotechSbc, computeIs875WindCrane, type ConcreteMaturityInput, type GeotechSbcInput, type WindCraneInput } from "@/lib/v2/sitePhysicsEngine";
 import {
   getApsAccessToken,
@@ -39,7 +40,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "4.2.0",
+  version: "4.3.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -498,6 +499,19 @@ const MCP_TOOLS = [
       required: ["project_id"],
     },
   },
+  {
+    name: "plan_direct_s3_bim_upload",
+    description:
+      "Compute an Autodesk APS Direct-to-S3 signed multipart upload plan for large Revit (.rvt), AutoCAD (.dwg), IFC, or Navisworks models up to 2,048 MB — returning optimal chunk size (5-10 MiB), total S3 parts, and 25-URL signing batch count that bypasses Vercel serverless payload caps.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        file_name: { type: "string", description: "BIM file name including extension (e.g., Tower-A-Master.rvt)." },
+        file_size_bytes: { type: "number", description: "Exact file size in bytes (up to 2,147,483,648 bytes / 2 GB)." },
+      },
+      required: ["file_name", "file_size_bytes"],
+    },
+  },
 ];
 
 const getServerSupabase = getSupabaseAdmin;
@@ -935,6 +949,15 @@ async function executeTool(name: string, args: Record<string, any>) {
         chainVerification: snapshot.chainVerification,
         kpiSnapshot: snapshot.kpiSnapshot,
       };
+    }
+
+    case "plan_direct_s3_bim_upload": {
+      const fileName = String(args.file_name || "").trim();
+      const fileSizeBytes = Number(args.file_size_bytes || 0);
+      if (!fileName || fileSizeBytes <= 0) {
+        return { error: "file_name and positive file_size_bytes are required." };
+      }
+      return computeDirectS3MultipartPlan(fileName, fileSizeBytes);
     }
 
     default:

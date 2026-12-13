@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "direct_s3_bim_500mb",
+      label: "Direct-to-S3 Signed Multipart BIM Pipeline (Up to 2,048 MB)",
+      status: "LIVE",
+      detail: "Bypasses Vercel 4.5 MB cap via 5-10 MiB S3 presigned batches, SVF2 translation & Supabase SHA-256 ledger binding.",
+    },
+    {
       id: "project_ledger_kpi",
       label: "Persisted Cross-Module Ledger, Interlocks & PDF/XLSX/Tally Exports",
       status: "LIVE",
@@ -63,9 +69,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.2 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v4.3 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "26 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "27 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -146,10 +152,11 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.2.0",
+    { ok: true, apiVersion: "4.3.0",
     shellZeroGhost: true,
     repoZeroGhost: true,
-    ledgerChainCanonical: true, liveCount, totalRails: rails.length, rails },
+    ledgerChainCanonical: true,
+    maxBimPayloadMb: 2048, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
