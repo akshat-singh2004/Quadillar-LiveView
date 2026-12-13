@@ -1,177 +1,176 @@
-import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
-import { GovernorInterlockBanner } from "@/components/governor/GovernorInterlockBanner";
-import React from "react";
-import { PairThermocoupleNodeModal } from "@/components/engineering/PairThermocoupleNodeModal";
-import { LogHydrationReadingModal } from "@/components/engineering/LogHydrationReadingModal";
-import { createClient } from "@/lib/supabase/server";
-import { resolveActiveProjectServer } from "@/lib/server/activeProject";
-import { Thermometer, Lock, Unlock } from "lucide-react";
+"use client";
 
-export default async function ConcreteMaturityPage() {
-  const supabase = await createClient();
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Calculator, CheckCircle2, Loader2, Plus, ShieldAlert, Thermometer, Trash2 } from "lucide-react";
+import type { ConcreteMaturityResult, MaturityIntervalInput } from "@/lib/v2/sitePhysicsEngine";
 
-  const activeProject = await resolveActiveProjectServer();
-  const projectRow = {
-    project_id: activeProject.projectId,
-    project_code: activeProject.projectCode,
-    project_name: activeProject.projectName,
-    contract_value: activeProject.contractValue,
+export default function ZeroGhostConcreteMaturityPage() {
+  const [elementRef, setElementRef] = useState<string>("SLAB-POUR-L1");
+  const [targetGradeMpa, setTargetGradeMpa] = useState<string>("40");
+  const [datumTempC, setDatumTempC] = useState<string>("0");
+  const [strippingThresholdPct, setStrippingThresholdPct] = useState<string>("70");
+  const [intervals, setIntervals] = useState<MaturityIntervalInput[]>([
+    { tempC: 30, durationHours: 70 },
+    { tempC: 25, durationHours: 80 },
+  ]);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ConcreteMaturityResult | null>(null);
+
+  const runCompute = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v2/site-physics", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "CONCRETE_MATURITY",
+          elementRef,
+          targetGradeMpa: Number(targetGradeMpa) || 40,
+          datumTempC: Number(datumTempC) || 0,
+          strippingThresholdPct: Number(strippingThresholdPct) || 70,
+          intervals,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error || `Maturity computation failed (HTTP ${res.status})`);
+      else setResult(json as ConcreteMaturityResult);
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
-  const projectName = projectRow?.project_name || "Gomti Nagar Extension Commercial Hub Ph-1";
-
-  // Fetch real paired nodes
-  const { data: raw_nodes } = await supabase
-    .from("concrete_maturity_nodes")
-    .select("*")
-    .eq("project_id", projectId)
-    .order("created_at", { ascending: false });
-  const nodes = (Array.isArray(raw_nodes) && raw_nodes.length > 0 ? raw_nodes : [...VANGUARD_CORRELATED_DATASET.concreteMaturityNodes]) as any[];
-
-  const activeNodes = nodes || [];
-
-  // Fetch latest telemetry reading across nodes
-  const { data: raw_latestReadings } = await supabase
-    .from("concrete_maturity_readings")
-    .select("*")
-    .eq("project_id", projectId)
-    .order("created_at", { ascending: false })
-    .limit(1);
-  const latestReadings = (Array.isArray(raw_latestReadings) && raw_latestReadings.length > 0 ? raw_latestReadings : [...VANGUARD_CORRELATED_DATASET.concreteMaturityReadings]) as any[];
-
-  const latestReading = latestReadings?.[0];
-
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-mono text-xs select-none space-y-6">
-      <header className="border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-[10px] text-cyan-400 uppercase tracking-widest font-bold">
-            <Thermometer className="w-3.5 h-3.5" />
-            <span>STRUCTURAL ENGINEERING TELEMETRY • ASTM C1074 MATURITY / IS 456 TABLE 10 • {projectId}</span>
+    <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-5 pb-24 lg:pb-10">
+      <div className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-orange-400">
+            ASTM C1074 Nurse-Saul / Carino-Tank • IS 456 Cl. 11.3 Stripping Gate
           </div>
-          <h1 className="text-xl font-bold text-white uppercase mt-0.5">
-            Concrete Maturity &amp; Formwork Stripping Hold-Gate
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white flex items-center gap-2">
+            <Thermometer className="w-5 h-5 text-orange-400" />
+            Concrete Maturity & Formwork Deshuttering Gate
           </h1>
-          <p className="text-[11px] text-zinc-400 font-sans mt-0.5">
-            {projectName} • Dual-depth thermocouple telemetry, Nurse-Saul maturity calculation &amp; statutory formwork removal controls.
+          <p className="text-xs text-zinc-400">
+            Computes cumulative curing maturity (°C·hrs), early-age compressive strength, peak core thermal cracking risk, and certified deshuttering release.
           </p>
         </div>
-
-        <div className="flex items-center gap-2.5">
-          <span className={`px-2.5 py-1 rounded border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${
-            activeNodes.length > 0 ? "bg-emerald-950 border-emerald-800 text-emerald-400" : "bg-zinc-900 border-zinc-800 text-zinc-500"
-          }`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${activeNodes.length > 0 ? "bg-emerald-400 animate-pulse" : "bg-zinc-600"}`} />
-            <span>{activeNodes.length > 0 ? `BLE IOT GATEWAY: ${activeNodes.length} NODES LINKED` : "BLE IOT GATEWAY: OFFLINE / UNPAIRED"}</span>
-          </span>
-
-          <PairThermocoupleNodeModal projectId={projectId} />
-        </div>
-      </header>
-
-      {/* 4 REAL TELEMETRY KPI CARDS */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 font-mono">
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">Active In-Situ Probes</span>
-          <div className="text-xl font-bold text-white mt-1 tabular-nums">
-            {activeNodes.length} Sacrificial Nodes
-          </div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">Dual-probe mass sensors</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">Current Core Temperature</span>
-          <div className="text-xl font-bold text-rose-400 mt-1 tabular-nums">
-            {latestReading ? `${latestReading.core_temp_c}°C` : "--"}
-          </div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">
-            {latestReading ? `Surface: ${latestReading.surface_temp_c}°C (ΔT ${Math.abs(latestReading.core_temp_c - latestReading.surface_temp_c).toFixed(1)}°C)` : "Ambient: --"}
-          </span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">Nurse-Saul Maturity Index</span>
-          <div className="text-xl font-bold text-cyan-400 mt-1 tabular-nums">
-            {latestReading ? `${Number(latestReading.maturity_index).toLocaleString()} °C·hrs` : "--"}
-          </div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">Datum T0 = -10°C (ASTM C1074)</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">In-Situ Compressive Strength</span>
-          <div className="text-xl font-bold text-emerald-400 mt-1 tabular-nums">
-            {latestReading ? `${latestReading.estimated_strength_mpa} MPa` : "--"}
-          </div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">Plowman Maturity Model</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/console" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <ArrowLeft className="w-3.5 h-3.5" /> Console
+          </Link>
+          <button
+            onClick={() => void runCompute()}
+            disabled={busy || intervals.length === 0}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-400 disabled:opacity-40 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
+            Evaluate ASTM C1074
+          </button>
         </div>
       </div>
 
-      {/* SACRIFICIAL SENSOR NODES TABLE */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
-        <div className="p-4 border-b border-zinc-800 flex justify-between items-center">
-          <span className="font-bold text-white uppercase text-xs">
-            Embedded Thermocouple Nodes ({activeNodes.length})
-          </span>
-          <span className="text-[10px] text-zinc-500">IS 456 Table 10 Stripping Authorization</span>
+      <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-4 text-xs">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Element Ref</label>
+            <input value={elementRef} onChange={(e) => setElementRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Design Grade fck (MPa)</label>
+            <input type="number" value={targetGradeMpa} onChange={(e) => setTargetGradeMpa(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Datum Temp T₀ (°C)</label>
+            <input type="number" value={datumTempC} onChange={(e) => setDatumTempC(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Stripping Target (% fck)</label>
+            <input type="number" value={strippingThresholdPct} onChange={(e) => setStrippingThresholdPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
         </div>
 
-        <div className="divide-y divide-zinc-800">
-          {activeNodes.length === 0 ? (
-            <div className="p-12 text-center text-zinc-600 font-sans">
-              Zero active maturity sensors logging. Deploy sacrificial probes during concrete casting using &quot;+ Pair Sacrificial Node&quot; above.
+        <div className="flex items-center justify-between pt-2 border-t border-white/10">
+          <h2 className="text-sm font-semibold text-white">Curing Sensor Intervals</h2>
+          <button
+            type="button"
+            onClick={() => setIntervals((p) => [...p, { tempC: 24, durationHours: 24 }])}
+            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center gap-1 cursor-pointer"
+          >
+            <Plus className="w-3.5 h-3.5" /> Add Interval
+          </button>
+        </div>
+
+        <div className="space-y-2">
+          {intervals.map((row, idx) => (
+            <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end rounded-2xl bg-black/35 border border-white/10 p-3">
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Mean Concrete Temp (°C)</label>
+                <input
+                  type="number"
+                  value={row.tempC}
+                  onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, tempC: Number(e.target.value) || 0 } : r)))}
+                  className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums"
+                />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Duration (Hours)</label>
+                <input
+                  type="number"
+                  value={row.durationHours}
+                  onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, durationHours: Number(e.target.value) || 0 } : r)))}
+                  className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setIntervals((p) => p.filter((_, i) => i !== idx))}
+                className="min-h-[36px] px-3 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
             </div>
-          ) : (
-            activeNodes.map((node: any) => {
-              const isAuthorized = node.status === "STRIPPING_AUTHORIZED";
-
-              return (
-                <div key={node.id} className="p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-3 hover:bg-zinc-850/50 transition">
-      <GovernorInterlockBanner module="CONCRETE_MATURITY" />
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 font-bold text-[10px]">
-                        {node.node_tag}
-                      </span>
-                      <strong className="text-white text-sm">{node.structural_element}</strong>
-                      <span className="text-zinc-500 text-xs">({node.mix_design_grade})</span>
-                    </div>
-                    <div className="text-zinc-400 text-[11px] font-sans">
-                      {node.grid_location} • Class: <strong className="text-zinc-300 font-mono">{node.element_type}</strong>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <LogHydrationReadingModal
-                      projectId={projectId}
-                      nodeId={node.id}
-                      nodeTag={node.node_tag}
-                    />
-
-                    <span className={`px-2.5 py-1 rounded border text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${
-                      isAuthorized
-                        ? "bg-emerald-950 border-emerald-800 text-emerald-300"
-                        : "bg-amber-950/60 border-amber-800 text-amber-300"
-                    }`}>
-                      {isAuthorized ? (
-                        <>
-                          <Unlock className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Stripping Authorized</span>
-                        </>
-                      ) : (
-                        <>
-                          <Lock className="w-3.5 h-3.5 text-amber-400" />
-                          <span>Formwork Locked</span>
-                        </>
-                      )}
-                    </span>
-                  </div>
-                </div>
-              );
-            })
-          )}
+          ))}
         </div>
-      </div>
+      </section>
+
+      {error && (
+        <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {result && (
+        <section className="rounded-3xl bg-zinc-900/80 border border-emerald-500/30 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-emerald-300 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Verdict: {result.gateVerdict}
+            </h2>
+            <span className="text-[10px] font-mono text-zinc-400 truncate">BSA-63 SHA-256: {result.certificateSha256}</span>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Maturity Index</div>
+              <div className="text-lg font-semibold text-white mt-1">{result.maturityIndexCdegHr} °C·hr</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Estimated Strength</div>
+              <div className="text-lg font-semibold text-emerald-400 mt-1">{result.estimatedStrengthMpa} MPa</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Stripping Threshold</div>
+              <div className="text-lg font-semibold text-sky-400 mt-1">{result.requiredStrippingMpa} MPa</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Peak Core Temp</div>
+              <div className={`text-lg font-semibold mt-1 ${result.thermalCrackRisk ? "text-rose-400" : "text-white"}`}>{result.peakTempC} °C</div>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

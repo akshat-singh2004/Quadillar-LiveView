@@ -24,6 +24,7 @@ import { buildBcf3Package, type BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import { computeIs2502Bbs, parseBbsCsv, type RawBbsItem } from "@/lib/v2/is2502BbsEngine";
 import { computeCpwdEscalation, computeIs1200MbAndRaBill, type Clause10CaItemInput, type Clause10CcInput, type RaBillCascadeInput } from "@/lib/v2/cpwdBillingEngine";
 import { computeClause42Reconciliation, computeSclHindranceEot, type Clause42ItemInput, type EotCalculationInput } from "@/lib/v2/clause42EotEngine";
+import { computeAstmC1074Maturity, computeIs6403GeotechSbc, computeIs875WindCrane, type ConcreteMaturityInput, type GeotechSbcInput, type WindCraneInput } from "@/lib/v2/sitePhysicsEngine";
 import {
   getApsAccessToken,
   getApsConfig,
@@ -37,7 +38,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "3.9.0",
+  version: "4.0.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -419,6 +420,69 @@ const MCP_TOOLS = [
         hindrances: { type: "array", description: "Array of HindranceEventInput objects (id, title, startDay, endDay, attribution, onCriticalPath, weightageFactor)." },
       },
       required: ["contractValueInr", "originalDurationDays", "actualOrForecastDurationDays", "hindrances"],
+    },
+  },
+  {
+    name: "compute_astm_c1074_maturity",
+    description:
+      "Compute ASTM C1074 Nurse-Saul concrete maturity index (C*hr), Carino-Tank early-age compressive strength, peak core thermal crack risk (>=70 C), and IS 456 Cl. 11.3 formwork deshuttering verdict.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        elementRef: { type: "string", description: "Structural pour element reference." },
+        targetGradeMpa: { type: "number", description: "Characteristic 28-day grade fck in MPa (e.g., 30, 40, 50)." },
+        datumTempC: { type: "number", description: "Nurse-Saul datum temperature in C (default 0)." },
+        strippingThresholdPct: { type: "number", description: "Required % of fck for safe deshuttering (default 70)." },
+        intervals: { type: "array", description: "Array of { tempC, durationHours } temperature logger readings." },
+      },
+      required: ["targetGradeMpa", "intervals"],
+    },
+  },
+  {
+    name: "compute_is6403_geotech_sbc",
+    description:
+      "Compute IS 6403:1981 shallow foundation Net Ultimate, Net Safe, and Gross Safe Bearing Capacity (SBC) with Nc/Nq/Ngamma, shape, depth, and water-table corrections plus applied column load safety check.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        footingRef: { type: "string", description: "Footing ID." },
+        footingShape: { type: "string", enum: ["STRIP", "RECTANGULAR", "SQUARE", "CIRCULAR"] },
+        widthM: { type: "number", description: "Footing width B or circular diameter in meters." },
+        lengthM: { type: "number", description: "Footing length L in meters (for RECTANGULAR)." },
+        depthM: { type: "number", description: "Foundation embedment depth Df in meters." },
+        cohesionKpa: { type: "number", description: "Soil cohesion c in kPa." },
+        frictionAngleDeg: { type: "number", description: "Internal friction angle phi in degrees (0-45)." },
+        unitWeightKnM3: { type: "number", description: "Soil unit weight gamma in kN/m3." },
+        waterTableDepthM: { type: "number", description: "Groundwater table depth Dw from ground level in meters." },
+        factorOfSafety: { type: "number", description: "Bearing capacity Factor of Safety (default 2.5)." },
+        appliedColumnLoadKn: { type: "number", description: "Optional column service load P in kN." },
+      },
+      required: ["footingShape", "widthM", "depthM", "cohesionKpa", "frictionAngleDeg", "unitWeightKnM3"],
+    },
+  },
+  {
+    name: "compute_is875_wind_crane",
+    description:
+      "Compute IS 875 (Part 3):2015 design wind speed Vz, design pressure pz/pd, tower-crane overturning safety factor, and automated 15 m/s IS 875 crane lockout gate verdict.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        siteLabel: { type: "string", description: "Site name." },
+        basicWindSpeedMs: { type: "number", description: "IS 875 zone basic wind speed Vb in m/s." },
+        k1: { type: "number" },
+        k2: { type: "number" },
+        k3: { type: "number" },
+        k4: { type: "number" },
+        kd: { type: "number" },
+        ka: { type: "number" },
+        kc: { type: "number" },
+        siteGustSpeedMs: { type: "number", description: "Live/forecast 3-second site gust speed in m/s." },
+        craneExposedAreaM2: { type: "number" },
+        forceCoefficientCf: { type: "number" },
+        mastHeightM: { type: "number" },
+        restoringMomentKnm: { type: "number" },
+      },
+      required: ["basicWindSpeedMs", "siteGustSpeedMs"],
     },
   },
 ];
@@ -824,6 +888,21 @@ async function executeTool(name: string, args: Record<string, any>) {
         return { error: "Provide hindrances[] array along with contractValueInr, originalDurationDays, and actualOrForecastDurationDays." };
       }
       return computeSclHindranceEot(args as unknown as EotCalculationInput);
+    }
+
+    case "compute_astm_c1074_maturity": {
+      if (!Array.isArray(args.intervals) || args.intervals.length === 0) {
+        return { error: "Provide targetGradeMpa and non-empty intervals[] array." };
+      }
+      return computeAstmC1074Maturity(args as unknown as ConcreteMaturityInput);
+    }
+
+    case "compute_is6403_geotech_sbc": {
+      return computeIs6403GeotechSbc(args as unknown as GeotechSbcInput);
+    }
+
+    case "compute_is875_wind_crane": {
+      return computeIs875WindCrane(args as unknown as WindCraneInput);
     }
 
     default:

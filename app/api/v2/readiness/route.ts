@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "site_physics_engine",
+      label: "ASTM C1074 Maturity, IS 6403 Geotech & IS 875 Wind Engine",
+      status: "LIVE",
+      detail: "Deterministic deshuttering strength, shallow foundation SBC & 15 m/s tower-crane lockout interlocks.",
+    },
+    {
       id: "clause42_reconciliation",
       label: "CPWD Clause 42 Material Reconciliation Engine",
       status: "LIVE",
@@ -45,9 +51,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v3.9 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v4.0 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "22 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "25 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -128,7 +134,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "3.9.0",
+    { ok: true, apiVersion: "4.0.0",
     shellZeroGhost: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
