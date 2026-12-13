@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "project_ledger_kpi",
+      label: "Persisted Cross-Module Ledger, Interlocks & PDF/XLSX/Tally Exports",
+      status: "LIVE",
+      detail: "Atomic Supabase SHA-256 chain, non-bypassable Clause 42/NCR RA Bill liens, 0% billing drift & BSA-63/XLSX/Tally exports.",
+    },
+    {
       id: "zero_ghost_audit",
       label: "Repo-Wide Zero-Ghost Tenant Isolation",
       status: "LIVE",
@@ -57,9 +63,9 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.1 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v4.2 Deterministic Tool Kernel (/api/mcp)",
       status: "LIVE",
-      detail: "25 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
+      detail: "26 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
     {
       id: "autodesk_aps",
@@ -140,7 +146,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.1.0",
+    { ok: true, apiVersion: "4.2.0",
     shellZeroGhost: true,
     repoZeroGhost: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }

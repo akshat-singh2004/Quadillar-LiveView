@@ -24,6 +24,7 @@ import { buildBcf3Package, type BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import { computeIs2502Bbs, parseBbsCsv, type RawBbsItem } from "@/lib/v2/is2502BbsEngine";
 import { computeCpwdEscalation, computeIs1200MbAndRaBill, type Clause10CaItemInput, type Clause10CcInput, type RaBillCascadeInput } from "@/lib/v2/cpwdBillingEngine";
 import { computeClause42Reconciliation, computeSclHindranceEot, type Clause42ItemInput, type EotCalculationInput } from "@/lib/v2/clause42EotEngine";
+import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
 import { computeAstmC1074Maturity, computeIs6403GeotechSbc, computeIs875WindCrane, type ConcreteMaturityInput, type GeotechSbcInput, type WindCraneInput } from "@/lib/v2/sitePhysicsEngine";
 import {
   getApsAccessToken,
@@ -38,7 +39,7 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "4.1.0",
+  version: "4.2.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
@@ -485,6 +486,18 @@ const MCP_TOOLS = [
       required: ["basicWindSpeedMs", "siteGustSpeedMs"],
     },
   },
+  {
+    name: "audit_project_ledger_kpis",
+    description:
+      "Audit a project's persisted Supabase commercial ledger: verifies the full SHA-256 parent-child hash chain, lists active Clause 42 & NCR escrow withholding liens, reports locked cumulative BOQ quantities (0.00% billing drift), and returns Comparative KPI telemetry.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_id: { type: "string", description: "Registered project identifier (required)." },
+      },
+      required: ["project_id"],
+    },
+  },
 ];
 
 const getServerSupabase = getSupabaseAdmin;
@@ -903,6 +916,25 @@ async function executeTool(name: string, args: Record<string, any>) {
 
     case "compute_is875_wind_crane": {
       return computeIs875WindCrane(args as unknown as WindCraneInput);
+    }
+
+    case "audit_project_ledger_kpis": {
+      const projectId = String(args.project_id || "").trim();
+      if (!projectId) {
+        return { error: "project_id is required to audit the persisted project ledger." };
+      }
+      const { snapshot, dbQueryLatencyMs } = await loadProjectLedgerSnapshot(projectId);
+      return {
+        dbQueryLatencyMs,
+        projectId: snapshot.projectId,
+        entryCount: snapshot.entryCount,
+        totalActiveLienInr: snapshot.totalActiveLienInr,
+        activeLiens: snapshot.activeLiens,
+        cumulativeBoqQty: snapshot.cumulativeBoqQty,
+        latestRaBillNumber: snapshot.latestRaBillNumber,
+        chainVerification: snapshot.chainVerification,
+        kpiSnapshot: snapshot.kpiSnapshot,
+      };
     }
 
     default:

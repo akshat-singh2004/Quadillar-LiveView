@@ -328,7 +328,7 @@ export async function POST(req: NextRequest) {
       if (paths.length > 0) {
         await supabase.storage.from(BUCKET).remove(paths);
       }
-      await supabase.from("v2_document_claims").delete().like("claim_key", `${projectId}:%`);
+      await supabase.from("v2_document_claims").delete().ilike("claim_key", `${projectId}:%`);
       await supabase.from("ncr_escrow_gates").delete().ilike("project_id", projectId);
       await supabase.from("governor_events").delete().ilike("project_id", projectId);
       await supabase.from("v2_projects").delete().eq("project_id", projectId);
