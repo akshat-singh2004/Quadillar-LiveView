@@ -1,193 +1,207 @@
-import React from "react";
-import { LogHindranceModal } from "@/components/commercial/LogHindranceModal";
-import { AdjudicateEotModal } from "@/components/commercial/AdjudicateEotModal";
-import { createClient } from "@/lib/supabase/server";
-import { resolveActiveProjectServer } from "@/lib/server/activeProject";
-import { Clock, ShieldCheck, ShieldAlert, Scale, AlertTriangle, Layers } from "lucide-react";
+"use client";
 
-export default async function HindranceEotPage() {
-  const supabase = await createClient();
+import React, { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft, Calculator, CheckCircle2, Clock, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
+import type { EotCalculationResult, HindranceAttribution, HindranceEventInput } from "@/lib/v2/clause42EotEngine";
 
-  const activeProject = await resolveActiveProjectServer();
-  const projectRow = {
-    project_id: activeProject.projectId,
-    project_code: activeProject.projectCode,
-    project_name: activeProject.projectName,
-    contract_value: activeProject.contractValue,
-  };
-
-
-  const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
-  const projectName = projectRow?.project_name || "Quadillar Live Site 01";
-
-  // Fetch hindrances and EOT claim dossiers
-  const [hindranceRes, eotRes] = await Promise.all([
-    supabase.from("site_hindrance_register").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
-    supabase.from("eot_claim_dossiers").select("*").eq("project_id", projectId).order("created_at", { ascending: false }),
+export default function ZeroGhostHindranceEotPage() {
+  const [contractValueInr, setContractValueInr] = useState<string>("10000000");
+  const [originalDurationDays, setOriginalDurationDays] = useState<string>("180");
+  const [actualOrForecastDurationDays, setActualOrForecastDurationDays] = useState<string>("215");
+  const [ldRatePerDayPct, setLdRatePerDayPct] = useState<string>("0.05");
+  const [prolongationCostPerDayInr, setProlongationCostPerDayInr] = useState<string>("15000");
+  const [hindrances, setHindrances] = useState<HindranceEventInput[]>([
+    { id: "H-01", title: "GFC Structural Drawing Delay", startDay: 11, endDay: 20, attribution: "EMPLOYER_COMPENSABLE", onCriticalPath: true, weightageFactor: 1 },
+    { id: "H-02", title: "Monsoon Flooding Force Majeure", startDay: 16, endDay: 25, attribution: "FORCE_MAJEURE_EXCUSABLE", onCriticalPath: true, weightageFactor: 1 },
+    { id: "H-03", title: "Contractor Shuttering Crew Shortage", startDay: 21, endDay: 25, attribution: "CONTRACTOR_CULPABLE", onCriticalPath: true, weightageFactor: 1 },
   ]);
 
-  const hindrances = hindranceRes.data || [];
-  const eotClaims = eotRes.data || [];
+  const [busy, setBusy] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<EotCalculationResult | null>(null);
 
-  const totalDelayDays = hindrances.reduce((s, h) => s + (Number(h.days_hindered) || 0), 0);
-  const totalApprovedDays = eotClaims.reduce((s, c) => s + (Number(c.adjudicated_days_approved) || 0), 0);
-  const totalLdShieldedInr = eotClaims.reduce((s, c) => s + (Number(c.liquidated_damages_shielded_inr) || 0), 0);
-  const openHindrancesCount = hindrances.filter((h) => h.status === "OPEN_CRITICAL_DELAY").length;
+  const addHindrance = () => {
+    setHindrances((prev) => [
+      ...prev,
+      { id: `H-0${prev.length + 1}`, title: "Site Access Hindrance", startDay: 40, endDay: 45, attribution: "EMPLOYER_COMPENSABLE", onCriticalPath: true, weightageFactor: 1 },
+    ]);
+  };
+
+  const updateH = (idx: number, patch: Partial<HindranceEventInput>) => {
+    setHindrances((prev) => prev.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  };
+
+  const runEot = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/v2/clause42-eot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "HINDRANCE_EOT",
+          contractValueInr: Number(contractValueInr) || 0,
+          originalDurationDays: Number(originalDurationDays) || 180,
+          actualOrForecastDurationDays: Number(actualOrForecastDurationDays) || 180,
+          ldRatePerDayPct: Number(ldRatePerDayPct) || 0.05,
+          maxLdPct: 10,
+          prolongationCostPerDayInr: Number(prolongationCostPerDayInr) || 0,
+          hindrances,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) setError(json.error || `EOT analysis failed (HTTP ${res.status})`);
+      else setResult(json as EotCalculationResult);
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 p-6 font-mono text-xs select-none space-y-6">
-      <header className="border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 text-[10px] text-rose-400 uppercase tracking-widest font-bold">
-            <Clock className="w-3.5 h-3.5" />
-            <span>DELAY FORENSICS &amp; CLAIMS • FIDIC CL. 8.4 / CPWD CL. 5 • {projectId}</span>
+    <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">
+      <div className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-violet-400">
+            SCL Delay & Disruption Protocol (2nd Ed.) • CPWD Clause 2 & Clause 5
           </div>
-          <h1 className="text-xl font-bold text-white uppercase mt-0.5">
-            Site Hindrance Register &amp; Extension of Time (EOT) Claims
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white flex items-center gap-2">
+            <Clock className="w-5 h-5 text-violet-400" />
+            Hindrance Register, EOT & Liquidated Damages Engine
           </h1>
-          <p className="text-[11px] text-zinc-400 font-sans mt-0.5">
-            {projectName} • Contemporaneous float analysis, 28-day notice time-bar surveillance, and CPWD Cl. 2 liquidated damages defense.
+          <p className="text-xs text-zinc-400">
+            Resolves overlapping critical-path hindrances day-by-day (Employer Compensable, Force Majeure, Concurrent Time-Only, Contractor Culpable) into certified EOT & LD exposure.
           </p>
         </div>
-
-        <LogHindranceModal projectId={projectId} />
-      </header>
-
-      {/* 4 STATUTORY KPI TILES */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 font-mono">
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">Logged Hindrance Days</span>
-          <div className="text-xl font-bold text-rose-400 mt-1 tabular-nums">+{totalDelayDays} Days</div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">{openHindrancesCount} active open delays</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">EOT Certified Extensions</span>
-          <div className="text-xl font-bold text-emerald-400 mt-1 tabular-nums">+{totalApprovedDays} Days</div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">{eotClaims.length} Dossiers Adjudicated</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">CPWD Cl. 2 LD Shielded</span>
-          <div className="text-xl font-bold text-cyan-400 mt-1 tabular-nums">
-            ₹{(totalLdShieldedInr / 100000).toFixed(2)} Lakh
-          </div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">Protected from recovery</span>
-        </div>
-
-        <div className="bg-zinc-900 border border-zinc-800 p-4 rounded-xl">
-          <span className="text-[10px] text-zinc-500 uppercase block font-bold">28-Day Notice Window</span>
-          <div className="text-xl font-bold text-white mt-1 tabular-nums">FIDIC Cl. 20.1</div>
-          <span className="text-[10px] text-zinc-500 block mt-0.5">Statutory time-bar armed</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/materials/reconciliation" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center">
+            Clause 42 Audit
+          </Link>
+          <Link href="/console" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <ArrowLeft className="w-3.5 h-3.5" /> Console
+          </Link>
+          <button
+            onClick={() => void runEot()}
+            disabled={busy}
+            className="min-h-[42px] px-4 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 disabled:opacity-40 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Calculator className="w-4 h-4" />}
+            Compute SCL EOT & LD
+          </button>
         </div>
       </div>
 
-      {/* DUAL PANELS: HINDRANCE REGISTER & EOT CLAIMS DOSSIERS */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* PANEL 1: SITE HINDRANCES */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-zinc-800 flex justify-between items-center">
-            <span className="font-bold text-white uppercase text-xs">
-              Contemporaneous Hindrances Register ({hindrances.length})
-            </span>
-            <span className="text-[10px] text-zinc-500">SCL Delay Protocol Log</span>
+      <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-4">
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Contract Value (₹)</label>
+            <input type="number" value={contractValueInr} onChange={(e) => setContractValueInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
-
-          <div className="divide-y divide-zinc-800 max-h-[500px] overflow-y-auto">
-            {hindrances.length === 0 ? (
-              <div className="p-8 text-center text-zinc-600 font-sans">
-                Zero delay events logged. Click &quot;+ Log Site Hindrance&quot; to contemporaneously record progress obstructions.
-              </div>
-            ) : (
-              hindrances.map((h: any) => {
-                const isOpen = h.status === "OPEN_CRITICAL_DELAY";
-                return (
-                  <div key={h.id} className="p-4 space-y-1.5 hover:bg-zinc-850/50 transition">
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-rose-950 border border-rose-800 text-rose-300 font-bold text-[10px]">
-                          {h.hindrance_code}
-                        </span>
-                        <strong className="text-white text-xs">{h?.delay_category?.replace(/_/g, " ")}</strong>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
-                        isOpen ? "bg-rose-950 border border-rose-800 text-rose-300" : "bg-emerald-950 border border-emerald-800 text-emerald-300"
-                      }`}>
-                        +{h.days_hindered}d ({isOpen ? "Open Delay" : "Resolved"})
-                      </span>
-                    </div>
-
-                    <div className="text-[11px] text-zinc-300 font-sans">
-                      {h.description}
-                    </div>
-
-                    <div className="flex justify-between items-center text-[10px] text-zinc-500 border-t border-zinc-800/80 pt-1.5 font-mono">
-                      <span>Grid: <strong className="text-zinc-300">{h.grid_location}</strong></span>
-
-                      {isOpen && (
-                        <AdjudicateEotModal
-                          projectId={projectId}
-                          hindranceId={h.id}
-                          hindranceCode={h.hindrance_code}
-                          daysHindered={Number(h.days_hindered)}
-                        />
-                      )}
-                    </div>
-                  </div>
-                );
-              })
-            )}
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Original Duration (d)</label>
+            <input type="number" value={originalDurationDays} onChange={(e) => setOriginalDurationDays(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Actual/Forecast (d)</label>
+            <input type="number" value={actualOrForecastDurationDays} onChange={(e) => setActualOrForecastDurationDays(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">LD Rate (%/day)</label>
+            <input type="number" step="0.01" value={ldRatePerDayPct} onChange={(e) => setLdRatePerDayPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Prolongation (₹/day)</label>
+            <input type="number" value={prolongationCostPerDayInr} onChange={(e) => setProlongationCostPerDayInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
         </div>
 
-        {/* PANEL 2: EOT CLAIMS DOSSIERS */}
-        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden shadow-xl">
-          <div className="p-4 border-b border-zinc-800 flex justify-between items-center">
-            <span className="font-bold text-white uppercase text-xs">
-              Adjudicated EOT Claim Dossiers ({eotClaims.length})
-            </span>
-            <span className="text-[10px] text-zinc-500">FIDIC Cl. 8.4 Legal Awards</span>
-          </div>
-
-          <div className="divide-y divide-zinc-800 max-h-[500px] overflow-y-auto">
-            {eotClaims.length === 0 ? (
-              <div className="p-8 text-center text-zinc-600 font-sans">
-                Zero EOT claims adjudicated. Click &quot;Adjudicate EOT&quot; on open hindrances to evaluate statutory time extensions.
-              </div>
-            ) : (
-              eotClaims.map((claim: any) => {
-                const isApproved = claim.status === "EOT_APPROVED_CERTIFIED";
-                return (
-                  <div key={claim.id} className="p-4 space-y-1.5 hover:bg-zinc-850/50 transition">
-                    <div className="flex justify-between items-center">
-                      <div className="flex items-center gap-2">
-                        <span className="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-800 text-emerald-300 font-bold text-[10px]">
-                          {claim.claim_number}
-                        </span>
-                        <strong className="text-white text-xs">{claim.contractor_agency}</strong>
-                      </div>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
-                        isApproved ? "bg-emerald-950 border border-emerald-800 text-emerald-300" : "bg-rose-950 border border-rose-800 text-rose-300"
-                      }`}>
-                        {isApproved ? `+${claim.adjudicated_days_approved}d Certified` : "Time-Barred (0d)"}
-                      </span>
-                    </div>
-
-                    <div className="text-[11px] text-zinc-400 font-sans">
-                      New Target Completion: <strong className="text-emerald-400 font-mono">{claim.revised_completion_date}</strong> • Shielded LD: <strong className="text-cyan-400 font-mono">₹{Number(claim.liquidated_damages_shielded_inr).toLocaleString("en-IN")}</strong>
-                    </div>
-
-                    <div className="flex justify-between text-[10px] text-zinc-500 border-t border-zinc-800/80 pt-1.5 font-mono">
-                      <span>Clause: {claim.statutory_clause_ref}</span>
-                      <span className="text-cyan-400">BSA Section 63 Certified ✓</span>
-                    </div>
-                  </div>
-                );
-              })
-            )}
-          </div>
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <h2 className="text-sm font-semibold text-white">Hindrance Register Events</h2>
+          <button type="button" onClick={addHindrance} className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-white flex items-center gap-1 cursor-pointer">
+            <Plus className="w-3.5 h-3.5" /> Add Hindrance
+          </button>
         </div>
-      </div>
+
+        <div className="space-y-2">
+          {hindrances.map((h, idx) => (
+            <div key={idx} className="rounded-2xl bg-black/35 border border-white/10 p-3 grid grid-cols-2 lg:grid-cols-8 gap-2 items-end text-xs">
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">ID</label>
+                <input value={h.id} onChange={(e) => updateH(idx, { id: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono text-xs" />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[10px] text-zinc-400 mb-1">Event Title</label>
+                <input value={h.title} onChange={(e) => updateH(idx, { title: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Start Day</label>
+                <input type="number" value={h.startDay} onChange={(e) => updateH(idx, { startDay: Number(e.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">End Day</label>
+                <input type="number" value={h.endDay} onChange={(e) => updateH(idx, { endDay: Number(e.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+              </div>
+              <div>
+                <label className="block text-[10px] text-zinc-400 mb-1">Attribution</label>
+                <select value={h.attribution} onChange={(e) => updateH(idx, { attribution: e.target.value as HindranceAttribution })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs">
+                  <option value="EMPLOYER_COMPENSABLE">Employer (Time+₹)</option>
+                  <option value="FORCE_MAJEURE_EXCUSABLE">Force Majeure (Time)</option>
+                  <option value="CONTRACTOR_CULPABLE">Contractor Culpable</option>
+                </select>
+              </div>
+              <label className="flex items-center gap-1.5 text-[11px] text-zinc-200 pb-2 cursor-pointer">
+                <input type="checkbox" checked={h.onCriticalPath} onChange={(e) => updateH(idx, { onCriticalPath: e.target.checked })} />
+                Critical Path
+              </label>
+              <button type="button" onClick={() => setHindrances((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {error && (
+        <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {result && (
+        <section className="rounded-3xl bg-zinc-900/80 border border-violet-500/30 p-4 sm:p-6 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-violet-300 flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" /> Verdict: {result.gateVerdict}
+            </h2>
+            <span className="text-[10px] font-mono text-zinc-400 truncate">
+              BSA-63 SHA-256: {result.certificateSha256}
+            </span>
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 tabular-nums">
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Justified EOT</div>
+              <div className="text-lg font-semibold text-emerald-400 mt-1">{result.justifiedEotDays} days</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Concurrent (Time Only)</div>
+              <div className="text-lg font-semibold text-amber-400 mt-1">{result.concurrencyBreakdown.concurrentDelayDays} days</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Net Culpable Overrun</div>
+              <div className="text-lg font-semibold text-rose-400 mt-1">{result.netCulpableOverrunDays} days</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-rose-500/30 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">CPWD Clause 2 LD</div>
+              <div className="text-lg font-semibold text-rose-400 mt-1">₹{result.commercialImpact.applicableLdInr.toLocaleString("en-IN")}</div>
+            </div>
+            <div className="rounded-2xl bg-black/40 border border-emerald-500/30 p-3.5">
+              <div className="text-[10px] text-zinc-400 uppercase">Prolongation Claim</div>
+              <div className="text-lg font-semibold text-emerald-400 mt-1">₹{result.commercialImpact.prolongationClaimInr.toLocaleString("en-IN")}</div>
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

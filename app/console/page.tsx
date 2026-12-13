@@ -441,7 +441,7 @@ export default function ProEngineeringCommandCenterPage() {
               <Activity className="w-4 h-4 text-emerald-400" /> Live External Production Rails
             </h2>
             <span className="text-[11px] text-zinc-400">
-              {rails.filter((r) => r.status === "LIVE").length}/{rails.length || 12} Live
+              {rails.filter((r) => r.status === "LIVE").length}/{rails.length || 14} Live
             </span>
           </div>
           <div className="space-y-2">
