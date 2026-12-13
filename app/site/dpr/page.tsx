@@ -1,237 +1,298 @@
-// @refresh reset
 "use client";
-import { ZeroCostFieldCapturePanel } from "@/components/field/ZeroCostFieldCapturePanel";
 
-import React, { useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import { VANGUARD_GENOME } from "@/lib/project/vanguardGenome";
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CheckCircle2,
+  CloudOff,
+  CloudUpload,
+  Database,
+  Loader2,
+  Plus,
+  RefreshCw,
+  ShieldAlert,
+  Wifi,
+  WifiOff,
+} from "lucide-react";
+import type { OfflineCaptureType } from "@/lib/v2/projectLedger";
+import {
+  enqueueOfflineCapture,
+  flushOfflineOutboxToServer,
+  listOfflineCaptures,
+  type QueuedOfflineCapture,
+} from "@/lib/v2/offlineFieldQueue";
 
-async function generateSHA256(str: string): Promise<string> {
-  const buf = new TextEncoder().encode(str);
-  const digest = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
+export default function OfflineFirstFieldDprPage() {
+  const [browserOnline, setBrowserOnline] = useState<boolean>(true);
+  const [simulateBasementOffline, setSimulateBasementOffline] = useState<boolean>(false);
+  const [swReady, setSwReady] = useState<boolean>(false);
 
-export default function DailyProgressReportPage() {
-  const [isSealing, setIsSealing] = useState(false);
-  const [sealedHash, setSealedHash] = useState<string | null>(null);
+  const [captureType, setCaptureType] = useState<OfflineCaptureType>("DPR_SHIFT");
+  const [zoneRef, setZoneRef] = useState<string>("BASEMENT-B2-SLAB");
+  const [summary, setSummary] = useState<string>("Shift reinforcement binding completed; 18 fixers active, cover blocks verified.");
+  const [workforceCount, setWorkforceCount] = useState<string>("18");
+  const [withholdingLienInr, setWithholdingLienInr] = useState<string>("0");
 
-  const tradeRoster = [
-    { code: "BRB-01", trade: "Rebar Benders & Fixers (Diagrid Core)", bit: "BIT-3", headcount: 14, executed: "5.1 MT", norm: "4.9 MT", eff: "104%" },
-    { code: "CRP-02", trade: "Formwork Carpenters & Shuttering Fitters", bit: "BIT-1", headcount: 12, executed: "91.5 m²", norm: "86.4 m²", eff: "106%" },
-    { code: "MAS-03", trade: "Terracotta Cladding & Surface Finishers", bit: "BIT-1", headcount: 8, executed: "39.2 m²", norm: "38.4 m²", eff: "102%" },
-    { code: "RIG-04", trade: "Heavy Riggers & Space-Frame Erectors", bit: "BIT-2", headcount: 8, executed: "4.3 MT", norm: "3.9 MT", eff: "110%" },
-    { code: "MEP-05", trade: "Chiller Piping & 14F HVAC Duct Fitters", bit: "BIT-4", headcount: 8, executed: "29.4 m", norm: "28.0 m", eff: "105%" },
-    { code: "HLP-06", trade: "General Site Helpers & Safety Marshals", bit: "BIT-4", headcount: 16, executed: "16 Shift", norm: "16.0 Shift", eff: "100%" },
-  ];
+  const [outbox, setOutbox] = useState<QueuedOfflineCapture[]>([]);
+  const [serverSyncedCount, setServerSyncedCount] = useState<number>(0);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
-  const plantTelemetry = [
-    {
-      asset: `${VANGUARD_GENOME.craneTelemetry.model} High-Top Tower Crane (65m Jib)`,
-      meta: `Operator: Akshatwar Dayal • Azimuth: ${VANGUARD_GENOME.craneTelemetry.azimuthDeg}° (${VANGUARD_GENOME.craneTelemetry.targetZone})`,
-      runHrs: "6.8h Run",
-      bit: "BIT-2",
-    },
-    {
-      asset: "Schwing Stetter Concrete Boom Pump (36m)",
-      meta: "Operator: Vikram Yadav • Fuel: 68L Diesel • BIT-4 Podium Pour",
-      runHrs: "5.5h Run",
-      bit: "BIT-4",
-    },
-    {
-      asset: "Cummins 250 kVA Silent Site DG Generator",
-      meta: "Operator: Site Electrician • Fuel: 80L Diesel • Plant Room Backup",
-      runHrs: "8.0h Run",
-      bit: "BIT-4",
-    },
-    {
-      asset: "High-Frequency Concrete Poker Vibrators (×4)",
-      meta: "Operator: Concreting Crew • Fuel: 14.5L Diesel",
-      runHrs: "5.0h Run",
-      bit: "BIT-3",
-    },
-  ];
+  const effectiveOnline = browserOnline && !simulateBasementOffline;
 
-  const handleNotarizeDpr = async () => {
-    setIsSealing(true);
-    const ts = new Date().toISOString();
-    const payload = `${VANGUARD_GENOME.projectId}_DPR084_WORKERS66_CRANE_${VANGUARD_GENOME.craneTelemetry.model}_${ts}`;
-    const hash = await generateSHA256(payload);
+  const loadLocalAndRemote = useCallback(async () => {
+    const local = await listOfflineCaptures();
+    setOutbox(local);
+    if (typeof navigator !== "undefined" && navigator.onLine && !simulateBasementOffline) {
+      try {
+        const res = await fetch("/api/v2/offline-sync", { cache: "no-store" });
+        if (res.ok) {
+          const json = await res.json();
+          setServerSyncedCount(Number(json.syncedCount || 0));
+        }
+      } catch {}
+    }
+  }, [simulateBasementOffline]);
 
+  const syncNow = useCallback(async () => {
+    if (!effectiveOnline) {
+      setStatusMsg("Device is offline — captures remain safely sealed in IndexedDB until signal returns.");
+      return;
+    }
+    setBusy(true);
+    setError(null);
     try {
-      await supabase.from("section_65b_audit_ledger").insert({
-        project_id: VANGUARD_GENOME.projectId,
-        primary_governor: "ARGUS-DPR-TELEMETRY",
-        synthesis_report: `Active Shift DPR TRIPARTITE SEALED: 66 Workers (103.3% IS 7272 Productivity) • ${VANGUARD_GENOME.craneTelemetry.model} (6.8h Run, Azimuth ${VANGUARD_GENOME.craneTelemetry.azimuthDeg}°) • 0 LTI / Zero Accidents`,
-        merkle_root_hash: hash,
-      });
-    } catch (e) {}
+      const outcome = await flushOfflineOutboxToServer();
+      setStatusMsg(
+        outcome.attempted === 0
+          ? "Outbox clean — 0 pending offline captures."
+          : `Synced ${outcome.acceptedCount} new capture(s), ${outcome.duplicateCount} duplicate(s) ignored${
+              outcome.newLiensCreatedInr > 0 ? ` • ₹${outcome.newLiensCreatedInr.toLocaleString("en-IN")} NCR lien auto-attached to RA Bills` : ""
+            }.`
+      );
+      await loadLocalAndRemote();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Offline sync failed.");
+    } finally {
+      setBusy(false);
+    }
+  }, [effectiveOnline, loadLocalAndRemote]);
 
-    setSealedHash(hash);
-    setIsSealing(false);
+  useEffect(() => {
+    setBrowserOnline(typeof navigator !== "undefined" ? navigator.onLine : true);
+    void loadLocalAndRemote();
+
+    if (typeof navigator !== "undefined" && "serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/sw.js")
+        .then(() => setSwReady(true))
+        .catch(() => {});
+    }
+
+    const onOnline = () => {
+      setBrowserOnline(true);
+      if (!simulateBasementOffline) void syncNow();
+    };
+    const onOffline = () => setBrowserOnline(false);
+
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+    };
+  }, [loadLocalAndRemote, simulateBasementOffline, syncNow]);
+
+  const recordCapture = async () => {
+    setError(null);
+    setStatusMsg(null);
+    const saved = await enqueueOfflineCapture({
+      captureType,
+      zoneRef,
+      summary,
+      metrics: { workforceCount: Number(workforceCount) || 0 },
+      withholdingLienInr: captureType === "NCR_DEFECT" ? Number(withholdingLienInr) || 0 : 0,
+    });
+    await loadLocalAndRemote();
+    if (effectiveOnline) {
+      await syncNow();
+    } else {
+      setStatusMsg(`Sealed offline in IndexedDB (${saved.clientEventId} • SHA-256 ${saved.clientPayloadSha256?.slice(0, 12)}…). Will auto-sync on signal.`);
+    }
   };
 
+  const pendingCount = outbox.filter((o) => o.status === "QUEUED").length;
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6 flex flex-col gap-5 font-mono">
-      <ZeroCostFieldCapturePanel />
-      <div className="border-b border-slate-800 pb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="px-2 py-0.5 text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded">
-              CPWD WORKS MANUAL SEC 32 / IS 7272
-            </span>
-            <span className="px-2 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">
-              {VANGUARD_GENOME.projectId}
-            </span>
+    <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto space-y-5 pb-24 lg:pb-10">
+      <div className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
+            KPI-5 Offline-First Field PWA • 72h–168h IndexedDB Outbox & SHA-256 Deduplication
           </div>
-          <h1 className="text-xl font-bold text-white mt-1">
-            DAILY PROGRESS REPORT (Active Shift DPR) — {VANGUARD_GENOME.projectName.toUpperCase()}
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-white flex items-center gap-2">
+            {effectiveOnline ? <Wifi className="w-5 h-5 text-emerald-400" /> : <WifiOff className="w-5 h-5 text-amber-400" />}
+            Offline Field DPR, e-MB & Basement NCR Capture
           </h1>
-          <p className="text-xs text-slate-400">
-            Shift: Day Shift (08:00 - 17:00 IST) • Synchronized with 6 Architectural Bits & BSA Section 63 Ledger
+          <p className="text-xs text-zinc-400">
+            Captures are cryptographically hashed in IndexedDB with zero signal, survive 72h+ outages, sync idempotently on reconnect, and immediately enforce NCR liens on RA Bills.
           </p>
         </div>
-
-        <div className="flex items-center gap-2 text-xs">
-          <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition">
-            ← COMMAND CENTER
-          </a>
-          <a href="/site/digital-twin" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 rounded-lg transition">
-            🏛️ 3D BIM TWIN
-          </a>
-          <a href="/schedule/gantt" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 rounded-lg transition">
-            📊 CPM & EVM
-          </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSimulateBasementOffline((v) => !v)}
+            className={`min-h-[40px] px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 cursor-pointer border ${
+              simulateBasementOffline
+                ? "bg-amber-500/20 border-amber-500/40 text-amber-200"
+                : "bg-white/10 border-white/10 text-zinc-200 hover:bg-white/15"
+            }`}
+          >
+            <CloudOff className="w-3.5 h-3.5" />
+            {simulateBasementOffline ? "Basement Mode: ON" : "Simulate Dead 4G"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void syncNow()}
+            disabled={busy || !effectiveOnline}
+            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-40 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+          >
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+            Sync Outbox ({pendingCount})
+          </button>
+          <Link href="/console" className="min-h-[40px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5">
+            <ArrowLeft className="w-3.5 h-3.5" /> Console
+          </Link>
         </div>
       </div>
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase">DEPLOYED MANPOWER</div>
-          <div className="text-xl font-bold text-white mt-1">66 Workers</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">528 Gross Man-Hours</div>
+      {/* Telemetry Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs tabular-nums">
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-3.5">
+          <div className="text-[10px] text-zinc-400 uppercase">Connectivity</div>
+          <div className={`text-sm font-semibold mt-1 ${effectiveOnline ? "text-emerald-400" : "text-amber-400"}`}>
+            {effectiveOnline ? "ONLINE (Auto-Sync)" : "OFFLINE (IndexedDB Mode)"}
+          </div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase">LABOR PRODUCTIVITY INDEX</div>
-          <div className="text-xl font-bold text-emerald-400 mt-1">103.3%</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">IS 7272 Standard Output Ratio</div>
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-3.5">
+          <div className="text-[10px] text-zinc-400 uppercase">Local Outbox Pending</div>
+          <div className="text-sm font-semibold text-white mt-1">{pendingCount} queued</div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase">PLANT AVAILABILITY</div>
-          <div className="text-xl font-bold text-cyan-400 mt-1">96.4%</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">{VANGUARD_GENOME.craneTelemetry.model} Online</div>
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-3.5">
+          <div className="text-[10px] text-zinc-400 uppercase">Synced To Supabase</div>
+          <div className="text-sm font-semibold text-sky-400 mt-1">{serverSyncedCount} chained</div>
         </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase">DIESEL CONSUMPTION</div>
-          <div className="text-xl font-bold text-amber-400 mt-1">162.5 Liters</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Weighbridge Fuel Reconciled</div>
-        </div>
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase">STATUTORY SAFETY AUDIT</div>
-          <div className="text-base font-bold text-emerald-400 mt-1.5">0 LTI / ZERO ACCIDENTS</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">6 Active Bits Verified</div>
+        <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-3.5">
+          <div className="text-[10px] text-zinc-400 uppercase">PWA Service Worker</div>
+          <div className="text-sm font-semibold text-emerald-300 mt-1">{swReady ? "ACTIVE (168h Window)" : "READY"}</div>
         </div>
       </div>
 
-      {/* Main Split */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-7 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="flex justify-between items-center border-b border-slate-800 pb-2 text-xs">
-            <span className="font-bold text-white uppercase">TRADE-WISE LABOR DEPLOYMENT & PRODUCTION RECORD</span>
-            <span className="text-[10px] text-cyan-400">BOCW ACT 1996</span>
+      {/* Capture Composer */}
+      <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-4 text-xs">
+        <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+          <Plus className="w-4 h-4 text-emerald-400" /> Log Site Capture (Works Online or Offline)
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Capture Type</label>
+            <select
+              value={captureType}
+              onChange={(e) => setCaptureType(e.target.value as OfflineCaptureType)}
+              className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white"
+            >
+              <option value="DPR_SHIFT">Daily Progress Report (DPR)</option>
+              <option value="MB_MEASUREMENT">Field e-MB Measurement</option>
+              <option value="NCR_DEFECT">NCR Defect (Auto-Lien on RA Bill)</option>
+              <option value="SAFETY_OBSERVATION">HSE Safety Observation</option>
+            </select>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-950/80 text-[10px] text-slate-500 uppercase border-b border-slate-800">
-                <tr>
-                  <th className="py-2 px-2">CODE</th>
-                  <th className="py-2 px-2">DESIGNATION & TRADE</th>
-                  <th className="py-2 px-2">ZONE</th>
-                  <th className="py-2 px-2">CREW</th>
-                  <th className="py-2 px-2">EXECUTED</th>
-                  <th className="py-2 px-2">IS 7272 NORM</th>
-                  <th className="py-2 px-2 text-right">EFF.</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/80 text-[11px]">
-                {tradeRoster.map((row) => (
-                  <tr key={row.code} className="hover:bg-slate-900/50">
-                    <td className="py-2.5 px-2 font-bold text-cyan-400">{row.code}</td>
-                    <td className="py-2.5 px-2 text-white">{row.trade}</td>
-                    <td className="py-2.5 px-2">
-                      <a
-                        href={`/site/digital-twin?bit=${row.bit}`}
-                        className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-cyan-300 text-[10px] hover:border-cyan-400"
-                      >
-                        {row.bit}
-                      </a>
-                    </td>
-                    <td className="py-2.5 px-2 text-slate-300">{row.headcount}</td>
-                    <td className="py-2.5 px-2 font-bold text-white">{row.executed}</td>
-                    <td className="py-2.5 px-2 text-slate-400">{row.norm}</td>
-                    <td className="py-2.5 px-2 text-right font-bold text-emerald-400">{row.eff}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Zone / Element Ref</label>
+            <input value={zoneRef} onChange={(e) => setZoneRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-zinc-400 mb-1">Active Crew Count</label>
+            <input type="number" value={workforceCount} onChange={(e) => setWorkforceCount(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          </div>
+          <div>
+            <label className="block text-[10px] text-rose-300 mb-1">NCR Escrow Lien (₹ — NCR Only)</label>
+            <input
+              type="number"
+              disabled={captureType !== "NCR_DEFECT"}
+              value={withholdingLienInr}
+              onChange={(e) => setWithholdingLienInr(e.target.value)}
+              className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-rose-500/35 disabled:opacity-40 text-rose-200 tabular-nums"
+            />
           </div>
         </div>
+        <div>
+          <label className="block text-[10px] text-zinc-400 mb-1">Field Observation / Progress Summary</label>
+          <textarea
+            rows={2}
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            className="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-white/10 text-white text-xs"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => void recordCapture()}
+          className="min-h-[42px] px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-zinc-950 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+        >
+          {effectiveOnline ? <CloudUpload className="w-4 h-4" /> : <Database className="w-4 h-4" />}
+          {effectiveOnline ? "Seal & Sync Capture Now" : "Queue Offline in IndexedDB"}
+        </button>
+      </section>
 
-        <div className="lg:col-span-5 flex flex-col gap-4">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-2.5">
-            <span className="text-xs font-bold text-white uppercase border-b border-slate-800 pb-2">
-              PLANT & MACHINERY TELEMETRY (LIVEVIEW FLEET)
-            </span>
-            {plantTelemetry.map((p) => (
-              <div
-                key={p.asset}
-                className="p-2.5 bg-slate-950/90 border border-slate-800 rounded-xl flex justify-between items-center gap-2 text-xs"
-              >
-                <div>
-                  <div className="font-bold text-white">{p.asset}</div>
-                  <div className="text-[10px] text-slate-400 mt-0.5">{p.meta}</div>
+      {error && (
+        <div className="rounded-2xl bg-rose-500/15 border border-rose-500/30 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
+          <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {statusMsg && (
+        <div className="rounded-2xl bg-emerald-500/15 border border-emerald-500/30 px-4 py-3 text-xs text-emerald-200 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+          <span>{statusMsg}</span>
+        </div>
+      )}
+
+      {/* Local IndexedDB Outbox Log */}
+      <section className="rounded-3xl bg-zinc-900/80 border border-white/10 p-4 sm:p-6 space-y-3">
+        <h2 className="text-sm font-semibold text-white">Local IndexedDB Outbox ({outbox.length})</h2>
+        {outbox.length === 0 ? (
+          <p className="text-xs text-zinc-500">No captures recorded on this device yet. Toggle “Simulate Dead 4G” to test zero-signal basement queueing.</p>
+        ) : (
+          <div className="space-y-2">
+            {outbox.map((item) => (
+              <div key={item.clientEventId} className="rounded-2xl bg-black/40 border border-white/10 p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs">
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono font-semibold text-white">{item.clientEventId}</span>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-zinc-200">{item.captureType}</span>
+                    <span className="text-zinc-400">{item.zoneRef}</span>
+                  </div>
+                  <p className="text-zinc-300">{item.summary}</p>
+                  <div className="text-[10px] font-mono text-zinc-500">
+                    SHA-256: {item.clientPayloadSha256?.slice(0, 20)}… {item.ledgerEntryId ? `• Ledger: ${item.ledgerEntryId}` : ""}
+                  </div>
                 </div>
-                <a
-                  href={`/site/digital-twin?bit=${p.bit}`}
-                  className="px-2 py-1 rounded bg-cyan-950/70 border border-cyan-500/40 text-cyan-300 font-bold text-[10px] shrink-0"
+                <span
+                  className={`px-2.5 py-1 rounded-full text-[10px] font-semibold shrink-0 ${
+                    item.status === "SYNCED" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
+                  }`}
                 >
-                  {p.runHrs}
-                </a>
+                  {item.status}
+                </span>
               </div>
             ))}
           </div>
-
-          <div className="bg-slate-900/70 border border-purple-500/40 rounded-2xl p-4 flex flex-col justify-between gap-3">
-            <div>
-              <div className="text-xs font-bold text-purple-300 uppercase">
-                BSA Section 63 TRIPARTITE DPR SEAL
-              </div>
-              <div className="text-[11px] text-slate-300 mt-1">
-                Jointly signed by L&T Project Manager, CBRE Resident Engineer, and LiveView Safety Director.
-              </div>
-            </div>
-
-            {sealedHash ? (
-              <div className="p-2.5 bg-emerald-950/60 border border-emerald-500/40 rounded-xl text-center">
-                <div className="text-xs font-bold text-emerald-300">✔ Active Shift DPR NOTARIZED IN SUPABASE</div>
-                <div className="text-[9px] text-slate-400 mt-1 truncate select-all">{sealedHash}</div>
-              </div>
-            ) : (
-              <button
-                onClick={handleNotarizeDpr}
-                disabled={isSealing}
-                className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-bold text-xs rounded-xl transition hover:opacity-95"
-              >
-                {isSealing ? "SEALING LEDGER..." : "NOTARIZE DAILY PROGRESS REPORT (BSA Sec 63)"}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
+        )}
+      </section>
     </div>
   );
 }
