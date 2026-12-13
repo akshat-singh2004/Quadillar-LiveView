@@ -144,7 +144,7 @@ check("W4", "Live /api/v2/defense-gate & RA-BILL-01 Enforce WhatsApp ₹80k Lien
 
 // W5: Zero-Ghost /executive/war-room & /site/dpr (With Hinglish Bar) Live
 const [pWar, pDpr] = await Promise.all([
-  owner.textGet("/executive/war-room"),
+  seor.textGet("/executive/war-room"),
   seor.textGet("/site/dpr"),
 ]);
 const noGhost = (t) => !/Vanguard|TG-03|JPNIC/i.test(t);
