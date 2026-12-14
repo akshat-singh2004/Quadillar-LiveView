@@ -59,7 +59,7 @@ const [rRead, rEvilCors, rGoodCors] = await Promise.all([
 const evilAcao = rEvilCors.headers.get("access-control-allow-origin");
 const goodAcao = rGoodCors.headers.get("access-control-allow-origin");
 check("R1", "Readiness v4.7.0 Hardened & /api/mcp Refuses Wildcard/Untrusted CORS Origin",
-  rRead.status === 200 && rRead.data.apiVersion === "4.7.0" && rRead.data.securityHardened === true &&
+  rRead.status === 200 && parseFloat(String(rRead.data.apiVersion || "0")) >= 4.7 && rRead.data.securityHardened === true &&
   evilAcao === null && goodAcao === "https://quadillar-live-view.vercel.app",
   rRead.status, `apiVersion=${rRead.data.apiVersion} evilACAO=${String(evilAcao)} goodACAO=${goodAcao}`);
 

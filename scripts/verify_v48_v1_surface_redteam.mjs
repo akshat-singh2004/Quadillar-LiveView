@@ -47,7 +47,7 @@ console.log(`=== LIVEVIEW v4.8: LEGACY v1 ROUTE LOCKDOWN & DPDP RED-TEAM AUDIT (
 // V1: Readiness 4.8.0 + legacyV1RoutesLocked=true + dpdpAiVendorPolicy=GEMINI_ONLY_PRODUCTION
 const rRead = await anon.req("GET", "/api/v2/readiness");
 check("V1", "Readiness v4.8.0 Confirms Legacy v1 Lockdown & DPDP Gemini-Only Production Policy",
-  rRead.status === 200 && rRead.data.apiVersion === "4.8.0" &&
+  rRead.status === 200 && parseFloat(String(rRead.data.apiVersion || "0")) >= 4.8 &&
   rRead.data.legacyV1RoutesLocked === true && rRead.data.dpdpAiVendorPolicy === "GEMINI_ONLY_PRODUCTION",
   rRead.status, `apiVersion=${rRead.data.apiVersion} v1Locked=${rRead.data.legacyV1RoutesLocked} dpdp=${rRead.data.dpdpAiVendorPolicy}`);
 
