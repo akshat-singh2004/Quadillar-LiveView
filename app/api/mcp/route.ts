@@ -1,5 +1,7 @@
 import { checkRateLimit, extractClientIp, rateLimitExceededResponse } from "@/lib/server/securityGuard";
+import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { getGovernorState } from "@/lib/repositories/governorRepo";
 import { buildSiteOntologyGraph, simulateScenarioFork, traceBlastRadius } from "@/lib/domain/ontologyEngine";
@@ -42,15 +44,62 @@ export const dynamic = "force-dynamic";
 const MCP_PROTOCOL_VERSION = "2025-03-26";
 const SERVER_INFO = {
   name: "quadillar-liveview-mcp",
-  version: "4.6.0",
+  version: "4.7.0",
   title: "Quadillar LiveView Construction Operating Kernel MCP",
 };
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id",
-};
+const ALLOWED_MCP_ORIGINS = new Set(
+  [
+    "https://quadillar-live-view.vercel.app",
+    "https://liveview.quadillarcontech.me",
+    "https://quadillarcontech.me",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, ""),
+  ].filter(Boolean) as string[]
+);
+
+const TENANT_SCOPED_MCP_TOOLS = new Set([
+  "get_project_escrow_status",
+  "get_live_governor_state",
+  "trace_causal_blast_radius",
+  "simulate_governor_shock",
+  "verify_audit_hash_chain",
+  "run_triangulation_audit",
+  "verify_section_65b_hash",
+  "audit_project_ledger_kpis",
+  "audit_offline_sync_resilience",
+  "evaluate_commercial_defense_gate",
+]);
+
+function buildMcpCorsHeaders(req?: NextRequest | Request): Record<string, string> {
+  const origin = req?.headers.get("origin")?.trim() || "";
+  const headers: Record<string, string> = {
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id",
+    Vary: "Origin",
+  };
+  if (origin && ALLOWED_MCP_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Credentials"] = "true";
+  }
+  return headers;
+}
+
+function verifyMcpBearerToken(req: NextRequest): boolean {
+  const secret = (process.env.MCP_API_SECRET || process.env.ADMIN_API_SECRET || process.env.ADMIN_SEED_TOKEN || "").trim();
+  if (!secret) return false;
+  const auth = req.headers.get("authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!token) return false;
+  const a = Buffer.from(token, "utf8");
+  const b = Buffer.from(secret, "utf8");
+  if (a.length !== b.length) {
+    crypto.timingSafeEqual(a, a);
+    return false;
+  }
+  return crypto.timingSafeEqual(a, b);
+}
 
 const MCP_TOOLS = [
   {
@@ -1048,11 +1097,12 @@ async function executeTool(name: string, args: Record<string, any>) {
   }
 }
 
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+export async function OPTIONS(req: NextRequest) {
+  return new NextResponse(null, { status: 204, headers: buildMcpCorsHeaders(req) });
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const cors = buildMcpCorsHeaders(req);
   return NextResponse.json(
     {
       protocol: "Model Context Protocol (JSON-RPC 2.0)",
@@ -1074,11 +1124,12 @@ export async function GET() {
         },
       },
     },
-    { status: 200, headers: CORS_HEADERS }
+    { status: 200, headers: cors }
   );
 }
 
 export async function POST(req: NextRequest) {
+  const cors = buildMcpCorsHeaders(req);
   const __rl = await checkRateLimit(extractClientIp(req), { bucket: "mcp_rpc", limit: 60, windowSec: 60 });
   if (!__rl.allowed) return rateLimitExceededResponse(__rl);
 
@@ -1092,7 +1143,7 @@ export async function POST(req: NextRequest) {
         id: null,
         error: { code: -32700, message: "Parse error: invalid JSON payload" },
       },
-      { status: 400, headers: CORS_HEADERS }
+      { status: 400, headers: cors }
     );
   }
 
@@ -1112,14 +1163,14 @@ export async function POST(req: NextRequest) {
             serverInfo: SERVER_INFO,
           },
         },
-        { status: 200, headers: CORS_HEADERS }
+        { status: 200, headers: cors }
       );
     }
 
     if (method === "notifications/initialized" || method === "ping") {
       return NextResponse.json(
         { jsonrpc: "2.0", id, result: {} },
-        { status: 200, headers: CORS_HEADERS }
+        { status: 200, headers: cors }
       );
     }
 
@@ -1130,7 +1181,7 @@ export async function POST(req: NextRequest) {
           id,
           result: { tools: MCP_TOOLS },
         },
-        { status: 200, headers: CORS_HEADERS }
+        { status: 200, headers: cors }
       );
     }
 
@@ -1138,6 +1189,47 @@ export async function POST(req: NextRequest) {
       const toolName = String(params.name || "");
       const toolArgs =
         params.arguments && typeof params.arguments === "object" ? params.arguments : {};
+
+      const requiresTenantAuth =
+        TENANT_SCOPED_MCP_TOOLS.has(toolName) ||
+        (toolName === "query_autodesk_aps_model" && String(toolArgs.action || "STATUS").toUpperCase() !== "STATUS");
+
+      if (requiresTenantAuth) {
+        const session = readV2SessionFromRequest(req);
+        const bearerAdmin = verifyMcpBearerToken(req);
+
+        if (!session && !bearerAdmin) {
+          return NextResponse.json(
+            {
+              jsonrpc: "2.0",
+              id,
+              error: {
+                code: -32001,
+                message: `MCP_AUTH_REQUIRED: Tool '${toolName}' accesses tenant project records and requires an authenticated session or Bearer secret.`,
+              },
+            },
+            { status: 401, headers: cors }
+          );
+        }
+
+        if (session && !bearerAdmin) {
+          const requestedPid = String(toolArgs.project_id || "").trim();
+          if (requestedPid && requestedPid.toLowerCase() !== session.projectId.toLowerCase()) {
+            return NextResponse.json(
+              {
+                jsonrpc: "2.0",
+                id,
+                error: {
+                  code: -32003,
+                  message: `MCP_CROSS_TENANT_FORBIDDEN: Authenticated session for '${session.projectId}' cannot query tenant '${requestedPid}'.`,
+                },
+              },
+              { status: 403, headers: cors }
+            );
+          }
+        }
+      }
+
       const output = await executeTool(toolName, toolArgs);
 
       return NextResponse.json(
@@ -1150,7 +1242,7 @@ export async function POST(req: NextRequest) {
             isError: false,
           },
         },
-        { status: 200, headers: CORS_HEADERS }
+        { status: 200, headers: cors }
       );
     }
 
@@ -1160,7 +1252,7 @@ export async function POST(req: NextRequest) {
         id,
         error: { code: -32601, message: `Method not found: ${method}` },
       },
-      { status: 404, headers: CORS_HEADERS }
+      { status: 404, headers: cors }
     );
   } catch (err: any) {
     return NextResponse.json(
@@ -1169,7 +1261,7 @@ export async function POST(req: NextRequest) {
         id,
         error: { code: -32603, message: err?.message || "Internal MCP server error" },
       },
-      { status: 500, headers: CORS_HEADERS }
+      { status: 500, headers: cors }
     );
   }
 }

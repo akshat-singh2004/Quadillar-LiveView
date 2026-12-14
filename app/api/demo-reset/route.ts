@@ -8,6 +8,12 @@ export const runtime = "nodejs";
 const getServerSupabase = getSupabaseAdmin;
 
 export async function POST(req: Request) {
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { ok: false, code: "DEMO_ENDPOINT_DISABLED_IN_PRODUCTION", error: "Demo reset and fixture seeding endpoints are permanently disabled in production." },
+      { status: 403 }
+    );
+  }
   const auth = verifyServerSecret(req, "ADMIN_API_SECRET", { allowPublicDemoResetHeader: true });
   if (!auth.allowed) {
     return NextResponse.json({ error: auth.reason || "Unauthorized demo reset request" }, { status: 401 });

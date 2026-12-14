@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "v47_security_lockdown",
+      label: "Depth-First Security Lockdown (MCP Auth, Strict CORS, Server-Verified Payouts & Zero Demo PINs)",
+      status: "LIVE",
+      detail: "Strict origin CORS, 401/403 tenant-locked MCP, server-verified RA Bill payout gate, fail-closed auth & prod-disabled demo routes.",
+    },
+    {
       id: "whatsapp_vernacular_gateway",
       label: "Signed WhatsApp Cloud API Webhook & Live Defense War Room",
       status: "LIVE",
@@ -93,7 +99,7 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.6 Deterministic Tool Kernel (/api/mcp)",
+      label: "MCP v4.7 Hardened Tool Kernel (/api/mcp)",
       status: "LIVE",
       detail: "30 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
@@ -176,14 +182,18 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.6.0",
+    { ok: true, apiVersion: "4.7.0",
     shellZeroGhost: true,
     repoZeroGhost: true,
     ledgerChainCanonical: true,
     maxBimPayloadMb: 2048,
     offlineFieldSurvivalHours: 168,
     giantExploitSuite: true,
-    whatsappWebhookReady: true, liveCount, totalRails: rails.length, rails },
+    whatsappWebhookReady: true,
+    securityHardened: true,
+    mcpAuthEnforced: true,
+    demoEndpointsDisabled: true,
+    payoutServerVerified: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
+import type { RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import {
   EscrowPayoutGateInput,
@@ -11,29 +14,126 @@ import { claimAtomicLock } from "@/lib/governance/atomicClaimLock";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const PAYOUT_AUTHORIZED_ROLES = new Set(["HOMEOWNER", "QS_FINANCE"]);
+
 export async function POST(req: NextRequest) {
   try {
+    // 1) Mandatory authenticated session + strict commercial disbursement RBAC
+    const session = readV2SessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json(
+        { ok: false, code: "SESSION_REQUIRED", decision: "BLOCKED_UNAUTHENTICATED", error: "Authenticated project session required for milestone payout execution." },
+        { status: 401 }
+      );
+    }
+    if (!PAYOUT_AUTHORIZED_ROLES.has(session.role)) {
+      return NextResponse.json(
+        { ok: false, code: "PAYOUT_ROLE_FORBIDDEN", decision: "BLOCKED_RBAC", error: `Role '${session.role}' cannot authorize milestone payouts. Requires HOMEOWNER or QS_FINANCE.` },
+        { status: 403 }
+      );
+    }
+
     const parsed = await parseJsonObject(req);
     if (!parsed.ok) return parsed.response;
-    const body = parsed.data as Partial<EscrowPayoutGateInput>;
+    const body = parsed.data as Partial<EscrowPayoutGateInput> & { raBillEntryId?: string };
 
     if (body.openNcrIds !== undefined && !Array.isArray(body.openNcrIds)) {
       return NextResponse.json({ ok: false, error: "openNcrIds must be a string array." }, { status: 400 });
     }
-    const projectId = String(body.projectId || "").trim().toLowerCase();
-    if (!projectId) {
-      return NextResponse.json({ ok: false, error: "projectId is required for escrow execution." }, { status: 400 });
+    const requestedProjectId = String(body.projectId || session.projectId).trim().toLowerCase();
+    if (requestedProjectId !== session.projectId.toLowerCase()) {
+      return NextResponse.json(
+        { ok: false, code: "CROSS_TENANT_PAYOUT_FORBIDDEN", decision: "BLOCKED_TENANT_ISOLATION", error: "Cannot execute payout for a project outside your active session." },
+        { status: 403 }
+      );
     }
-    const milestoneId = String(body.milestoneId || "MS-04-SLAB").trim();
-    const milestoneLabel = String(body.milestoneLabel || "Milestone Escrow Release").trim();
+    const projectId = session.projectId.toLowerCase();
+
+    const milestoneId = String(body.milestoneId || "").trim();
+    if (!milestoneId) {
+      return NextResponse.json({ ok: false, code: "MILESTONE_ID_REQUIRED", error: "Explicit milestoneId is required." }, { status: 400 });
+    }
+    const milestoneLabel = String(body.milestoneLabel || "Milestone Payout Gate Release").trim();
     const contractorName = String(body.contractorName || "Contractor").trim();
-    const fundAccountId = body.fundAccountId !== undefined ? String(body.fundAccountId).trim() : "fa_quadillar_demo_001";
-    const amountInr = Number(body.amountInr ?? 0);
+    const fundAccountId = String(body.fundAccountId || "").trim();
+    if (!fundAccountId || /demo/i.test(fundAccountId) || !/^fa_[a-zA-Z0-9_]{6,}$/.test(fundAccountId)) {
+      return NextResponse.json(
+        { ok: false, code: "INVALID_OR_DEMO_BENEFICIARY", error: "A valid non-demo RazorpayX fundAccountId (fa_...) is required." },
+        { status: 400 }
+      );
+    }
     const mode = body.mode === "IMPS" || body.mode === "RTGS" || body.mode === "UPI" ? body.mode : "NEFT";
 
-    let gateStatus: "LOCKED" | "CLEARED" = body.gateStatus === "CLEARED" ? "CLEARED" : "LOCKED";
-    let withholdingLienInr = Number(body.withholdingLienInr ?? (gateStatus === "LOCKED" ? 450000 : 0));
-    let openNcrIds: string[] = Array.isArray(body.openNcrIds) ? body.openNcrIds.map(String) : [];
+    // 2) Server-side verification against persisted canonical SHA-256 project ledger (never trust client amount/hash)
+    const { snapshot } = await loadProjectLedgerSnapshot(session.projectId);
+    if (!snapshot.chainVerification.valid) {
+      return NextResponse.json(
+        { ok: false, code: "LEDGER_CHAIN_TAMPERED", decision: "BLOCKED_BY_INTEGRITY_GATE", error: "Canonical SHA-256 ledger integrity check failed; payout frozen." },
+        { status: 409 }
+      );
+    }
+    if (snapshot.totalActiveLienInr > 0) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "BLOCKED_BY_ACTIVE_LEDGER_LIEN",
+          decision: "BLOCKED_BY_PAYOUT_GATE",
+          totalActiveLienInr: snapshot.totalActiveLienInr,
+          activeLienIds: snapshot.activeLiens.map((l) => l.holdId),
+          error: `Active Clause 42 / Offline / WhatsApp NCR lien (INR ${snapshot.totalActiveLienInr}) blocks milestone disbursement.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL");
+    const targetEntry = body.raBillEntryId
+      ? raEntries.find((e) => e.entryId === String(body.raBillEntryId).trim())
+      : raEntries[raEntries.length - 1];
+
+    if (!targetEntry) {
+      return NextResponse.json(
+        { ok: false, code: "CERTIFIED_RA_BILL_REQUIRED", decision: "BLOCKED_NO_CERTIFIED_BILL", error: "A persisted, certified RA Bill in the project ledger is required before payout release." },
+        { status: 409 }
+      );
+    }
+    const certifiedBill = targetEntry.payload as RaBillCascadeResult;
+    if (certifiedBill.summary.paymentGateStatus !== "RELEASE_ELIGIBLE") {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "RA_BILL_NOT_RELEASE_ELIGIBLE",
+          decision: "BLOCKED_BY_BILL_GATE",
+          paymentGateStatus: certifiedBill.summary.paymentGateStatus,
+          error: `RA Bill '${certifiedBill.raBillNumber}' status is '${certifiedBill.summary.paymentGateStatus}', not RELEASE_ELIGIBLE.`,
+        },
+        { status: 409 }
+      );
+    }
+
+    const certifiedNetInr = certifiedBill.summary.netPayableRtgsInr;
+    const requestedAmountInr = body.amountInr !== undefined ? Number(body.amountInr) : certifiedNetInr;
+    if (!Number.isFinite(requestedAmountInr) || Math.abs(requestedAmountInr - certifiedNetInr) > 1) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "PAYOUT_AMOUNT_MISMATCH",
+          decision: "BLOCKED_AMOUNT_TAMPER",
+          requestedAmountInr,
+          certifiedAmountInr: certifiedNetInr,
+          error: `Requested payout (INR ${requestedAmountInr}) does not match server-certified RA Bill net payable (INR ${certifiedNetInr}).`,
+        },
+        { status: 409 }
+      );
+    }
+
+    const amountInr = certifiedNetInr;
+    // Bind evidenceSha256 strictly from the server-verified canonical SHA-256 ledger chain
+    body.evidenceSha256 = targetEntry.chainSha256;
+
+    let gateStatus: "LOCKED" | "CLEARED" = "CLEARED";
+    let withholdingLienInr = 0;
+    let openNcrIds: string[] = [];
 
     // Strict Fail-Closed: ALWAYS enforce live Supabase ncr_escrow_gates check
     const supabase = getSupabaseAdmin();

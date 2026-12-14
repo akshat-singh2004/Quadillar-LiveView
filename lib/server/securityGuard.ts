@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 export const DEMO_DEFAULT_DIRECTOR_PIN = "4220";
+const BANNED_DEMO_PINS = new Set(["4220", "3110", "1100", "1000", "1122", "3344", "0000", "1234"]);
+const IS_PROD = process.env.NODE_ENV === "production";
 
 export interface RateLimitPolicy {
   bucket: string;
@@ -42,7 +44,7 @@ export function getDirectorPinStatus(): {
   return {
     pinMode: configured ? "production_env" : "demo_default",
     customPinConfigured: configured,
-    demoHint: configured ? null : DEMO_DEFAULT_DIRECTOR_PIN,
+    demoHint: IS_PROD || configured ? null : DEMO_DEFAULT_DIRECTOR_PIN,
   };
 }
 
@@ -62,6 +64,13 @@ export function verifyDirectorPin(
   overrideExpectedPin?: string
 ): { authorized: boolean; pinMode: "production_env" | "demo_default"; reason?: string } {
   const envPin = overrideExpectedPin ?? process.env.DIRECTOR_ACTION_PIN?.trim();
+  if (IS_PROD && (!envPin || BANNED_DEMO_PINS.has(envPin))) {
+    return {
+      authorized: false,
+      pinMode: "demo_default",
+      reason: "Production DIRECTOR_ACTION_PIN is unset or uses a banned demo PIN; failing closed.",
+    };
+  }
   const pinMode: "production_env" | "demo_default" = envPin ? "production_env" : "demo_default";
   const expected = envPin || DEMO_DEFAULT_DIRECTOR_PIN;
   const candidate = (suppliedPin || "").trim();
@@ -262,7 +271,7 @@ export const RBAC_ACTION_MATRIX: Record<OperatorRole, KineticActionType[]> = {
 
 export function normalizeOperatorRole(raw?: string | null): OperatorRole | null {
   const cleaned = (raw || "").trim().toUpperCase();
-  if (!cleaned) return "DIRECTOR"; // Backward-compatible default when role header omitted
+  if (!cleaned) return "AUDITOR"; // Least-privilege default when role header omitted
   if (cleaned === "DIRECTOR" || cleaned === "SITE_ENGINEER" || cleaned === "AUDITOR") {
     return cleaned;
   }
@@ -303,14 +312,14 @@ export function getRbacStatus() {
     roles[role] = {
       pinMode: configured ? "production_env" : "demo_default",
       customPinConfigured: configured,
-      demoHint: configured ? null : DEMO_ROLE_PINS[role],
+      demoHint: IS_PROD || configured ? null : DEMO_ROLE_PINS[role],
       allowedActions: RBAC_ACTION_MATRIX[role],
     };
   }
 
   return {
     enforced: true,
-    defaultRoleWhenOmitted: "DIRECTOR" as OperatorRole,
+    defaultRoleWhenOmitted: "AUDITOR" as OperatorRole,
     roles,
   };
 }
@@ -341,6 +350,16 @@ export function authorizeOperatorAction(params: {
   }
 
   const envPin = getEnvPinForRole(role, params.overrideEnvPins);
+  if (IS_PROD && (!envPin || BANNED_DEMO_PINS.has(envPin))) {
+    return {
+      authorized: false,
+      httpStatus: 401,
+      role,
+      pinMode: "demo_default",
+      allowedActionsForRole: RBAC_ACTION_MATRIX[role],
+      reason: `Production ${role} PIN is unset or uses a banned demo PIN; failing closed.`,
+    };
+  }
   const pinMode: "production_env" | "demo_default" = envPin ? "production_env" : "demo_default";
   const expectedPin = envPin || DEMO_ROLE_PINS[role];
   const candidate = (params.suppliedPin || "").trim();
