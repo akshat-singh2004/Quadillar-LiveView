@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { checkRateLimit, extractClientIp, rateLimitExceededResponse } from "@/lib/server/securityGuard";
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type, Schema } from "@google/genai";
@@ -441,6 +442,8 @@ function buildPortfolioDeterministicSynthesis(params: {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const __rl = await checkRateLimit(extractClientIp(req), { bucket: "quadmax_ai", limit: 20, windowSec: 60 });
   if (!__rl.allowed) return rateLimitExceededResponse(__rl);
 

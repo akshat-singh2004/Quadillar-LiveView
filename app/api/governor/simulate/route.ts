@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest } from "next/server";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/server/http";
 import { getGovernorState } from "@/lib/repositories/governorRepo";
@@ -8,6 +9,8 @@ import type { MolecularInput } from "@/lib/engines/molecularGovernor";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const body = await readJsonBody<{
     projectId?: string;
     scenarioName?: string;

@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { findBimZone } from "@/lib/grounding/bimZoneRegistry";
@@ -14,6 +15,8 @@ function getServerSupabase() {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const body = await req.json();
     const record = body.record as FieldGroundingRecord | undefined;

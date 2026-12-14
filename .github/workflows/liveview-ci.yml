@@ -49,3 +49,5 @@ jobs:
         run: node scripts/verify_v46_whatsapp_warroom.mjs
       - name: Run v4.7 Hostile Red-Team Security Audit
         run: node scripts/verify_v47_redteam_security.mjs
+      - name: Run v4.8 Legacy v1 Surface & DPDP Red-Team Audit
+        run: node scripts/verify_v48_v1_surface_redteam.mjs

@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { GoogleGenAI } from "@google/genai";
@@ -133,6 +134,8 @@ function normalizeGeminiPayload(raw: any, projectId: string, submitterId: string
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
@@ -580,6 +583,8 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   const secret = process.env.ADMIN_SEED_TOKEN;
   const authorized = secret
     ? req.headers.get("authorization") === `Bearer ${secret}`

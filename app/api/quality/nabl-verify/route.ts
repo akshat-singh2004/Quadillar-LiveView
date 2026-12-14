@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import { auditNablCubeReport, CubeAuditInput } from "@/lib/governance/nablUlrVerifier";
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
@@ -8,6 +9,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const parsed = await parseJsonObject(req);
     if (!parsed.ok) return parsed.response;

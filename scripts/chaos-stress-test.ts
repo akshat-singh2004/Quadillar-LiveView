@@ -543,7 +543,7 @@ async function runChaosSuite() {
 
     // 60 burst calls to 10-site /api/portfolio/rollup
     const tRoll0 = performance.now();
-    const rollupResps = await Promise.all(Array.from({ length: 60 }, () => getPortfolioRollup()));
+    const rollupResps = await Promise.all(Array.from({ length: 60 }, () => getPortfolioRollup(new Request("http://localhost:3000/api/portfolio/rollup"))));
     const rollupMs = Math.round(performance.now() - tRoll0);
     const rollupOk = rollupResps.filter((r) => r.status === 200).length;
 

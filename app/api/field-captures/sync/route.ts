@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest } from "next/server";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/server/http";
 import {
@@ -20,12 +21,16 @@ const SYNC_RATE_POLICY = {
   windowSec: 60,
 };
 
-export async function GET() {
+export async function GET(req: Request) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const result = await listFieldEvidencePackets(30);
   return jsonOk(result);
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   const rl = await checkRateLimit(extractClientIp(req), SYNC_RATE_POLICY);
   if (!rl.allowed) return rateLimitExceededResponse(rl);
   const rlHeaders = buildRateLimitHeaders(rl);

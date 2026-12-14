@@ -1,3 +1,12 @@
+// DPDP Act 2023 Data-Residency Guard: in production, block unvetted/free-tier third-party AI processors
+// (DeepSeek, OpenRouter :free, Groq, free NVIDIA NIM) and route exclusively through Google Gemini.
+function readOptionalUnvettedVendorKey(envKey: string): string {
+  if (process.env.NODE_ENV === "production" && process.env.ALLOW_UNVETTED_AI_VENDORS !== "true") {
+    return "";
+  }
+  return (process.env[envKey] || "").trim();
+}
+
 import { GoogleGenAI } from "@google/genai";
 
 export type AiTaskTier = "fast_sensory" | "deep_reasoning" | "vision_forensic";
@@ -51,9 +60,9 @@ function getOpenAiCompatChain(tier: AiTaskTier): OpenAiCompatProvider[] {
   const chain: OpenAiCompatProvider[] = [];
 
   // Provider #2: NVIDIA NIM (Free dev tier via build.nvidia.com -> nvapi- key)
-  if (process.env.NVIDIA_API_KEY) {
+  if (readOptionalUnvettedVendorKey("NVIDIA_API_KEY")) {
     const baseUrl = (process.env.NVIDIA_BASE_URL || "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
-    const apiKey = process.env.NVIDIA_API_KEY;
+    const apiKey = readOptionalUnvettedVendorKey("NVIDIA_API_KEY");
 
     if (tier === "deep_reasoning") {
       chain.push({
@@ -96,7 +105,7 @@ function getOpenAiCompatChain(tier: AiTaskTier): OpenAiCompatProvider[] {
   }
 
   // Provider #3: OpenRouter Free Models (Strictly :free endpoints by default)
-  if (process.env.OPENROUTER_API_KEY) {
+  if (readOptionalUnvettedVendorKey("OPENROUTER_API_KEY")) {
     const model =
       tier === "deep_reasoning"
         ? process.env.OPENROUTER_REASONING_MODEL || "nvidia/nemotron-3-ultra-550b-a55b:free"
@@ -107,17 +116,17 @@ function getOpenAiCompatChain(tier: AiTaskTier): OpenAiCompatProvider[] {
     chain.push({
       id: "openrouter",
       baseUrl: "https://openrouter.ai/api/v1",
-      apiKey: process.env.OPENROUTER_API_KEY,
+      apiKey: readOptionalUnvettedVendorKey("OPENROUTER_API_KEY"),
       model,
     });
   }
 
   // Optional Direct Providers (DeepSeek / Groq / Local Ollama)
-  if (process.env.DEEPSEEK_API_KEY) {
+  if (readOptionalUnvettedVendorKey("DEEPSEEK_API_KEY")) {
     chain.push({
       id: "deepseek",
       baseUrl: (process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com/v1").replace(/\/$/, ""),
-      apiKey: process.env.DEEPSEEK_API_KEY,
+      apiKey: readOptionalUnvettedVendorKey("DEEPSEEK_API_KEY"),
       model:
         tier === "deep_reasoning"
           ? process.env.DEEPSEEK_REASONING_MODEL || "deepseek-reasoner"
@@ -125,11 +134,11 @@ function getOpenAiCompatChain(tier: AiTaskTier): OpenAiCompatProvider[] {
     });
   }
 
-  if (process.env.GROQ_API_KEY) {
+  if (readOptionalUnvettedVendorKey("GROQ_API_KEY")) {
     chain.push({
       id: "groq",
       baseUrl: "https://api.groq.com/openai/v1",
-      apiKey: process.env.GROQ_API_KEY,
+      apiKey: readOptionalUnvettedVendorKey("GROQ_API_KEY"),
       model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
     });
   }
@@ -163,10 +172,10 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 export function getAiRouterDiagnostics() {
   const configuredProviders: string[] = [];
   if (process.env.GEMINI_API_KEY) configuredProviders.push("gemini");
-  if (process.env.NVIDIA_API_KEY) configuredProviders.push("nvidia_nim");
-  if (process.env.OPENROUTER_API_KEY) configuredProviders.push("openrouter_free");
-  if (process.env.DEEPSEEK_API_KEY) configuredProviders.push("deepseek");
-  if (process.env.GROQ_API_KEY) configuredProviders.push("groq");
+  if (readOptionalUnvettedVendorKey("NVIDIA_API_KEY")) configuredProviders.push("nvidia_nim");
+  if (readOptionalUnvettedVendorKey("OPENROUTER_API_KEY")) configuredProviders.push("openrouter_free");
+  if (readOptionalUnvettedVendorKey("DEEPSEEK_API_KEY")) configuredProviders.push("deepseek");
+  if (readOptionalUnvettedVendorKey("GROQ_API_KEY")) configuredProviders.push("groq");
   if (process.env.OLLAMA_BASE_URL) configuredProviders.push("ollama");
 
   return {

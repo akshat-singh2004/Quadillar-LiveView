@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import {
   COMPLIANT_TG03_FIXTURE,
@@ -8,6 +9,8 @@ import {
 import { evaluateWindLatch } from "@/lib/server/windLatchStore";
 
 export async function GET(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const mode = req.nextUrl.searchParams.get("mode") || "stress-test";
   const enforce = req.nextUrl.searchParams.get("enforceHttp422") === "true";
 
@@ -27,6 +30,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const body = (await req.json()) as Partial<MolecularInput> & { enforceHttp422?: boolean; clearSafetyLatch?: boolean };
     const { enforceHttp422 = true, clearSafetyLatch = false, ...overrides } = body;

@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { jsonOk } from "@/lib/server/http";
 import { getGovernorState } from "@/lib/repositories/governorRepo";
 import {
@@ -8,7 +9,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(req: Request) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const roster = listPortfolioProjects();
 
   const hydrated = await Promise.all(
