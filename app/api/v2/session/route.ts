@@ -10,6 +10,7 @@ import {
 } from "@/lib/v2/sessionAuth";
 import { readAccountSessionFromRequest } from "@/lib/v2/accountAuth";
 import type { CollaboratorRole } from "@/lib/v2/authorityEngine";
+import { resolveMemberEffectiveCapabilities, type MemberAuthorityRow } from "@/lib/v2/rbacEngine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -88,18 +89,57 @@ export async function POST(req: NextRequest) {
       .update({ claimed_at: new Date().toISOString() })
       .eq("token_hash", tokenHash);
 
+    const resolvedAuth = resolveMemberEffectiveCapabilities(member as MemberAuthorityRow);
     const sessionPayload = {
       projectId: String(member.project_id),
       actorId: String(member.actor_id),
       role: member.role as CollaboratorRole,
       displayName: String(member.display_name),
+      authorityTier: resolvedAuth.authorityTier,
+      consoleAccess: resolvedAuth.effectiveCapabilities.has("VIEW_PRO_CONSOLE"),
     };
     const res = NextResponse.json({ ok: true, session: sessionPayload });
     attachV2SessionCookie(res, sessionPayload);
     return res;
   }
 
-  // CREATE_INVITE — Owner / Architect / QS mints a fresh role-scoped invite link for a collaborator
+  // REFRESH_SESSION — Re-signs session cookie with latest live DB authorityTier & consoleAccess
+  if (action === "REFRESH_SESSION") {
+    const session = readV2SessionFromRequest(req);
+    if (!session) {
+      return NextResponse.json({ ok: false, code: "SESSION_REQUIRED", error: "No active project session." }, { status: 401 });
+    }
+    const { data: liveMember } = await supabase
+      .from("v2_project_members")
+      .select("*")
+      .eq("project_id", session.projectId)
+      .eq("actor_id", session.actorId)
+      .eq("active", true)
+      .maybeSingle();
+    if (!liveMember) {
+      const res = NextResponse.json({ ok: false, code: "MEMBER_REVOKED_OR_INACTIVE", error: "Access revoked." }, { status: 403 });
+      clearV2SessionCookie(res);
+      return res;
+    }
+    const resolvedAuth = resolveMemberEffectiveCapabilities(liveMember as MemberAuthorityRow);
+    const sessionPayload = {
+      projectId: String(liveMember.project_id),
+      actorId: String(liveMember.actor_id),
+      role: liveMember.role as CollaboratorRole,
+      displayName: String(liveMember.display_name),
+      authorityTier: resolvedAuth.authorityTier,
+      consoleAccess: resolvedAuth.effectiveCapabilities.has("VIEW_PRO_CONSOLE"),
+    };
+    const res = NextResponse.json({
+      ok: true,
+      session: sessionPayload,
+      effectiveCapabilities: resolvedAuth.effectiveCapabilitiesList,
+    });
+    attachV2SessionCookie(res, sessionPayload);
+    return res;
+  }
+
+  // CREATE_INVITE — Primary Owner / Endorsed Admin / MANAGE_TEAM_AND_ROLES mints invite link
   if (action === "CREATE_INVITE") {
     const session = readV2SessionFromRequest(req);
     if (!session) {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { resolveLiveProjectMemberAuthority } from "@/lib/v2/rbacEngine";
 import { readAccountSessionFromRequest } from "@/lib/v2/accountAuth";
 import { verifyServerSecret } from "@/lib/server/security";
 

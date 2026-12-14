@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { authorizeProjectMemberCapability, resolveLiveProjectMemberAuthority } from "@/lib/v2/rbacEngine";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import {
   ingestOfflineFieldBatch,
@@ -55,23 +56,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = readV2SessionFromRequest(req);
-  if (!session) {
-    return NextResponse.json(
-      { ok: false, code: "SESSION_REQUIRED", error: "Active project session required to sync offline field captures." },
-      { status: 401 }
-    );
-  }
-  if (!WRITE_ROLES.has(session.role)) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "OFFLINE_SYNC_FORBIDDEN",
-        error: `Role '${session.role}' cannot commit field DPR/NCR captures into the project ledger.`,
-      },
-      { status: 403 }
-    );
-  }
+  const authz = await authorizeProjectMemberCapability(req, "LOG_FIELD_DPR_WHATSAPP", "OFFLINE_SYNC_FORBIDDEN");
+  if (!authz.ok) return authz.response;
+  const session = authz.authority.session;
 
   const parsed = await parseJsonObject(req);
   if (!parsed.ok) return parsed.response;

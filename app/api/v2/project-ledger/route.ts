@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { authorizeProjectMemberCapability, resolveLiveProjectMemberAuthority, type ProjectCapability } from "@/lib/v2/rbacEngine";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { computeClause42Reconciliation, type Clause42ItemInput } from "@/lib/v2/clause42EotEngine";
 import {
@@ -19,13 +20,9 @@ export const dynamic = "force-dynamic";
 const WRITE_ROLES = new Set(["SEOR", "ARCHITECT", "MEP_ENGINEER", "QS_FINANCE", "CONTRACTOR"]);
 
 export async function GET(req: NextRequest) {
-  const session = readV2SessionFromRequest(req);
-  if (!session) {
-    return NextResponse.json(
-      { ok: false, code: "SESSION_REQUIRED", error: "Active project session required." },
-      { status: 401 }
-    );
-  }
+  const live = await resolveLiveProjectMemberAuthority(req);
+  if (!live.ok) return live.response;
+  const session = live.authority.session;
 
   try {
     const { snapshot, dbQueryLatencyMs } = await loadProjectLedgerSnapshot(session.projectId);
@@ -54,21 +51,19 @@ export async function POST(req: NextRequest) {
       { status: 401 }
     );
   }
-  if (!WRITE_ROLES.has(session.role)) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "LEDGER_WRITE_FORBIDDEN",
-        error: `Role '${session.role}' has read-only ledger access. Technical or commercial role required to certify entries.`,
-      },
-      { status: 403 }
-    );
-  }
 
   const parsed = await parseJsonObject(req);
   if (!parsed.ok) return parsed.response;
 
   const action = String(parsed.data.action || "").trim().toUpperCase();
+  const requiredCap: ProjectCapability =
+    action === "PERSIST_CLAUSE42"
+      ? "ISSUE_NCR_AND_LIEN"
+      : action === "RESOLVE_HOLD"
+      ? "RESOLVE_NCR_LIEN"
+      : "CERTIFY_EMB_AND_RABILL";
+  const authz = await authorizeProjectMemberCapability(req, requiredCap, "LEDGER_WRITE_FORBIDDEN");
+  if (!authz.ok) return authz.response;
 
   try {
     if (action === "PERSIST_CLAUSE42") {

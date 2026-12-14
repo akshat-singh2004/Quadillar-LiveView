@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccountToken, V2_ACCOUNT_COOKIE } from "@/lib/v2/accountAuth";
+import { verifyV2SessionToken, V2_SESSION_COOKIE } from "@/lib/v2/sessionAuth";
 
 const PUBLIC_PAGE_PREFIXES = ["/login", "/verify"];
 
@@ -19,7 +20,9 @@ export async function proxy(request: NextRequest) {
 
   const accountCookie = request.cookies.get(V2_ACCOUNT_COOKIE)?.value;
   const account = await verifyAccountToken(accountCookie);
-  const hasProjectSession = Boolean(request.cookies.get("qdl_v2_session")?.value);
+  const projectSession = verifyV2SessionToken(request.cookies.get(V2_SESSION_COOKIE)?.value);
+  const hasProjectSession = Boolean(projectSession);
+  const hasConsoleAccess = Boolean(account?.consoleAccess || projectSession?.consoleAccess);
 
   const isPublicPage = PUBLIC_PAGE_PREFIXES.some(
     (p) => pathname === p || pathname.startsWith(`${p}/`)
@@ -67,7 +70,7 @@ export async function proxy(request: NextRequest) {
     isPublicPage;
 
   if (!isCleanOsRoute) {
-    if (!hasProjectSession || !account.consoleAccess) {
+    if (!hasProjectSession || !hasConsoleAccess) {
       const dest = request.nextUrl.clone();
       dest.pathname = hasProjectSession ? "/" : "/projects";
       dest.search = "";

@@ -10,6 +10,8 @@ export interface V2SessionPayload {
   actorId: string;
   role: CollaboratorRole;
   displayName: string;
+  authorityTier?: "PRIMARY_OWNER" | "ENDORSED_ADMIN" | "MEMBER";
+  consoleAccess?: boolean;
   iat: number;
   exp: number;
 }

@@ -51,3 +51,5 @@ jobs:
         run: node scripts/verify_v47_redteam_security.mjs
       - name: Run v4.8 Legacy v1 Surface & DPDP Red-Team Audit
         run: node scripts/verify_v48_v1_surface_redteam.mjs
+      - name: Run v4.9 Delegated Authority & Anti-Escalation Red-Team Audit
+        run: node scripts/verify_v49_delegated_rbac.mjs
