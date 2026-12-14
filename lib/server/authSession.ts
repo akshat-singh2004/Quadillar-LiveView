@@ -40,7 +40,13 @@ export interface RejectedOperatorIdentity {
 export type OperatorIdentityResolution = ResolvedOperatorIdentity | RejectedOperatorIdentity;
 
 export function isStrictSupabaseAuthRequired(overrideFlag?: string): boolean {
-  const raw = (overrideFlag ?? process.env.REQUIRE_SUPABASE_AUTH ?? "").trim().toLowerCase();
+  if (overrideFlag !== undefined) {
+    const raw = overrideFlag.trim().toLowerCase();
+    return raw === "true" || raw === "1" || raw === "yes";
+  }
+  // Fail-closed in production: never silently downgrade to demo PIN mode if env var is omitted
+  if (process.env.NODE_ENV === "production") return true;
+  const raw = (process.env.REQUIRE_SUPABASE_AUTH ?? "").trim().toLowerCase();
   return raw === "true" || raw === "1" || raw === "yes";
 }
 

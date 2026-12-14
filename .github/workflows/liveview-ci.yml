@@ -47,3 +47,5 @@ jobs:
         run: node scripts/verify_v45_giant_exploit.mjs
       - name: Run v4.6 WhatsApp Webhook & War Room Audit
         run: node scripts/verify_v46_whatsapp_warroom.mjs
+      - name: Run v4.7 Hostile Red-Team Security Audit
+        run: node scripts/verify_v47_redteam_security.mjs

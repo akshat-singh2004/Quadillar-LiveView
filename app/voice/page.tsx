@@ -661,7 +661,7 @@ export default function FieldVoiceIntakePage() {
                     onChange={(e) => {
                       const next = e.target.value as "SITE_ENGINEER" | "DIRECTOR";
                       setRole(next);
-                      setPin(next === "DIRECTOR" ? "4220" : "1122");
+                      setPin("");
                     }}
                     className="w-full px-2 py-1 rounded-md bg-zinc-900 border border-zinc-800 font-mono text-zinc-200"
                   >

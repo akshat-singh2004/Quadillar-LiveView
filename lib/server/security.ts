@@ -1,23 +1,26 @@
+import crypto from "node:crypto";
+
+function timingSafeEqualStr(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, "utf8");
+  const bufB = Buffer.from(b, "utf8");
+  if (bufA.length !== bufB.length) {
+    crypto.timingSafeEqual(bufA, bufA);
+    return false;
+  }
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
 /**
- * Guards destructive or scheduled endpoints (/api/seed, /api/demo-reset, /api/cron/*).
- * - In local development (NODE_ENV !== "production"), allowed unless a secret is explicitly set.
- * - In production, FAILS CLOSED unless Authorization: Bearer <SECRET> or x-admin-secret matches
- *   the configured secret (ADMIN_SEED_TOKEN / ADMIN_API_SECRET / CRON_SECRET).
+ * Guards scheduled or privileged server endpoints (/api/cron/*, internal admin tools).
+ * - In production, ALWAYS FAILS CLOSED unless Authorization: Bearer <SECRET> or x-admin-secret
+ *   matches the configured server secret using constant-time comparison.
+ * - Public demo reset headers are permanently disabled.
  */
 export function verifyServerSecret(
   req: Request,
   envVarName: "ADMIN_API_SECRET" | "CRON_SECRET" = "ADMIN_API_SECRET",
-  opts?: { allowPublicDemoResetHeader?: boolean }
+  _opts?: { allowPublicDemoResetHeader?: boolean }
 ): { allowed: boolean; reason?: string } {
-  // Optional opt-in strictly for public sandbox demos when explicitly enabled in Vercel env
-  if (
-    opts?.allowPublicDemoResetHeader &&
-    process.env.ALLOW_PUBLIC_DEMO_RESET === "true" &&
-    req.headers.get("x-quadillar-reset") === "confirm"
-  ) {
-    return { allowed: true };
-  }
-
   const secret =
     envVarName === "CRON_SECRET"
       ? process.env.CRON_SECRET || process.env.ADMIN_API_SECRET || process.env.ADMIN_SEED_TOKEN
@@ -30,7 +33,7 @@ export function verifyServerSecret(
   if (!secret) {
     return {
       allowed: false,
-      reason: `${envVarName} is not configured in production; endpoint is locked by default.`,
+      reason: `${envVarName} is not configured in production; endpoint is locked fail-closed.`,
     };
   }
 
@@ -38,7 +41,7 @@ export function verifyServerSecret(
   const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
   const headerSecret = req.headers.get("x-admin-secret")?.trim() || "";
 
-  if (bearer === secret || headerSecret === secret) {
+  if ((bearer && timingSafeEqualStr(bearer, secret)) || (headerSecret && timingSafeEqualStr(headerSecret, secret))) {
     return { allowed: true };
   }
 
