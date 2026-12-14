@@ -34,17 +34,19 @@ export async function requireV1ApiSession(
 
   const nextReq = req instanceof NextRequest ? req : new NextRequest(req.url, { headers: req.headers });
 
-  // 2) Active project-scoped session cookie (preferred)
+  // 2) Active project-scoped session cookie (live DB revocation & capability verified)
   const v2Session = readV2SessionFromRequest(nextReq);
   if (v2Session) {
-    if (opts?.requireWriteRole && !WRITE_ROLES.has(v2Session.role)) {
+    const live = await resolveLiveProjectMemberAuthority(nextReq);
+    if (!live.ok) return live;
+    if (opts?.requireWriteRole && !live.authority.effectiveCapabilities.has("LOG_FIELD_DPR_WHATSAPP")) {
       return {
         ok: false,
         response: NextResponse.json(
           {
             ok: false,
             code: "V1_API_WRITE_FORBIDDEN",
-            error: `Role '${v2Session.role}' has read-only access and cannot mutate this field/governance endpoint.`,
+            error: `Role '${live.authority.member.role}' lacks LOG_FIELD_DPR_WHATSAPP capability for this mutation.`,
           },
           { status: 403 }
         ),
@@ -55,7 +57,7 @@ export async function requireV1ApiSession(
       authMode: "v2_project_session",
       projectId: v2Session.projectId,
       actorId: v2Session.actorId,
-      role: v2Session.role,
+      role: live.authority.member.role,
     };
   }
 
