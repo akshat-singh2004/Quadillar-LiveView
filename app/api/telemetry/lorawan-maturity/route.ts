@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -10,6 +11,8 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const __parsed = await parseJsonObject(req);
     if (!__parsed.ok) return __parsed.response;

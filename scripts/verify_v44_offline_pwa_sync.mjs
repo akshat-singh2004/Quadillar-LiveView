@@ -193,7 +193,7 @@ check("O4", "Flaky-4G Replay Deduplicated (0/10 Dupes) + Basement NCR Auto-Froze
 
 // O5: MCP Tool #28 (audit_offline_sync_resilience) + Zero-Ghost /site/dpr Route Live
 const [rMcp28, pDpr] = await Promise.all([
-  anon.json("POST", "/api/mcp", {
+  seor.json("POST", "/api/mcp", {
     jsonrpc: "2.0", id: 28, method: "tools/call",
     params: { name: "audit_offline_sync_resilience", arguments: { project_id: PROJ } },
   }),

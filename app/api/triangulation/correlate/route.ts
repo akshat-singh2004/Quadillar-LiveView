@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/server/http";
 import {
@@ -12,6 +13,8 @@ import { recordAndEvaluateSalamiDrift } from "@/lib/domain/salamiDriftDetector";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const preset = req.nextUrl.searchParams.get("preset") === "clean" ? "clean" : "fraud";
   const fixture = preset === "clean" ? VANGUARD_CLEAN_POUR_FIXTURE : VANGUARD_FRAUD_FIXTURE;
   const report = evaluateFiveWayTriangulation(fixture);
@@ -26,6 +29,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const body = await readJsonBody<{
     input?: Partial<TriangulationInput>;
     preset?: "fraud" | "clean";

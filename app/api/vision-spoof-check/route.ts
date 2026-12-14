@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenAI, Type, Schema } from "@google/genai";
 import crypto from "crypto";
@@ -66,6 +67,8 @@ const SPOOF_RESPONSE_SCHEMA: Schema = {
 };
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const now = new Date().toISOString();
 
   try {

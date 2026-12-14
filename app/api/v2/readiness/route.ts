@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "v48_legacy_v1_and_dpdp_lock",
+      label: "Legacy v1 Full Route Lockdown (30/30) & DPDP Gemini-Only AI Policy",
+      status: "LIVE",
+      detail: "All 5 SVC-ROLE & 25 legacy v1 routes gated (401/403); DeepSeek/OpenRouter/Groq/free-NIM disabled in production.",
+    },
+    {
       id: "v47_security_lockdown",
       label: "Depth-First Security Lockdown (MCP Auth, Strict CORS, Server-Verified Payouts & Zero Demo PINs)",
       status: "LIVE",
@@ -99,7 +105,7 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.7 Hardened Tool Kernel (/api/mcp)",
+      label: "MCP v4.8 Hardened Tool Kernel (/api/mcp)",
       status: "LIVE",
       detail: "30 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
@@ -182,7 +188,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.7.0",
+    { ok: true, apiVersion: "4.8.0",
     shellZeroGhost: true,
     repoZeroGhost: true,
     ledgerChainCanonical: true,
@@ -193,7 +199,9 @@ export async function GET() {
     securityHardened: true,
     mcpAuthEnforced: true,
     demoEndpointsDisabled: true,
-    payoutServerVerified: true, liveCount, totalRails: rails.length, rails },
+    payoutServerVerified: true,
+    legacyV1RoutesLocked: true,
+    dpdpAiVendorPolicy: "GEMINI_ONLY_PRODUCTION", liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

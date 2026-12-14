@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest } from "next/server";
 import { jsonError, jsonOk } from "@/lib/server/http";
 import {
@@ -27,6 +28,8 @@ const DOSSIER_RATE_POLICY = {
 };
 
 export async function GET(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const rl = await checkRateLimit(extractClientIp(req), DOSSIER_RATE_POLICY);
   if (!rl.allowed) return rateLimitExceededResponse(rl);
   const rlHeaders = buildRateLimitHeaders(rl);

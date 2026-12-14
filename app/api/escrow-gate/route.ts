@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import {
@@ -62,6 +63,8 @@ function getServerSupabase() {
 }
 
 export async function GET(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const projectId = req.nextUrl.searchParams.get("project_id") || "";
   const fallbackGate = buildDefaultGate(projectId);
   const supabase = getServerSupabase();
@@ -109,6 +112,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const body = await req.json();
     const action = String(body.action || "");

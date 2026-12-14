@@ -153,7 +153,7 @@ const [rPdf, rXlsx, rTally, rMcp26] = await Promise.all([
   seor.binGet(`/api/v2/project-ledger/export?entryId=${encodeURIComponent(ra2EntryId)}&format=pdf`),
   seor.binGet(`/api/v2/project-ledger/export?entryId=${encodeURIComponent(ra2EntryId)}&format=xlsx`),
   seor.binGet(`/api/v2/project-ledger/export?entryId=${encodeURIComponent(ra2EntryId)}&format=tally-xml`),
-  anon.json("POST", "/api/mcp", { jsonrpc: "2.0", id: 26, method: "tools/call", params: { name: "audit_project_ledger_kpis", arguments: { project_id: PROJ } } }),
+  seor.json("POST", "/api/mcp", { jsonrpc: "2.0", id: 26, method: "tools/call", params: { name: "audit_project_ledger_kpis", arguments: { project_id: PROJ } } }),
 ]);
 const pdfText = rPdf.buf.toString("latin1");
 const xlsxText = rXlsx.buf.toString("latin1");

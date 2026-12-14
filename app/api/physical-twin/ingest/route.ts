@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
@@ -318,6 +319,8 @@ async function locateActiveMilestone(
 }
 
 export async function GET(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   const projectId = (req.nextUrl.searchParams.get("project_id") || "").trim();
   const includeDefault = req.nextUrl.searchParams.get("include_default") !== "false";
   const supabase = getSupabaseAdmin();
@@ -369,6 +372,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   let rawBody: unknown;
   try {
     rawBody = await req.json();

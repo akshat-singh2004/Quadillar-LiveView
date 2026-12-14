@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 import type { MemoryEngram } from "@/lib/memory/quadmaxMemoryCortex";
 
@@ -10,7 +11,9 @@ export function getServerMemorySnapshot(): MemoryEngram[] {
   return [...SERVER_MEMORY_RING];
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   return NextResponse.json({
     ok: true,
     count: SERVER_MEMORY_RING.length,
@@ -19,6 +22,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const body = await req.json().catch(() => null);
     const engram = body?.engram as MemoryEngram | undefined;

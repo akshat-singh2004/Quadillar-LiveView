@@ -161,7 +161,7 @@ const [rMcp27, rMcp26] = await Promise.all([
     jsonrpc: "2.0", id: 27, method: "tools/call",
     params: { name: "plan_direct_s3_bim_upload", arguments: { file_name: "Mega-Tower-550MB.rvt", file_size_bytes: 576716800 } },
   }),
-  anon.json("POST", "/api/mcp", {
+  seor.json("POST", "/api/mcp", {
     jsonrpc: "2.0", id: 26, method: "tools/call",
     params: { name: "audit_project_ledger_kpis", arguments: { project_id: PROJ } },
   }),

@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { NextRequest, NextResponse } from "next/server";
 
 type TestChannel = "sms" | "whatsapp" | "email";
@@ -10,6 +11,8 @@ interface TestRequest {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req, { requireWriteRole: true });
+  if (!__v1Auth.ok) return __v1Auth.response;
   let body: TestRequest;
   try {
     body = (await req.json()) as TestRequest;

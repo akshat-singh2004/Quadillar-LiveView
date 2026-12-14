@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
@@ -38,7 +39,9 @@ function loadDefaultAuditForBcf(): {
   return { projectName, ifcFileName, viewpoints, snapshotPng };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const data = loadDefaultAuditForBcf();
     if (data.viewpoints.length === 0) {
@@ -69,6 +72,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const body = (await req.json()) as {
       projectName?: string;

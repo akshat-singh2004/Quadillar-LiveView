@@ -1,3 +1,4 @@
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -50,6 +51,8 @@ function isValidEncodedImage(raw: unknown): boolean {
 }
 
 export async function POST(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   try {
     const __parsed = await parseJsonObject(req);
     if (!__parsed.ok) return __parsed.response;
