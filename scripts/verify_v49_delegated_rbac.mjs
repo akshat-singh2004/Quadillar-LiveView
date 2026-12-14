@@ -78,16 +78,16 @@ await seor.json("POST", "/api/v2/session", { action: "CLAIM_INVITE", token: invS
 
 await contractor.json("POST", "/api/v2/account", {
   action: "SIGNUP", fullName: "Site Contractor", email: CONTRACTOR_EMAIL, password: "StrongPassword#2026",
-  phone: "+919876543292", designationCode: "MAIN_CONTRACTOR", organizationName: "Anandeshwar Civil", cityState: "Lucknow, UP",
+  phone: "+919876543292", designationCode: "GENERAL_CONTRACTOR", organizationName: "Anandeshwar Civil", cityState: "Lucknow, UP", credentialNumber: "GSTIN-09AABCA9949Z1",
 });
 const invCont = await owner.json("POST", "/api/v2/governance", {
-  action: "ADD_MEMBER", newActorId: "usr_cont_v49", displayName: "Site Contractor", designationCode: "MAIN_CONTRACTOR", contactEmail: CONTRACTOR_EMAIL,
+  action: "ADD_MEMBER", newActorId: "usr_cont_v49", displayName: "Site Contractor", designationCode: "GENERAL_CONTRACTOR", contactEmail: CONTRACTOR_EMAIL,
 });
 await contractor.json("POST", "/api/v2/session", { action: "CLAIM_INVITE", token: invCont.data.inviteToken });
 
 await lender.json("POST", "/api/v2/account", {
   action: "SIGNUP", fullName: "Bank Valuer", email: LENDER_EMAIL, password: "StrongPassword#2026",
-  phone: "+919876543293", designationCode: "LENDER_VALUER", organizationName: "HDFC Technical Desk", cityState: "Lucknow, UP",
+  phone: "+919876543293", designationCode: "LENDER_VALUER", organizationName: "HDFC Technical Desk", cityState: "Lucknow, UP", credentialNumber: "IBBI-VAL-9949",
 });
 const invLender = await owner.json("POST", "/api/v2/governance", {
   action: "ADD_MEMBER", newActorId: "usr_lender_v49", displayName: "Bank Valuer", designationCode: "LENDER_VALUER", contactEmail: LENDER_EMAIL,
