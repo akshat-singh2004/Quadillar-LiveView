@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { authorizeProjectMemberCapability } from "@/lib/v2/rbacEngine";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { parseVernacularFieldUpdate } from "@/lib/v2/vernacularFieldParser";
 import {
@@ -13,23 +13,9 @@ export const dynamic = "force-dynamic";
 const WRITE_ROLES = new Set(["SEOR", "ARCHITECT", "MEP_ENGINEER", "QS_FINANCE", "CONTRACTOR"]);
 
 export async function POST(req: NextRequest) {
-  const session = readV2SessionFromRequest(req);
-  if (!session) {
-    return NextResponse.json(
-      { ok: false, code: "SESSION_REQUIRED", error: "Active project session required for vernacular field intake." },
-      { status: 401 }
-    );
-  }
-  if (!WRITE_ROLES.has(session.role)) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "VERNACULAR_INTAKE_FORBIDDEN",
-        error: `Role '${session.role}' cannot commit vernacular field updates into the project ledger.`,
-      },
-      { status: 403 }
-    );
-  }
+  const authz = await authorizeProjectMemberCapability(req, "LOG_FIELD_DPR_WHATSAPP", "VERNACULAR_INTAKE_FORBIDDEN");
+  if (!authz.ok) return authz.response;
+  const session = authz.authority.session;
 
   const parsedBody = await parseJsonObject(req);
   if (!parsedBody.ok) return parsedBody.response;
@@ -44,6 +30,12 @@ export async function POST(req: NextRequest) {
 
   try {
     const parsedUpdate = parseVernacularFieldUpdate({ text, defaultZone });
+    if (commitToLedger && parsedUpdate.withholdingLienInr > 0 && !authz.authority.effectiveCapabilities.has("ISSUE_NCR_AND_LIEN")) {
+      return NextResponse.json(
+        { ok: false, code: "LIEN_CAPABILITY_FORBIDDEN", error: "Your account can log field updates, but lacks ISSUE_NCR_AND_LIEN to impose commercial holds." },
+        { status: 403 }
+      );
+    }
 
     if (!commitToLedger) {
       return NextResponse.json({

@@ -8,6 +8,12 @@ export async function GET() {
 
   const rails = [
     {
+      id: "v49_delegated_authority",
+      label: "3-Layer Delegated Authority, Custom Team Permissions & Live Revocation",
+      status: "LIVE",
+      detail: "Primary Owner / Endorsed Admin / Custom Capability RBAC with anti-escalation, instant revocation & SHA-256 delegation audit.",
+    },
+    {
       id: "v48_legacy_v1_and_dpdp_lock",
       label: "Legacy v1 Full Route Lockdown (30/30) & DPDP Gemini-Only AI Policy",
       status: "LIVE",
@@ -105,7 +111,7 @@ export async function GET() {
     },
     {
       id: "mcp_kernel",
-      label: "MCP v4.8 Hardened Tool Kernel (/api/mcp)",
+      label: "MCP v4.9 Hardened Tool Kernel (/api/mcp)",
       status: "LIVE",
       detail: "30 zero-ghost JSON-RPC tools: IS 456, BSA-63, Primavera P6 .XER CPM, DCMA-14, ISO 21508 EVM & Autodesk APS.",
     },
@@ -188,7 +194,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.8.0",
+    { ok: true, apiVersion: "4.9.0",
     shellZeroGhost: true,
     repoZeroGhost: true,
     ledgerChainCanonical: true,
@@ -201,7 +207,8 @@ export async function GET() {
     demoEndpointsDisabled: true,
     payoutServerVerified: true,
     legacyV1RoutesLocked: true,
-    dpdpAiVendorPolicy: "GEMINI_ONLY_PRODUCTION", liveCount, totalRails: rails.length, rails },
+    dpdpAiVendorPolicy: "GEMINI_ONLY_PRODUCTION",
+    delegatedAuthorityEnabled: true, liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

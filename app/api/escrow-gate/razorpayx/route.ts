@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { authorizeProjectMemberCapability } from "@/lib/v2/rbacEngine";
 import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
 import type { RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
@@ -18,20 +18,10 @@ const PAYOUT_AUTHORIZED_ROLES = new Set(["HOMEOWNER", "QS_FINANCE"]);
 
 export async function POST(req: NextRequest) {
   try {
-    // 1) Mandatory authenticated session + strict commercial disbursement RBAC
-    const session = readV2SessionFromRequest(req);
-    if (!session) {
-      return NextResponse.json(
-        { ok: false, code: "SESSION_REQUIRED", decision: "BLOCKED_UNAUTHENTICATED", error: "Authenticated project session required for milestone payout execution." },
-        { status: 401 }
-      );
-    }
-    if (!PAYOUT_AUTHORIZED_ROLES.has(session.role)) {
-      return NextResponse.json(
-        { ok: false, code: "PAYOUT_ROLE_FORBIDDEN", decision: "BLOCKED_RBAC", error: `Role '${session.role}' cannot authorize milestone payouts. Requires HOMEOWNER or QS_FINANCE.` },
-        { status: 403 }
-      );
-    }
+    // 1) Mandatory live DB-verified session + AUTHORIZE_PAYOUT capability check
+    const authz = await authorizeProjectMemberCapability(req, "AUTHORIZE_PAYOUT", "PAYOUT_ROLE_FORBIDDEN");
+    if (!authz.ok) return authz.response;
+    const session = authz.authority.session;
 
     const parsed = await parseJsonObject(req);
     if (!parsed.ok) return parsed.response;

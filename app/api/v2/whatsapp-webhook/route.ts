@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { authorizeProjectMemberCapability } from "@/lib/v2/rbacEngine";
 import { parseVernacularFieldUpdate } from "@/lib/v2/vernacularFieldParser";
 import {
   computeOfflineCaptureCanonicalHash,
@@ -57,12 +58,8 @@ export async function POST(req: NextRequest) {
         { status: 401 }
       );
     }
-    if (!WRITE_ROLES.has(session.role)) {
-      return NextResponse.json(
-        { ok: false, code: "WHATSAPP_WRITE_FORBIDDEN", error: `Role '${session.role}' cannot commit WhatsApp field updates.` },
-        { status: 403 }
-      );
-    }
+    const authz = await authorizeProjectMemberCapability(req, "LOG_FIELD_DPR_WHATSAPP", "WHATSAPP_WRITE_FORBIDDEN");
+    if (!authz.ok) return authz.response;
   }
 
   // Extract message from Meta WhatsApp Cloud API envelope OR direct shorthand payload

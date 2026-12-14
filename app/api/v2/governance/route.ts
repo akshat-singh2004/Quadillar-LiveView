@@ -21,6 +21,17 @@ import {
 } from "@/lib/v2/sessionAuth";
 import { readAccountSessionFromRequest } from "@/lib/v2/accountAuth";
 import { findDesignation } from "@/lib/v2/stakeholderRegistry";
+import { appendProjectLedgerEntry } from "@/lib/v2/projectLedger";
+import {
+  ALL_PROJECT_CAPABILITIES,
+  getContextualRoleLabel,
+  normalizeCapabilitiesList,
+  resolveMemberEffectiveCapabilities,
+  validateDelegationRequest,
+  type AuthorityTier,
+  type MemberAuthorityRow,
+  type ResolvedMemberAuthority,
+} from "@/lib/v2/rbacEngine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -117,6 +128,18 @@ export async function GET(req: NextRequest) {
   );
 
   const viewerRole = member.role as CollaboratorRole;
+  const viewerResolved = resolveMemberEffectiveCapabilities(member as MemberAuthorityRow);
+  const enrichedMembers = (members || []).map((m: any) => {
+    const r = resolveMemberEffectiveCapabilities(m as MemberAuthorityRow);
+    return {
+      ...m,
+      authorityTier: r.authorityTier,
+      contextualRoleLabel: getContextualRoleLabel(m.role as CollaboratorRole, project.scale_tier, m.designation_label),
+      effectiveCapabilities: r.effectiveCapabilitiesList,
+      customGrants: r.customGrants,
+      customRevokes: r.customRevokes,
+    };
+  });
   const formattedGates = ((gates || []) as StageGateRecord[]).map((g) => ({
     ...formatDualLensGate(g, viewerRole),
     media: mediaWithUrls.filter((m: any) => m.gate_id === g.gate_id),
@@ -143,6 +166,10 @@ export async function GET(req: NextRequest) {
         actorId: member.actor_id,
         displayName: member.display_name,
         role: viewerRole,
+        contextualRoleLabel: getContextualRoleLabel(viewerRole, project.scale_tier, member.designation_label),
+        authorityTier: viewerResolved.authorityTier,
+        effectiveCapabilities: viewerResolved.effectiveCapabilitiesList,
+        canManageTeam: viewerResolved.effectiveCapabilities.has("MANAGE_TEAM_AND_ROLES"),
         licenseRef: member.license_ref || null,
         lens:
           viewerRole === "HOMEOWNER"
@@ -157,7 +184,8 @@ export async function GET(req: NextRequest) {
         stagesCleared: `${greenCount} of ${formattedGates.length} checks verified`,
         plcOrHardwareRequired: project.scale_tier !== "HOME_VILLA",
       },
-      members: members || [],
+      members: enrichedMembers,
+      availableCapabilities: ALL_PROJECT_CAPABILITIES,
       activeDrawings: (drawings || []).filter((d: any) => d.status === "ACTIVE_GFC"),
       drawingHistory: drawings || [],
       xrayVault,
@@ -224,6 +252,9 @@ export async function POST(req: NextRequest) {
           license_ref: account.credentialNumber || null,
           contact_email: account.email,
           contact_phone: account.phone,
+          authority_tier: "PRIMARY_OWNER" as AuthorityTier,
+          custom_grants: [],
+          custom_revokes: [],
           active: true,
         },
       ];
@@ -264,6 +295,8 @@ export async function POST(req: NextRequest) {
         actorId: founder.actor_id,
         role: founder.role,
         displayName: founder.display_name,
+        authorityTier: "PRIMARY_OWNER",
+        consoleAccess: Boolean(account.consoleAccess),
       });
       return res;
     }
@@ -315,13 +348,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: false, code: "INVALID_SESSION_MEMBER", error: "Project or member no longer active." }, { status: 403 });
     }
     const actorRole = member.role as CollaboratorRole;
+    const actorResolved = resolveMemberEffectiveCapabilities(member as MemberAuthorityRow);
+    const actorAuthority: ResolvedMemberAuthority = {
+      session,
+      member: member as MemberAuthorityRow,
+      authorityTier: actorResolved.authorityTier,
+      effectiveCapabilities: actorResolved.effectiveCapabilities,
+      effectiveCapabilitiesList: actorResolved.effectiveCapabilitiesList,
+      customGrants: actorResolved.customGrants,
+      customRevokes: actorResolved.customRevokes,
+      hasConsoleAccess: actorResolved.effectiveCapabilities.has("VIEW_PRO_CONSOLE"),
+    };
 
     // ------------------------------------------------------------------
     // DELETE_PROJECT — Cleanly deletes project, media storage & clears session
     // ------------------------------------------------------------------
     if (action === "DELETE_PROJECT") {
-      if (!["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(actorRole)) {
-        return NextResponse.json({ ok: false, code: "DELETE_FORBIDDEN", error: "Only Owner, Architect, or QS can delete a project." }, { status: 403 });
+      if (actorAuthority.authorityTier !== "PRIMARY_OWNER" && !actorAuthority.effectiveCapabilities.has("DELETE_PROJECT")) {
+        return NextResponse.json({ ok: false, code: "DELETE_FORBIDDEN", error: "Only the Primary Project Owner can delete a project." }, { status: 403 });
       }
       const { data: assets } = await supabase.from("v2_media_assets").select("storage_path").eq("project_id", projectId);
       const paths = (assets || []).map((a: any) => a.storage_path).filter(Boolean);
@@ -342,9 +386,9 @@ export async function POST(req: NextRequest) {
     // ADD_MEMBER — Registers collaborator & immediately mints 1-tap role invite link
     // ------------------------------------------------------------------
     if (action === "ADD_MEMBER") {
-      if (!["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(actorRole)) {
+      if (!actorAuthority.effectiveCapabilities.has("MANAGE_TEAM_AND_ROLES")) {
         return NextResponse.json(
-          { ok: false, code: "TEAM_ADMIN_FORBIDDEN", error: `Role '${actorRole}' cannot register project collaborators.` },
+          { ok: false, code: "TEAM_ADMIN_FORBIDDEN", error: `Role '${actorRole}' lacks MANAGE_TEAM_AND_ROLES authority.` },
           { status: 403 }
         );
       }
@@ -406,12 +450,352 @@ export async function POST(req: NextRequest) {
     }
 
     // ------------------------------------------------------------------
+    // ENDORSE_ADMIN / DEMOTE_ADMIN — PRIMARY_OWNER grants or revokes Endorsed Admin tier
+    // ------------------------------------------------------------------
+    if (action === "ENDORSE_ADMIN" || action === "DEMOTE_ADMIN") {
+      if (actorAuthority.authorityTier !== "PRIMARY_OWNER") {
+        return NextResponse.json(
+          { ok: false, code: "PRIMARY_OWNER_REQUIRED", error: "Only the Primary Project Owner can endorse or demote Project Admins." },
+          { status: 403 }
+        );
+      }
+      const targetActorId = String(body.targetActorId || "").trim();
+      const reason = String(body.reason || (action === "ENDORSE_ADMIN" ? "Endorsed as Project Admin" : "Demoted to standard Member")).trim().slice(0, 240);
+      if (!targetActorId || targetActorId === actorId) {
+        return NextResponse.json({ ok: false, code: "INVALID_TARGET_MEMBER", error: "Provide another active team member's targetActorId." }, { status: 400 });
+      }
+      const { data: target } = await supabase
+        .from("v2_project_members")
+        .select("*")
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId)
+        .eq("active", true)
+        .maybeSingle();
+      if (!target) {
+        return NextResponse.json({ ok: false, code: "MEMBER_NOT_FOUND", error: "Target team member not found or inactive." }, { status: 404 });
+      }
+      const prevTier = String(target.authority_tier || "MEMBER");
+      const newTier: AuthorityTier = action === "ENDORSE_ADMIN" ? "ENDORSED_ADMIN" : "MEMBER";
+      const nowIso = new Date().toISOString();
+      const { data: updated, error: uErr } = await supabase
+        .from("v2_project_members")
+        .update({
+          authority_tier: newTier,
+          endorsed_by_actor_id: actorId,
+          endorsed_at: nowIso,
+          delegation_reason: reason,
+        })
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId)
+        .select("*")
+        .single();
+      if (uErr) return NextResponse.json({ ok: false, error: uErr.message }, { status: 500 });
+
+      const resolvedTarget = resolveMemberEffectiveCapabilities(updated as MemberAuthorityRow);
+      const { entry } = await appendProjectLedgerEntry({
+        projectId,
+        actorId,
+        actorRole,
+        entryType: "AUTHORITY_DELEGATION",
+        payload: {
+          engine: "QUADILLAR_DELEGATED_RBAC_V1",
+          delegationAction: action,
+          actorId,
+          actorTier: actorAuthority.authorityTier,
+          targetActorId,
+          previousTier: prevTier,
+          newTier,
+          customGrants: resolvedTarget.customGrants,
+          customRevokes: resolvedTarget.customRevokes,
+          effectiveCapabilities: resolvedTarget.effectiveCapabilitiesList,
+          reason,
+        },
+      });
+
+      return NextResponse.json({
+        ok: true,
+        projectId,
+        targetActorId,
+        previousTier: prevTier,
+        authorityTier: newTier,
+        effectiveCapabilities: resolvedTarget.effectiveCapabilitiesList,
+        ledgerEntryId: entry.entryId,
+        chainSha256: entry.chainSha256,
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // UPDATE_MEMBER_PERMISSIONS — Fine-grained custom grants & revokes with anti-escalation
+    // ------------------------------------------------------------------
+    if (action === "UPDATE_MEMBER_PERMISSIONS") {
+      const targetActorId = String(body.targetActorId || actorId).trim();
+      const reason = String(body.reason || "Custom team capability update").trim().slice(0, 240);
+      const grants = normalizeCapabilitiesList(body.grants ?? body.customGrants);
+      const revokes = normalizeCapabilitiesList(body.revokes ?? body.customRevokes);
+      const mode = String(body.mode || "REPLACE").toUpperCase(); // REPLACE or MERGE
+
+      const { data: target } = await supabase
+        .from("v2_project_members")
+        .select("*")
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId)
+        .eq("active", true)
+        .maybeSingle();
+      if (!target) {
+        return NextResponse.json({ ok: false, code: "MEMBER_NOT_FOUND", error: "Target member not found or inactive." }, { status: 404 });
+      }
+
+      const check = validateDelegationRequest({
+        actor: actorAuthority,
+        target: target as MemberAuthorityRow,
+        requestedGrants: grants,
+        requestedRevokes: revokes,
+      });
+      if (!check.ok) {
+        return NextResponse.json({ ok: false, code: check.code, error: check.error }, { status: 403 });
+      }
+
+      const existingGrants = normalizeCapabilitiesList(target.custom_grants);
+      const existingRevokes = normalizeCapabilitiesList(target.custom_revokes);
+      const finalGrants =
+        mode === "MERGE"
+          ? Array.from(new Set([...existingGrants.filter((c) => !revokes.includes(c)), ...grants]))
+          : grants.filter((c) => !revokes.includes(c));
+      const finalRevokes =
+        mode === "MERGE"
+          ? Array.from(new Set([...existingRevokes.filter((c) => !grants.includes(c)), ...revokes]))
+          : revokes;
+
+      const nowIso = new Date().toISOString();
+      const { data: updated, error: uErr } = await supabase
+        .from("v2_project_members")
+        .update({
+          custom_grants: finalGrants,
+          custom_revokes: finalRevokes,
+          endorsed_by_actor_id: actorId,
+          endorsed_at: nowIso,
+          delegation_reason: reason,
+        })
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId)
+        .select("*")
+        .single();
+      if (uErr) return NextResponse.json({ ok: false, error: uErr.message }, { status: 500 });
+
+      const resolvedTarget = resolveMemberEffectiveCapabilities(updated as MemberAuthorityRow);
+      const { entry } = await appendProjectLedgerEntry({
+        projectId,
+        actorId,
+        actorRole,
+        entryType: "AUTHORITY_DELEGATION",
+        payload: {
+          engine: "QUADILLAR_DELEGATED_RBAC_V1",
+          delegationAction: "UPDATE_MEMBER_PERMISSIONS",
+          actorId,
+          actorTier: actorAuthority.authorityTier,
+          targetActorId,
+          previousTier: resolvedTarget.authorityTier,
+          newTier: resolvedTarget.authorityTier,
+          customGrants: resolvedTarget.customGrants,
+          customRevokes: resolvedTarget.customRevokes,
+          effectiveCapabilities: resolvedTarget.effectiveCapabilitiesList,
+          reason,
+        },
+      });
+
+      const res = NextResponse.json({
+        ok: true,
+        projectId,
+        targetActorId,
+        authorityTier: resolvedTarget.authorityTier,
+        customGrants: resolvedTarget.customGrants,
+        customRevokes: resolvedTarget.customRevokes,
+        effectiveCapabilities: resolvedTarget.effectiveCapabilitiesList,
+        ledgerEntryId: entry.entryId,
+        chainSha256: entry.chainSha256,
+      });
+
+      // If PRIMARY_OWNER updated their own permissions (e.g. Turnkey Principal Mode), refresh session cookie immediately
+      if (targetActorId === actorId) {
+        attachV2SessionCookie(res, {
+          projectId,
+          actorId,
+          role: actorRole,
+          displayName: String(updated.display_name),
+          authorityTier: resolvedTarget.authorityTier,
+          consoleAccess: resolvedTarget.effectiveCapabilities.has("VIEW_PRO_CONSOLE"),
+        });
+      }
+      return res;
+    }
+
+    // ------------------------------------------------------------------
+    // REVOKE_MEMBER_ACCESS — Immediate live deactivation (invalidates unexpired cookies on next call)
+    // ------------------------------------------------------------------
+    if (action === "REVOKE_MEMBER_ACCESS") {
+      if (actorAuthority.authorityTier === "MEMBER") {
+        return NextResponse.json(
+          { ok: false, code: "REVOKE_FORBIDDEN", error: "Only Primary Owner or Endorsed Admin can revoke team access." },
+          { status: 403 }
+        );
+      }
+      const targetActorId = String(body.targetActorId || "").trim();
+      const reason = String(body.reason || "Access revoked by project governance").trim().slice(0, 240);
+      if (!targetActorId) {
+        return NextResponse.json({ ok: false, error: "targetActorId is required." }, { status: 400 });
+      }
+      if (targetActorId === actorId) {
+        return NextResponse.json(
+          { ok: false, code: "PRIMARY_OWNER_LOCKOUT_PREVENTED", error: "Cannot revoke your own access. Transfer primary ownership first." },
+          { status: 403 }
+        );
+      }
+
+      const { data: target } = await supabase
+        .from("v2_project_members")
+        .select("*")
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId)
+        .eq("active", true)
+        .maybeSingle();
+      if (!target) {
+        return NextResponse.json({ ok: false, code: "MEMBER_NOT_FOUND", error: "Target member not found or already revoked." }, { status: 404 });
+      }
+      const targetTier = String(target.authority_tier || "MEMBER");
+      if (actorAuthority.authorityTier === "ENDORSED_ADMIN" && targetTier !== "MEMBER") {
+        return NextResponse.json(
+          { ok: false, code: "AUTHORITY_HIERARCHY_VIOLATION", error: "Endorsed Admins cannot revoke the Primary Owner or peer Endorsed Admins." },
+          { status: 403 }
+        );
+      }
+
+      await supabase
+        .from("v2_project_members")
+        .update({ active: false, delegation_reason: reason })
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId);
+      await supabase
+        .from("v2_invite_tokens")
+        .delete()
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId);
+
+      const { entry } = await appendProjectLedgerEntry({
+        projectId,
+        actorId,
+        actorRole,
+        entryType: "AUTHORITY_DELEGATION",
+        payload: {
+          engine: "QUADILLAR_DELEGATED_RBAC_V1",
+          delegationAction: "REVOKE_MEMBER_ACCESS",
+          actorId,
+          actorTier: actorAuthority.authorityTier,
+          targetActorId,
+          previousTier: targetTier,
+          newTier: "REVOKED",
+          customGrants: [],
+          customRevokes: [],
+          effectiveCapabilities: [],
+          reason,
+        },
+      });
+
+      return NextResponse.json({
+        ok: true,
+        projectId,
+        revokedActorId: targetActorId,
+        ledgerEntryId: entry.entryId,
+        chainSha256: entry.chainSha256,
+      });
+    }
+
+    // ------------------------------------------------------------------
+    // TRANSFER_PRIMARY_OWNERSHIP — Hand over maximum project control cleanly
+    // ------------------------------------------------------------------
+    if (action === "TRANSFER_PRIMARY_OWNERSHIP") {
+      if (actorAuthority.authorityTier !== "PRIMARY_OWNER") {
+        return NextResponse.json(
+          { ok: false, code: "PRIMARY_OWNER_REQUIRED", error: "Only the current Primary Owner can transfer project ownership." },
+          { status: 403 }
+        );
+      }
+      const targetActorId = String(body.targetActorId || "").trim();
+      const reason = String(body.reason || "Primary ownership transfer").trim().slice(0, 240);
+      if (!targetActorId || targetActorId === actorId) {
+        return NextResponse.json({ ok: false, error: "Provide another active team member's targetActorId." }, { status: 400 });
+      }
+      const { data: target } = await supabase
+        .from("v2_project_members")
+        .select("*")
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId)
+        .eq("active", true)
+        .maybeSingle();
+      if (!target) {
+        return NextResponse.json({ ok: false, code: "MEMBER_NOT_FOUND", error: "Target member not found or inactive." }, { status: 404 });
+      }
+
+      const nowIso = new Date().toISOString();
+      await supabase
+        .from("v2_project_members")
+        .update({ authority_tier: "PRIMARY_OWNER", endorsed_by_actor_id: actorId, endorsed_at: nowIso, delegation_reason: reason })
+        .eq("project_id", projectId)
+        .eq("actor_id", targetActorId);
+      await supabase
+        .from("v2_project_members")
+        .update({ authority_tier: "ENDORSED_ADMIN", delegation_reason: `Transferred ownership to ${targetActorId}` })
+        .eq("project_id", projectId)
+        .eq("actor_id", actorId);
+
+      const { entry } = await appendProjectLedgerEntry({
+        projectId,
+        actorId,
+        actorRole,
+        entryType: "AUTHORITY_DELEGATION",
+        payload: {
+          engine: "QUADILLAR_DELEGATED_RBAC_V1",
+          delegationAction: "TRANSFER_PRIMARY_OWNERSHIP",
+          actorId,
+          actorTier: "PRIMARY_OWNER",
+          targetActorId,
+          previousTier: String(target.authority_tier || "MEMBER"),
+          newTier: "PRIMARY_OWNER",
+          customGrants: normalizeCapabilitiesList(target.custom_grants),
+          customRevokes: normalizeCapabilitiesList(target.custom_revokes),
+          effectiveCapabilities: resolveMemberEffectiveCapabilities({
+            ...(target as MemberAuthorityRow),
+            authority_tier: "PRIMARY_OWNER",
+          }).effectiveCapabilitiesList,
+          reason,
+        },
+      });
+
+      const res = NextResponse.json({
+        ok: true,
+        projectId,
+        newPrimaryOwnerActorId: targetActorId,
+        formerOwnerNewTier: "ENDORSED_ADMIN",
+        ledgerEntryId: entry.entryId,
+        chainSha256: entry.chainSha256,
+      });
+      attachV2SessionCookie(res, {
+        projectId,
+        actorId,
+        role: actorRole,
+        displayName: String(member.display_name),
+        authorityTier: "ENDORSED_ADMIN",
+        consoleAccess: true,
+      });
+      return res;
+    }
+
+    // ------------------------------------------------------------------
     // UPDATE_STAGE_BUDGET — Homeowner / QS sets real stage escrow allocation
     // ------------------------------------------------------------------
     if (action === "UPDATE_STAGE_BUDGET") {
-      if (!["HOMEOWNER", "QS_FINANCE"].includes(actorRole)) {
+      if (!actorAuthority.effectiveCapabilities.has("MANAGE_STAGE_BUDGETS")) {
         return NextResponse.json(
-          { ok: false, code: "BUDGET_AUTHORITY_FORBIDDEN", error: "Only Owner or QS/Finance can allocate stage escrow budgets." },
+          { ok: false, code: "BUDGET_AUTHORITY_FORBIDDEN", error: "Missing MANAGE_STAGE_BUDGETS capability." },
           { status: 403 }
         );
       }
@@ -433,9 +817,9 @@ export async function POST(req: NextRequest) {
     // ADD_FLOOR_GATES — Dynamic Per-Floor / Wing Composer (Owner / Architect / SEOR)
     // ------------------------------------------------------------------
     if (action === "ADD_FLOOR_GATES") {
-      if (!["HOMEOWNER", "ARCHITECT", "SEOR"].includes(actorRole)) {
+      if (!actorAuthority.effectiveCapabilities.has("MANAGE_STAGE_BUDGETS")) {
         return NextResponse.json(
-          { ok: false, code: "FLOOR_COMPOSER_FORBIDDEN", error: `Role '${actorRole}' cannot add new floors or structural zones.` },
+          { ok: false, code: "FLOOR_COMPOSER_FORBIDDEN", error: `Role '${actorRole}' lacks MANAGE_STAGE_BUDGETS authority.` },
           { status: 403 }
         );
       }

@@ -4,7 +4,21 @@ import type { Clause42ReconciliationResult } from "@/lib/v2/clause42EotEngine";
 import type { CpwdEscalationResult, RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import type { BbsCalculationResult } from "@/lib/v2/is2502BbsEngine";
 
-export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD" | "FIELD_OFFLINE_CAPTURE";
+export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD" | "FIELD_OFFLINE_CAPTURE" | "AUTHORITY_DELEGATION";
+
+export interface AuthorityDelegationLedgerPayload {
+  engine: "QUADILLAR_DELEGATED_RBAC_V1";
+  delegationAction: "ENDORSE_ADMIN" | "DEMOTE_ADMIN" | "UPDATE_MEMBER_PERMISSIONS" | "REVOKE_MEMBER_ACCESS" | "TRANSFER_PRIMARY_OWNERSHIP";
+  actorId: string;
+  actorTier: string;
+  targetActorId: string;
+  previousTier: string;
+  newTier: string;
+  customGrants: string[];
+  customRevokes: string[];
+  effectiveCapabilities: string[];
+  reason: string;
+}
 
 export type OfflineCaptureType = "DPR_SHIFT" | "MB_MEASUREMENT" | "NCR_DEFECT" | "SAFETY_OBSERVATION";
 
@@ -70,7 +84,8 @@ export interface LedgerEntryMetadata {
     | RaBillCascadeResult
     | { resolvedHoldEntryId: string; reason: string; releasedAmountInr: number }
     | BimModelUploadLedgerPayload
-    | FieldOfflineCapturePayload;
+    | FieldOfflineCapturePayload
+    | AuthorityDelegationLedgerPayload;
   interlockSummary?: {
     requestedNcrHoldInr: number;
     autoDetectedLienInr: number;
