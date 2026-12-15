@@ -1,15 +1,8 @@
-# Quadillar LiveView Architecture Directives
-
-## Architecture Standard
-- Built on ISO 19650-2 Common Data Environment (CDE) state transitions: WIP -> Shared -> Published -> Archived.
-- Mobile/field views must ONLY display `Published` files with `is_latest = true`.
-- Contractual Cascades: RFI (inquiry only) -> RFC (potential cost/time impact) -> Change Order (signed contract adjustment).
-- Progressive COBie extraction: Approved submittals automatically populate `cobie_types` and `cobie_components`.
-- Database: Supabase client in `app/lib/supabase.ts`.
-
-## Deliverables Required
-1. `types/construction.ts` - All ISO 19650, RFI, RFC, Change Order, and COBie interfaces.
-2. `lib/workflow/engine.ts` - Deterministic state machine and SLA float erosion calculation.
-3. `lib/cobie/pipeline.ts` - Progressive metadata extractor for approved submittals.
-4. `app/lib/services.ts` - Supabase query layer for CDE items, RFIs, and Change Orders.
-5. `app/dashboard/page.tsx` - Command hub displaying the CDE container ledger, active Ball-In-Court RFIs, and change order pipelines.
+# AGENTS.md
+You are working on Quadillar LiveView (`v4.9.x`, Phase B0 Hardened). Binding engineering and claims rules live in `docs/BIBLE.md`.
+1. At the start of every session read `docs/BIBLE.md` Sections 0–4, then the sections relevant to the task.
+2. List the rule IDs your change touches. Obey Section 3 (stop-ship rules) and Section 4 (banned claims policy).
+3. Never invent engineering standards, clauses, thresholds, legal citations, or numbers: add `TODO-VERIFY` and ask the founder.
+4. Stop and ask before: weakening security/RLS, enabling `MONEY_ACTIONS` or `ENGINEERING_ACTIVE_MODULES`, destructive migrations, adding AI/data vendors, or deciding any item in Section 21.
+5. Every security, auth, money, or evidence change must ship with negative (denied) tests, a captured migration file in `supabase/migrations/` (no dashboard-only SQL), and a rollback note.
+6. Explain consequences to the founder in plain language first; never ask for secrets, keys, or passwords in chat.

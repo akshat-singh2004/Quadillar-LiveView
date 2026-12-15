@@ -53,3 +53,5 @@ jobs:
         run: node scripts/verify_v48_v1_surface_redteam.mjs
       - name: Run v4.9 Delegated Authority & Anti-Escalation Red-Team Audit
         run: node scripts/verify_v49_delegated_rbac.mjs
+      - name: Run Bible Banned-Claims Scan (Section 4.1)
+        run: node scripts/ci/check-banned-claims.mjs

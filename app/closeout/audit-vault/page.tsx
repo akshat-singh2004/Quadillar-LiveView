@@ -237,7 +237,7 @@ export default function Section65BAuditVaultPage() {
             <div className="text-2xl font-bold text-white mt-1">
               {dossiers.length} Dossiers
             </div>
-            <span className="text-[10px] text-zinc-500 mt-1 block">Immutable Merkle Trees</span>
+            <span className="text-[10px] text-zinc-500 mt-1 block">Tamper-Evident Merkle Trees</span>
           </div>
 
           <div className="bg-zinc-900/60 border border-zinc-800 p-4">
@@ -365,7 +365,7 @@ export default function Section65BAuditVaultPage() {
                         That during the said period, computer equipment at node <code className="text-cyan-400 bg-neutral-900 px-1 py-0.5 rounded">{selectedDossier.server_ip_fingerprint}</code> was operating properly and at no material time was the operational integrity or data repository compromised so as to affect the accuracy of the electronic record.
                       </li>
                       <li>
-                        That the contents of the said electronic records were hashed using the cryptographic Secure Hash Algorithm (SHA-256) yielding the immutable Merkle Root Digest certified herein.
+                        That the contents of the said electronic records were hashed using the cryptographic Secure Hash Algorithm (SHA-256) yielding the tamper-evident Merkle Root Digest prepared for review under BSA 2023 (Sections 61–63; counsel to confirm).
                       </li>
                     </ol>
                   </div>
@@ -488,7 +488,7 @@ export default function Section65BAuditVaultPage() {
                 <div className="p-3 bg-neutral-900 border border-neutral-800 text-[10px] text-neutral-400 space-y-1 font-sans">
                   <div className="font-bold text-white uppercase font-mono">Automated Ledger Harvest</div>
                   <p>
-                    Compiling this dossier queries all verified e-MB lines, certified RA bills, turnstile ingress logs, and geofenced photos for project <strong className="text-white">{activeProjectId}</strong> and binds them into an immutable Merkle root.
+                    Compiling this dossier queries all verified e-MB lines, certified RA bills, turnstile ingress logs, and geofenced photos for project <strong className="text-white">{activeProjectId}</strong> and binds them into a tamper-evident, append-only Merkle root.
                   </p>
                 </div>
 

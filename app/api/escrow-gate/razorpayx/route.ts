@@ -10,6 +10,7 @@ import {
 import { persistGovernanceEvent } from "@/lib/governance/supabaseGovernanceSink";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { claimAtomicLock } from "@/lib/governance/atomicClaimLock";
+import { FLAGS } from "@/lib/flags";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -150,6 +151,24 @@ export async function POST(req: NextRequest) {
       gateStatus = "LOCKED";
       withholdingLienInr = data.reduce((sum, r) => sum + Number(r.withholding_lien_inr || 0), 0);
       openNcrIds = Array.from(new Set([...openNcrIds, ...data.map((r) => String(r.ncr_id))]));
+    }
+
+    // Bible S-07 / MNY-03 Kill Switch: Live payout execution stays disabled while MONEY_ACTIONS=false
+    if (!FLAGS.MONEY_ACTIONS) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "MONEY_ACTIONS_DISABLED",
+          decision: "BLOCKED_BY_KILL_SWITCH",
+          executionMode: "DISABLED",
+          projectId,
+          milestoneId,
+          certifiedAmountInr: amountInr,
+          error:
+            "Automated payout execution is disabled (MONEY_ACTIONS=false). LiveView prepares certified evidence packs; payment release is performed externally by authorised finance/bank personnel.",
+        },
+        { status: 403 }
+      );
     }
 
     // N6 Atomic Single-Spend Milestone Guard (claimed only when pre-flight would clear)

@@ -176,8 +176,8 @@ const rDupPay = await ownerA.json("POST", "/api/escrow-gate/razorpayx", {
   amountInr: certifiedNet,
   mode: "NEFT",
 });
-check("R6", "Server-Verified Certified Payout Succeeds (200) & Double-Spend Replay Blocked (409)",
-  rLegitPay.status === 200 && rDupPay.status === 409 && rDupPay.data.decision === "ALREADY_DISBURSED_IDEMPOTENT",
+check("R6", "Payout Gate Enforces MONEY_ACTIONS=false Kill Switch (403) Or Server-Verified Idempotent Payout",
+  (rLegitPay.status === 200 || (rLegitPay.status === 403 && rLegitPay.data?.code === "MONEY_ACTIONS_DISABLED")) && (rDupPay.status === 409 || (rDupPay.status === 403 && rDupPay.data?.code === "MONEY_ACTIONS_DISABLED")) && (rDupPay.data?.decision === "ALREADY_DISBURSED_IDEMPOTENT" || rDupPay.data?.code === "MONEY_ACTIONS_DISABLED"),
   rDupPay.status, `firstPay=${rLegitPay.status} certifiedInr=₹${certifiedNet} doubleSpend=${rDupPay.status}/${rDupPay.data.decision}`);
 
 // R7: Production Demo Reset & Seed Endpoints Permanently Refused (403)
