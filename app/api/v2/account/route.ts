@@ -11,6 +11,7 @@ import { hashPassword, verifyPassword } from "@/lib/v2/passwordHash";
 import { findDesignation } from "@/lib/v2/stakeholderRegistry";
 import { attachV2SessionCookie, clearV2SessionCookie } from "@/lib/v2/sessionAuth";
 import type { CollaboratorRole } from "@/lib/v2/authorityEngine";
+import { resolveMemberEffectiveCapabilities, type MemberAuthorityRow } from "@/lib/v2/rbacEngine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -240,17 +241,23 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      const resolvedAuth = resolveMemberEffectiveCapabilities(member as MemberAuthorityRow);
+      const hasConsoleAccess = resolvedAuth.effectiveCapabilities.has("VIEW_PRO_CONSOLE");
       const res = NextResponse.json({
         ok: true,
         projectId,
         actorId: member.actor_id,
         role: member.role,
+        authorityTier: resolvedAuth.authorityTier,
+        consoleAccess: hasConsoleAccess,
       });
       attachV2SessionCookie(res, {
         projectId,
         actorId: String(member.actor_id),
         role: member.role as CollaboratorRole,
         displayName: String(member.display_name),
+        authorityTier: resolvedAuth.authorityTier,
+        consoleAccess: hasConsoleAccess,
       });
       return res;
     }

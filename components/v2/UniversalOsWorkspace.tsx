@@ -646,6 +646,7 @@ export default function LiveViewV2OperatingSystemPage() {
   const viewerRole: Role = viewer?.role || "HOMEOWNER";
   const isSupervisorFieldMode = viewerRole === "SUPERVISOR";
   const isLaymanMode = viewerRole === "HOMEOWNER";
+  const hasProConsole = Boolean((viewer as { consoleAccess?: boolean } | undefined)?.consoleAccess) || (!isLaymanMode && !isSupervisorFieldMode);
   const isTeamAdmin = ["HOMEOWNER", "ARCHITECT", "QS_FINANCE"].includes(viewerRole);
   const isBudgetAdmin = ["HOMEOWNER", "QS_FINANCE"].includes(viewerRole);
   const canAnnotatePins = ["SEOR", "ARCHITECT", "MEP_ENGINEER"].includes(viewerRole);
@@ -782,14 +783,17 @@ export default function LiveViewV2OperatingSystemPage() {
                 </button>
               )}
 
-              <Link
-                href={ROLE_META[viewerRole].deepLink.href}
-                className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-black/10 hover:bg-black/[0.03] text-black/75 flex items-center gap-1.5"
-              >
-                {ROLE_META[viewerRole].deepLink.label} <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
+              {hasProConsole && (
+                <Link
+                  href={ROLE_META[viewerRole].deepLink.href}
+                  prefetch={false}
+                  className="px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-black/10 hover:bg-black/[0.03] text-black/75 flex items-center gap-1.5"
+                >
+                  {ROLE_META[viewerRole].deepLink.label} <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              )}
 
-              {!isLaymanMode && !isSupervisorFieldMode && (
+              {hasProConsole && (
                 <>
                   <button
                     onClick={() => setShowRailsPanel((v) => !v)}
@@ -800,6 +804,7 @@ export default function LiveViewV2OperatingSystemPage() {
                   </button>
                   <Link
                     href="/console"
+                    prefetch={false}
                     className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1.5"
                   >
                     Pro Console
@@ -882,7 +887,7 @@ export default function LiveViewV2OperatingSystemPage() {
                 </button>
               )}
 
-              {!isLaymanMode && !isSupervisorFieldMode && (
+              {hasProConsole && (
                 <>
                   <button
                     onClick={() => {
@@ -896,6 +901,7 @@ export default function LiveViewV2OperatingSystemPage() {
                   </button>
                   <Link
                     href="/console"
+                    prefetch={false}
                     onClick={() => setShowMobileMenu(false)}
                     className="min-h-[44px] px-3 rounded-2xl bg-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5"
                   >
