@@ -754,3 +754,124 @@ html, body {
     background: #ffffff !important;
   }
 }
+
+
+/* QUADILLAR FLUID MOTION SYSTEM */
+@keyframes ql-trace {
+  0% {
+    stroke-dashoffset: 100;
+    opacity: 0.15;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes ql-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ql-wave {
+  0%, 100% {
+    transform: translateY(0px);
+    opacity: 0.72;
+  }
+  45% {
+    transform: translateY(-4.5px);
+    opacity: 1;
+  }
+}
+
+@keyframes ql-breathe {
+  0%, 100% {
+    opacity: 0.88;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes ql-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ql-logo .ql-pillar {
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+  will-change: transform, opacity;
+}
+
+.ql-logo-mark:hover .ql-p-rear,
+.group:hover .ql-logo-mark .ql-p-rear {
+  transform: translateY(-2.5px);
+  transition-delay: 0ms;
+}
+.ql-logo-mark:hover .ql-p-left,
+.group:hover .ql-logo-mark .ql-p-left {
+  transform: translateY(-2px);
+  transition-delay: 45ms;
+}
+.ql-logo-mark:hover .ql-p-right,
+.group:hover .ql-logo-mark .ql-p-right {
+  transform: translateY(-2px);
+  transition-delay: 90ms;
+}
+.ql-logo-mark:hover .ql-p-front,
+.group:hover .ql-logo-mark .ql-p-front {
+  transform: translateY(-1.5px);
+  transition-delay: 135ms;
+}
+
+.ql-logo-draw .ql-slab {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: ql-trace 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.ql-logo-draw .ql-pillar {
+  opacity: 0;
+  animation: ql-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards, ql-breathe 5.2s ease-in-out 1.2s infinite;
+}
+.ql-logo-draw .ql-p-rear { animation-delay: 120ms, 1.2s; }
+.ql-logo-draw .ql-p-left { animation-delay: 220ms, 1.4s; }
+.ql-logo-draw .ql-p-right { animation-delay: 280ms, 1.6s; }
+.ql-logo-draw .ql-p-front { animation-delay: 360ms, 1.8s; }
+
+.ql-logo-loader .ql-slab {
+  opacity: 0.45;
+}
+.ql-logo-loader .ql-pillar {
+  animation: ql-wave 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+.ql-logo-loader .ql-p-rear { animation-delay: 0ms; }
+.ql-logo-loader .ql-p-left { animation-delay: 160ms; }
+.ql-logo-loader .ql-p-right { animation-delay: 320ms; }
+.ql-logo-loader .ql-p-front { animation-delay: 480ms; }
+
+.ql-surface-enter {
+  animation: ql-fade-up 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-logo *,
+  .ql-surface-enter {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    stroke-dashoffset: 0 !important;
+    transform: none !important;
+  }
+}

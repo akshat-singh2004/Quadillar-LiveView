@@ -1,6 +1,5 @@
 "use client";
 
-import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -87,7 +86,7 @@ function normalizeClaimRecord(d: any): ClaimDisputeRecord {
 
   return {
     id: d?.id ?? `claim-${Date.now()}`,
-    project_id: d?.project_id ?? "GOMTI-NAGAR-PH1-FITOUT",
+    project_id: d?.project_id ?? "",
     claim_reference: d?.claim_reference ?? `CLM-${Date.now().toString().slice(-4)}`,
     title: d?.title ?? "Contractual Claim for Time & Cost",
     work_order_ref: d?.work_order_ref ?? "WO-01",
@@ -118,7 +117,7 @@ function normalizeClaimRecord(d: any): ClaimDisputeRecord {
 
 export default function CanonicalClaimsDisputesPage() {
   const { project, role, tier } = useActiveRole();
-  const [claims, setClaims] = useState<ClaimDisputeRecord[]>([...VANGUARD_CORRELATED_DATASET.contractClaimsDisputes] as any);
+  const [claims, setClaims] = useState<ClaimDisputeRecord[]>([] as any);
   const [selectedClaim, setSelectedClaim] = useState<ClaimDisputeRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
@@ -127,7 +126,7 @@ export default function CanonicalClaimsDisputesPage() {
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
-  const projectId = (project as any)?.project_id || (project as any)?.id || "GOMTI-NAGAR-PH1-FITOUT";
+  const projectId = (project as any)?.project_id || (project as any)?.id || "";
   const projectName = (project as any)?.project_name || (project as any)?.name || "Gomti Nagar Extension Hub";
 
   // Form State

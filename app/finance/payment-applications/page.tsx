@@ -13,7 +13,7 @@ import Link from "next/link";
 
 export default function PaymentApplicationsPage() {
   const { project } = useActiveRole();
-  const projectId = project?.id || "GOMTI-NAGAR-PH1-FITOUT";
+  const projectId = project?.id || "";
 
   const [apps, setApps] = useState<PaymentApplicationRecord[]>([]);
   const [loading, setLoading] = useState(true);

@@ -34,7 +34,7 @@ export interface TelemetryPacket {
   created_at: string;
 }
 
-export function LiveTelemetryStreamHUD({ projectId = "GOMTI-NAGAR-PH1-FITOUT" }: { projectId?: string }) {
+export function LiveTelemetryStreamHUD({ projectId = "" }: { projectId?: string }) {
   const [packets, setPackets] = useState<TelemetryPacket[]>([]);
   const [isConnected, setIsConnected] = useState(false);
   const [isPaused, setIsPaused] = useState(false);

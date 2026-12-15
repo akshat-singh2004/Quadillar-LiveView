@@ -1,6 +1,5 @@
 "use client";
 
-import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
 import React, { useEffect, useState, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -68,11 +67,11 @@ function formatInr(val: number) {
 
 export default function GovernedMilestonesPage() {
   const { project, role, tier } = useActiveRole();
-  const [milestones, setMilestones] = useState<GovernedMilestone[]>([...VANGUARD_CORRELATED_DATASET.governedMilestoneLedger] as any);
+  const [milestones, setMilestones] = useState<GovernedMilestone[]>([] as any);
   const [loading, setLoading] = useState(true);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
 
-  const projectId = (project as any)?.project_id || (project as any)?.id || "GOMTI-NAGAR-PH1-FITOUT";
+  const projectId = (project as any)?.project_id || (project as any)?.id || "";
   const projectName = (project as any)?.project_name || (project as any)?.name || "Default Project";
 
   const roleId = (role as { id?: string })?.id || "";

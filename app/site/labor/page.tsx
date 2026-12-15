@@ -1,4 +1,3 @@
-import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
 import React from "react";
 import { RegisterWorkerModal } from "@/components/labor/RegisterWorkerModal";
 import { SimulateTurnstilePunchModal } from "@/components/labor/SimulateTurnstilePunchModal";
@@ -18,7 +17,7 @@ export default async function LaborMusterPage() {
     contract_value: activeProject.contractValue,
   };
 
-  const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
+  const projectId = projectRow?.project_id || "";
   const projectName = projectRow?.project_name || "Gomti Nagar Extension Commercial Hub Ph-1";
 
   // Fetch real workmen
@@ -27,7 +26,7 @@ export default async function LaborMusterPage() {
     .select("*")
     .eq("project_id", projectId)
     .order("created_at", { ascending: false });
-  const workmenRows = (Array.isArray(raw_workmenRows) && raw_workmenRows.length > 0 ? raw_workmenRows : [...VANGUARD_CORRELATED_DATASET.bocwWorkmenRegistry]) as any[];
+  const workmenRows = (Array.isArray(raw_workmenRows) && raw_workmenRows.length > 0 ? raw_workmenRows : []) as any[];
 
   // Fetch real turnstile punch events
   const { data: raw_punchRows } = await supabase
@@ -36,7 +35,7 @@ export default async function LaborMusterPage() {
     .eq("project_id", projectId)
     .order("punch_timestamp", { ascending: false })
     .limit(50);
-  const punchRows = (Array.isArray(raw_punchRows) && raw_punchRows.length > 0 ? raw_punchRows : [...VANGUARD_CORRELATED_DATASET.biometricTurnstileEvents]) as any[];
+  const punchRows = (Array.isArray(raw_punchRows) && raw_punchRows.length > 0 ? raw_punchRows : []) as any[];
 
   const rawWorkers = workmenRows || [];
   const rawPunches = punchRows || [];

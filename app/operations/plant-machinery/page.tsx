@@ -1,4 +1,3 @@
-import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
 import React from "react";
 import { RegisterPlantAssetModal } from "@/components/equipment/RegisterPlantAssetModal";
 import { LogEquipmentShiftModal } from "@/components/equipment/LogEquipmentShiftModal";
@@ -18,7 +17,7 @@ export default async function PlantMachineryPage() {
     contract_value: activeProject.contractValue,
   };
 
-  const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
+  const projectId = projectRow?.project_id || "";
   const projectName = projectRow?.project_name || "Gomti Nagar Extension Commercial Hub Ph-1";
 
   // Fetch real equipment units
@@ -27,7 +26,7 @@ export default async function PlantMachineryPage() {
     .select("*")
     .eq("project_id", projectId)
     .order("created_at", { ascending: false });
-  const equipmentRows = (Array.isArray(raw_equipmentRows) && raw_equipmentRows.length > 0 ? raw_equipmentRows : [...VANGUARD_CORRELATED_DATASET.equipmentFleetTelematics]) as any[];
+  const equipmentRows = (Array.isArray(raw_equipmentRows) && raw_equipmentRows.length > 0 ? raw_equipmentRows : []) as any[];
 
   // Fetch today's shift logs
   const { data: raw_shiftLogs } = await supabase
@@ -35,7 +34,7 @@ export default async function PlantMachineryPage() {
     .select("*")
     .eq("project_id", projectId)
     .order("created_at", { ascending: false });
-  const shiftLogs = (Array.isArray(raw_shiftLogs) && raw_shiftLogs.length > 0 ? raw_shiftLogs : [...VANGUARD_CORRELATED_DATASET.equipmentShiftLogs]) as any[];
+  const shiftLogs = (Array.isArray(raw_shiftLogs) && raw_shiftLogs.length > 0 ? raw_shiftLogs : []) as any[];
 
   const fleet = equipmentRows || [];
   const logs = shiftLogs || [];
