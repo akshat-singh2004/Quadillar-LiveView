@@ -73,7 +73,7 @@ export default function OfflineDossierVerifierPage() {
     if (f) await handleFile(f);
   };
 
-  const handleLoadLiveVanguard = async () => {
+  const handleLoadLiveDossier = async () => {
     setBusy(true);
     setErrorMsg(null);
     try {
@@ -82,7 +82,7 @@ export default function OfflineDossierVerifierPage() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status} fetching live LiveView dossier`);
       const text = await res.text();
-      await runVerification(text, "quadillar-bsa63-dossier-vanguard-lko-01 (live fetch).json", false);
+      await runVerification(text, "quadillar-bsa63-dossier-live-session.json", false);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not fetch live dossier.");
       setBusy(false);
@@ -191,7 +191,7 @@ export default function OfflineDossierVerifierPage() {
               <button
                 type="button"
                 disabled={busy}
-                onClick={handleLoadLiveVanguard}
+                onClick={handleLoadLiveDossier}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-950/40 hover:bg-cyan-900/50 disabled:opacity-50 px-3.5 py-2 text-xs font-mono font-bold text-cyan-200 cursor-pointer"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${busy ? "animate-spin" : ""}`} />

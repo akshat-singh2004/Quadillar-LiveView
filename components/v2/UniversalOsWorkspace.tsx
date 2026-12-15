@@ -1,5 +1,6 @@
 "use client";
 
+import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -745,9 +746,9 @@ export default function LiveViewV2OperatingSystemPage() {
             <button
               onClick={() => void handleLeaveProject()}
               title="Back to Projects Hub"
-              className="w-9 h-9 shrink-0 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm shadow-sm cursor-pointer"
+              className="w-9 h-9 shrink-0 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm shadow-sm cursor-pointer group"
             >
-              Q
+              <QuadillarLogo size={24} mode="mark" className="text-white" strokeWidth={2.5} />
             </button>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">

@@ -15,7 +15,7 @@ export function AdjudicateEotModal({ projectId, hindranceId, hindranceCode, days
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [contractorAgency, setContractorAgency] = useState("L&T Construction (Civil Package)");
+  const [contractorAgency, setContractorAgency] = useState("");
   const [claimedDays, setClaimedDays] = useState(daysHindered);
   const [eventDate, setEventDate] = useState("2026-09-10");
   const [noticeDate, setNoticeDate] = useState("2026-09-24");

@@ -28,7 +28,7 @@ export function RegisterPlantAssetModal({ projectId }: Props) {
   const [oemRatedFuelBurnLph, setOemRatedFuelBurnLph] = useState(CATEGORIES[0].defaultBurn);
   const [operatorName, setOperatorName] = useState("Rajesh Kumar (Grade A Rigger)");
   const [operatorLicenseNumber, setOperatorLicenseNumber] = useState("DL-UP-32-2018-9941");
-  const [gridCoordinate, setGridCoordinate] = useState("Tower A Core");
+  const [gridCoordinate, setGridCoordinate] = useState("");
   const [fitnessCertificateExpiry, setFitnessCertificateExpiry] = useState("2026-12-31");
 
   const handleCategoryChange = (catCode: string) => {

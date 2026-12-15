@@ -48,7 +48,7 @@ export default function FieldGroundingDrawer({
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [activeRecord, setActiveRecord] = useState<FieldGroundingRecord | null>(null);
-  const [pendingPinZone, setPendingPinZone] = useState<string>("BIT-4-TG03");
+  const [pendingPinZone, setPendingPinZone] = useState<string>("");
   const [isConfirmingPin, setIsConfirmingPin] = useState<boolean>(false);
 
   const effectiveOnline = browserOnline && !simulateBasementOffline;
@@ -104,7 +104,7 @@ export default function FieldGroundingDrawer({
         await removeOfflineCapture(item.queueId);
         setActiveRecord(rec);
         if (rec.status === "COMMITTED") onRecordCommitted(rec);
-        else setPendingPinZone(rec.matched_bim_zone_id || "BIT-4-TG03");
+        else setPendingPinZone(rec.matched_bim_zone_id || "");
       }
     } catch (err: any) {
       setErrorBanner(err?.message || "Offline sync interrupted");
@@ -209,7 +209,7 @@ export default function FieldGroundingDrawer({
       setAudioName("");
       setImageFile(null);
       if (rec.status === "COMMITTED") onRecordCommitted(rec);
-      else setPendingPinZone(rec.matched_bim_zone_id || "BIT-4-TG03");
+      else setPendingPinZone(rec.matched_bim_zone_id || "");
     } catch (err: any) {
       setErrorBanner(err?.message || "Ingestion error");
     } finally {

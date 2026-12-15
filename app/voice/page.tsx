@@ -104,21 +104,21 @@ const FIELD_TEST_SCENARIOS = [
     label: "Hinglish Short-Pour (422 Hold)",
     badge: "FRAUD",
     transcript:
-      "Tower A Level 3 Primary Structural Girder mein RMC challan CH-8841 aaya hai, M40 grade bol rahe hain par plant PLC pe sirf 5.4 cubic meter batch hua jabki bill 7.5 cubic meter ka hai aur slump ke liye extra pani milaya gaya hai.",
+      "Ground Floor Slab Grid B-2 mein RMC challan CH-8841 aaya hai, M40 grade bol rahe hain par plant PLC pe sirf 5.4 cubic meter batch hua jabki bill 7.5 cubic meter ka hai aur slump ke liye extra pani milaya gaya hai.",
   },
   {
     id: "wind-lock",
     label: "Crane Wind Alert (18.4 m/s)",
     badge: "IS 875",
     transcript:
-      "Tower Crane 01 pe anemometer reading 18.4 m/s cross kar gayi hai, STRUCT-G03 deck pe tez hawa chal rahi hai, hoisting immediately lock karo.",
+      "Tower Crane 01 pe anemometer reading 18.4 m/s cross kar gayi hai, ZONE-01 deck pe tez hawa chal rahi hai, hoisting immediately lock karo.",
   },
   {
     id: "compliant-200",
     label: "Verified Pour (200 OK)",
     badge: "PASS",
     transcript:
-      "Tower A Level 3 Primary Structural Girder challan CH-8849 M40 concrete 6.0 cubic meter billed aur 6.0 cubic meter batching plant PLC se verified hai, cement 410 kg per cubic meter, water cement ratio 0.40, sab IS 456 compliant hai.",
+      "Ground Floor Slab Grid B-2 challan CH-8849 M40 concrete 6.0 cubic meter billed aur 6.0 cubic meter batching plant PLC se verified hai, cement 410 kg per cubic meter, water cement ratio 0.40, sab IS 456 compliant hai.",
   },
 ];
 
@@ -134,7 +134,7 @@ function formatInr(amount: number): string {
 export default function FieldVoiceIntakePage() {
   const { activeProjectId, allProjects, selectProject } = useActiveProject();
   const [projectId, setProjectId] = useState<string>(
-    activeProjectId || "GOMTI-NAGAR-PH1-FITOUT"
+    activeProjectId || ""
   );
   const [transcript, setTranscript] = useState<string>("");
   const [challanImageDataUrl, setChallanImageDataUrl] = useState<string | null>(null);
@@ -580,7 +580,7 @@ export default function FieldVoiceIntakePage() {
                 value={transcript}
                 onChange={(e) => setTranscript(e.target.value)}
                 rows={6}
-                placeholder="Record a voice note, dictate, or type a site update in Hindi, Hinglish, or English — e.g. STRUCT-G03 challan volume mismatch, cement grade, wall cracks, or crane wind alert..."
+                placeholder="Record a voice note, dictate, or type a site update in Hindi, Hinglish, or English — e.g. ZONE-01 challan volume mismatch, cement grade, wall cracks, or crane wind alert..."
                 className="w-full rounded-xl bg-zinc-950/60 border border-zinc-800/90 p-3 text-sm leading-relaxed text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-cyan-500/60 resize-none"
               />
 

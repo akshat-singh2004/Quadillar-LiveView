@@ -137,10 +137,10 @@ export default function AutonomousEscalationHud({
             onChange={(e) => setSelectedZone(e.target.value)}
             className="mt-1 w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-2 text-zinc-100 font-bold outline-none"
           >
-            <option value="SCALE-ZONE-01">BIT-4-TG03 (Transfer Girder M50)</option>
+            <option value="SCALE-ZONE-01">Zone 01 (Primary Structural Element)</option>
             <option value="BIT-2-DOME">BIT-2-DOME (Kalzip Silver Dome)</option>
-            <option value="BIT-1-WEDGE">BIT-1-WEDGE (Tower A Shear Core)</option>
-            <option value="BIT-4-PODIUM">BIT-4-PODIUM (Column C2 Grout)</option>
+            <option value="BIT-1-WEDGE">Zone 02 (Core / Column Grid)</option>
+            <option value="BIT-4-PODIUM">Zone 03 (Podium / Slab Zone)</option>
           </select>
         </div>
 
