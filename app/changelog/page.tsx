@@ -15,6 +15,16 @@ import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.0.1",
+    tag: "STABLE • LIVE",
+    title: "Single-Repo Dual-Mode Interactive Sandbox (Avadh Meridian Reference Project)",
+    items: [
+      "Added NEXT_PUBLIC_APP_MODE=sandbox isolation layer powering demo.quadillarcontech.me directly from main.",
+      "Created mathematically correlated Avadh Meridian Tower reference dataset across NCRs, Pour Cards, PTW, Weighbridge, NDT & 9/9 Artifact Gates.",
+      "Added /sandbox Interactive Command Hub, persistent Sandbox Banner with 1-click Reset, and Preview Production Lock Gate toggle.",
+    ],
+  },
+  {
     version: "v5.0.0",
     tag: "STABLE • LIVE",
     title: "Interactive Web Pitch Deck, Zero-Thinking Manual & Logo-Only Loader System",
@@ -49,7 +59,7 @@ const SHIPPED_RELEASES = [
 const UPCOMING_WIRES = [
   {
     phase: "v5.0.1 • NEXT SPRINT",
-    status: "IN PROGRESS",
+    status: "SHIPPED IN v5.0.1",
     title: "Dual-Mode Sandbox Deployment (demo.quadillarcontech.me)",
     detail:
       "Single GitHub repo powering both strict zero-ghost Production and an auto-synced Interactive Sandbox pre-loaded with one mathematically consistent reference project for investor & builder demos.",

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
+import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { SANDBOX_PTW_RECORDS } from "@/lib/sandbox/referenceProject";
 import { HardHat, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
 type PtwCategory = "WORK_AT_HEIGHT" | "HEAVY_CRANE_LIFT" | "CONFINED_SPACE" | "HOT_WORK_WELDING";
@@ -33,7 +35,7 @@ export default function PtwClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = projectId ? `ql_v496_ptw_${projectId}` : "";
+  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}ptw` : projectId ? `ql_v496_ptw_${projectId}` : "";
 
   const [permits, setPermits] = useState<SitePtwRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -57,7 +59,7 @@ export default function PtwClientView() {
     }
     try {
       const raw = localStorage.getItem(storageKey);
-      const parsed = raw ? (JSON.parse(raw) as SitePtwRecord[]) : [];
+      const parsed = raw !== null ? (JSON.parse(raw) as SitePtwRecord[]) : isSandboxMode() ? [...SANDBOX_PTW_RECORDS] : [];
       const list = Array.isArray(parsed) ? parsed : [];
       setPermits(list);
       setSelectedId(list[0]?.id ?? null);

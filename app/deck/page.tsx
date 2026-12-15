@@ -22,6 +22,7 @@ import {
   Wind,
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+import { isSandboxMode, SANDBOX_PUBLIC_URL } from "@/lib/sandbox/mode";
 
 interface ReadinessRail {
   id: string;
@@ -1012,6 +1013,13 @@ export default function InteractiveDeckPage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
+                <a
+                  href={isSandboxMode() ? "/sandbox" : SANDBOX_PUBLIC_URL}
+                  className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-5 py-3 text-sm font-semibold text-zinc-950 transition"
+                >
+                  <Play className="h-4 w-4" />
+                  Launch Interactive Sandbox
+                </a>
                 <Link
                   href="/login"
                   className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 hover:bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition"

@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
+import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { SANDBOX_NDT_READINGS } from "@/lib/sandbox/referenceProject";
 import { Activity, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
 interface NdtReading {
@@ -47,7 +49,7 @@ export default function NdtClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = projectId ? `ql_v496_ndt_${projectId}` : "";
+  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}ndt` : projectId ? `ql_v496_ndt_${projectId}` : "";
 
   const [readings, setReadings] = useState<NdtReading[]>([]);
   const [elementRef, setElementRef] = useState("");
@@ -63,7 +65,7 @@ export default function NdtClientView() {
     }
     try {
       const raw = localStorage.getItem(storageKey);
-      const parsed = raw ? (JSON.parse(raw) as NdtReading[]) : [];
+      const parsed = raw !== null ? (JSON.parse(raw) as NdtReading[]) : isSandboxMode() ? [...SANDBOX_NDT_READINGS] : [];
       setReadings(Array.isArray(parsed) ? parsed : []);
     } catch {
       setReadings([]);

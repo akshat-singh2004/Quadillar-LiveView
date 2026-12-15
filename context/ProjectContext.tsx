@@ -10,6 +10,8 @@ import React, {
 } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/app/lib/supabase";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { SANDBOX_PROJECT_META } from "@/lib/sandbox/referenceProject";
 import {
   PORTFOLIO_10_PROJECTS,
   PortfolioProjectNode,
@@ -21,12 +23,22 @@ export const PROJECT_CHANGE_EVENT = "quadillar:project-changed";
 
 const BASE_TEMPLATE: PortfolioProjectNode = PORTFOLIO_10_PROJECTS[0];
 
-const PRIMARY_PROJECT: PortfolioProjectNode = {
+const SANDBOX_NODE: PortfolioProjectNode = {
   ...BASE_TEMPLATE,
-  projectId: CANONICAL_DEFAULT_PROJECT_ID,
-  code: "GOMTI-PH1",
-  name: "Quadillar Live Site 01",
+  projectId: SANDBOX_PROJECT_META.projectId,
+  code: SANDBOX_PROJECT_META.code,
+  name: SANDBOX_PROJECT_META.name,
+  contractValueCr: SANDBOX_PROJECT_META.contractValueCr,
 };
+
+const PRIMARY_PROJECT: PortfolioProjectNode = isSandboxMode()
+  ? SANDBOX_NODE
+  : {
+      ...BASE_TEMPLATE,
+      projectId: CANONICAL_DEFAULT_PROJECT_ID,
+      code: "SITE-01",
+      name: "Active Project",
+    };
 
 function readProjectCookie(): string | null {
   if (typeof document === "undefined") return null;
@@ -70,6 +82,11 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
 
   // Hydrate active project from cookie and live Supabase projects table
   useEffect(() => {
+    if (isSandboxMode()) {
+      setAllProjects([SANDBOX_NODE]);
+      setActiveProjectId(SANDBOX_NODE.projectId);
+      return;
+    }
     const cookieId = readProjectCookie();
     if (cookieId) {
       setActiveProjectId(cookieId);

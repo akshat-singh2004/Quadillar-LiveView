@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
+import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { SANDBOX_WEIGHBRIDGE_ENTRIES } from "@/lib/sandbox/referenceProject";
 import { Plus, ShieldCheck, Trash2, Truck } from "lucide-react";
 
 interface WeighbridgeEntry {
@@ -31,7 +33,7 @@ export default function GateInwardClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = projectId ? `ql_v496_gate_${projectId}` : "";
+  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}gate` : projectId ? `ql_v496_gate_${projectId}` : "";
 
   const [tickets, setTickets] = useState<WeighbridgeEntry[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -54,7 +56,7 @@ export default function GateInwardClientView() {
     }
     try {
       const raw = localStorage.getItem(storageKey);
-      const parsed = raw ? (JSON.parse(raw) as WeighbridgeEntry[]) : [];
+      const parsed = raw !== null ? (JSON.parse(raw) as WeighbridgeEntry[]) : isSandboxMode() ? [...SANDBOX_WEIGHBRIDGE_ENTRIES] : [];
       const list = Array.isArray(parsed) ? parsed : [];
       setTickets(list);
       setSelectedId(list[0]?.id ?? null);

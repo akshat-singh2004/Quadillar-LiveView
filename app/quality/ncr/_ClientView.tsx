@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
+import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { SANDBOX_NCR_RECORDS } from "@/lib/sandbox/referenceProject";
 import { AlertTriangle, CheckCircle2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
 type NcrSeverity = "MINOR" | "MAJOR" | "CRITICAL";
@@ -41,7 +43,7 @@ export default function NcrRegisterClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = projectId ? `ql_v496_ncr_${projectId}` : "";
+  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}ncr` : projectId ? `ql_v496_ncr_${projectId}` : "";
 
   const [records, setRecords] = useState<SiteNcrRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -63,7 +65,7 @@ export default function NcrRegisterClientView() {
     }
     try {
       const raw = localStorage.getItem(storageKey);
-      const parsed = raw ? (JSON.parse(raw) as SiteNcrRecord[]) : [];
+      const parsed = raw !== null ? (JSON.parse(raw) as SiteNcrRecord[]) : isSandboxMode() ? [...SANDBOX_NCR_RECORDS] : [];
       const list = Array.isArray(parsed) ? parsed : [];
       setRecords(list);
       setSelectedId(list[0]?.id ?? null);

@@ -32,10 +32,11 @@ const PROTECTED_FILES = [
   "components/field/FieldGroundingDrawer.tsx",
   "components/field/LiveWebcamSpoofScanner.tsx",
   "components/bim/AutonomousEscalationHud.tsx",
+  "context/ProjectContext.tsx",
 ];
 
 const BANNED_RE =
-  /(VANGUARD_CORRELATED_DATASET|VANGUARD_GENOME|VANGUARD-COMMERCIAL-HUB|GOMTI-NAGAR-PH1-FITOUT|BIT-4-TG03|COMPLIANT_TG03_FIXTURE|L&T Construction \(Civil Package\)|vanguard-lko-01|PC-VGD-|NCR-VGD-|PTW-VGD-|WB-VGD-|SNAG-VANGUARD|Rajesh Sethi|Manohar Lal)/;
+  /(VANGUARD_CORRELATED_DATASET|VANGUARD_GENOME|VANGUARD-COMMERCIAL-HUB|GOMTI-NAGAR-PH1-FITOUT|GOMTI-PH1|BIT-4-TG03|COMPLIANT_TG03_FIXTURE|L&T Construction \(Civil Package\)|vanguard-lko-01|PC-VGD-|NCR-VGD-|PTW-VGD-|WB-VGD-|SNAG-VANGUARD|Rajesh Sethi|Manohar Lal)/;
 
 let failures = 0;
 for (const file of PROTECTED_FILES) {

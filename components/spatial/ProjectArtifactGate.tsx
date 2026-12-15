@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState, type ReactNode } from 
 import Link from "next/link";
 import { FileUp, Lock, RefreshCw, CheckCircle2, ArrowRight, Upload } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { buildSandboxReadinessManifest } from "@/lib/sandbox/referenceProject";
 import type {
   ArtifactGateKey,
   ProjectReadinessManifest,
@@ -18,6 +20,9 @@ export function invalidateProjectReadinessCache() {
 }
 
 async function fetchManifest(force = false): Promise<ProjectReadinessManifest | null> {
+  if (isSandboxMode()) {
+    return buildSandboxReadinessManifest();
+  }
   if (!force && cachedManifest && Date.now() - cachedManifest.fetchedAt < CACHE_TTL_MS) {
     return cachedManifest.data;
   }
@@ -112,6 +117,7 @@ export function ProjectArtifactGate({
   const [loading, setLoading] = useState<boolean>(!cachedManifest);
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [uploadingGate, setUploadingGate] = useState<ArtifactGateKey | null>(null);
+  const [sandboxPreviewLock, setSandboxPreviewLock] = useState(false);
   const [uploadMsg, setUploadMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const pendingGateRef = useRef<ArtifactGateKey | null>(null);
@@ -195,8 +201,23 @@ export function ProjectArtifactGate({
     Boolean(manifest) &&
     requires.every((k) => Boolean(manifest?.gates?.[k]?.ready));
 
-  if (allSatisfied) {
-    return <div className="ql-surface-enter">{children}</div>;
+  if (allSatisfied && !(isSandboxMode() && sandboxPreviewLock)) {
+    return (
+      <div className="ql-surface-enter relative">
+        {isSandboxMode() && (
+          <div className="fixed bottom-4 right-4 z-40">
+            <button
+              type="button"
+              onClick={() => setSandboxPreviewLock(true)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-zinc-950/90 px-3 py-1.5 text-[11px] font-mono text-amber-300 shadow-lg hover:bg-zinc-900 cursor-pointer"
+            >
+              <Lock className="h-3 w-3" /> Preview Prod Pre-Upload Gate
+            </button>
+          </div>
+        )}
+        {children}
+      </div>
+    );
   }
 
   return (
@@ -303,6 +324,16 @@ export function ProjectArtifactGate({
             {uploadLabel}
             <ArrowRight className="h-4 w-4" />
           </Link>
+
+          {isSandboxMode() && sandboxPreviewLock && (
+            <button
+              type="button"
+              onClick={() => setSandboxPreviewLock(false)}
+              className="inline-flex items-center gap-2 rounded-xl bg-amber-400 hover:bg-amber-300 px-4 py-2.5 text-sm font-semibold text-zinc-950 transition cursor-pointer"
+            >
+              Return to Unlocked Sandbox View
+            </button>
+          )}
 
           <button
             type="button"
