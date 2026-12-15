@@ -18,7 +18,7 @@ export default async function RERAPage() {
 
 
   const projectId = projectRow?.project_id || "";
-  const projectCode = projectRow?.project_code || "GOMTI-PH1";
+  const projectCode = projectRow?.project_code || "SITE-01";
   const projectName = projectRow?.project_name || "Gomti Nagar Extension Commercial Hub Ph-1";
   const contractValue = projectRow?.contract_value != null ? Number(projectRow.contract_value) : 0;
 

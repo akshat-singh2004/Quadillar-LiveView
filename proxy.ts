@@ -7,6 +7,17 @@ const PUBLIC_PAGE_PREFIXES = ["/login", "/verify", "/deck", "/manual", "/changel
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
+  // Sandbox Showcase Mode (demo.quadillarcontech.me): allow frictionless UI browsing with zero prod DB writes
+  if (process.env.NEXT_PUBLIC_APP_MODE === "sandbox" && !pathname.startsWith("/api/")) {
+    if (pathname === "/" || pathname === "/projects" || pathname === "/v2") {
+      const dest = request.nextUrl.clone();
+      dest.pathname = "/sandbox";
+      dest.search = "";
+      return NextResponse.redirect(dest);
+    }
+    return NextResponse.next();
+  }
+
   // Allow API routes (each enforces strict 401/403 JSON auth) and static/PWA files
   if (
     pathname.startsWith("/api/") ||

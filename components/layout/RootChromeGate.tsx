@@ -13,9 +13,10 @@ import { GovernorGlobalBar } from "@/components/governor/GovernorGlobalBar";
 import MobileFieldDock from "@/components/layout/MobileFieldDock";
 import { LazyCommandPalette, LazyQuadmaxWidgets } from "@/components/layout/LazyProWidgets";
 import { QuadillarWatermark } from "@/components/brand/QuadillarWatermark";
+import { SandboxBanner } from "@/components/sandbox/SandboxBanner";
 
 const CLEAN_OS_ROUTES = ["/login", "/projects", "/", "/v2", "/auth"];
-const DARK_SHOWCASE_ROUTES = ["/deck", "/manual", "/changelog"];
+const DARK_SHOWCASE_ROUTES = ["/deck", "/manual", "/changelog", "/sandbox"];
 
 export default function RootChromeGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
@@ -28,6 +29,7 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
     return (
       <div className="dark min-h-screen bg-[#09090B] text-zinc-100 antialiased">
         <SwRegistrar />
+        <SandboxBanner />
         {children}
         <QuadillarWatermark theme="dark" />
       </div>
@@ -41,6 +43,7 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
     return (
       <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased">
         <SwRegistrar />
+        <SandboxBanner />
         {children}
         <QuadillarWatermark theme="light" />
       </div>
@@ -54,6 +57,7 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
         <RoleProvider>
           <GovernorProvider>
             <SwRegistrar />
+        <SandboxBanner />
             <GovernorAlertListener />
             <LazyCommandPalette />
             <GovernorGlobalBar />

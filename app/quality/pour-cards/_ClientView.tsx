@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
+import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { SANDBOX_POUR_CARDS } from "@/lib/sandbox/referenceProject";
 import { FlaskConical, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
 interface SitePourCard {
@@ -45,7 +47,7 @@ export default function PourCardsClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = projectId ? `ql_v496_pourcards_${projectId}` : "";
+  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}pourcards` : projectId ? `ql_v496_pourcards_${projectId}` : "";
 
   const [cards, setCards] = useState<SitePourCard[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -71,7 +73,7 @@ export default function PourCardsClientView() {
     }
     try {
       const raw = localStorage.getItem(storageKey);
-      const parsed = raw ? (JSON.parse(raw) as SitePourCard[]) : [];
+      const parsed = raw !== null ? (JSON.parse(raw) as SitePourCard[]) : isSandboxMode() ? [...SANDBOX_POUR_CARDS] : [];
       const list = Array.isArray(parsed) ? parsed : [];
       setCards(list);
       setSelectedId(list[0]?.id ?? null);
