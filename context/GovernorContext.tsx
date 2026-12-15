@@ -87,40 +87,7 @@ export function GovernorProvider({ children }: { children: React.ReactNode }) {
       // Ignore storage errors
     }
 
-    const pullRemote = () => {
-      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
-      if (typeof navigator !== "undefined" && !navigator.onLine) {
-        setSyncStatus("local");
-        return;
-      }
-      Promise.resolve(null as any)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (!data) return;
-          if (data.storageMode === "supabase" || data.storageMode === "edge_fallback") {
-            setSyncStatus(data.storageMode);
-          }
-          const remoteRev = Number(data.revision || 0);
-          if (remoteRev > localRevRef.current && data.input) {
-            localRevRef.current = remoteRev;
-            const remoteMode = (data.mode as GovernorMode) || "custom";
-            setModeState(remoteMode);
-            setInput(data.input as MolecularInput);
-            persistLocal(remoteMode, data.input as MolecularInput, remoteRev);
-          }
-        })
-        .catch(() => {});
-    };
-
-    pullRemote();
-    const interval = setInterval(pullRemote, 4000);
-    window.addEventListener("focus", pullRemote);
-    window.addEventListener("online", pullRemote);
-
     return () => {
-      clearInterval(interval);
-      window.removeEventListener("focus", pullRemote);
-      window.removeEventListener("online", pullRemote);
       if (pushTimerRef.current) clearTimeout(pushTimerRef.current);
     };
   }, [persistLocal]);
