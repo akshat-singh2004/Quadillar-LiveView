@@ -1,0 +1,203 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  Clock,
+  GitBranch,
+  Presentation,
+  Wrench,
+} from "lucide-react";
+import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+
+const SHIPPED_RELEASES = [
+  {
+    version: "v5.0.0",
+    tag: "STABLE • LIVE",
+    title: "Interactive Web Pitch Deck, Zero-Thinking Manual & Logo-Only Loader System",
+    items: [
+      "Launched /deck with 8 interactive slides and embedded live IS/CPWD engineering calculators + browser SHA-256 sealing.",
+      "Launched /manual covering all 6 stakeholder playbooks, the G0–G7 gate matrix, and 23 core modules.",
+      "Added global app/loading.tsx logo-only harmonic wave loader and subtle persistent Quadillar watermark across all views.",
+    ],
+  },
+  {
+    version: "v4.9.3 – v4.9.6",
+    tag: "STABLE • LIVE",
+    title: "Molecular G1–G7 Artifact Gates, Fluid Brand System & Full Ghost-Data Purge",
+    items: [
+      "Shipped GET /api/v2/project-readiness and <ProjectArtifactGate /> with inline SHA-256 baseline uploader across 22 downstream routes.",
+      "Built 2:1 isometric <QuadillarLogo /> vector mark + vector favicon + lazy Pro overlays (eliminated 4-second polling lag).",
+      "Rebuilt NCR, Pour Cards, PTW, Gate Inward, and NDT views with zero legacy fixtures and expanded CI ghost-data guardrails (31 protected files).",
+    ],
+  },
+  {
+    version: "v4.7 – v4.9.2",
+    tag: "STABLE • LIVE",
+    title: "Hardened Security Architecture, 3-Layer Delegated RBAC & 21/21 Red-Team Suite",
+    items: [
+      "Enforced Primary Owner / Endorsed Admin / Custom Grants with anti-escalation and instant mid-session revocation.",
+      "Locked all 30 legacy v1 APIs, enforced DPDP Gemini-only AI policy, Supabase RLS + append-only DB triggers, and MONEY_ACTIONS=false kill switch.",
+      "Automated 21 live production security & RBAC tests executed on every release.",
+    ],
+  },
+];
+
+const UPCOMING_WIRES = [
+  {
+    phase: "v5.0.1 • NEXT SPRINT",
+    status: "IN PROGRESS",
+    title: "Dual-Mode Sandbox Deployment (demo.quadillarcontech.me)",
+    detail:
+      "Single GitHub repo powering both strict zero-ghost Production and an auto-synced Interactive Sandbox pre-loaded with one mathematically consistent reference project for investor & builder demos.",
+  },
+  {
+    phase: "v5.1 • STRUCTURAL WIRE",
+    status: "PLANNED",
+    title: "Cross-Device Supabase Persistence for Field Registers + Auto NCR-to-Escrow Link",
+    detail:
+      "Move the 5 rebuilt field registers (NCR, Pour Cards, PTW, Weighbridge, NDT) from browser storage to unified Supabase APIs so mobile site entries sync instantaneously to desktop and automatically freeze RA Bill liens in ncr_escrow_gates.",
+  },
+  {
+    phase: "v5.2 • SPATIAL PIPELINE",
+    status: "PLANNED",
+    title: "2 GB Signed Direct-to-Storage Uploads & Native IFC/GLB 3D Parser",
+    detail:
+      "Bypass the 4.5 MB serverless body limit via direct signed storage URLs and mount uploaded .glb/.ifc/.rvt models directly into Three.js / Autodesk APS SVF2 with automatic storey & element extraction.",
+  },
+  {
+    phase: "v5.3 • LIVE INTEGRATIONS",
+    status: "EXPERIMENTAL",
+    title: "Live Meta WhatsApp HMAC, LoRaWAN Maturity Streams & RazorpayX Live Cutover",
+    detail:
+      "Activate live WhatsApp Cloud API field intake, physical wireless concrete temperature nodes, Upstash distributed rate limiting, and controlled live escrow settlement after pilot validation.",
+  },
+];
+
+export default function ChangelogRoadmapPage() {
+  const [apiVersion, setApiVersion] = useState<string>("5.0.0");
+
+  useEffect(() => {
+    fetch("/api/v2/readiness", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { apiVersion?: string } | null) => {
+        if (d?.apiVersion) setApiVersion(d.apiVersion);
+      })
+      .catch(() => {});
+  }, []);
+
+  return (
+    <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100">
+      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg border border-zinc-800 bg-zinc-950 flex items-center justify-center group">
+            <QuadillarLogo size={22} mode="mark" className="text-white" strokeWidth={2.4} />
+          </div>
+          <span className="text-sm font-semibold tracking-tight">Patch Notes & Structural Roadmap</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/deck"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:text-white transition"
+          >
+            <Presentation className="h-3.5 w-3.5" /> Deck
+          </Link>
+          <Link
+            href="/manual"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:text-white transition"
+          >
+            <BookOpen className="h-3.5 w-3.5" /> Manual
+          </Link>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition"
+          >
+            Open OS <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+      </header>
+
+      <main className="ql-surface-enter max-w-5xl mx-auto px-4 sm:px-8 py-10 space-y-10">
+        <div className="space-y-2">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-mono text-emerald-300">
+            <GitBranch className="h-3 w-3" /> Live Production Build: v{apiVersion}
+          </div>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            Shipped Releases & Expected Structural Upgrades
+          </h1>
+          <p className="text-sm text-zinc-400 max-w-2xl">
+            Full engineering transparency: what is live and verified today, and the exact architectural wires queued next.
+          </p>
+        </div>
+
+        {/* Upcoming Structural Upgrades */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-amber-300">
+            <Wrench className="h-4 w-4" /> Expected Structural Improvements & Open Wires
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {UPCOMING_WIRES.map((u) => (
+              <div
+                key={u.phase}
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-mono text-zinc-400">{u.phase}</span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-mono border ${
+                      u.status === "IN PROGRESS"
+                        ? "border-sky-500/40 bg-sky-500/15 text-sky-300"
+                        : u.status === "PLANNED"
+                        ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                        : "border-zinc-700 bg-zinc-800 text-zinc-300"
+                    }`}
+                  >
+                    {u.status}
+                  </span>
+                </div>
+                <h2 className="text-sm font-semibold text-white">{u.title}</h2>
+                <p className="text-xs text-zinc-400 leading-relaxed">{u.detail}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Shipped History */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-emerald-300">
+            <Clock className="h-4 w-4" /> Shipped & Verified Production Releases
+          </div>
+          <div className="space-y-4">
+            {SHIPPED_RELEASES.map((rel) => (
+              <div
+                key={rel.version}
+                className="rounded-2xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="font-mono text-sm font-semibold text-white">{rel.version}</span>
+                    <span className="text-sm font-medium text-zinc-300">— {rel.title}</span>
+                  </div>
+                  <span className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
+                    {rel.tag}
+                  </span>
+                </div>
+                <ul className="space-y-1.5 text-xs text-zinc-400">
+                  {rel.items.map((it) => (
+                    <li key={it} className="flex items-start gap-2">
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                      <span>{it}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+}

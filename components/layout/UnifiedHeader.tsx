@@ -187,6 +187,22 @@ export function UnifiedHeader() {
           </Link>
         )}
       </div>
+          <div className="hidden xl:flex items-center gap-1.5 shrink-0">
+        <Link
+          href="/manual"
+          className="px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white hover:border-zinc-600 transition"
+          title="Open Zero-Thinking Operator Manual"
+        >
+          Manual
+        </Link>
+        <Link
+          href="/changelog"
+          className="px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white hover:border-zinc-600 transition"
+          title="Patch Notes & Roadmap"
+        >
+          v5.0
+        </Link>
+      </div>
     </header>
   );
 }
