@@ -12,26 +12,41 @@ import { GovernorAlertListener } from "@/components/governor/GovernorAlertListen
 import { GovernorGlobalBar } from "@/components/governor/GovernorGlobalBar";
 import MobileFieldDock from "@/components/layout/MobileFieldDock";
 import { LazyCommandPalette, LazyQuadmaxWidgets } from "@/components/layout/LazyProWidgets";
+import { QuadillarWatermark } from "@/components/brand/QuadillarWatermark";
 
 const CLEAN_OS_ROUTES = ["/login", "/projects", "/", "/v2", "/auth"];
+const DARK_SHOWCASE_ROUTES = ["/deck", "/manual", "/changelog"];
 
 export default function RootChromeGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
 
+  const isDarkShowcaseRoute = DARK_SHOWCASE_ROUTES.some(
+    (r) => pathname === r || pathname.startsWith(`${r}/`)
+  );
+
+  if (isDarkShowcaseRoute) {
+    return (
+      <div className="dark min-h-screen bg-[#09090B] text-zinc-100 antialiased">
+        <SwRegistrar />
+        {children}
+        <QuadillarWatermark theme="dark" />
+      </div>
+    );
+  }
+
   const isBareCleanRoute =
     CLEAN_OS_ROUTES.includes(pathname) || pathname.startsWith("/verify/");
 
-  // Zero sidebar, zero top tabs, zero floating widgets on Auth, Project Hub, Verification, and Universal OS
   if (isBareCleanRoute) {
     return (
       <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased">
         <SwRegistrar />
         {children}
+        <QuadillarWatermark theme="light" />
       </div>
     );
   }
 
-  // Deep Pro Engineering Console routes (/console, /site/digital-twin, /quality/*, /finance/*, etc.)
   return (
     <div className="dark min-h-screen bg-zinc-950 text-zinc-100 antialiased">
       <LiveviewThemeProvider>
@@ -47,6 +62,7 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
             </div>
             <MobileFieldDock />
             <LazyQuadmaxWidgets />
+            <QuadillarWatermark theme="dark" />
           </GovernorProvider>
         </RoleProvider>
       </LiveviewThemeProvider>

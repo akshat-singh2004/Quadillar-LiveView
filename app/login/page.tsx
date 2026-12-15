@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -505,7 +506,14 @@ export default function LoginAndVerificationPage() {
             </form>
           )}
         </div>
-      </main>
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs text-black/55">
+          <Link href="/deck" className="hover:text-black underline underline-offset-4">Interactive Pitch Deck</Link>
+          <span>•</span>
+          <Link href="/manual" className="hover:text-black underline underline-offset-4">Operator Manual</Link>
+          <span>•</span>
+          <Link href="/changelog" className="hover:text-black underline underline-offset-4">Patch Notes & Roadmap</Link>
+        </div>
+</main>
 
       {/* Quiet Footer */}
       <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-black/40">

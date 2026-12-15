@@ -1,11 +1,44 @@
 {
   "routes": [
-    { "path": "/api/health", "reason": "Liveness probe returning service status only (zero tenant data)" },
-    { "path": "/api/v2/readiness", "reason": "Non-tenant system version and feature-flag capability probe" },
-    { "path": "/api/v2/account", "reason": "Authentication signup/login entrypoint (rate-limited)" },
-    { "path": "/api/v2/session", "reason": "Invite claim and session status endpoint" },
-    { "path": "/api/v2/whatsapp-webhook", "reason": "Meta webhook verification and HMAC-SHA256 verified intake" },
-    { "path": "/login", "reason": "Public sign-in UI" },
-    { "path": "/verify/[id]", "reason": "Public hash verification page for explicitly shared export IDs" }
+    {
+      "path": "/api/health",
+      "reason": "Liveness probe returning service status only (zero tenant data)"
+    },
+    {
+      "path": "/api/v2/readiness",
+      "reason": "Non-tenant system version and feature-flag capability probe"
+    },
+    {
+      "path": "/api/v2/account",
+      "reason": "Authentication signup/login entrypoint (rate-limited)"
+    },
+    {
+      "path": "/api/v2/session",
+      "reason": "Invite claim and session status endpoint"
+    },
+    {
+      "path": "/api/v2/whatsapp-webhook",
+      "reason": "Meta webhook verification and HMAC-SHA256 verified intake"
+    },
+    {
+      "path": "/login",
+      "reason": "Public sign-in UI"
+    },
+    {
+      "path": "/verify/[id]",
+      "reason": "Public hash verification page for explicitly shared export IDs"
+    },
+    {
+      "path": "/deck",
+      "reason": "Public interactive product pitch deck and stateless engineering sandbox"
+    },
+    {
+      "path": "/manual",
+      "reason": "Public zero-thinking operator manual for all stakeholder roles"
+    },
+    {
+      "path": "/changelog",
+      "reason": "Public release notes and expected structural roadmap"
+    }
   ]
 }
