@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 interface ModuleGuide {
   name: string;
@@ -163,6 +164,7 @@ export default function OperatorManualPage() {
           >
             <GitBranch className="h-3.5 w-3.5" /> Roadmap
           </Link>
+          <WorkspaceControls compact />
           <Link
             href="/projects"
             className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition"
@@ -176,19 +178,19 @@ export default function OperatorManualPage() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-0.5 text-[11px] font-mono uppercase text-sky-300">
-              <BookOpen className="h-3 w-3" /> Zero-Thinking Guide • Production & Sandbox
+              <BookOpen className="h-3 w-3" /> Standard Operating Manual • Production & Sandbox
             </div>
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-              How every person uses Quadillar LiveView without guessing.
+              Role-Based Operating Procedures & Module Reference
             </h1>
             <p className="text-sm text-zinc-400">
-              Pick your role, check which baseline file unlocks a screen, or search any module and IS/CPWD standard below.
+              Select a project designation, inspect G0–G7 artifact prerequisites, or search any module and IS/CPWD standard below.
             </p>
           </div>
 
           <div className="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/70 p-1">
             {[
-              { id: "roles", label: "6 Role Playbooks", icon: Users },
+              { id: "roles", label: "Role Operating Procedures", icon: Users },
               { id: "gates", label: "G0–G7 Gates", icon: Layers },
               { id: "modules", label: "All Modules", icon: Shield },
             ].map((t) => {

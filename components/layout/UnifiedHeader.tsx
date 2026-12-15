@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useSidebar } from "@/context/SidebarContext";
@@ -188,10 +189,11 @@ export function UnifiedHeader() {
         )}
       </div>
           <div className="hidden xl:flex items-center gap-1.5 shrink-0">
+        <WorkspaceControls compact />
         <Link
           href="/manual"
           className="px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white hover:border-zinc-600 transition"
-          title="Open Zero-Thinking Operator Manual"
+          title="Open Standard Operating Manual"
         >
           Manual
         </Link>
@@ -200,7 +202,7 @@ export function UnifiedHeader() {
           className="px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white hover:border-zinc-600 transition"
           title="Patch Notes & Roadmap"
         >
-          v5.0
+          v5.0.2
         </Link>
       </div>
     </header>

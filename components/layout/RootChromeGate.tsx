@@ -14,12 +14,15 @@ import MobileFieldDock from "@/components/layout/MobileFieldDock";
 import { LazyCommandPalette, LazyQuadmaxWidgets } from "@/components/layout/LazyProWidgets";
 import { QuadillarWatermark } from "@/components/brand/QuadillarWatermark";
 import { SandboxBanner } from "@/components/sandbox/SandboxBanner";
+import { UiThemeProvider, useUiTheme } from "@/components/brand/WorkspaceControls";
 
 const CLEAN_OS_ROUTES = ["/login", "/projects", "/", "/v2", "/auth"];
 const DARK_SHOWCASE_ROUTES = ["/deck", "/manual", "/changelog", "/sandbox"];
 
-export default function RootChromeGate({ children }: { children: React.ReactNode }) {
+function RootChromeContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
+  const { theme } = useUiTheme();
+  const isLight = theme === "light";
 
   const isDarkShowcaseRoute = DARK_SHOWCASE_ROUTES.some(
     (r) => pathname === r || pathname.startsWith(`${r}/`)
@@ -27,11 +30,17 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
 
   if (isDarkShowcaseRoute) {
     return (
-      <div className="dark min-h-screen bg-[#09090B] text-zinc-100 antialiased">
+      <div
+        className={`min-h-screen antialiased ${
+          isLight
+            ? "ql-theme-light bg-[#F5F5F7] text-[#18181B]"
+            : "dark bg-[#09090B] text-zinc-100"
+        }`}
+      >
         <SwRegistrar />
         <SandboxBanner />
         {children}
-        <QuadillarWatermark theme="dark" />
+        <QuadillarWatermark theme={theme} />
       </div>
     );
   }
@@ -51,13 +60,19 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
   }
 
   return (
-    <div className="dark min-h-screen bg-zinc-950 text-zinc-100 antialiased">
+    <div
+      className={`min-h-screen antialiased ${
+        isLight
+          ? "ql-theme-light bg-[#F5F5F7] text-[#18181B]"
+          : "dark bg-zinc-950 text-zinc-100"
+      }`}
+    >
       <LiveviewThemeProvider>
         <LiveviewThemeQuickToggle />
         <RoleProvider>
           <GovernorProvider>
             <SwRegistrar />
-        <SandboxBanner />
+            <SandboxBanner />
             <GovernorAlertListener />
             <LazyCommandPalette />
             <GovernorGlobalBar />
@@ -66,10 +81,18 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
             </div>
             <MobileFieldDock />
             <LazyQuadmaxWidgets />
-            <QuadillarWatermark theme="dark" />
+            <QuadillarWatermark theme={theme} />
           </GovernorProvider>
         </RoleProvider>
       </LiveviewThemeProvider>
     </div>
+  );
+}
+
+export default function RootChromeGate({ children }: { children: React.ReactNode }) {
+  return (
+    <UiThemeProvider>
+      <RootChromeContent>{children}</RootChromeContent>
+    </UiThemeProvider>
   );
 }

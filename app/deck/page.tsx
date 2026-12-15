@@ -22,6 +22,7 @@ import {
   Wind,
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 import { isSandboxMode, SANDBOX_PUBLIC_URL } from "@/lib/sandbox/mode";
 
 interface ReadinessRail {
@@ -57,7 +58,7 @@ const ROLE_PLAYBOOKS = [
     role: "Developer / Homeowner",
     question: "Is my money safe, is the site on schedule, and is anything broken?",
     oneTap: "Approve & Release Stage",
-    zeroThinking:
+    workflowDetail:
       "Sees only 3 traffic lights: Safe-to-Pay / Hold, Days Ahead or Behind, and Open Faults. The release button stays physically locked with exact rupee reasons if any NCR, missing GFC, or cube fail exists.",
     wire: "v2_stage_gates + ncr_escrow_gates → Server-verified Payout Gate (HTTP 409 on active lien)",
   },
@@ -66,7 +67,7 @@ const ROLE_PLAYBOOKS = [
     role: "Site Engineer (Field)",
     question: "Let me talk or snap a photo in 10 seconds and get back to the slab.",
     oneTap: "Hold Mic or Send WhatsApp Note",
-    zeroThinking:
+    workflowDetail:
       "Speaks in Hinglish: 'Challan 8841 aaya, 12 bag cement kam hai, Slab B2 pour start.' The parser automatically splits one message into Gate Inward variance, Pour Card entry, and SHA-256 photo evidence.",
     wire: "/api/v2/whatsapp-webhook + /api/v2/vernacular-intake → v2_gate_events + v2_media_assets",
   },
@@ -75,7 +76,7 @@ const ROLE_PLAYBOOKS = [
     role: "Architect / SEOR / MEP",
     question: "Make sure nobody builds off an old drawing or strips formwork early.",
     oneTap: "Drop PDF/IFC → Freeze Revision",
-    zeroThinking:
+    workflowDetail:
       "Freezes GFC Rev R2 with SHA-256 and generates printable site QR tags. Scanning an older sheet on site flashes RED: SUPERSEDED. Cube/NDT/Maturity failures automatically raise a hold card.",
     wire: "v2_drawing_revisions + /site/qr-anchors + IS 456 / IS 13311 / ASTM C1074 gates",
   },
@@ -84,7 +85,7 @@ const ROLE_PLAYBOOKS = [
     role: "QS / Billing & Accountant",
     question: "Give me an error-free RA Bill and a Tally XML that imports on the first try.",
     oneTap: "Generate Certified RA Bill + Tally XML",
-    zeroThinking:
+    workflowDetail:
       "Pulls verified IS 1200 e-MB measurements, applies Clause 10CA escalation, deducts Clause 42 material wastage & open NCR liens, computes GST/TDS/BOCW/Retention, and exports balanced Tally Prime XML.",
     wire: "/api/v2/cpwd-billing + /api/v2/clause42-eot → /api/v2/project-ledger/export",
   },
@@ -93,7 +94,7 @@ const ROLE_PLAYBOOKS = [
     role: "Contractor / Sub-Contractor",
     question: "Tell me exactly what to fix so my held money gets released.",
     oneTap: "Upload Remediation Photo",
-    zeroThinking:
+    workflowDetail:
       "Opens a clean Fix-It list showing the exact ₹ amount held next to each defect. Uploading a geotagged fix photo pings the SEOR for 1-click verification and automatic lien release.",
     wire: "ncr_escrow_gates → REMEDIATION_PHOTO → SEOR sign-off → lien release",
   },
@@ -102,7 +103,7 @@ const ROLE_PLAYBOOKS = [
     role: "Bank Valuer / RERA / Arbitrator",
     question: "Prove none of these dates, photos, or measurements were backdated.",
     oneTap: "Download BSA Sec. 63 Dossier (.zip)",
-    zeroThinking:
+    workflowDetail:
       "Read-only oversight mode with zero edit buttons anywhere. Exports the full hash-chained ledger, certificates, and verification pack in one click—any file can be verified publicly at /verify.",
     wire: "/api/v2/project-ledger/dossier + /closeout/verify-dossier + DB WORM append-only triggers",
   },
@@ -337,6 +338,7 @@ export default function InteractiveDeckPage() {
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
+          <WorkspaceControls compact />
           <Link
             href="/manual"
             className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5 text-xs text-zinc-300 hover:text-white hover:border-zinc-600 transition"
@@ -497,10 +499,10 @@ export default function InteractiveDeckPage() {
             <div className="space-y-6">
               <div className="space-y-2">
                 <div className="text-xs font-mono uppercase tracking-wider text-sky-400">
-                  03 • Zero-Thinking Role Ergonomics
+                  03 • Role-Based Execution Architecture
                 </div>
                 <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight">
-                  Every stakeholder gets one obvious button—the OS enforces the engineering & accounting behind it.
+                  Role-specific operational surfaces with automated engineering and commercial compliance.
                 </h2>
               </div>
 
@@ -536,7 +538,7 @@ export default function InteractiveDeckPage() {
                   <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="text-[10px] font-mono uppercase text-sky-300">
-                        Primary Zero-Thinking Action
+                        Primary Governed Action
                       </div>
                       <div className="text-sm font-semibold text-white mt-0.5">
                         {selectedRoleObj.oneTap}
@@ -548,7 +550,7 @@ export default function InteractiveDeckPage() {
                   </div>
 
                   <p className="text-sm text-zinc-300 leading-relaxed">
-                    {selectedRoleObj.zeroThinking}
+                    {selectedRoleObj.workflowDetail}
                   </p>
 
                   <div className="rounded-xl border border-zinc-800 bg-zinc-950 p-3.5 text-xs font-mono text-emerald-300">
@@ -635,7 +637,7 @@ export default function InteractiveDeckPage() {
             <div className="space-y-5">
               <div className="space-y-1">
                 <div className="text-xs font-mono uppercase tracking-wider text-sky-400">
-                  05 • Live Deterministic Engines (Try Them Right Here)
+                  05 • Deterministic Engineering & Commercial Engines
                 </div>
                 <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">
                   Real IS / CPWD math & SHA-256 sealing—zero screenshots.
@@ -1032,7 +1034,7 @@ export default function InteractiveDeckPage() {
                   className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-5 py-3 text-sm font-medium text-zinc-100 transition"
                 >
                   <BookOpen className="h-4 w-4" />
-                  Read the Zero-Thinking Manual
+                  Read the Operator Manual
                 </Link>
                 <Link
                   href="/changelog"

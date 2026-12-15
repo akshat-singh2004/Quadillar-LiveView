@@ -875,3 +875,102 @@ html, body {
     transform: none !important;
   }
 }
+
+
+/* QUADILLAR LIGHT SURFACE THEME OVERRIDES */
+.ql-theme-light {
+  background-color: #f5f5f7 !important;
+  color: #18181b !important;
+  color-scheme: light;
+}
+.ql-theme-light .bg-\[\#09090B\],
+.ql-theme-light .bg-\[\#09090B\]\/90,
+.ql-theme-light .bg-zinc-950,
+.ql-theme-light .bg-zinc-950\/90,
+.ql-theme-light .bg-zinc-950\/80,
+.ql-theme-light .bg-zinc-950\/70,
+.ql-theme-light .bg-zinc-950\/60 {
+  background-color: #f5f5f7 !important;
+}
+.ql-theme-light .bg-zinc-900,
+.ql-theme-light .bg-zinc-900\/90,
+.ql-theme-light .bg-zinc-900\/80,
+.ql-theme-light .bg-zinc-900\/75,
+.ql-theme-light .bg-zinc-900\/70,
+.ql-theme-light .bg-zinc-900\/60,
+.ql-theme-light .bg-zinc-900\/50,
+.ql-theme-light .bg-zinc-900\/40,
+.ql-theme-light .bg-zinc-900\/30,
+.ql-theme-light .from-zinc-900\/90 {
+  background-color: #ffffff !important;
+  --tw-gradient-from: #ffffff !important;
+  --tw-gradient-to: #f4f4f5 !important;
+}
+.ql-theme-light .bg-zinc-800 {
+  background-color: #e4e4e7 !important;
+}
+.ql-theme-light .hover\:bg-zinc-800:hover,
+.ql-theme-light .hover\:bg-zinc-900:hover {
+  background-color: #f4f4f5 !important;
+}
+.ql-theme-light .border-zinc-800,
+.ql-theme-light .border-zinc-800\/90,
+.ql-theme-light .border-zinc-800\/80,
+.ql-theme-light .border-zinc-700 {
+  border-color: #d4d4d8 !important;
+}
+.ql-theme-light .divide-zinc-800\/80 > :not([hidden]) ~ :not([hidden]),
+.ql-theme-light .divide-zinc-800\/70 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #e4e4e7 !important;
+}
+.ql-theme-light .text-white,
+.ql-theme-light .text-zinc-100,
+.ql-theme-light .text-zinc-200 {
+  color: #18181b !important;
+}
+.ql-theme-light .text-zinc-300 {
+  color: #3f3f46 !important;
+}
+.ql-theme-light .text-zinc-400,
+.ql-theme-light .text-zinc-500 {
+  color: #52525b !important;
+}
+.ql-theme-light .bg-zinc-100 {
+  background-color: #18181b !important;
+  color: #ffffff !important;
+}
+.ql-theme-light .bg-zinc-100.text-zinc-950,
+.ql-theme-light .bg-zinc-100 .text-zinc-950 {
+  color: #ffffff !important;
+}
+.ql-theme-light .hover\:bg-white:hover {
+  background-color: #27272a !important;
+}
+.ql-theme-light .text-emerald-300,
+.ql-theme-light .text-emerald-200 {
+  color: #047857 !important;
+}
+.ql-theme-light .text-amber-300,
+.ql-theme-light .text-amber-200 {
+  color: #b45309 !important;
+}
+.ql-theme-light .text-sky-300,
+.ql-theme-light .text-sky-200 {
+  color: #0369a1 !important;
+}
+.ql-theme-light .text-red-300,
+.ql-theme-light .text-red-200 {
+  color: #b91c1c !important;
+}
+.ql-theme-light .ql-sandbox-bar {
+  background-color: #fffbeb !important;
+  border-color: #fcd34d !important;
+  color: #78350f !important;
+}
+.ql-theme-light .ql-sandbox-bar * {
+  color: inherit;
+}
+.ql-theme-light .ql-sandbox-bar .ql-sandbox-cta {
+  background-color: #18181b !important;
+  color: #ffffff !important;
+}
