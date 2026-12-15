@@ -1,3 +1,5 @@
+import { FLAGS } from "@/lib/flags";
+import { getEnvSafetyWarnings } from "@/lib/env";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -194,7 +196,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "4.9.0",
+    { ok: true, apiVersion: "4.9.1",
     shellZeroGhost: true,
     repoZeroGhost: true,
     ledgerChainCanonical: true,
@@ -208,7 +210,11 @@ export async function GET() {
     payoutServerVerified: true,
     legacyV1RoutesLocked: true,
     dpdpAiVendorPolicy: "GEMINI_ONLY_PRODUCTION",
-    delegatedAuthorityEnabled: true, liveCount, totalRails: rails.length, rails },
+    delegatedAuthorityEnabled: true,
+    biblePhase: "B0_HARDENED",
+    moneyActionsEnabled: FLAGS.MONEY_ACTIONS,
+    engineeringActiveModules: FLAGS.ENGINEERING_ACTIVE_MODULES,
+    envSafetyWarnings: getEnvSafetyWarnings(), liveCount, totalRails: rails.length, rails },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

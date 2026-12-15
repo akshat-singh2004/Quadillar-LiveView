@@ -1,0 +1,12 @@
+{
+  "updatedAt": "2026-12-15",
+  "note": "Honest maturity register per Bible Section 1.5 (L0 Concept, L1 Prototype, L2 Pilot-ready, L3 Production, L4 Assurance-grade).",
+  "modules": {
+    "auth_and_delegated_rbac": { "level": "L2", "owner": "platform", "evidence": "scripts/verify_v49_delegated_rbac.mjs", "customerVisible": true },
+    "dpr_vernacular_and_offline_sync": { "level": "L1", "owner": "platform", "evidence": "scripts/verify_v44_offline_pwa_sync.mjs", "customerVisible": true },
+    "emb_and_ra_bill_evidence_pack": { "level": "L1", "owner": "commercial", "evidence": "scripts/verify_v42_kpi_ledger.mjs", "customerVisible": true },
+    "evidence_and_audit_layer": { "level": "L1", "owner": "platform", "limits": "Append-only SHA-256 chain; BSA 2023 template pending counsel review", "customerVisible": true },
+    "engineering_calculators": { "level": "L0", "mode": "ADVISORY", "killSwitch": "ENGINEERING_ACTIVE_MODULES", "customerVisible": true },
+    "payout_approval_gate": { "level": "L0", "mode": "DISABLED", "killSwitch": "MONEY_ACTIONS", "customerVisible": false }
+  }
+}

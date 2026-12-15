@@ -75,7 +75,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Supabase admin unavailable." }, { status: 503 });
   }
 
-  // Zero Cross-Tenant Leakage: Require valid HttpOnly signed session cookie to view project data
+  // Tenant Isolation: Require valid HttpOnly signed session cookie to view project data
   const session = readV2SessionFromRequest(req);
   if (!session) {
     return NextResponse.json(

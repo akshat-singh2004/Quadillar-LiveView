@@ -661,7 +661,7 @@ export default function ScanVsBimDeviationPage() {
                 <span>BSA Section 63 AS-BUILT GEODETIC SEAL</span>
               </div>
               <div className="text-[11px] text-slate-300 leading-relaxed">
-                Legally seals raw spatial point-cloud scan deltas, column verticality deviations, and ASTM E1155 surface numbers into the immutable audit chain.
+                Records raw spatial point-cloud scan deltas, column verticality deviations, and ASTM E1155 surface numbers in the append-only, tamper-evident Evidence & Audit Layer (advisory until reviewed by a qualified engineer).
               </div>
             </div>
 

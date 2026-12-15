@@ -507,7 +507,7 @@ export default function LoginAndVerificationPage() {
 
       {/* Quiet Footer */}
       <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-black/40">
-        Zero cross-tenant data visibility • Every workspace starts strictly empty until you initialize or join a project.
+        Tenant-isolated workspaces (verified by automated negative-isolation tests) • Every workspace starts strictly empty until you initialize or join a project.
       </footer>
     </div>
   );

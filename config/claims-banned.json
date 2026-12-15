@@ -1,0 +1,19 @@
+{
+  "banned": [
+    "industrial-grade",
+    "production-grade",
+    "immutable",
+    "court admissible",
+    "legally admissible",
+    "Section 65B",
+    "sovereign evidentiary",
+    "autonomous payment",
+    "autonomous escrow",
+    "AI-verified",
+    "AI certified",
+    "structurally safe",
+    "zero cross-tenant"
+  ],
+  "ignoreIdentifiers": ["immutable_audit_logs", "trg_v2_commercial_ledger_immutable"],
+  "allowInFiles": ["docs/BIBLE.md", "docs/claims-policy.md", "config/claims-banned.json", "scripts/ci/check-banned-claims.mjs"]
+}
