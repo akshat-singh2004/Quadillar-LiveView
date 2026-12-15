@@ -1,463 +1,357 @@
 "use client";
-import { GovernorInterlockBanner } from "@/components/governor/GovernorInterlockBanner";
 
-import React, { useState, useEffect } from "react";
-import { supabase } from "@/lib/supabaseClient";
+import React, { useEffect, useMemo, useState } from "react";
+import { useActiveProject } from "@/context/ProjectContext";
+import { Plus, ShieldCheck, Trash2, Truck } from "lucide-react";
 
-// --- INLINE SVG ICONS ---
-const TruckIcon = ({ className = "w-4 h-4" }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-    <rect x="1" y="3" width="15" height="13" />
-    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-    <circle cx="5.5" cy="18.5" r="2.5" />
-    <circle cx="18.5" cy="18.5" r="2.5" />
-  </svg>
-);
-const ShieldCheckIcon = ({ className = "w-4 h-4" }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 00-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
-  </svg>
-);
-const CheckIcon = ({ className = "w-4 h-4" }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-  </svg>
-);
-const AlertTriangleIcon = ({ className = "w-4 h-4" }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-  </svg>
-);
-const ScaleIcon = ({ className = "w-4 h-4" }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v18m-9-6l9-4 9 4M6 15l-3 4h6l-3-4zm12 0l-3 4h6l-3-4z" />
-  </svg>
-);
-const CameraIcon = ({ className = "w-4 h-4" }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z" />
-    <circle cx="12" cy="13" r="4" />
-  </svg>
-);
-const RefreshIcon = ({ className = "w-3.5 h-3.5" }) => (
-  <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-  </svg>
-);
-
-interface WeighbridgeTicket {
+interface WeighbridgeEntry {
+  id: string;
   ticketNo: string;
   vehicleNo: string;
-  materialName: string;
-  targetZone: string;
+  material: string;
   supplier: string;
   challanNo: string;
-  grossWeightKg: number;
-  tareWeightKg: number;
-  netWeightKg: number;
-  challanQtyKg: number;
-  varianceKg: number;
-  variancePct: number;
-  gateStatus: "ACCEPTED_ENTRY" | "TARE_VERIFIED" | "REJECTED_OVERLOAD" | "DISCHARGED";
-  timestamp: string;
-  anprConfidence: number;
-  slumpCheckMm?: number;
-  batchTempC?: number;
+  targetZone: string;
+  grossKg: number;
+  tareKg: number;
+  challanKg: number;
+  createdAt: string;
+  sha256: string | null;
 }
 
-const WEIGHBRIDGE_LOGS: WeighbridgeTicket[] = [
-  {
-    ticketNo: "WB-VGD-2026-0881",
-    vehicleNo: "UP 32 HN 4920",
-    materialName: "M35 Grade Pumpable Ready-Mix Concrete (RMC)",
-    targetZone: "ZONE-B GROUND LEVEL PODIUM (+4.5m SLAB)",
-    supplier: "UltraTech RMC Batching Plant (Lucknow South)",
-    challanNo: "DC-UT-99402",
-    grossWeightKg: 28420,
-    tareWeightKg: 13950,
-    netWeightKg: 14470, // ~6.0 m3 @ 2410 kg/m3
-    challanQtyKg: 14460,
-    varianceKg: 10,
-    variancePct: 0.07,
-    gateStatus: "TARE_VERIFIED",
-    timestamp: "10:14 IST",
-    anprConfidence: 98.4,
-    slumpCheckMm: 125,
-    batchTempC: 27.8
-  },
-  {
-    ticketNo: "WB-VGD-2026-0882",
-    vehicleNo: "UP 32 ET 8812",
-    materialName: "Tata Structura IS 4923 Hollow Steel Sections (H-Beams)",
-    targetZone: "ZONE-C SUPERSTRUCTURE (+8.5m MOMENT FRAMES)",
-    supplier: "Tata Steel Distribution Yard (Chinhat)",
-    challanNo: "TS-LKO-2026-441",
-    grossWeightKg: 19840,
-    tareWeightKg: 7820,
-    netWeightKg: 12020,
-    challanQtyKg: 12000,
-    varianceKg: 20,
-    variancePct: 0.17,
-    gateStatus: "ACCEPTED_ENTRY",
-    timestamp: "10:48 IST",
-    anprConfidence: 96.9
-  },
-  {
-    ticketNo: "WB-VGD-2026-0883",
-    vehicleNo: "HR 38 Z 5504",
-    materialName: "Galvanized Steel Sheet Coils (22-Gauge HVAC Ducting)",
-    targetZone: "ZONE-D ROOF & MEP FABRICATION",
-    supplier: "Jindal Steel & Power Ltd (Faridabad Depot)",
-    challanNo: "JSPL-77102-INV",
-    grossWeightKg: 16420,
-    tareWeightKg: 9100,
-    netWeightKg: 7320,
-    challanQtyKg: 7500,
-    varianceKg: -180, // Net shortage
-    variancePct: -2.40,
-    gateStatus: "REJECTED_OVERLOAD",
-    timestamp: "11:22 IST",
-    anprConfidence: 99.1
-  },
-  {
-    ticketNo: "WB-VGD-2026-0884",
-    vehicleNo: "UP 32 DN 2108",
-    materialName: "Coarse River Sand (Zone II Grading for Mortar & Screeds)",
-    targetZone: "ZONE-A FOUNDATION GROUTING & BASEMENT",
-    supplier: "Gomti Aggregates & Mineral Transport",
-    challanNo: "CH-GAM-810",
-    grossWeightKg: 22100,
-    tareWeightKg: 8400,
-    netWeightKg: 13700,
-    challanQtyKg: 13650,
-    varianceKg: 50,
-    variancePct: 0.36,
-    gateStatus: "TARE_VERIFIED",
-    timestamp: "11:55 IST",
-    anprConfidence: 97.5
-  }
-];
-
-async function generateSHA256(str: string): Promise<string> {
-  const buf = new TextEncoder().encode(str);
+async function sha256Hex(payload: string): Promise<string> {
+  const buf = new TextEncoder().encode(payload);
   const digest = await crypto.subtle.digest("SHA-256", buf);
-  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
-export default function VanguardWeighbridgePage() {
-  const [selectedTicket, setSelectedTicket] = useState<WeighbridgeTicket>(WEIGHBRIDGE_LOGS[0]);
-  const [liveLoadCellKg, setLiveLoadCellKg] = useState(28420);
-  const [barrierGateOpen, setBarrierGateOpen] = useState(false);
-  const [isNotarizing, setIsNotarizing] = useState(false);
-  const [notarizedTickets, setNotarizedTickets] = useState<string[]>(["WB-VGD-2026-0881"]);
-  const [merkleRootHash, setMerkleRootHash] = useState("d748a21acb4ebb84334f603aebfe99933a40bbb0d235d818bcc0504cab1089d4");
+export default function GateInwardClientView() {
+  const { activeProject } = useActiveProject();
+  const projectId = activeProject?.projectId || "";
+  const projectName = activeProject?.name || "Active Project";
+  const storageKey = projectId ? `ql_v496_gate_${projectId}` : "";
 
-  // Minor live telemetry jitter simulating active load-cell vibration
+  const [tickets, setTickets] = useState<WeighbridgeEntry[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showForm, setShowForm] = useState(false);
+
+  const [vehicleNo, setVehicleNo] = useState("");
+  const [material, setMaterial] = useState("TMT Reinforcement Steel");
+  const [supplier, setSupplier] = useState("");
+  const [challanNo, setChallanNo] = useState("");
+  const [targetZone, setTargetZone] = useState("");
+  const [grossKg, setGrossKg] = useState("");
+  const [tareKg, setTareKg] = useState("");
+  const [challanKg, setChallanKg] = useState("");
+
   useEffect(() => {
-    const interval = setInterval(() => {
-      setLiveLoadCellKg(prev => {
-        const jitter = Math.floor((Math.random() - 0.5) * 8);
-        return prev + jitter;
-      });
-    }, 1200);
-    return () => clearInterval(interval);
-  }, []);
+    if (!storageKey) {
+      setTickets([]);
+      setSelectedId(null);
+      return;
+    }
+    try {
+      const raw = localStorage.getItem(storageKey);
+      const parsed = raw ? (JSON.parse(raw) as WeighbridgeEntry[]) : [];
+      const list = Array.isArray(parsed) ? parsed : [];
+      setTickets(list);
+      setSelectedId(list[0]?.id ?? null);
+    } catch {
+      setTickets([]);
+      setSelectedId(null);
+    }
+  }, [storageKey]);
 
-  const isTicketNotarized = notarizedTickets.includes(selectedTicket.ticketNo);
+  const persist = (next: WeighbridgeEntry[]) => {
+    setTickets(next);
+    if (!storageKey) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next));
+    } catch {}
+  };
 
-  const handleAuthorizeTicket = async () => {
-    setIsNotarizing(true);
-    const timestamp = new Date().toLocaleTimeString();
-    const rawPayload = `VANGUARD_WEIGHBRIDGE_${selectedTicket.ticketNo}_NET_${selectedTicket.netWeightKg}KG_CHALLAN_${selectedTicket.challanNo}_TIME_${timestamp}_${Date.now()}`;
-    const hash = await generateSHA256(rawPayload);
+  const selected = useMemo(
+    () => tickets.find((t) => t.id === selectedId) || tickets[0] || null,
+    [tickets, selectedId]
+  );
 
-    setTimeout(async () => {
-      setMerkleRootHash(hash);
-      setNotarizedTickets(prev => [...prev, selectedTicket.ticketNo]);
-      setBarrierGateOpen(true);
-      setIsNotarizing(false);
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!vehicleNo.trim() || !challanNo.trim()) return;
+    const seq = String(tickets.length + 1).padStart(4, "0");
+    const item: WeighbridgeEntry = {
+      id: `wb_${Date.now().toString(36)}`,
+      ticketNo: `WB-${new Date().getFullYear()}-${seq}`,
+      vehicleNo: vehicleNo.trim().toUpperCase(),
+      material: material.trim(),
+      supplier: supplier.trim() || "Unassigned Supplier",
+      challanNo: challanNo.trim(),
+      targetZone: targetZone.trim() || "Main Material Yard",
+      grossKg: Math.max(0, Number(grossKg) || 0),
+      tareKg: Math.max(0, Number(tareKg) || 0),
+      challanKg: Math.max(0, Number(challanKg) || 0),
+      createdAt: new Date().toISOString(),
+      sha256: null,
+    };
+    const next = [item, ...tickets];
+    persist(next);
+    setSelectedId(item.id);
+    setVehicleNo("");
+    setSupplier("");
+    setChallanNo("");
+    setTargetZone("");
+    setGrossKg("");
+    setTareKg("");
+    setChallanKg("");
+    setShowForm(false);
+  };
 
-      try {
-        await supabase.from("section_65b_audit_ledger").insert({
-          project_id: "VANGUARD-COMMERCIAL-HUB",
-          primary_governor: "MIDAS-LOGISTICS",
-          synthesis_report: `GATE INWARD NOTARIZED: ${selectedTicket.ticketNo} • ${selectedTicket.vehicleNo} • Net ${selectedTicket.netWeightKg} kg • Mat: ${selectedTicket.materialName} • Variance ${selectedTicket.varianceKg} kg (${selectedTicket.variancePct}%)`,
-          merkle_root_hash: hash
-        });
-      } catch (e) {}
-    }, 700);
+  const sealTicket = async () => {
+    if (!selected) return;
+    const netKg = Math.max(0, selected.grossKg - selected.tareKg);
+    const varianceKg = netKg - selected.challanKg;
+    const hash = await sha256Hex(
+      JSON.stringify({
+        projectId,
+        ticketNo: selected.ticketNo,
+        vehicleNo: selected.vehicleNo,
+        challanNo: selected.challanNo,
+        netKg,
+        varianceKg,
+        sealedAt: new Date().toISOString(),
+      })
+    );
+    persist(tickets.map((t) => (t.id === selected.id ? { ...t, sha256: hash } : t)));
+  };
+
+  const removeTicket = (id: string) => {
+    const next = tickets.filter((t) => t.id !== id);
+    persist(next);
+    setSelectedId(next[0]?.id ?? null);
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-6 flex flex-col gap-5 font-mono">
-      {/* Top Header */}
-      <div className="border-b border-slate-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <div className="min-h-[75vh] bg-zinc-950 text-zinc-100 p-4 sm:p-6 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2 py-0.5 text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded">
-              GATE INWARD & WEIGHBRIDGE TELEMETRY
-            </span>
-            <span className="px-2 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">
-              PROJECT LIVEVIEW
-            </span>
+          <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+            {projectName} {projectId ? `• ${projectId}` : ""}
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-white mt-1">
-            DIGITAL WEIGHBRIDGE & MATERIAL RECONCILIATION
+          <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5">
+            Gate Inward & Weighbridge Reconciliation
           </h1>
-          <p className="text-xs text-slate-400">
-            Phase 1 Commercial Hub • 10.3m x 10.9m x 15m Envelope • Load-Cell Telemetry & ANPR Verification
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowForm((v) => !v)}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 hover:bg-white px-4 py-2 text-xs font-semibold text-zinc-950 transition cursor-pointer"
+        >
+          <Plus className="h-4 w-4" />
+          {showForm ? "Close Form" : "Log Weighbridge Entry"}
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleCreate} className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5 space-y-4">
+          <div className="text-sm font-medium">Record Incoming Material Challan</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <input
+              required
+              value={vehicleNo}
+              onChange={(e) => setVehicleNo(e.target.value)}
+              placeholder="Vehicle No (e.g. UP32XX0000)"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              required
+              value={challanNo}
+              onChange={(e) => setChallanNo(e.target.value)}
+              placeholder="Supplier Challan No"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              value={material}
+              onChange={(e) => setMaterial(e.target.value)}
+              placeholder="Material Type"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              value={supplier}
+              onChange={(e) => setSupplier(e.target.value)}
+              placeholder="Supplier / Vendor Name"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              type="number"
+              min="0"
+              value={grossKg}
+              onChange={(e) => setGrossKg(e.target.value)}
+              placeholder="Gross Weight (kg)"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              type="number"
+              min="0"
+              value={tareKg}
+              onChange={(e) => setTareKg(e.target.value)}
+              placeholder="Tare Weight (kg)"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              type="number"
+              min="0"
+              value={challanKg}
+              onChange={(e) => setChallanKg(e.target.value)}
+              placeholder="Challan Billed Qty (kg)"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+            <input
+              value={targetZone}
+              onChange={(e) => setTargetZone(e.target.value)}
+              placeholder="Unloading Zone / Yard"
+              className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
+            />
+          </div>
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              className="rounded-xl bg-zinc-100 hover:bg-white px-4 py-2 text-xs font-semibold text-zinc-950 cursor-pointer"
+            >
+              Save Inward Slip
+            </button>
+          </div>
+        </form>
+      )}
+
+      {tickets.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center space-y-2">
+          <Truck className="h-8 w-8 text-zinc-500 mx-auto" />
+          <div className="text-sm font-medium text-zinc-200">No weighbridge slips logged for {projectName}</div>
+          <p className="text-xs text-zinc-400 max-w-md mx-auto">
+            Log an actual delivery challan and gross/tare weights to reconcile site material shortages.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs rounded-lg transition">← COMMAND CENTER</a>
-          <a href="/site/digital-twin" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 text-xs rounded-lg transition">🏛️ 3D BIM TWIN</a>
-          <a href="/site/dpr" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 text-xs rounded-lg transition">📋 Active Shift DPR</a>
-          <a href="/safety/ptw" className="px-3 py-1.5 bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-300 text-xs rounded-lg transition">⚠️ PTW SAFETY</a>
-        </div>
-      </div>
-
-      {/* Primary KPI Strip */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase tracking-wider">LIVE PLATFORM LOAD CELL</div>
-          <div className="text-xl font-bold text-cyan-400 mt-1 font-mono">{liveLoadCellKg.toLocaleString()} kg</div>
-          <div className="text-[10px] text-emerald-400 mt-0.5">Dual Biaxial Shear Beams OK</div>
-        </div>
-
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase tracking-wider">TODAY's INWARD VOLUME</div>
-          <div className="text-xl font-bold text-white mt-1">47.51 MT</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">4 Vehicles Processed</div>
-        </div>
-
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase tracking-wider">CHALLAN VARIANCE RATE</div>
-          <div className="text-xl font-bold text-emerald-400 mt-1">+0.12% Net</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Within ±0.5% Tolerance</div>
-        </div>
-
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase tracking-wider">AUTOMATIC BOOM BARRIER</div>
-          <div className={`text-sm font-bold mt-1.5 ${barrierGateOpen ? "text-emerald-400" : "text-amber-400"}`}>
-            {barrierGateOpen ? "BARRIER RAISED (OPEN)" : "BARRIER DOWN (SECURED)"}
-          </div>
-          <div className="text-[10px] text-slate-500 mt-0.5">RFID & ANPR Interlocked</div>
-        </div>
-
-        <div className="bg-slate-900/60 border border-slate-800 p-3.5 rounded-xl">
-          <div className="text-[10px] text-slate-400 uppercase tracking-wider">BSA SECTION 63 EVIDENCE</div>
-          <div className="text-sm font-bold text-purple-400 mt-1.5">CRYPTOGRAPHICALLY SEALED</div>
-          <div className="text-[10px] text-slate-500 mt-0.5">Weigh Slip SHA-256 Valid</div>
-        </div>
-      </div>
-
-      {/* Main Grid: Ticket Queue & Inspection Dossier */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left: Inward Vehicle Queue */}
-        <div className="lg:col-span-5 bg-slate-900/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-            <span className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
-              <TruckIcon className="w-3.5 h-3.5 text-cyan-400" />
-              GATE INWARD QUEUE ({WEIGHBRIDGE_LOGS.length})
-            </span>
-            <span className="text-[10px] text-slate-500 font-mono">GATE #01 WEIGHBRIDGE</span>
-          </div>
-
-          <div className="flex flex-col gap-2.5 overflow-y-auto max-h-[460px]">
-            {WEIGHBRIDGE_LOGS.map(ticket => {
-              const isSelected = selectedTicket.ticketNo === ticket.ticketNo;
-              const isApproved = notarizedTickets.includes(ticket.ticketNo);
+      ) : (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+          <div className="lg:col-span-4 space-y-2">
+            {tickets.map((t) => {
+              const net = Math.max(0, t.grossKg - t.tareKg);
+              const diff = net - t.challanKg;
               return (
-                <div
-                  key={ticket.ticketNo}
-                  onClick={() => {
-                    setSelectedTicket(ticket);
-                    setLiveLoadCellKg(ticket.grossWeightKg);
-                    setBarrierGateOpen(false);
-                  }}
-                  className={`p-3 rounded-xl border text-xs cursor-pointer transition flex flex-col gap-1.5 ${
-                    isSelected
-                      ? "bg-slate-900 border-cyan-500 shadow-[0_0_15px_rgba(6,182,212,0.2)]"
-                      : "bg-slate-950/60 border-slate-800 hover:border-slate-700"
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSelectedId(t.id)}
+                  className={`w-full text-left rounded-xl border p-3.5 transition cursor-pointer ${
+                    selected?.id === t.id
+                      ? "border-zinc-500 bg-zinc-900"
+                      : "border-zinc-800 bg-zinc-900/40 hover:border-zinc-700"
                   }`}
                 >
-      <GovernorInterlockBanner module="MATERIAL_RECON" />
-                  <div className="flex justify-between items-center text-[10px]">
-                    <span className="font-bold text-cyan-400">{ticket.ticketNo}</span>
-                    <span className={`px-1.5 py-0.2 rounded font-bold ${
-                      isApproved
-                        ? "bg-emerald-950 text-emerald-400 border border-emerald-500/30"
-                        : ticket.gateStatus === "REJECTED_OVERLOAD"
-                        ? "bg-red-950 text-red-400 border border-red-500/30"
-                        : "bg-amber-950 text-amber-400 border border-amber-500/30"
-                    }`}>
-                      {isApproved ? "NOTARIZED SLIP" : ticket.gateStatus.replace(/_/g, " ")}
+                  <div className="flex items-center justify-between text-xs font-mono">
+                    <span className="font-semibold text-zinc-100">{t.ticketNo}</span>
+                    <span className={diff < -100 ? "text-red-400" : "text-emerald-400"}>
+                      {diff >= 0 ? `+${diff}` : diff} kg
                     </span>
                   </div>
-
-                  <div className="flex justify-between items-center">
-                    <span className="text-white font-bold text-sm tracking-wide">{ticket.vehicleNo}</span>
-                    <span className="text-slate-400 font-mono text-[10px]">{ticket.timestamp}</span>
-                  </div>
-
-                  <div className="text-slate-300 text-xs leading-snug truncate">{ticket.materialName}</div>
-
-                  <div className="grid grid-cols-3 gap-2 text-[10px] text-slate-400 pt-1.5 border-t border-slate-800/80">
-                    <div>
-                      Gross: <strong className="text-white">{ticket.grossWeightKg.toLocaleString()}k</strong>
-                    </div>
-                    <div>
-                      Net: <strong className="text-cyan-400 font-bold">{ticket.netWeightKg.toLocaleString()}k</strong>
-                    </div>
-                    <div>
-                      Variance: <strong className={ticket.varianceKg < 0 ? "text-red-400" : "text-emerald-400"}>
-                        {ticket.varianceKg > 0 ? `+${ticket.varianceKg}` : ticket.varianceKg} kg
-                      </strong>
-                    </div>
-                  </div>
-                </div>
+                  <div className="text-xs text-zinc-300 mt-1">{t.vehicleNo} • {t.material}</div>
+                  <div className="text-[11px] text-zinc-500 mt-1">Challan: {t.challanNo}</div>
+                </button>
               );
             })}
           </div>
-        </div>
 
-        {/* Right: Detailed Weighbridge Slip & QA Inspection Sheet */}
-        <div className="lg:col-span-7 bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden flex flex-col">
-          <div className="px-4 py-2.5 bg-slate-900 border-b border-slate-800 flex justify-between items-center text-xs">
-            <div className="flex flex-wrap items-center gap-2">
-              <ScaleIcon className="w-4 h-4 text-cyan-400" />
-              <span className="font-bold text-white uppercase tracking-wider">
-                WEIGH SLIP DOSSIER: {selectedTicket.ticketNo}
-              </span>
-            </div>
-            <span className="text-cyan-400 font-mono text-[10px]">Challan: {selectedTicket.challanNo}</span>
-          </div>
+          {selected && (() => {
+            const netKg = Math.max(0, selected.grossKg - selected.tareKg);
+            const varianceKg = netKg - selected.challanKg;
+            const variancePct =
+              selected.challanKg > 0 ? Number(((varianceKg / selected.challanKg) * 100).toFixed(2)) : 0;
+            const shortage = varianceKg < -100 || variancePct < -2;
 
-          <div className="p-4 bg-slate-950 flex-1 flex flex-col justify-between gap-4">
-            {/* ANPR Camera Snapshot & Vehicle Particulars */}
-            <div className="bg-black/70 border border-slate-800 p-3.5 rounded-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <CameraIcon className="w-3.5 h-3.5 text-cyan-400" />
-                  <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">
-                    ANPR OPTICAL LICENSE CAPTURE
-                  </span>
-                  <span className="text-[9px] px-1.5 py-0.2 rounded bg-cyan-950 text-cyan-300 border border-cyan-500/30">
-                    {selectedTicket.anprConfidence}% MATCH
-                  </span>
-                </div>
-                <div className="text-white font-bold text-lg mt-1 tracking-wider">{selectedTicket.vehicleNo}</div>
-                <div className="text-[11px] text-slate-400">{selectedTicket.supplier}</div>
-              </div>
-
-              <div className="text-right">
-                <span className="text-[9px] text-slate-500 block uppercase">DESTINATION FOOTPRINT</span>
-                <span className="text-cyan-400 font-bold text-xs">{selectedTicket.targetZone}</span>
-              </div>
-            </div>
-
-            {/* Load Cell Measurements Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-              <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">GROSS LADEN WEIGHT</span>
-                <div className="text-white font-bold text-base mt-0.5">{selectedTicket.grossWeightKg.toLocaleString()} kg</div>
-                <div className="text-[10px] text-slate-400">Captured at Gate Inward</div>
-              </div>
-
-              <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">EMPTY TARE WEIGHT</span>
-                <div className="text-slate-300 font-bold text-base mt-0.5">{selectedTicket.tareWeightKg.toLocaleString()} kg</div>
-                <div className="text-[10px] text-slate-400">Verified at Gate Outward</div>
-              </div>
-
-              <div className="bg-slate-900/60 p-3 rounded-xl border border-slate-800">
-                <span className="text-[10px] text-slate-500 uppercase font-bold">CERTIFIED NET DELIVERY</span>
-                <div className="text-emerald-400 font-bold text-base mt-0.5">{selectedTicket.netWeightKg.toLocaleString()} kg</div>
-                <div className="text-[10px] text-emerald-400">Challan: {selectedTicket.challanQtyKg.toLocaleString()} kg</div>
-              </div>
-            </div>
-
-            {/* Quality & Fresh Concrete Slump Checks (if applicable) */}
-            {selectedTicket.slumpCheckMm && (
-              <div className="bg-slate-900/40 border border-slate-800 p-3 rounded-xl flex items-center justify-between text-xs">
-                <div>
-                  <span className="text-[10px] text-slate-400 font-bold uppercase block">FRESH CONCRETE QA TEST</span>
-                  <span className="text-slate-200">Slump Cone: <strong className="text-white">{selectedTicket.slumpCheckMm} mm</strong> (IS 1199 Standard)</span>
-                </div>
-                <div className="text-right">
-                  <span className="text-[10px] text-slate-500 block">BATCH TEMP</span>
-                  <span className="text-cyan-400 font-bold">{selectedTicket.batchTempC}° C (Permissible &lt; 32° C)</span>
-                </div>
-              </div>
-            )}
-
-            {/* Discrepancy & Overload Detection Panel */}
-            <div className={`p-3 rounded-xl border flex items-center justify-between text-xs ${
-              selectedTicket.varianceKg < -100
-                ? "bg-red-950/40 border-red-500/40 text-red-300"
-                : "bg-slate-900/40 border-slate-800 text-slate-300"
-            }`}>
-              <div className="flex flex-wrap items-center gap-2">
-                {selectedTicket.varianceKg < -100 ? (
-                  <AlertTriangleIcon className="w-4 h-4 text-red-400 shrink-0" />
-                ) : (
-                  <CheckIcon className="w-4 h-4 text-emerald-400 shrink-0" />
-                )}
-                <div>
-                  <div className="font-bold">
-                    {selectedTicket.varianceKg < -100 ? "MATERIAL SHORTAGE DETECTED" : "TOLERANCE RECONCILIATION PASSED"}
+            return (
+              <div className="lg:col-span-8 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-xs text-zinc-400">
+                      {selected.ticketNo} • Challan {selected.challanNo}
+                    </div>
+                    <h2 className="text-lg font-semibold mt-0.5">
+                      {selected.vehicleNo} — {selected.material}
+                    </h2>
+                    <div className="text-xs text-zinc-400 mt-0.5">
+                      Supplier: {selected.supplier} • Yard: {selected.targetZone}
+                    </div>
                   </div>
-                  <div className="text-[10px] text-slate-400">
-                    Net variance of {selectedTicket.varianceKg} kg ({selectedTicket.variancePct}%) against supplier delivery challan.
-                  </div>
-                </div>
-              </div>
-
-              <span className={`font-mono font-bold text-xs ${selectedTicket.varianceKg < -100 ? "text-red-400" : "text-emerald-400"}`}>
-                {selectedTicket.variancePct}%
-              </span>
-            </div>
-
-            {/* Notarization & Gate Release Action */}
-            <div className="pt-2 border-t border-slate-800/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="text-xs text-slate-400">
-                Governed By: <strong className="text-cyan-400">MIDAS (Commercial Logistics Gateway)</strong>
-              </div>
-
-              <div>
-                {isTicketNotarized ? (
-                  <span className="px-3.5 py-1.5 bg-emerald-950 text-emerald-300 border border-emerald-500/40 rounded-lg text-xs font-bold flex items-center gap-2">
-                    <CheckIcon className="w-4 h-4 text-emerald-400" />
-                    <span>SLIP NOTARIZED & BOOM RAISED</span>
-                  </span>
-                ) : (
                   <button
-                    onClick={handleAuthorizeTicket}
-                    disabled={isNotarizing}
-                    className="px-4 py-2 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center gap-2 shadow-[0_0_15px_rgba(6,182,212,0.3)] disabled:opacity-50"
+                    type="button"
+                    onClick={() => removeTicket(selected.id)}
+                    className="rounded-lg border border-zinc-800 p-2 text-zinc-400 hover:text-red-400 cursor-pointer"
                   >
-                    {isNotarizing ? <RefreshIcon className="w-4 h-4 animate-spin text-slate-950" /> : <ShieldCheckIcon className="w-4 h-4 text-slate-950" />}
-                    <span>NOTARIZE WEIGH SLIP & RAISE GATE</span>
+                    <Trash2 className="h-4 w-4" />
                   </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+                </div>
 
-      {/* BSA Section 63 Commercial Notarization Strip */}
-      <div className="bg-slate-900/70 border border-purple-500/40 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-[0_0_20px_rgba(168,85,247,0.12)]">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <ShieldCheckIcon className="w-4 h-4 text-purple-400" />
-          <span className="font-bold text-white">BSA Sec 63 MATERIAL INWARD HASH:</span>
-          <span className="text-slate-300 select-all font-mono text-[10px]">{merkleRootHash}</span>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                    <div className="text-[11px] font-mono text-zinc-500">Gross</div>
+                    <div className="text-base font-mono font-semibold mt-1">
+                      {selected.grossKg.toLocaleString("en-IN")} kg
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                    <div className="text-[11px] font-mono text-zinc-500">Tare</div>
+                    <div className="text-base font-mono font-semibold mt-1">
+                      {selected.tareKg.toLocaleString("en-IN")} kg
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                    <div className="text-[11px] font-mono text-zinc-500">Net Actual</div>
+                    <div className="text-base font-mono font-semibold mt-1 text-zinc-100">
+                      {netKg.toLocaleString("en-IN")} kg
+                    </div>
+                  </div>
+                  <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 p-3">
+                    <div className="text-[11px] font-mono text-zinc-500">Challan Qty</div>
+                    <div className="text-base font-mono font-semibold mt-1 text-zinc-300">
+                      {selected.challanKg.toLocaleString("en-IN")} kg
+                    </div>
+                  </div>
+                </div>
+
+                <div
+                  className={`rounded-xl border p-3.5 text-xs font-mono ${
+                    shortage
+                      ? "border-red-500/40 bg-red-500/10 text-red-300"
+                      : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                  }`}
+                >
+                  {shortage
+                    ? `SHORTAGE FLAGGED: ${varianceKg} kg (${variancePct}%) below billed challan quantity.`
+                    : `WITHIN TOLERANCE: Variance ${varianceKg >= 0 ? `+${varianceKg}` : varianceKg} kg (${variancePct}%).`}
+                </div>
+
+                <div className="pt-2 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => void sealTicket()}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 px-3.5 py-2 text-xs font-mono text-zinc-100 cursor-pointer"
+                  >
+                    <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                    Compute SHA-256 Digest
+                  </button>
+                  {selected.sha256 && (
+                    <span className="text-[11px] font-mono text-emerald-300">
+                      SHA-256: {selected.sha256.slice(0, 24)}…
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
         </div>
-        <span className="text-slate-500 text-[10px]">
-          Sign-off: CHIEF MATERIAL CONTROLLER & WEIGHBRIDGE OFFICER
-        </span>
-      </div>
+      )}
     </div>
   );
 }
