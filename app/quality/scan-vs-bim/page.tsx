@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ProjectArtifactGate } from "@/components/spatial/ProjectArtifactGate";
 import { MobileSafeSpatialGate } from "@/components/spatial/MobileSafeSpatialGate";
 
 const HeavySpatialView = dynamic(() => import("./_ClientView"), {
@@ -12,10 +13,19 @@ const HeavySpatialView = dynamic(() => import("./_ClientView"), {
   ),
 });
 
-export default function SpatialGatedPage() {
+export default function ScanVsBimPage() {
   return (
-    <MobileSafeSpatialGate title="LiDAR Scan vs BIM Deviation" subtitle="IS 456 Cl. 11.1 Millimeter Tolerance Heatmap">
-      <HeavySpatialView />
-    </MobileSafeSpatialGate>
+    <ProjectArtifactGate
+      requires={["G1_bim", "G1_lidar"]}
+      title="LiDAR Scan vs BIM Deviation"
+      subtitle="Millimeter tolerance heatmap comparing as-built site point clouds against the project BIM"
+    >
+      <MobileSafeSpatialGate
+        title="LiDAR Scan vs BIM Deviation"
+        subtitle="IS 456 Millimeter Tolerance Heatmap"
+      >
+        <HeavySpatialView />
+      </MobileSafeSpatialGate>
+    </ProjectArtifactGate>
   );
 }

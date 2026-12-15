@@ -2,8 +2,6 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import QuadmaxKernelFloatingWidget from "@/components/QuadmaxKernelFloatingWidget";
-import QuadmaxAutonomousOperator from "@/components/QuadmaxAutonomousOperator";
 import LiveviewThemeQuickToggle from "@/components/LiveviewThemeQuickToggle";
 import { LiveviewThemeProvider } from "@/lib/theme/liveviewTheme";
 import { RoleProvider } from "@/context/RoleContext";
@@ -11,9 +9,9 @@ import { AppShell } from "@/components/layout/AppShell";
 import { GovernorProvider } from "@/context/GovernorContext";
 import { SwRegistrar } from "@/components/offline/SwRegistrar";
 import { GovernorAlertListener } from "@/components/governor/GovernorAlertListener";
-import { CommandPalette } from "@/components/layout/CommandPalette";
 import { GovernorGlobalBar } from "@/components/governor/GovernorGlobalBar";
 import MobileFieldDock from "@/components/layout/MobileFieldDock";
+import { LazyCommandPalette, LazyQuadmaxWidgets } from "@/components/layout/LazyProWidgets";
 
 const CLEAN_OS_ROUTES = ["/login", "/projects", "/", "/v2", "/auth"];
 
@@ -42,14 +40,13 @@ export default function RootChromeGate({ children }: { children: React.ReactNode
           <GovernorProvider>
             <SwRegistrar />
             <GovernorAlertListener />
-            <CommandPalette />
+            <LazyCommandPalette />
             <GovernorGlobalBar />
             <div className="pb-24 lg:pb-0">
               <AppShell>{children}</AppShell>
             </div>
             <MobileFieldDock />
-            <QuadmaxAutonomousOperator />
-            <QuadmaxKernelFloatingWidget />
+            <LazyQuadmaxWidgets />
           </GovernorProvider>
         </RoleProvider>
       </LiveviewThemeProvider>

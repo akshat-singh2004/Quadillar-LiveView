@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { ProjectArtifactGate } from "@/components/spatial/ProjectArtifactGate";
 import { MobileSafeSpatialGate } from "@/components/spatial/MobileSafeSpatialGate";
 
 const HeavySpatialView = dynamic(() => import("./_ClientView"), {
@@ -12,10 +13,16 @@ const HeavySpatialView = dynamic(() => import("./_ClientView"), {
   ),
 });
 
-export default function SpatialGatedPage() {
+export default function Tour360Page() {
   return (
-    <MobileSafeSpatialGate title="360° Reality Tour" subtitle="Hardhat Equirectangular Walkthrough + Snag Hotspots">
-      <HeavySpatialView />
-    </MobileSafeSpatialGate>
+    <ProjectArtifactGate
+      requires={["G1_tour360"]}
+      title="360° Reality Tour"
+      subtitle="Equirectangular site walkthrough linked to room and zone snag pins"
+    >
+      <MobileSafeSpatialGate title="360° Reality Tour" subtitle="Equirectangular Walkthrough">
+        <HeavySpatialView />
+      </MobileSafeSpatialGate>
+    </ProjectArtifactGate>
   );
 }

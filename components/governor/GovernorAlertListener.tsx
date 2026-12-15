@@ -24,7 +24,10 @@ export function GovernorAlertListener() {
 
   // Hydrate saved Supabase notification preferences into localStorage once per session
   useEffect(() => {
-    fetch("/api/settings/notifications?userKey=default-operator")
+    try {
+      if (localStorage.getItem(NOTIFICATION_STORAGE_KEY)) return;
+    } catch {}
+    fetch("/api/settings/notifications")
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
         if (data?.preferences) {
