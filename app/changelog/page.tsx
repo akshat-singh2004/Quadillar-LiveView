@@ -12,22 +12,33 @@ import {
   Wrench,
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.0.2",
+    tag: "STABLE • LIVE",
+    title: "Quadillar ConTech Headquarters Sandbox, Light/Dark Surface Engine & Fullscreen Mode",
+    items: [
+      "Replaced sandbox baseline with the cross-wired Quadillar ConTech Headquarters (QCT-HQ-01, ₹128.40 Cr) engineering & commercial dataset.",
+      "Shipped global Daylight Light / Matte Dark theme switching and Fullscreen Operation Mode (Shift+F / Esc) across Sandbox, Showcase, and Console routes.",
+      "Standardized platform terminology across /deck, /manual, and /changelog to official AEC, ISO 19650, and CPWD conventions.",
+    ],
+  },
+  {
     version: "v5.0.1",
     tag: "STABLE • LIVE",
-    title: "Single-Repo Dual-Mode Interactive Sandbox (Avadh Meridian Reference Project)",
+    title: "Single-Repo Dual-Mode Interactive Sandbox (Quadillar ConTech Headquarters Reference Project)",
     items: [
       "Added NEXT_PUBLIC_APP_MODE=sandbox isolation layer powering demo.quadillarcontech.me directly from main.",
-      "Created mathematically correlated Avadh Meridian Tower reference dataset across NCRs, Pour Cards, PTW, Weighbridge, NDT & 9/9 Artifact Gates.",
+      "Created mathematically correlated Quadillar ConTech Headquarters (QCT-HQ-01) reference dataset across NCRs, Pour Cards, PTW, Weighbridge, NDT & 9/9 Artifact Gates.",
       "Added /sandbox Interactive Command Hub, persistent Sandbox Banner with 1-click Reset, and Preview Production Lock Gate toggle.",
     ],
   },
   {
     version: "v5.0.0",
     tag: "STABLE • LIVE",
-    title: "Interactive Web Pitch Deck, Zero-Thinking Manual & Logo-Only Loader System",
+    title: "Interactive Web Pitch Deck, Operator Manual & Logo-Only Loader System",
     items: [
       "Launched /deck with 8 interactive slides and embedded live IS/CPWD engineering calculators + browser SHA-256 sealing.",
       "Launched /manual covering all 6 stakeholder playbooks, the G0–G7 gate matrix, and 23 core modules.",
@@ -121,6 +132,7 @@ export default function ChangelogRoadmapPage() {
           >
             <BookOpen className="h-3.5 w-3.5" /> Manual
           </Link>
+          <WorkspaceControls compact />
           <Link
             href="/login"
             className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition"

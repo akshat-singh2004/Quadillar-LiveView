@@ -5,7 +5,7 @@ export function isSandboxMode(): boolean {
   return APP_MODE === "sandbox";
 }
 
-export const SANDBOX_STORAGE_PREFIX = "ql_sandbox_v501_";
+export const SANDBOX_STORAGE_PREFIX = "ql_sandbox_hq_v502_";
 
 export const SANDBOX_PUBLIC_URL =
   process.env.NEXT_PUBLIC_SANDBOX_URL || "https://demo.quadillarcontech.me";
