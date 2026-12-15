@@ -88,7 +88,7 @@ export default function LiveWebcamSpoofScanner({
         body: JSON.stringify({
           imageBase64,
           claimedElement,
-          bimZoneId: "BIT-4-TG03",
+          bimZoneId: "ACTIVE_SITE_ZONE",
           projectId,
         }),
       });

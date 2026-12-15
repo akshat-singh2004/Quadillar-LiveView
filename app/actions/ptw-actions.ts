@@ -72,7 +72,7 @@ function getSupabase() {
 // ----------------------------------------------------------------------------
 // 1. QUERY: fetchPTWRecords
 // ----------------------------------------------------------------------------
-export async function fetchPTWRecords(projectId = "GOMTI-NAGAR-PH1-FITOUT"): Promise<PTWRecord[]> {
+export async function fetchPTWRecords(projectId = ""): Promise<PTWRecord[]> {
   try {
     const supabase = getSupabase();
     const { data, error } = await supabase
@@ -99,7 +99,7 @@ export async function fetchPTWRecords(projectId = "GOMTI-NAGAR-PH1-FITOUT"): Pro
 export async function issuePermitToWork(payload: CreatePermitPayload) {
   try {
     const supabase = getSupabase();
-    const targetProjectId = payload.projectId || "GOMTI-NAGAR-PH1-FITOUT";
+    const targetProjectId = payload.projectId || "";
 
     // 1. AEGIS SPATIAL QUALITY & DEFECT LOCKOUT CHECK
     const spatialCheck = await AegisAgent.checkSpatialLockout(targetProjectId, undefined, payload.locationZone);
@@ -196,7 +196,7 @@ export async function submitPTW(arg1: any, arg2?: any): Promise<{
   sealHash?: string;
   error?: string;
 }> {
-  let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+  let projectId = "";
   let payload: any = {};
 
   if (arg2 !== undefined) {
@@ -246,7 +246,7 @@ export async function togglePTWSuspension(
     const supabase = getSupabase();
     let suspend = false;
     let reason = maybeReason;
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
 
     if (typeof projectIdOrReason === "string" && projectIdOrReason.length > 0) {
       if (projectIdOrReason.includes(" ")) {

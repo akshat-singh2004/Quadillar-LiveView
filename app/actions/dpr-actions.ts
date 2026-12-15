@@ -171,7 +171,7 @@ export async function compileDailyGovernanceDossier(payload: CompileDprPayload) 
 // ----------------------------------------------------------------------------
 // 2. QUERY: fetchDailyGovernanceDossiers
 // ----------------------------------------------------------------------------
-export async function fetchDailyGovernanceDossiers(projectId = "GOMTI-NAGAR-PH1-FITOUT"): Promise<DprDossierRecord[]> {
+export async function fetchDailyGovernanceDossiers(projectId = ""): Promise<DprDossierRecord[]> {
   try {
     const supabase = getSupabase();
     const { data, error } = await supabase
@@ -199,7 +199,7 @@ export async function submitDPRRecord(arg1: any, arg2?: any): Promise<{
   error?: string;
 }> {
   try {
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let payload: any = {};
 
     if (arg2 !== undefined) {
@@ -257,7 +257,7 @@ export async function registerSiteHindrance(arg1: any, arg2?: any): Promise<{
 }> {
   try {
     const supabase = getSupabase();
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let payload: any = {};
 
     if (arg2 !== undefined) {
@@ -335,7 +335,7 @@ export async function saveDprDraft(arg1: any, arg2?: any): Promise<{
   error?: string;
 }> {
   try {
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let payload: any = {};
 
     if (arg2 !== undefined) {
@@ -373,7 +373,7 @@ export async function sealAndSignDpr(arg1: any, arg2?: any, arg3?: any): Promise
   try {
     const supabase = getSupabase();
     let dprId = "";
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let signatory = "Resident Project Manager";
 
     if (typeof arg1 === "string") {

@@ -1,5 +1,6 @@
 "use client";
 
+import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -143,7 +144,8 @@ export function Sidebar() {
           <aside className="relative z-10 flex h-full w-72 max-w-[84vw] flex-col bg-zinc-950 border-r border-zinc-800 shadow-2xl">
             <div className="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800">
               <div>
-                <div className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">QUADILLAR OS</div>
+                <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 group"><QuadillarLogo size={23} mode="mark" className="text-white" strokeWidth={2.5} /></div>
+            <div className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">QUADILLAR OS</div>
                 <div className="text-sm font-bold text-emerald-400">LiveView.OS Core</div>
               </div>
               <button

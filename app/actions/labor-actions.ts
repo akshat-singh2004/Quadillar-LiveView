@@ -158,7 +158,7 @@ export async function registerBocwWorker(arg1: any, arg2?: any): Promise<{
 }> {
   try {
     const supabase = getSupabase();
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let payload: any = {};
 
     if (arg2 !== undefined) {
@@ -223,7 +223,7 @@ export async function recordTurnstilePunch(
 ): Promise<TurnstilePunchResult> {
   try {
     const supabase = getSupabase();
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let workerPin = "PIN-101";
     let punchType = "INGRESS";
 
@@ -301,7 +301,7 @@ export async function addLaborRosterEntry(arg1: any, arg2?: any): Promise<{
 }> {
   try {
     const supabase = getSupabase();
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let payload: any = {};
 
     if (arg2 !== undefined) {
@@ -352,7 +352,7 @@ export async function syncRosterEntriesToDPR(arg1?: any, arg2?: any): Promise<{
 }> {
   try {
     const supabase = getSupabase();
-    let projectId = "GOMTI-NAGAR-PH1-FITOUT";
+    let projectId = "";
     let date = new Date().toISOString().slice(0, 10);
 
     if (typeof arg1 === "string") {

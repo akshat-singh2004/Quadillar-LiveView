@@ -62,7 +62,7 @@ function getSupabase() {
 export async function logCubeCrushTest(payload: LogCubeCrushPayload): Promise<LogCubeTestResult> {
   try {
     const supabase = getSupabase();
-    const projectId = (payload.projectId as string) || "GOMTI-NAGAR-PH1-FITOUT";
+    const projectId = (payload.projectId as string) || "";
     const pourCardId = (payload.pourCardId as string) || "PC-FIELD-SAMPLE";
     const targetFck = Number(payload.targetFckMpa || payload.specifiedGradeFck || 35);
     const gridLocation = (payload.gridLocation as string) || (payload.structuralElement as string) || "Tower Core Axis";
