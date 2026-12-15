@@ -1,5 +1,6 @@
 "use client";
 
+import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -225,7 +226,8 @@ export default function LoginAndVerificationPage() {
           {mode === "LOGIN" && (
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <h1 className="text-xl font-semibold tracking-tight">Sign in to Quadillar LiveView</h1>
+                <div className="mb-4 inline-flex items-center justify-center rounded-2xl bg-[#09090B] p-3 shadow-sm"><QuadillarLogo size={48} mode="draw" className="text-white" strokeWidth={2.2} /></div>
+          <h1 className="text-xl font-semibold tracking-tight">Sign in to Quadillar LiveView</h1>
                 <p className="text-xs text-black/55 mt-1">
                   Access only the construction projects you own or are verified to collaborate on.
                 </p>

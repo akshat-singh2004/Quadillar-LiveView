@@ -1,5 +1,6 @@
 "use client";
 
+import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -176,6 +177,7 @@ export default function CleanProjectHubPage() {
       {/* Clean Top Bar — Strictly Identity + Sign Out (Zero Construction Tabs) */}
       <header className="sticky top-0 z-20 backdrop-blur-xl bg-white/85 border-b border-black/[0.06] pt-safe">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 shrink-0 group"><span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#09090B] text-white"><QuadillarLogo size={22} mode="mark" strokeWidth={2.6} /></span></div>
           <div className="flex items-center gap-3">
             <div className="w-8 h-8 rounded-xl bg-[#1D1D1F] text-white flex items-center justify-center font-semibold text-sm">
               Q

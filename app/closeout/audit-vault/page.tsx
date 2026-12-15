@@ -1,5 +1,4 @@
 'use client';
-import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
 import { GovernorInterlockBanner } from "@/components/governor/GovernorInterlockBanner";
 import { SyncedEvidenceInbox } from "@/components/field/SyncedEvidenceInbox";
 
@@ -50,11 +49,11 @@ interface ArtifactHash {
 
 export default function Section65BAuditVaultPage() {
   const { project, role } = useActiveRole();
-  const activeProjectId = project?.project_id || project?.id || "GOMTI-NAGAR-PH1-FITOUT";
+  const activeProjectId = project?.project_id || project?.id || "";
 
-  const [dossiers, setDossiers] = useState<AuditDossier[]>([...VANGUARD_CORRELATED_DATASET.statutoryAuditDossiers] as any);
+  const [dossiers, setDossiers] = useState<AuditDossier[]>([] as any);
   const [selectedDossier, setSelectedDossier] = useState<AuditDossier | null>(null);
-  const [artifacts, setArtifacts] = useState<ArtifactHash[]>([...VANGUARD_CORRELATED_DATASET.evidentiaryArtifactHashes] as any);
+  const [artifacts, setArtifacts] = useState<ArtifactHash[]>([] as any);
   const [loading, setLoading] = useState(true);
   const [compiling, setCompiling] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -99,7 +98,7 @@ export default function Section65BAuditVaultPage() {
         .order('recorded_timestamp', { ascending: false });
 
       if (error) throw error;
-      setArtifacts((Array.isArray(data) && data.length > 0 ? data : [...VANGUARD_CORRELATED_DATASET.evidentiaryArtifactHashes]) as any);
+      setArtifacts((Array.isArray(data) && data.length > 0 ? data : []) as any);
     } catch (err) {
       console.error('Failed to load artifact hashes:', err);
     }

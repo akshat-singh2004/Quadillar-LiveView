@@ -110,7 +110,7 @@ const DEFAULT_SETTINGS: SystemSettingsState = {
 export default function SystemSettingsConsole() {
   const { project } = useActiveRole();
   const projectId =
-    (project as any)?.project_id || (project as any)?.id || "GOMTI-NAGAR-PH1-FITOUT";
+    (project as any)?.project_id || (project as any)?.id || "";
   const projectName =
     (project as any)?.project_name || (project as any)?.name || "Active Contract";
 

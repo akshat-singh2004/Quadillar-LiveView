@@ -8,7 +8,23 @@ import { resolveMemberEffectiveCapabilities, type MemberAuthorityRow } from "@/l
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-const ALLOWED_MIMES = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+const ALLOWED_MIMES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+  "text/csv",
+  "text/plain",
+  "application/xml",
+  "text/xml",
+  "application/json",
+  "model/gltf-binary",
+  "model/gltf+json",
+  "application/octet-stream",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-excel",
+]);
+const ALLOWED_EXTS = new Set(["jpg", "jpeg", "png", "webp", "pdf", "ifc", "rvt", "nwd", "nwc", "glb", "gltf", "las", "laz", "e57", "ply", "csv", "xlsx", "xls", "xer", "mpp", "xml"]);
 const MAX_BYTES = 8 * 1024 * 1024; // 8 MB
 const BUCKET = "v2-evidence";
 
@@ -26,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     const form = await req.formData();
     const file = form.get("file");
-    const gateId = String(form.get("gateId") || "").trim().toLowerCase();
+    const gateId = String(form.get("gateId") || "baseline").trim().toLowerCase();
     const roomOrZone = String(form.get("roomOrZone") || "General Site").trim().slice(0, 80) || "General Site";
     const requestedKind = String(form.get("assetKind") || "SITE_PHOTO").trim().toUpperCase();
 
@@ -36,18 +52,24 @@ export async function POST(req: NextRequest) {
     if (!gateId) {
       return NextResponse.json({ ok: false, error: "gateId is required." }, { status: 400 });
     }
-    if (!ALLOWED_MIMES.has(file.type)) {
-      return NextResponse.json({ ok: false, error: `Unsupported file type '${file.type}'. Allowed: JPEG, PNG, WEBP, PDF.` }, { status: 400 });
+    const rawExt = (file.name.split(".").pop() || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const safeMime = file.type || "application/octet-stream";
+    if (!ALLOWED_MIMES.has(safeMime) && !ALLOWED_EXTS.has(rawExt)) {
+      return NextResponse.json(
+        { ok: false, error: `Unsupported file type '${file.type || rawExt}'. Allowed: IFC/GLB/PDF/CSV/XLSX/XER/LAS/Images.` },
+        { status: 400 }
+      );
     }
     if (file.size <= 0 || file.size > MAX_BYTES) {
       return NextResponse.json({ ok: false, error: "File size must be between 1 byte and 8 MB." }, { status: 400 });
     }
 
-    const validKinds = new Set(["SITE_PHOTO", "GFC_BLUEPRINT", "REMEDIATION_PHOTO", "XRAY_CONCEALED_MEP"]);
+    const validKinds = new Set(["SITE_PHOTO", "GFC_BLUEPRINT", "REMEDIATION_PHOTO", "XRAY_CONCEALED_MEP", "BIM_MODEL", "LIDAR_SCAN", "TOUR_360", "BOQ_BASELINE", "SCHEDULE_BASELINE", "NABL_REPORT"]);
     const assetKind = validKinds.has(requestedKind) ? requestedKind : "SITE_PHOTO";
 
     // Role check for blueprint uploads vs field photo uploads
-    if (assetKind === "GFC_BLUEPRINT" && !["ARCHITECT", "SEOR", "MEP_ENGINEER"].includes(session.role)) {
+    const BASELINE_KINDS = new Set(["GFC_BLUEPRINT", "BIM_MODEL", "LIDAR_SCAN", "BOQ_BASELINE", "SCHEDULE_BASELINE"]);
+    if (BASELINE_KINDS.has(assetKind) && !["ARCHITECT", "SEOR", "MEP_ENGINEER", "QS_FINANCE"].includes(session.role)) {
       const { data: memberRow } = await supabase
         .from("v2_project_members")
         .select("*")
@@ -73,18 +95,20 @@ export async function POST(req: NextRequest) {
     const sha256Hex = crypto.createHash("sha256").update(buffer).digest("hex");
     const assetId = `ast_${Date.now().toString(36)}_${crypto.randomBytes(5).toString("hex")}`;
     const ext =
-      file.type === "application/pdf"
+      ALLOWED_EXTS.has(rawExt)
+        ? rawExt
+        : file.type === "application/pdf"
         ? "pdf"
         : file.type === "image/png"
         ? "png"
         : file.type === "image/webp"
         ? "webp"
-        : "jpg";
+        : "bin";
     const safeGate = gateId.replace(/[^a-z0-9_-]/gi, "_");
     const storagePath = `${session.projectId}/${safeGate}/${assetId}.${ext}`;
 
     const { error: upErr } = await supabase.storage.from(BUCKET).upload(storagePath, buffer, {
-      contentType: file.type,
+      contentType: safeMime,
       upsert: false,
     });
     if (upErr) {
@@ -100,7 +124,7 @@ export async function POST(req: NextRequest) {
       asset_kind: assetKind,
       storage_path: storagePath,
       file_name: file.name.slice(0, 140),
-      mime_type: file.type,
+      mime_type: safeMime,
       file_size_bytes: file.size,
       sha256_hex: sha256Hex,
       room_or_zone: roomOrZone,

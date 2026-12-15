@@ -32,10 +32,10 @@ export function UnifiedHeader() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           projectId: activeProject.projectId,
-          deviceId: "MULTI-RAY-NODE-TG03",
+          deviceId: "SITE-TELEMETRY-NODE",
           category: "MULTI_RAY_SPATIAL_SENSOR",
           data: {
-            bimZoneId: "BIT-4-TG03",
+            bimZoneId: "ACTIVE-SITE-ZONE",
             gridlineDeltaMm: 14.2,
             thermalC: 31.4,
             gprDielectricEr: 1.6,

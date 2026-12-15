@@ -1,4 +1,3 @@
-import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
 import React from "react";
 import { createClient } from "@/lib/supabase/server";
 import { resolveActiveProjectServer } from "@/lib/server/activeProject";
@@ -15,7 +14,7 @@ export default async function VariationsPage() {
     contract_value: activeProject.contractValue,
   };
 
-  const projectId = projectRow?.project_id || "GOMTI-NAGAR-PH1-FITOUT";
+  const projectId = projectRow?.project_id || "";
   const projectName = projectRow?.project_name || "Gomti Nagar Extension Commercial Hub Ph-1";
 
   // Fetch real variations from Supabase (found 1 live row)
@@ -23,7 +22,7 @@ export default async function VariationsPage() {
     .from("contract_variations")
     .select("*")
     .eq("project_id", projectId);
-  const variations = (Array.isArray(raw_variations) && raw_variations.length > 0 ? raw_variations : [...VANGUARD_CORRELATED_DATASET.contractVariations]) as any[];
+  const variations = (Array.isArray(raw_variations) && raw_variations.length > 0 ? raw_variations : []) as any[];
 
   const voList = variations || [];
   const totalVoBudget = voList.reduce((sum, v) => sum + (Number(v.cost_impact_inr || v.amount || 0)), 0);
