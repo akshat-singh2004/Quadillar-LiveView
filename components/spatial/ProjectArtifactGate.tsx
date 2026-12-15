@@ -114,9 +114,9 @@ export function ProjectArtifactGate({
         </div>
 
         <p className="text-xs sm:text-sm leading-relaxed text-zinc-400">
-          This module remains unloaded until its required upstream project files are uploaded and
-          SHA-256 indexed. No placeholder 3D models, zones, clashes, or metrics are generated
-          before real artifacts exist.
+          This module stays unloaded until its required upstream project files are uploaded and
+          SHA-256 indexed. No placeholder 3D models, zones, clashes, or metrics are rendered before
+          real artifacts exist.
         </p>
 
         <div className="space-y-2.5">

@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { resolveMemberEffectiveCapabilities, type MemberAuthorityRow } from "@/lib/v2/rbacEngine";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -47,10 +48,24 @@ export async function POST(req: NextRequest) {
 
     // Role check for blueprint uploads vs field photo uploads
     if (assetKind === "GFC_BLUEPRINT" && !["ARCHITECT", "SEOR", "MEP_ENGINEER"].includes(session.role)) {
-      return NextResponse.json(
-        { ok: false, code: "BLUEPRINT_UPLOAD_FORBIDDEN", error: `Role '${session.role}' cannot upload official GFC blueprints.` },
-        { status: 403 }
-      );
+      const { data: memberRow } = await supabase
+        .from("v2_project_members")
+        .select("*")
+        .eq("project_id", session.projectId)
+        .eq("actor_id", session.actorId)
+        .eq("active", true)
+        .maybeSingle();
+      const canUpload =
+        Boolean(memberRow) &&
+        resolveMemberEffectiveCapabilities(memberRow as MemberAuthorityRow).effectiveCapabilities.has(
+          "UPLOAD_BIM_AND_DRAWINGS"
+        );
+      if (!canUpload) {
+        return NextResponse.json(
+          { ok: false, code: "BLUEPRINT_UPLOAD_FORBIDDEN", error: `Role '${session.role}' cannot upload official GFC blueprints.` },
+          { status: 403 }
+        );
+      }
     }
 
     const arrayBuf = await file.arrayBuffer();
