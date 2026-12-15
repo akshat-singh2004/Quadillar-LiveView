@@ -99,7 +99,7 @@ export default function CleanProjectHubPage() {
         setError(json.error || "Could not open project.");
         return;
       }
-      router.push("/");
+      window.location.assign("/");
     } finally {
       setBusy(null);
     }
@@ -130,7 +130,7 @@ export default function CleanProjectHubPage() {
         setError(json.error || "Failed to initialize project.");
         return;
       }
-      router.push("/");
+      window.location.assign("/");
     } finally {
       setBusy(null);
     }
@@ -155,7 +155,7 @@ export default function CleanProjectHubPage() {
         setError(json.error || "Invalid or expired invite token.");
         return;
       }
-      router.push("/");
+      window.location.assign("/");
     } finally {
       setBusy(null);
     }

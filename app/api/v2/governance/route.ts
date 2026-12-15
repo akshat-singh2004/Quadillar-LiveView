@@ -163,6 +163,7 @@ export async function GET(req: NextRequest) {
       authenticated: true,
       project,
       viewer: {
+      consoleAccess: Boolean(session?.consoleAccess),
         actorId: member.actor_id,
         displayName: member.display_name,
         role: viewerRole,
