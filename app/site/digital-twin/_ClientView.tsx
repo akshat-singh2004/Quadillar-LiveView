@@ -1,3 +1,4 @@
+import Link from "next/link";
 // @refresh reset
 "use client";
 
@@ -696,15 +697,15 @@ export default function DigitalTwinBimPage() {
 
           <label className="px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 rounded-xl font-bold cursor-pointer transition">
             + .IFC/.GLB
-            <input type="file"accept=".ifc,.glb,.gltf"onChange={handleExternalModelUpload} className="hidden" />
+            <input type="file" accept=".ifc,.glb,.gltf" onChange={handleExternalModelUpload} className="hidden" />
           </label>
 
-          <a
+          <Link
             href="/"
             className="px-2.5 py-1.5 bg-zinc-100 hover:bg-white text-zinc-950 font-bold rounded-xl transition"
           >
             ← Command Center
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -835,12 +836,12 @@ export default function DigitalTwinBimPage() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <a
+                <Link
                   href="/site/vr-walkthrough"
                   className="px-2.5 py-1 rounded-lg bg-emerald-500 text-zinc-950 font-bold"
                 >
                    Launch Quest 3S VR
-                </a>
+                </Link>
                 <button
                   type="button"
                   onClick={() =>setShowSchematicDrawer(false)}

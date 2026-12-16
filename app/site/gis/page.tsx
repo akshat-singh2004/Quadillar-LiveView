@@ -1,6 +1,7 @@
-// @refresh reset
 "use client";
+// @refresh reset
 
+import Link from "next/link";
 import React, { useState } from "react";
 import { VANGUARD_GENOME, ArchitecturalBitSpec } from "@/lib/project/vanguardGenome";
 import { useLiveviewTheme } from "@/lib/theme/liveviewTheme";
@@ -68,21 +69,21 @@ export default function SiteGisAndCraneRadarPage() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition">
+          <Link href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition">
             ← COMMAND CENTER
-          </a>
-          <a
+          </Link>
+          <Link
             href={`/site/digital-twin?bit=${selectedBit.bitId}`}
             className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 rounded-lg transition"
           >
             🏛️ {selectedBit.bitId} IN 3D BIM
-          </a>
-          <a
+          </Link>
+          <Link
             href={`/site/360-tour?zone=${selectedBit.bitId}`}
             className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 rounded-lg transition"
           >
             🌐 {selectedBit.bitId} IN 360° TOUR
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -310,18 +311,18 @@ export default function SiteGisAndCraneRadarPage() {
             </div>
 
             <div className="flex flex-col gap-2">
-              <a
+              <Link
                 href={`/site/digital-twin?bit=${selectedBit.bitId}`}
                 className="w-full py-2 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-center transition"
               >
                 FLY TO {selectedBit.bitId} IN 3D BIM TWIN →
-              </a>
-              <a
+              </Link>
+              <Link
                 href={`/site/360-tour?zone=${selectedBit.bitId}`}
                 className="w-full py-2 bg-slate-950 hover:bg-slate-900 border border-purple-500/50 text-purple-300 font-bold rounded-xl text-center transition"
               >
                 INSPECT {selectedBit.bitId} POINT CLOUD →
-              </a>
+              </Link>
             </div>
           </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { logThermocoupleReading } from "@/app/actions/maturity-actions";
 import { Loader2 } from "lucide-react";
 
@@ -12,6 +12,16 @@ interface Props {
 
 export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) {
   const [isOpen, setIsOpen] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
   const [loading, setLoading] = useState(false);
 
   const [hoursSincePour, setHoursSincePour] = useState(72);
@@ -23,6 +33,7 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     setLoading(true);
     try {
       const res = await logThermocoupleReading({
@@ -37,7 +48,7 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
       if (res.success) {
         setIsOpen(false);
       } else {
-        alert(res.error || "Failed to commit telemetry reading.");
+        setSubmitError(res.error || "Failed to commit telemetry reading.");
       }
     } finally {
       setLoading(false);
@@ -48,14 +59,14 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => { setSubmitError(null); setIsOpen(true); }}
         className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold uppercase text-[9px] transition cursor-pointer"
       >
         Log Telemetry Packet
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs select-none">
+        <div onClick={(e) => { if (e.target === e.currentTarget) setIsOpen(false); }} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs select-none">
           <div className="bg-zinc-950 border border-zinc-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
             <div className="flex justify-between items-start border-b border-zinc-800 pb-3">
               <div>
@@ -76,6 +87,11 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-3">
+              {submitError && (
+                <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                  {submitError}
+                </div>
+              )}
               <div>
                 <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-1">
                   Hours Elapsed Since Casting

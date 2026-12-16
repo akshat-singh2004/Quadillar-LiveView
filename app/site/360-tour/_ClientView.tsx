@@ -1,3 +1,4 @@
+import Link from "next/link";
 // @refresh reset
 "use client";
 
@@ -550,18 +551,18 @@ export default function VolumetricRealityTourPage() {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          <a href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition">
+          <Link href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition">
             ← COMMAND CENTER
-          </a>
-          <a
+          </Link>
+          <Link
             href={`/site/digital-twin?bit=${activeBit.bitId}`}
             className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 rounded-lg transition"
           >
             🏛️ OPEN {activeBit.bitId} IN 3D BIM TWIN
-          </a>
-          <a href="/site/gis" className="px-3 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 rounded-lg transition">
+          </Link>
+          <Link href="/site/gis" className="px-3 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 rounded-lg transition">
             📡 RADAR GIS
-          </a>
+          </Link>
         </div>
       </div>
 
@@ -736,12 +737,12 @@ export default function VolumetricRealityTourPage() {
                 </div>
               </div>
 
-              <a
+              <Link
                 href={`/site/digital-twin?bit=${activeSnag.bitId}`}
                 className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 font-bold text-xs rounded-xl text-center transition hover:opacity-95"
               >
                 INSPECT {activeSnag.bitId} & {activeSnag.snagId} IN 3D BIM →
-              </a>
+              </Link>
             </div>
           )}
         </div>

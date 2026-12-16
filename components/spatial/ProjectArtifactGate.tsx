@@ -205,7 +205,7 @@ export function ProjectArtifactGate({
     return (
       <div className="ql-surface-enter relative">
         {isSandboxMode() && (
-          <div className="fixed bottom-4 right-4 z-40">
+          <div className="fixed bottom-18 lg:bottom-5 right-4 z-40">
             <button
               type="button"
               onClick={() => setSandboxPreviewLock(true)}

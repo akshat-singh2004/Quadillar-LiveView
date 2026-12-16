@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.5.5",
+    tag: "STABLE • LIVE",
+    title: "Collection 5 Engineering, Spatial & 3D BIM Button-Trail Cleanup",
+    items: [
+      "Upgraded all 11 raw internal <a> page links across 360° Reality Tour, 3D Digital Twin, and Site GIS to Next.js <Link> transitions and fixed concatenated file-input JSX attributes.",
+      "Replaced the final 2 native browser alert() popups in LogHydrationReadingModal and PairThermocoupleNodeModal with inline error banners plus Escape-key and backdrop dismissal.",
+      "Lifted ProjectArtifactGate sandbox preview pill above MobileFieldDock and expanded live UI smoke verification across all 16 Collection 5 routes (115 total live checks).",
+    ],
+  },
+  {
     version: "v5.5.4",
     tag: "STABLE • LIVE",
     title: "Collection 4 Commercial, Billing & Contract Modal Hardening",
