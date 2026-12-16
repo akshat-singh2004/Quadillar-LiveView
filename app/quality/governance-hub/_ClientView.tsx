@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import type { NablCubeAuditVerdict } from "@/lib/governance/nablUlrVerifier";
 import type { GroundedBimVoiceLog } from "@/lib/governance/sarvamVoiceToBim";
@@ -615,24 +616,24 @@ export default function GovernanceHubClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
-            <a
+            <Link
               href="/"
               className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 transition"
             >
               ← Command Center
-            </a>
-            <a
+            </Link>
+            <Link
               href="/quality/scan-vs-bim"
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 shadow-2xs transition"
             >
               Scan-vs-BIM Heatmap
-            </a>
-            <a
+            </Link>
+            <Link
               href="/quality/ncr"
               className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 shadow-2xs transition"
             >
               NCR Liens
-            </a>
+            </Link>
             <a
               href="/api/quality/bcf-export"
               download
@@ -1657,12 +1658,12 @@ export default function GovernanceHubClient() {
                 >
                   Download Revit-Ready .bcfzip Package
                 </a>
-                <a
+                <Link
                   href="/quality/scan-vs-bim"
                   className="w-full text-center px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/70 border border-slate-200 text-slate-700 font-medium text-xs transition"
                 >
                   Inspect 3D Deviation Heatmap & Viewpoints →
-                </a>
+                </Link>
               </div>
             </section>
           </div>

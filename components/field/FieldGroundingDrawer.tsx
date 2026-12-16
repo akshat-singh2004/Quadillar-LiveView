@@ -29,6 +29,14 @@ export default function FieldGroundingDrawer({
   onFocusBimZone,
 }: FieldGroundingDrawerProps) {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
   const [audioName, setAudioName] = useState<string>("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [submitterId, setSubmitterId] = useState<string>("PRIN-AKSHAT-LKO");
@@ -242,7 +250,7 @@ export default function FieldGroundingDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm font-mono">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm font-mono">
       <div className="w-full max-w-xl bg-zinc-950 border-l border-zinc-800 h-full overflow-y-auto p-5 flex flex-col gap-4 text-zinc-100 shadow-2xl">
         <div className="flex items-start justify-between border-b border-zinc-800 pb-3.5">
           <div>

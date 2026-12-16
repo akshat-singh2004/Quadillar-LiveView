@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.5.3",
+    tag: "STABLE • LIVE",
+    title: "Collection 3 Field Ops, Drawers & Site Modals Button-Trail Cleanup",
+    items: [
+      "Upgraded 11 raw internal <a> page links across Scan-vs-BIM, Governance Hub, WhatsAppFieldCommsDrawer, and NCRDrawer to SPA Next.js <Link> transitions.",
+      "Replaced native browser alert() popups with inline error banners across LogEquipmentShiftModal, RegisterPlantAssetModal, and RegisterWorkerModal.",
+      "Added Escape-key and backdrop dismissal to all 8 Collection 3 modals and drawers, fixed malformed JSX attribute spacing in LiveWebcamSpoofScanner, and expanded live UI smoke verification to 40 routes.",
+    ],
+  },
+  {
     version: "v5.5.2",
     tag: "STABLE • LIVE",
     title: "Collection 2 Entry, Auth & Core OS Button-Trail Fixes",

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertOctagon,
@@ -92,6 +93,14 @@ export default function NCRDrawer({
   projectId = "ACTIVE-PROJECT",
 }: NCRDrawerProps) {
   const [ncrs, setNcrs] = useState<RawNcrRow[]>([]);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
   const [gates, setGates] = useState<RawGateRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -242,7 +251,7 @@ export default function NCRDrawer({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/80 backdrop-blur-sm font-mono text-zinc-100">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 flex justify-end bg-black/80 backdrop-blur-sm font-mono text-zinc-100">
       <div className="w-full max-w-xl bg-zinc-950 border-l border-zinc-800 h-full flex flex-col shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="h-16 px-5 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/60 shrink-0">
@@ -440,12 +449,12 @@ export default function NCRDrawer({
         {/* Footer */}
         <div className="h-14 px-5 border-t border-zinc-800 bg-zinc-900/60 flex items-center justify-between text-[10px] text-zinc-400 shrink-0">
           <span>Synced to quality_ncr_register &amp; ncr_escrow_gates</span>
-          <a
+          <Link onClick={onClose}
             href="/quality/ncr"
             className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-bold transition"
           >
             Full NCR Ledger →
-          </a>
+          </Link>
         </div>
       </div>
     </div>

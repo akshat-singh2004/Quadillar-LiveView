@@ -24,6 +24,14 @@ export default function LiveWebcamSpoofScanner({
   const streamRef = useRef<MediaStream | null>(null);
 
   const [cameraReady, setCameraReady] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [claimedElement, setClaimedElement] = useState(
     "Active Structural Zone — RCC Pour Verification"
@@ -150,7 +158,7 @@ export default function LiveWebcamSpoofScanner({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 font-mono">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 font-mono">
       <div className="w-full max-w-3xl bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         <div className="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -214,7 +222,7 @@ export default function LiveWebcamSpoofScanner({
                   <button
                     type="button"
                     disabled={isScanning}
-                    data-quadmax-target="run-cardboard-spoof"onClick={handleSyntheticCardboardTest}
+                    data-quadmax-target="run-cardboard-spoof" onClick={handleSyntheticCardboardTest}
                     className="py-2 px-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 font-bold text-[10px]"
                   >
                     Test Cardboard Spoof

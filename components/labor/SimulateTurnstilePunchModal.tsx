@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { recordTurnstilePunch } from "@/app/actions/labor-actions";
 import { Radio, Loader2, ArrowRight } from "lucide-react";
 
@@ -10,6 +10,14 @@ interface Props {
 
 export function SimulateTurnstilePunchModal({ projectId }: Props) {
   const [isOpen, setIsOpen] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
   const [loading, setLoading] = useState(false);
   const [workerPin, setWorkerPin] = useState("PIN-7001");
   const [terminalId, setTerminalId] = useState("TURNSTILE-01-NORTH-GATE");
@@ -54,7 +62,7 @@ export function SimulateTurnstilePunchModal({ projectId }: Props) {
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs select-none">
+        <div onClick={(e) => { if (e.target === e.currentTarget) setIsOpen(false); }} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs select-none">
           <div className="bg-zinc-950 border border-zinc-800 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
             <div className="flex justify-between items-start border-b border-zinc-800 pb-3">
               <div>

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import Link from "next/link";
+import React, { useEffect, useState, useRef } from "react";
 import {
   Mic,
   Square,
@@ -53,6 +54,14 @@ export default function WhatsAppFieldCommsDrawer({
   ]);
 
   const [inputText, setInputText] = useState("");
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
   const [isRecording, setIsRecording] = useState(false);
   const [waveformBars, setWaveformBars] = useState<number[]>(Array(12).fill(20));
   const [selectedPhotoFile, setSelectedPhotoFile] = useState<File | null>(null);
@@ -269,7 +278,7 @@ export default function WhatsAppFieldCommsDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-end p-0 sm:p-4 font-sans">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-end p-0 sm:p-4 font-sans">
       <div className="w-full sm:max-w-md h-[84dvh] sm:h-[86vh] bg-zinc-950 border-t sm:border border-zinc-800 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
         {/* Compact Mobile Handle */}
         <div className="sm:hidden flex justify-center pt-2 pb-1 bg-zinc-900/90">
@@ -390,7 +399,7 @@ export default function WhatsAppFieldCommsDrawer({
                             | {m.record.canonical_65b_sha256.slice(0, 16)}
                           </span>
                         </div>
-                        <a
+                        <Link onClick={onClose}
                           href={`/site/digital-twin?zone=${encodeURIComponent(
                             m.record.matched_bim_zone_id
                           )}&autoEscalate=1¬e=${encodeURIComponent(
@@ -401,7 +410,7 @@ export default function WhatsAppFieldCommsDrawer({
                           <Box className="w-3.5 h-3.5" />
                           <span>Inspect Zone in 3D Building</span>
                           <ExternalLink className="w-3 h-3" />
-                        </a>
+                        </Link>
                       </div>
                     </div>
                   ) : !m.audioUrl ? (
