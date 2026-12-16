@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.1.0",
+    tag: "STABLE • LIVE",
+    title: "Cross-Device Supabase Field Persistence & Automatic NCR-to-Escrow Interlock",
+    items: [
+      "Added RBAC-enforced /api/v2/field-logs endpoint syncing NCRs, Pour Cards, Permits to Work, Gate Inward Weighbridge slips, and IS 13311 NDT readings across mobile and desktop devices in Production while preserving isolated Sandbox storage.",
+      "Wired automatic NCR-to-Escrow synchronization so opening a withholding NCR locks ncr_escrow_gates and RA Bill certification immediately, and closing the NCR releases the hold to ₹0.",
+      "Updated Quadmax HITL draft commits to persist directly to Supabase in Production.",
+    ],
+  },
+  {
     version: "v5.0.4",
     tag: "STABLE • LIVE",
     title: "Complete QCT-HQ-01 Sandbox Unification & Isolated Engineering Compute",

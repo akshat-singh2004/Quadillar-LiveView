@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
-import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_WEIGHBRIDGE_ENTRIES } from "@/lib/sandbox/referenceProject";
 import { Plus, ShieldCheck, Trash2, Truck } from "lucide-react";
 
@@ -33,7 +34,7 @@ export default function GateInwardClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}gate` : projectId ? `ql_v496_gate_${projectId}` : "";
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const [tickets, setTickets] = useState<WeighbridgeEntry[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -49,29 +50,30 @@ export default function GateInwardClientView() {
   const [challanKg, setChallanKg] = useState("");
 
   useEffect(() => {
-    if (!storageKey) {
-      setTickets([]);
-      setSelectedId(null);
-      return;
-    }
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const parsed = raw !== null ? (JSON.parse(raw) as WeighbridgeEntry[]) : isSandboxMode() ? [...SANDBOX_WEIGHBRIDGE_ENTRIES] : [];
-      const list = Array.isArray(parsed) ? parsed : [];
-      setTickets(list);
-      setSelectedId(list[0]?.id ?? null);
-    } catch {
-      setTickets([]);
-      setSelectedId(null);
-    }
-  }, [storageKey]);
+    let active = true;
+    void loadFieldRegister<WeighbridgeEntry>("WEIGHBRIDGE", projectId, SANDBOX_WEIGHBRIDGE_ENTRIES).then((res) => {
+      if (!active) return;
+      setTickets(res.records);
+      setSelectedId(res.records[0]?.id ?? null);
+      if (res.source === "SUPABASE_CLOUD") setSyncNotice("Supabase Live Sync");
+    });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
 
-  const persist = (next: WeighbridgeEntry[]) => {
+  const persistUpsert = async (item: WeighbridgeEntry, next: WeighbridgeEntry[]) => {
     setTickets(next);
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {}
+    const res = await syncUpsertFieldRecord("WEIGHBRIDGE", projectId, item, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Synced to Supabase");
+  };
+
+  const persistDelete = async (id: string, next: WeighbridgeEntry[]) => {
+    setTickets(next);
+    const res = await syncDeleteFieldRecord("WEIGHBRIDGE", projectId, id, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Removed from Supabase");
   };
 
   const selected = useMemo(
@@ -98,7 +100,7 @@ export default function GateInwardClientView() {
       sha256: null,
     };
     const next = [item, ...tickets];
-    persist(next);
+    void persistUpsert(item, next);
     setSelectedId(item.id);
     setVehicleNo("");
     setSupplier("");
@@ -125,12 +127,13 @@ export default function GateInwardClientView() {
         sealedAt: new Date().toISOString(),
       })
     );
-    persist(tickets.map((t) => (t.id === selected.id ? { ...t, sha256: hash } : t)));
+    const sealed: WeighbridgeEntry = { ...selected, sha256: hash };
+    await persistUpsert(sealed, tickets.map((t) => (t.id === selected.id ? sealed : t)));
   };
 
   const removeTicket = (id: string) => {
     const next = tickets.filter((t) => t.id !== id);
-    persist(next);
+    void persistDelete(id, next);
     setSelectedId(next[0]?.id ?? null);
   };
 
@@ -139,7 +142,7 @@ export default function GateInwardClientView() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-            {projectName} {projectId ? `• ${projectId}` : ""}
+            {projectName} {projectId ? `• ${projectId}` : ""} {syncNotice ? `• ${syncNotice}` : ""}
           </div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5">
             Gate Inward & Weighbridge Reconciliation

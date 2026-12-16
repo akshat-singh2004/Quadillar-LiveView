@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
-import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_POUR_CARDS } from "@/lib/sandbox/referenceProject";
 import { FlaskConical, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -47,7 +48,7 @@ export default function PourCardsClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}pourcards` : projectId ? `ql_v496_pourcards_${projectId}` : "";
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const [cards, setCards] = useState<SitePourCard[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -66,29 +67,30 @@ export default function PourCardsClientView() {
   const [c3, setC3] = useState("");
 
   useEffect(() => {
-    if (!storageKey) {
-      setCards([]);
-      setSelectedId(null);
-      return;
-    }
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const parsed = raw !== null ? (JSON.parse(raw) as SitePourCard[]) : isSandboxMode() ? [...SANDBOX_POUR_CARDS] : [];
-      const list = Array.isArray(parsed) ? parsed : [];
-      setCards(list);
-      setSelectedId(list[0]?.id ?? null);
-    } catch {
-      setCards([]);
-      setSelectedId(null);
-    }
-  }, [storageKey]);
+    let active = true;
+    void loadFieldRegister<SitePourCard>("POUR_CARD", projectId, SANDBOX_POUR_CARDS).then((res) => {
+      if (!active) return;
+      setCards(res.records);
+      setSelectedId(res.records[0]?.id ?? null);
+      if (res.source === "SUPABASE_CLOUD") setSyncNotice("Supabase Live Sync");
+    });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
 
-  const persist = (next: SitePourCard[]) => {
+  const persistUpsert = async (item: SitePourCard, next: SitePourCard[]) => {
     setCards(next);
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {}
+    const res = await syncUpsertFieldRecord("POUR_CARD", projectId, item, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Synced to Supabase");
+  };
+
+  const persistDelete = async (id: string, next: SitePourCard[]) => {
+    setCards(next);
+    const res = await syncDeleteFieldRecord("POUR_CARD", projectId, id, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Removed from Supabase");
   };
 
   const activeCard = useMemo(
@@ -124,7 +126,7 @@ export default function PourCardsClientView() {
       sha256: null,
     };
     const next = [item, ...cards];
-    persist(next);
+    void persistUpsert(item, next);
     setSelectedId(item.id);
     setLocation("");
     setVolumeM3("");
@@ -148,12 +150,13 @@ export default function PourCardsClientView() {
         sealedAt: new Date().toISOString(),
       })
     );
-    persist(cards.map((c) => (c.id === activeCard.id ? { ...c, sha256: hash } : c)));
+    const sealed: SitePourCard = { ...activeCard, sha256: hash };
+    await persistUpsert(sealed, cards.map((c) => (c.id === activeCard.id ? sealed : c)));
   };
 
   const removeCard = (id: string) => {
     const next = cards.filter((c) => c.id !== id);
-    persist(next);
+    void persistDelete(id, next);
     setSelectedId(next[0]?.id ?? null);
   };
 
@@ -162,7 +165,7 @@ export default function PourCardsClientView() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-            {projectName} {projectId ? `• ${projectId}` : ""}
+            {projectName} {projectId ? `• ${projectId}` : ""} {syncNotice ? `• ${syncNotice}` : ""}
           </div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5">
             Digital Pour Cards & IS 516 Cube Register

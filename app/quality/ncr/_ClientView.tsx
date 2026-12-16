@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
-import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_NCR_RECORDS } from "@/lib/sandbox/referenceProject";
 import { AlertTriangle, CheckCircle2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -43,7 +44,7 @@ export default function NcrRegisterClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}ncr` : projectId ? `ql_v496_ncr_${projectId}` : "";
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const [records, setRecords] = useState<SiteNcrRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -58,29 +59,41 @@ export default function NcrRegisterClientView() {
   const [upvInput, setUpvInput] = useState("");
 
   useEffect(() => {
-    if (!storageKey) {
-      setRecords([]);
-      setSelectedId(null);
-      return;
-    }
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const parsed = raw !== null ? (JSON.parse(raw) as SiteNcrRecord[]) : isSandboxMode() ? [...SANDBOX_NCR_RECORDS] : [];
-      const list = Array.isArray(parsed) ? parsed : [];
-      setRecords(list);
-      setSelectedId(list[0]?.id ?? null);
-    } catch {
-      setRecords([]);
-      setSelectedId(null);
-    }
-  }, [storageKey]);
+    let active = true;
+    void loadFieldRegister<SiteNcrRecord>("NCR", projectId, SANDBOX_NCR_RECORDS).then((res) => {
+      if (!active) return;
+      setRecords(res.records);
+      setSelectedId(res.records[0]?.id ?? null);
+      if (res.source === "SUPABASE_CLOUD") {
+        setSyncNotice("Supabase Live Sync • Escrow Gate Wired");
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
 
-  const persist = (next: SiteNcrRecord[]) => {
+  const persistUpsert = async (item: SiteNcrRecord, next: SiteNcrRecord[]) => {
     setRecords(next);
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {}
+    const res = await syncUpsertFieldRecord("NCR", projectId, item, next);
+    if (!res.ok && res.error) {
+      setSyncNotice(res.error);
+    } else if (res.escrowSynced) {
+      setSyncNotice(
+        res.escrowGateStatus === "LOCKED"
+          ? `Synced to Supabase • Escrow Gate LOCKED (${item.ncrNo})`
+          : `Synced to Supabase • Escrow Gate RELEASED (${item.ncrNo})`
+      );
+    } else if (!isSandboxMode()) {
+      setSyncNotice("Synced to Supabase");
+    }
+  };
+
+  const persistDelete = async (id: string, next: SiteNcrRecord[]) => {
+    setRecords(next);
+    const res = await syncDeleteFieldRecord("NCR", projectId, id, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Removed from Supabase & Escrow Gate Released");
   };
 
   const selected = useMemo(
@@ -113,7 +126,7 @@ export default function NcrRegisterClientView() {
       sha256: null,
     };
     const next = [item, ...records];
-    persist(next);
+    void persistUpsert(item, next);
     setSelectedId(item.id);
     setZoneOrElement("");
     setSummary("");
@@ -124,12 +137,16 @@ export default function NcrRegisterClientView() {
   };
 
   const updateStatus = (id: string, status: NcrStatus) => {
-    persist(records.map((r) => (r.id === id ? { ...r, status } : r)));
+    const target = records.find((r) => r.id === id);
+    if (!target) return;
+    const updated: SiteNcrRecord = { ...target, status };
+    const next = records.map((r) => (r.id === id ? updated : r));
+    void persistUpsert(updated, next);
   };
 
   const removeRecord = (id: string) => {
     const next = records.filter((r) => r.id !== id);
-    persist(next);
+    void persistDelete(id, next);
     setSelectedId(next[0]?.id ?? null);
   };
 
@@ -148,7 +165,8 @@ export default function NcrRegisterClientView() {
         sealedAt: new Date().toISOString(),
       });
       const hash = await sha256Hex(payload);
-      persist(records.map((r) => (r.id === selected.id ? { ...r, sha256: hash } : r)));
+      const sealed: SiteNcrRecord = { ...selected, sha256: hash };
+      await persistUpsert(sealed, records.map((r) => (r.id === selected.id ? sealed : r)));
     } finally {
       setSealing(false);
     }
@@ -159,7 +177,7 @@ export default function NcrRegisterClientView() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-            {projectName} {projectId ? `• ${projectId}` : ""}
+            {projectName} {projectId ? `• ${projectId}` : ""} {syncNotice ? `• ${syncNotice}` : ""}
           </div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5">
             Non-Conformance Reports (NCR) & Quality Holds

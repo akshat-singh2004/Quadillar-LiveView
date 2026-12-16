@@ -136,11 +136,34 @@ export async function commitHitlDraftAction(
       ];
       localStorage.setItem(key, JSON.stringify(next));
     }
+    if (!sandbox && activeProjectId) {
+      await fetch("/api/v2/field-logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "UPSERT",
+          domain: "NCR",
+          record: {
+            id: `qm_ncr_${Date.now()}`,
+            ncrNo: draft.ncrNo,
+            zoneOrElement: draft.zoneOrElement,
+            severity: draft.severity,
+            status: "OPEN",
+            summary: draft.summary,
+            contractorRep: draft.contractorRep,
+            withholdingInr: draft.withholdingInr,
+            upvKmPerSec: null,
+            createdAt,
+            sha256,
+          },
+        }),
+      }).catch(() => null);
+    }
     return {
       ok: true,
       sha256,
       route: draft.targetRoute,
-      message: `Sealed ${draft.ncrNo} (₹${draft.withholdingInr.toLocaleString("en-IN")} withholding) into the NCR register.`,
+      message: `Sealed ${draft.ncrNo} (₹${draft.withholdingInr.toLocaleString("en-IN")} withholding) into the NCR register${!sandbox ? " & Escrow Gate" : ""}.`,
     };
   }
 
@@ -175,6 +198,29 @@ export async function commitHitlDraftAction(
         ...existing,
       ];
       localStorage.setItem(key, JSON.stringify(next));
+    }
+    if (!sandbox && activeProjectId) {
+      await fetch("/api/v2/field-logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "UPSERT",
+          domain: "PTW",
+          record: {
+            id: `qm_ptw_${Date.now()}`,
+            permitNumber: draft.permitNumber,
+            title: draft.title,
+            category: draft.category,
+            locationZone: draft.locationZone,
+            contractor: draft.contractor,
+            supervisor: draft.supervisor,
+            windThresholdMs: draft.windThresholdMs,
+            status: "ACTIVE",
+            createdAt,
+            sha256,
+          },
+        }),
+      }).catch(() => null);
     }
     return {
       ok: true,
@@ -215,6 +261,30 @@ export async function commitHitlDraftAction(
       ...existing,
     ];
     localStorage.setItem(key, JSON.stringify(next));
+  }
+  if (!sandbox && activeProjectId) {
+    await fetch("/api/v2/field-logs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "UPSERT",
+        domain: "WEIGHBRIDGE",
+        record: {
+          id: `qm_wb_${Date.now()}`,
+          ticketNo: draft.ticketNo,
+          vehicleNo: draft.vehicleNo,
+          material: draft.material,
+          supplier: draft.supplier,
+          challanNo: draft.challanNo,
+          targetZone: draft.targetZone,
+          grossKg: draft.grossKg,
+          tareKg: draft.tareKg,
+          challanKg: draft.challanKg,
+          createdAt,
+          sha256,
+        },
+      }),
+    }).catch(() => null);
   }
   const netKg = Math.max(0, draft.grossKg - draft.tareKg);
   const deltaKg = netKg - draft.challanKg;

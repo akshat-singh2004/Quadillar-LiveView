@@ -204,7 +204,7 @@ export function UnifiedHeader() {
           className="px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white hover:border-zinc-600 transition"
           title="Patch Notes & Roadmap"
         >
-          v5.0.4
+          v5.1.0
         </Link>
       </div>
     </header>

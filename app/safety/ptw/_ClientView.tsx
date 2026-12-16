@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
-import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_PTW_RECORDS } from "@/lib/sandbox/referenceProject";
 import { HardHat, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -35,7 +36,7 @@ export default function PtwClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}ptw` : projectId ? `ql_v496_ptw_${projectId}` : "";
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const [permits, setPermits] = useState<SitePtwRecord[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -52,29 +53,30 @@ export default function PtwClientView() {
   const [supervisor, setSupervisor] = useState("");
 
   useEffect(() => {
-    if (!storageKey) {
-      setPermits([]);
-      setSelectedId(null);
-      return;
-    }
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const parsed = raw !== null ? (JSON.parse(raw) as SitePtwRecord[]) : isSandboxMode() ? [...SANDBOX_PTW_RECORDS] : [];
-      const list = Array.isArray(parsed) ? parsed : [];
-      setPermits(list);
-      setSelectedId(list[0]?.id ?? null);
-    } catch {
-      setPermits([]);
-      setSelectedId(null);
-    }
-  }, [storageKey]);
+    let active = true;
+    void loadFieldRegister<SitePtwRecord>("PTW", projectId, SANDBOX_PTW_RECORDS).then((res) => {
+      if (!active) return;
+      setPermits(res.records);
+      setSelectedId(res.records[0]?.id ?? null);
+      if (res.source === "SUPABASE_CLOUD") setSyncNotice("Supabase Live Sync");
+    });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
 
-  const persist = (next: SitePtwRecord[]) => {
+  const persistUpsert = async (item: SitePtwRecord, next: SitePtwRecord[]) => {
     setPermits(next);
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {}
+    const res = await syncUpsertFieldRecord("PTW", projectId, item, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Synced to Supabase");
+  };
+
+  const persistDelete = async (id: string, next: SitePtwRecord[]) => {
+    setPermits(next);
+    const res = await syncDeleteFieldRecord("PTW", projectId, id, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Removed from Supabase");
   };
 
   const activePermit = useMemo(
@@ -114,7 +116,7 @@ export default function PtwClientView() {
       sha256: null,
     };
     const next = [item, ...permits];
-    persist(next);
+    void persistUpsert(item, next);
     setSelectedId(item.id);
     setTitle("");
     setLocationZone("");
@@ -124,12 +126,15 @@ export default function PtwClientView() {
   };
 
   const updateStatus = (id: string, status: PtwStatus) => {
-    persist(permits.map((p) => (p.id === id ? { ...p, status } : p)));
+    const target = permits.find((p) => p.id === id);
+    if (!target) return;
+    const updated: SitePtwRecord = { ...target, status };
+    void persistUpsert(updated, permits.map((p) => (p.id === id ? updated : p)));
   };
 
   const removePermit = (id: string) => {
     const next = permits.filter((p) => p.id !== id);
-    persist(next);
+    void persistDelete(id, next);
     setSelectedId(next[0]?.id ?? null);
   };
 
@@ -147,7 +152,8 @@ export default function PtwClientView() {
         sealedAt: new Date().toISOString(),
       })
     );
-    persist(permits.map((p) => (p.id === activePermit.id ? { ...p, sha256: hash } : p)));
+    const sealed: SitePtwRecord = { ...activePermit, sha256: hash };
+    await persistUpsert(sealed, permits.map((p) => (p.id === activePermit.id ? sealed : p)));
   };
 
   return (
@@ -155,7 +161,7 @@ export default function PtwClientView() {
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-            {projectName} {projectId ? `• ${projectId}` : ""}
+            {projectName} {projectId ? `• ${projectId}` : ""} {syncNotice ? `• ${syncNotice}` : ""}
           </div>
           <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5">
             Permit to Work (PTW) & Site Safety Interlocks

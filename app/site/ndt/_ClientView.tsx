@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
-import { isSandboxMode, SANDBOX_STORAGE_PREFIX } from "@/lib/sandbox/mode";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_NDT_READINGS } from "@/lib/sandbox/referenceProject";
 import { Activity, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -49,7 +50,7 @@ export default function NdtClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const storageKey = isSandboxMode() ? `${SANDBOX_STORAGE_PREFIX}ndt` : projectId ? `ql_v496_ndt_${projectId}` : "";
+  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const [readings, setReadings] = useState<NdtReading[]>([]);
   const [elementRef, setElementRef] = useState("");
@@ -59,25 +60,29 @@ export default function NdtClientView() {
   const [reboundIndex, setReboundIndex] = useState("");
 
   useEffect(() => {
-    if (!storageKey) {
-      setReadings([]);
-      return;
-    }
-    try {
-      const raw = localStorage.getItem(storageKey);
-      const parsed = raw !== null ? (JSON.parse(raw) as NdtReading[]) : isSandboxMode() ? [...SANDBOX_NDT_READINGS] : [];
-      setReadings(Array.isArray(parsed) ? parsed : []);
-    } catch {
-      setReadings([]);
-    }
-  }, [storageKey]);
+    let active = true;
+    void loadFieldRegister<NdtReading>("NDT", projectId, SANDBOX_NDT_READINGS).then((res) => {
+      if (!active) return;
+      setReadings(res.records);
+      if (res.source === "SUPABASE_CLOUD") setSyncNotice("Supabase Live Sync");
+    });
+    return () => {
+      active = false;
+    };
+  }, [projectId]);
 
-  const persist = (next: NdtReading[]) => {
+  const persistUpsert = async (item: NdtReading, next: NdtReading[]) => {
     setReadings(next);
-    if (!storageKey) return;
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
-    } catch {}
+    const res = await syncUpsertFieldRecord("NDT", projectId, item, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Synced to Supabase");
+  };
+
+  const persistDelete = async (id: string, next: NdtReading[]) => {
+    setReadings(next);
+    const res = await syncDeleteFieldRecord("NDT", projectId, id, next);
+    if (!res.ok && res.error) setSyncNotice(res.error);
+    else if (!isSandboxMode()) setSyncNotice("Removed from Supabase");
   };
 
   const preview = useMemo(() => {
@@ -112,21 +117,21 @@ export default function NdtClientView() {
       createdAt,
       sha256,
     };
-    persist([entry, ...readings]);
+    void persistUpsert(entry, [entry, ...readings]);
     setElementRef("");
     setTransitTimeUs("");
     setReboundIndex("");
   };
 
   const removeReading = (id: string) => {
-    persist(readings.filter((r) => r.id !== id));
+    void persistDelete(id, readings.filter((r) => r.id !== id));
   };
 
   return (
     <div className="min-h-[75vh] bg-zinc-950 text-zinc-100 p-4 sm:p-6 space-y-6">
       <div className="border-b border-zinc-800/80 pb-4">
         <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-          {projectName} {projectId ? `• ${projectId}` : ""}
+          {projectName} {projectId ? `• ${projectId}` : ""} {syncNotice ? `• ${syncNotice}` : ""}
         </div>
         <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5">
           Non-Destructive Testing (IS 13311 UPV & SonReb)
