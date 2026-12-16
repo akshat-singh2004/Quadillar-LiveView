@@ -1,6 +1,7 @@
 "use client";
 
 import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
+import { QuadmaxQuickLauncher } from "@/components/quadmax/QuadmaxQuickLauncher";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useSidebar } from "@/context/SidebarContext";
@@ -189,6 +190,7 @@ export function UnifiedHeader() {
         )}
       </div>
           <div className="hidden xl:flex items-center gap-1.5 shrink-0">
+        <QuadmaxQuickLauncher compact />
         <WorkspaceControls compact />
         <Link
           href="/manual"
@@ -202,7 +204,7 @@ export function UnifiedHeader() {
           className="px-2 py-1 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white hover:border-zinc-600 transition"
           title="Patch Notes & Roadmap"
         >
-          v5.0.2
+          v5.0.3
         </Link>
       </div>
     </header>

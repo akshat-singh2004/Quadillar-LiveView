@@ -2,14 +2,14 @@
 
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
-import { Sparkles } from "lucide-react";
+import {
+  QUADMAX_CONFIG_EVENT,
+  readQuadmaxConfig,
+  runQuadmaxHardwarePreflight,
+} from "@/lib/quadmax/hardwarePreflight";
 
-const QuadmaxKernelFloatingWidget = dynamic(
-  () => import("@/components/QuadmaxKernelFloatingWidget"),
-  { ssr: false }
-);
-const QuadmaxAutonomousOperator = dynamic(
-  () => import("@/components/QuadmaxAutonomousOperator"),
+const QuadmaxOperationsAssistant = dynamic(
+  () => import("@/components/quadmax/QuadmaxOperationsAssistant"),
   { ssr: false }
 );
 const CommandPalette = dynamic(
@@ -35,26 +35,32 @@ export function LazyCommandPalette() {
 }
 
 export function LazyQuadmaxWidgets() {
-  const [activated, setActivated] = useState(false);
+  const [readyToMount, setReadyToMount] = useState(false);
 
-  if (!activated) {
-    return (
-      <button
-        type="button"
-        onClick={() => setActivated(true)}
-        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40 inline-flex items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/95 px-3.5 py-2 text-xs font-mono text-zinc-200 shadow-lg backdrop-blur hover:border-zinc-500 hover:bg-zinc-800 transition cursor-pointer"
-        title="Load Quadmax AI Kernel"
-      >
-        <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-        <span>Quadmax AI</span>
-      </button>
-    );
-  }
+  useEffect(() => {
+    let active = true;
 
-  return (
-    <>
-      <QuadmaxAutonomousOperator />
-      <QuadmaxKernelFloatingWidget />
-    </>
-  );
+    const evaluate = async () => {
+      const cfg = readQuadmaxConfig();
+      if (!cfg.enabled) {
+        if (active) setReadyToMount(false);
+        return;
+      }
+      const report = await runQuadmaxHardwarePreflight();
+      if (active) {
+        setReadyToMount(Boolean(cfg.enabled && report.assistantEligible));
+      }
+    };
+
+    void evaluate();
+    const onChange = () => void evaluate();
+    window.addEventListener(QUADMAX_CONFIG_EVENT, onChange);
+    return () => {
+      active = false;
+      window.removeEventListener(QUADMAX_CONFIG_EVENT, onChange);
+    };
+  }, []);
+
+  if (!readyToMount) return null;
+  return <QuadmaxOperationsAssistant />;
 }

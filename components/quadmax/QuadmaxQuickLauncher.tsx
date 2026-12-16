@@ -1,0 +1,93 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Cpu, X } from "lucide-react";
+import {
+  DEFAULT_QUADMAX_CONFIG,
+  QUADMAX_CONFIG_EVENT,
+  QUADMAX_OPEN_EVENT,
+  QuadmaxUserConfig,
+  readQuadmaxConfig,
+} from "@/lib/quadmax/hardwarePreflight";
+import { QuadmaxAssistantSettingsPanel } from "@/components/settings/QuadmaxAssistantSettingsPanel";
+
+export function QuadmaxQuickLauncher({ compact = false }: { compact?: boolean }) {
+  const [config, setConfig] = useState<QuadmaxUserConfig>(DEFAULT_QUADMAX_CONFIG);
+  const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    setConfig(readQuadmaxConfig());
+    const onChange = () => setConfig(readQuadmaxConfig());
+    window.addEventListener(QUADMAX_CONFIG_EVENT, onChange);
+    return () => window.removeEventListener(QUADMAX_CONFIG_EVENT, onChange);
+  }, []);
+
+  const handleClick = () => {
+    if (config.enabled) {
+      window.dispatchEvent(new CustomEvent(QUADMAX_OPEN_EVENT));
+    } else {
+      setModalOpen(true);
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={handleClick}
+        title={
+          config.enabled
+            ? "Open Quadmax Agentic Operations Assistant (Ctrl+J)"
+            : "Configure & Enable Quadmax Agentic Operations Assistant"
+        }
+        className={`inline-flex items-center gap-1.5 rounded-lg border transition cursor-pointer shrink-0 ${
+          config.enabled
+            ? "border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200"
+            : "border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300"
+        } ${compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"}`}
+      >
+        <Cpu className={`h-3.5 w-3.5 ${config.enabled ? "text-sky-300" : "text-zinc-400"}`} />
+        <span className="font-mono">
+          {config.enabled ? "Quadmax" : compact ? "Quadmax" : "Quadmax Setup"}
+        </span>
+      </button>
+
+      {modalOpen && (
+        <div
+          className="fixed inset-0 z-[80] bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setModalOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#09090B] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
+              <div className="text-xs font-mono uppercase tracking-wider text-zinc-400">
+                Quadmax Hardware Compatibility & Opt-In Controls
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalOpen(false)}
+                className="rounded-lg p-1 text-zinc-400 hover:text-white cursor-pointer"
+                aria-label="Close Quadmax Setup Modal"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="p-4">
+              <QuadmaxAssistantSettingsPanel
+                compact
+                onOpenAssistant={() => {
+                  setModalOpen(false);
+                  window.dispatchEvent(new CustomEvent(QUADMAX_OPEN_EVENT));
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+export default QuadmaxQuickLauncher;

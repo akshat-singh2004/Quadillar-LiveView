@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import LiveviewThemeQuickToggle from "@/components/LiveviewThemeQuickToggle";
 import { LiveviewThemeProvider } from "@/lib/theme/liveviewTheme";
@@ -15,6 +15,10 @@ import { LazyCommandPalette, LazyQuadmaxWidgets } from "@/components/layout/Lazy
 import { QuadillarWatermark } from "@/components/brand/QuadillarWatermark";
 import { SandboxBanner } from "@/components/sandbox/SandboxBanner";
 import { UiThemeProvider, useUiTheme } from "@/components/brand/WorkspaceControls";
+import {
+  QUADMAX_CONFIG_EVENT,
+  readQuadmaxConfig,
+} from "@/lib/quadmax/hardwarePreflight";
 
 const CLEAN_OS_ROUTES = ["/login", "/projects", "/", "/v2", "/auth"];
 const DARK_SHOWCASE_ROUTES = ["/deck", "/manual", "/changelog", "/sandbox"];
@@ -23,6 +27,16 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const { theme } = useUiTheme();
   const isLight = theme === "light";
+  const [liteField, setLiteField] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setLiteField(Boolean(readQuadmaxConfig().lowMemoryFieldMode));
+    sync();
+    window.addEventListener(QUADMAX_CONFIG_EVENT, sync);
+    return () => window.removeEventListener(QUADMAX_CONFIG_EVENT, sync);
+  }, []);
+
+  const liteClass = liteField ? "ql-lite-field" : "";
 
   const isDarkShowcaseRoute = DARK_SHOWCASE_ROUTES.some(
     (r) => pathname === r || pathname.startsWith(`${r}/`)
@@ -31,7 +45,7 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
   if (isDarkShowcaseRoute) {
     return (
       <div
-        className={`min-h-screen antialiased ${
+        className={`min-h-screen antialiased ${liteClass} ${
           isLight
             ? "ql-theme-light bg-[#F5F5F7] text-[#18181B]"
             : "dark bg-[#09090B] text-zinc-100"
@@ -40,6 +54,7 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
         <SwRegistrar />
         <SandboxBanner />
         {children}
+        {pathname === "/sandbox" && <LazyQuadmaxWidgets />}
         <QuadillarWatermark theme={theme} />
       </div>
     );
@@ -50,7 +65,7 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
 
   if (isBareCleanRoute) {
     return (
-      <div className="min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased">
+      <div className={`min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased ${liteClass}`}>
         <SwRegistrar />
         <SandboxBanner />
         {children}
@@ -61,7 +76,7 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
 
   return (
     <div
-      className={`min-h-screen antialiased ${
+      className={`min-h-screen antialiased ${liteClass} ${
         isLight
           ? "ql-theme-light bg-[#F5F5F7] text-[#18181B]"
           : "dark bg-zinc-950 text-zinc-100"

@@ -10,6 +10,7 @@ import {
 } from "@/lib/sandbox/mode";
 import { SANDBOX_PROJECT_META } from "@/lib/sandbox/referenceProject";
 import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
+import { QuadmaxQuickLauncher } from "@/components/quadmax/QuadmaxQuickLauncher";
 
 export function SandboxBanner() {
   if (!isSandboxMode()) return null;
@@ -52,6 +53,7 @@ export function SandboxBanner() {
           >
             <RotateCcw className="h-3 w-3" /> Reset
           </button>
+          <QuadmaxQuickLauncher compact />
           <WorkspaceControls compact />
           <a
             href={`${PRODUCTION_PUBLIC_URL}/login`}

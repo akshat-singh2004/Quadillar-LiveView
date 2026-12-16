@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.0.3",
+    tag: "STABLE • LIVE",
+    title: "Quadmax Agentic Operations Assistant, Hardware Compatibility Preflight & Low-Memory Field Mode",
+    items: [
+      "Added opt-in Quadmax Agentic Operations Assistant controls in /settings and header bar with automatic Hardware Compatibility Preflight (auto-locks below 4 GB RAM) and live Requirements & Specs diagnostics.",
+      "Implemented 4-tier hybrid execution (Tier 0 Deterministic MCP Parser, Browser-Native Local AI, OpenAI-Compatible Local/LAN Runtime for Gemma 4/Qwen3.5, and Enterprise Cloud Rail) with HITL Approval Gates and Class C governance locks.",
+      "Added Low-Memory Field Optimization Mode (.ql-lite-field) and zero-idle lazy bundling so low-spec site handsets stay responsive.",
+    ],
+  },
+  {
     version: "v5.0.2",
     tag: "STABLE • LIVE",
     title: "Quadillar ConTech Headquarters Sandbox, Light/Dark Surface Engine & Fullscreen Mode",

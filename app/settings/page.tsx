@@ -1,5 +1,6 @@
 "use client";
 import { NotificationChannelsPanel } from "@/components/settings/NotificationChannelsPanel";
+import { QuadmaxAssistantSettingsPanel } from "@/components/settings/QuadmaxAssistantSettingsPanel";
 
 import React, { useState, useEffect, useTransition } from "react";
 import {
@@ -273,7 +274,8 @@ export default function SystemSettingsConsole() {
 
       <main className="space-y-6">
         {/* DOMAIN 1: HSE & ENGINEERING BOUNDARIES */}
-        {activeTab === "statutory_hse" && (
+        <div className="mb-6"><QuadmaxAssistantSettingsPanel /></div>
+            {activeTab === "statutory_hse" && (
           <div className="grid gap-6 md:grid-cols-2">
             <div className="space-y-4 rounded-xl border border-zinc-800 bg-zinc-900/40 p-5">
               <div className="flex items-center gap-2 border-b border-zinc-800 pb-2 text-rose-400 font-bold uppercase text-[11px]">

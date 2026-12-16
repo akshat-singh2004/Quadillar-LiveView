@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
+import { QuadmaxQuickLauncher } from "@/components/quadmax/QuadmaxQuickLauncher";
 import { isSandboxMode, resetSandboxLocalState } from "@/lib/sandbox/mode";
 import {
   SANDBOX_NCR_RECORDS,
@@ -259,6 +260,7 @@ export default function SandboxHubPage() {
             >
               <GitBranch className="h-3.5 w-3.5" /> Roadmap
             </Link>
+            <QuadmaxQuickLauncher />
             <WorkspaceControls />
             {liveSandbox && (
               <button
