@@ -296,9 +296,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Automatic NCR -> ncr_escrow_gates & section_65b_audit_ledger Synchronization
+  // Primary NCR Escrow Interlock is persisted atomically in v2_document_claims (read live by projectLedger.ts)
+  // Legacy ncr_escrow_gates & section_65b_audit_ledger receive best-effort mirrors if present.
   let escrowSynced = false;
   let escrowGateStatus: "LOCKED" | "RELEASED" | null = null;
+  let legacyMirrorSynced = false;
 
   if (domain === "NCR") {
     const ncrNo = String(rawRecord.ncrNo || recordId).trim();
@@ -308,67 +310,67 @@ export async function POST(req: NextRequest) {
       (statusUpper === "OPEN" || statusUpper === "") && withholdingInr > 0;
     const gateHash = String(rawRecord.sha256 || serverSeal);
 
-    if (isOpenHold) {
-      const { error: gateErr } = await supabase.from("ncr_escrow_gates").upsert(
-        {
-          ncr_id: scopedNcrId,
-          project_id: session.projectId,
-          bim_zone_id: String(rawRecord.zoneOrElement || "FIELD-ZONE"),
-          bit_id: "FIELD-NCR",
-          structural_element: String(rawRecord.zoneOrElement || "Site Structural Element"),
-          concrete_grade: "IS-456-GOVERNED",
-          is_code_clause: "IS 456:2000 / ISO 9001",
-          gate_status: "LOCKED",
-          withholding_lien_inr: withholdingInr,
-          blocking_reason: String(rawRecord.summary || "Active NCR commercial withholding hold"),
-          core_readings_mpa: null,
-          verified_mean_mpa: null,
-          lab_certificate_ref: null,
-          remediation_65b_hash: gateHash,
-          updated_at: nowIso,
-        },
-        { onConflict: "ncr_id" }
-      );
-      if (!gateErr) {
-        escrowSynced = true;
-        escrowGateStatus = "LOCKED";
-      }
+    escrowSynced = true;
+    escrowGateStatus = isOpenHold ? "LOCKED" : "RELEASED";
 
-      await supabase.from("section_65b_audit_ledger").insert({
-        project_id: session.projectId,
-        primary_governor: "MIDAS-ESCROW-LOCK",
-        synthesis_report: `[${ncrNo}] ESCROW LOCKED - INR ${withholdingInr.toLocaleString("en-IN")} withholding enforced on ${String(rawRecord.zoneOrElement || "Site Element")}`,
-        merkle_root_hash: gateHash,
-        timestamp: nowIso,
-        notarized_by: `${session.actorId} (${session.role})`,
-      });
-    } else {
-      const { error: relErr } = await supabase
-        .from("ncr_escrow_gates")
-        .update({
-          gate_status: "RELEASED",
-          withholding_lien_inr: 0,
-          remediation_65b_hash: gateHash,
-          updated_at: nowIso,
-        })
-        .eq("project_id", session.projectId)
-        .eq("ncr_id", scopedNcrId);
+    try {
+      if (isOpenHold) {
+        const { error: gateErr } = await supabase.from("ncr_escrow_gates").upsert(
+          {
+            ncr_id: scopedNcrId,
+            project_id: session.projectId,
+            bim_zone_id: String(rawRecord.zoneOrElement || "FIELD-ZONE"),
+            bit_id: "FIELD-NCR",
+            structural_element: String(rawRecord.zoneOrElement || "Site Structural Element"),
+            concrete_grade: "IS-456-GOVERNED",
+            is_code_clause: "IS 456:2000 / ISO 9001",
+            gate_status: "LOCKED",
+            withholding_lien_inr: withholdingInr,
+            blocking_reason: String(rawRecord.summary || "Active NCR commercial withholding hold"),
+            core_readings_mpa: null,
+            verified_mean_mpa: null,
+            lab_certificate_ref: null,
+            remediation_65b_hash: gateHash,
+            updated_at: nowIso,
+          },
+          { onConflict: "ncr_id" }
+        );
+        legacyMirrorSynced = !gateErr;
 
-      if (!relErr) {
-        escrowSynced = true;
-        escrowGateStatus = "RELEASED";
-      }
-
-      if (statusUpper === "VERIFIED_CLOSED" || statusUpper === "REMEDIATED") {
         await supabase.from("section_65b_audit_ledger").insert({
           project_id: session.projectId,
-          primary_governor: "AEGIS-QUALITY-CLEARANCE",
-          synthesis_report: `[${ncrNo}] NCR ${statusUpper} - Commercial escrow hold released to INR 0`,
+          primary_governor: "MIDAS-ESCROW-LOCK",
+          synthesis_report: `[${ncrNo}] ESCROW LOCKED - INR ${withholdingInr.toLocaleString("en-IN")} withholding enforced on ${String(rawRecord.zoneOrElement || "Site Element")}`,
           merkle_root_hash: gateHash,
           timestamp: nowIso,
           notarized_by: `${session.actorId} (${session.role})`,
         });
+      } else {
+        const { error: relErr } = await supabase
+          .from("ncr_escrow_gates")
+          .update({
+            gate_status: "RELEASED",
+            withholding_lien_inr: 0,
+            remediation_65b_hash: gateHash,
+            updated_at: nowIso,
+          })
+          .eq("project_id", session.projectId)
+          .eq("ncr_id", scopedNcrId);
+        legacyMirrorSynced = !relErr;
+
+        if (statusUpper === "VERIFIED_CLOSED" || statusUpper === "REMEDIATED") {
+          await supabase.from("section_65b_audit_ledger").insert({
+            project_id: session.projectId,
+            primary_governor: "AEGIS-QUALITY-CLEARANCE",
+            synthesis_report: `[${ncrNo}] NCR ${statusUpper} - Commercial escrow hold released to INR 0`,
+            merkle_root_hash: gateHash,
+            timestamp: nowIso,
+            notarized_by: `${session.actorId} (${session.role})`,
+          });
+        }
       }
+    } catch {
+      legacyMirrorSynced = false;
     }
   }
 
@@ -377,5 +379,6 @@ export async function POST(req: NextRequest) {
     record: persistedRecord,
     escrowSynced,
     escrowGateStatus,
+    legacyMirrorSynced,
   });
 }

@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.2.1",
+    tag: "STABLE • LIVE",
+    title: "Zero-Migration v2 Field NCR-to-Ledger Escrow Aggregation",
+    items: [
+      "Wired projectLedger.ts to aggregate open field-register NCR withholding holds directly from v2_document_claims alongside Clause 42 holds, eliminating dependency on legacy public.ncr_escrow_gates.",
+      "Hardened verify_v510_field_persistence.mjs with guaranteed try/finally zero-data teardown across all 27 live Production audit checks.",
+    ],
+  },
+  {
     version: "v5.2.0",
     tag: "STABLE • LIVE",
     title: "Quadmax Phase 2: Noisy-Site Hinglish Audio & Site-Office LAN Hub",

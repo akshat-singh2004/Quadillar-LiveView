@@ -185,8 +185,9 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
   const t0 = Date.now();
   const supabase = getAdminSupabase();
   const prefix = `${projectId.toLowerCase()}:ledger:%`;
+  const fieldNcrPrefix = `${projectId.toLowerCase()}:field:ncr:%`;
 
-  const [{ data: claimRows, error: claimErr }, { data: ncrRows }] = await Promise.all([
+  const [{ data: claimRows, error: claimErr }, { data: ncrRows }, { data: fieldNcrRows }] = await Promise.all([
     supabase
       .from("v2_document_claims")
       .select("claim_key, metadata")
@@ -197,6 +198,11 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
       .select("ncr_id, withholding_lien_inr")
       .ilike("project_id", projectId)
       .eq("gate_status", "LOCKED"),
+    supabase
+      .from("v2_document_claims")
+      .select("claim_key, metadata")
+      .eq("namespace", "v2_field_register")
+      .ilike("claim_key", fieldNcrPrefix),
   ]);
 
   if (claimErr) throw new Error(`Ledger query failed: ${claimErr.message}`);
@@ -215,18 +221,41 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
     }
   }
 
-  // Aggregate active liens from BOTH ncr_escrow_gates AND unresolved Clause 42 ledger holds
+  // Aggregate active liens from ncr_escrow_gates, v2_field_register NCRs, and Clause 42 ledger holds
   const activeLiens: ActiveLienItem[] = [];
+  const seenNcrHoldIds = new Set<string>();
   for (const ncr of ncrRows || []) {
     const amt = round2(Number((ncr as any).withholding_lien_inr) || 0);
     if (amt > 0) {
+      const holdId = String((ncr as any).ncr_id || "NCR-LOCK");
+      seenNcrHoldIds.add(holdId.toUpperCase());
       activeLiens.push({
         source: "NCR_ESCROW_GATE",
-        holdId: String((ncr as any).ncr_id || "NCR-LOCK"),
+        holdId,
         reason: "Open NCR Escrow Gate Hold",
         amountInr: amt,
       });
     }
+  }
+
+  for (const row of fieldNcrRows || []) {
+    const meta = (row as any)?.metadata as Record<string, unknown> | undefined;
+    if (!meta) continue;
+    const statusUpper = String(meta.status || "").trim().toUpperCase();
+    const isOpen = statusUpper === "OPEN" || statusUpper === "";
+    const amt = round2(Number(meta.withholdingInr) || 0);
+    if (!isOpen || amt <= 0) continue;
+    const holdId = String(meta.ncrNo || meta.id || "FIELD-NCR").trim();
+    const scopedId = `${projectId.trim().toUpperCase()}-${holdId.toUpperCase()}`;
+    if (seenNcrHoldIds.has(holdId.toUpperCase()) || seenNcrHoldIds.has(scopedId)) continue;
+    seenNcrHoldIds.add(holdId.toUpperCase());
+    seenNcrHoldIds.add(scopedId);
+    activeLiens.push({
+      source: "NCR_ESCROW_GATE",
+      holdId,
+      reason: `Open Field NCR (${String(meta.zoneOrElement || "Site Element")}): ${String(meta.summary || "Withholding Hold").slice(0, 60)}`,
+      amountInr: amt,
+    });
   }
 
   const cumulativeBoqQty: Record<string, number> = {};
