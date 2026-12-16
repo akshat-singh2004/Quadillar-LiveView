@@ -60,6 +60,15 @@ export default function Section65BAuditVaultPage() {
 
   // New Dossier Modal State
   const [isComposerOpen, setIsComposerOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isComposerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsComposerOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isComposerOpen]);
   const [dossierTitle, setDossierTitle] = useState('');
   const [officerName, setOfficerName] = useState('Er. Rajesh Srivastava');
   const [officerRole, setOfficerRole] = useState('Project Director & Authorized Legal Custodian');
@@ -438,14 +447,14 @@ export default function Section65BAuditVaultPage() {
 
         {/* SEAL NEW DOSSIER MODAL */}
         {isComposerOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div onClick={(e) => { if (e.target === e.currentTarget) setIsComposerOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
             <div className="w-full max-w-md bg-neutral-950 border border-neutral-800 rounded-lg p-5 space-y-4 shadow-2xl">
               <div className="flex justify-between items-center border-b border-neutral-800 pb-2">
                 <span className="font-bold text-emerald-400 uppercase text-xs flex items-center gap-1.5">
                   <Fingerprint className="w-4 h-4" />
                   <span>Seal BSA Section 63 Dossier</span>
                 </span>
-                <button onClick={() => setIsComposerOpen(false)} className="text-neutral-500 hover:text-neutral-300">
+                <button type="button" onClick={() => setIsComposerOpen(false)} className="text-neutral-500 hover:text-neutral-300 cursor-pointer">
                   ✕
                 </button>
               </div>

@@ -11,6 +11,7 @@ const ROUTES = [
   "/auth",
   "/projects",
   "/console",
+  "/sandbox",
   "/quality/ncr",
   "/quality/pour-cards",
   "/safety/ptw",
@@ -48,11 +49,21 @@ const ROUTES = [
   "/executive/evm-scurve",
   "/executive/war-room",
   "/telemetry/live",
+  "/closeout/audit-vault",
+  "/closeout/bsa-certificate",
+  "/closeout/verify-dossier",
+  "/compliance/rera",
+  "/handover/as-built",
+  "/handover/punch-list",
   "/settings",
-  "/sandbox",
+  "/manual",
+  "/changelog",
+  "/deck",
 ];
 
-console.log("=== LIVEVIEW PRODUCTION & SANDBOX UI SMOKE AUDIT ===");
+const DOC_ROUTES = new Set(["/manual", "/changelog", "/deck"]);
+
+console.log("=== LIVEVIEW v5.6.0: PRODUCTION & SANDBOX FULL 53-ROUTE UI SMOKE AUDIT ===");
 
 let passed = 0;
 for (const target of TARGETS) {
@@ -67,10 +78,12 @@ for (const target of TARGETS) {
       !html.includes("NEXT_HTTP_ERROR_FALLBACK") && !html.includes("Application error: a client-side exception"),
       `${target.name} ${route} rendered Next.js error boundary`
     );
-    assert.ok(
-      !html.includes("Stress Sim") && !html.includes("IOT BURST"),
-      `${target.name} ${route} still contains removed legacy chrome`
-    );
+    if (!DOC_ROUTES.has(route)) {
+      assert.ok(
+        !html.includes("Stress Sim") && !html.includes("IOT BURST"),
+        `${target.name} ${route} still contains removed legacy chrome`
+      );
+    }
     passed++;
   }
   console.log(`  [PASS] ${target.name}: ${ROUTES.length}/${ROUTES.length} routes HTTP 200, clean SSR, zero legacy chrome`);

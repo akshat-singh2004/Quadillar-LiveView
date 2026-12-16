@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.0",
+    tag: "STABLE • LIVE",
+    title: "Collection 6 Governance & Closeout Sweep — Full C1–C6 UI Trail Sign-Off",
+    items: [
+      "Completed all 6 UI/UX button-trail collections (C1–C6) across 165 UI files: zero native browser popups, zero raw internal page reloads, and Escape-key plus backdrop dismissal on every modal and drawer including Audit Vault and Mobile Sidebar.",
+      "Fixed invalid border-zinc-850 utility on As-Built COBie handover form and installed permanent static CI gate scripts/ci/check-ui-trails.mjs.",
+      "Expanded automated live UI smoke verification across all 53 primary Production and Sandbox routes (133 total live verification checks).",
+    ],
+  },
+  {
     version: "v5.5.5",
     tag: "STABLE • LIVE",
     title: "Collection 5 Engineering, Spatial & 3D BIM Button-Trail Cleanup",

@@ -218,7 +218,7 @@ export default function AsBuiltAimHandoverPage() {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                        <div className="md:col-span-8 p-4 bg-zinc-950 border border-zinc-850 space-y-2">
+                        <div className="md:col-span-8 p-4 bg-zinc-950 border border-zinc-800 space-y-2">
                             <div className="flex items-center justify-between">
                                 <span className="font-bold text-zinc-200">
                                     {models.length > 0 ? models[0].file_name : "No Final As-Built Model Deposited"}
@@ -264,7 +264,7 @@ export default function AsBuiltAimHandoverPage() {
                     </div>
 
                     {/* Quick Add Asset Form */}
-                    <form onSubmit={handleAddCobieAsset} className="p-4 bg-zinc-950 border border-zinc-850 space-y-3">
+                    <form onSubmit={handleAddCobieAsset} className="p-4 bg-zinc-950 border border-zinc-800 space-y-3">
                         <span className="text-[10px] uppercase text-zinc-400 font-bold block">
                             + Commission New MEP Equipment
                         </span>
@@ -332,7 +332,7 @@ export default function AsBuiltAimHandoverPage() {
 
                     {/* TABLE OF REGISTERED ASSETS */}
                     {assets.length === 0 ? (
-                        <div className="p-8 text-center text-zinc-600 border border-zinc-850">
+                        <div className="p-8 text-center text-zinc-600 border border-zinc-800">
                             Zero equipment assets recorded in COBie schedule.
                         </div>
                     ) : (
