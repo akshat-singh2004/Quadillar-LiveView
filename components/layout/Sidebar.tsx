@@ -153,12 +153,9 @@ export function Sidebar() {
 
   useEffect(() => {
     const onToggle = () => setMobileOpen((v) => !v);
-    const onClose = () => setMobileOpen(false);
     window.addEventListener("quadillar:toggle-mobile-sidebar", onToggle);
-    window.addEventListener("quadillar:close-mobile-sidebar", onClose);
     return () => {
       window.removeEventListener("quadillar:toggle-mobile-sidebar", onToggle);
-      window.removeEventListener("quadillar:close-mobile-sidebar", onClose);
     };
   }, []);
 
@@ -183,7 +180,7 @@ export function Sidebar() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-zinc-100 truncate">Quadillar LiveView</div>
-                  <div className="text-[10px] font-mono text-zinc-500">v5.5.0</div>
+                  <div className="text-[10px] font-mono text-zinc-500">v5.5.1</div>
                 </div>
               </div>
               <button
@@ -264,7 +261,7 @@ export function Sidebar() {
               <div className="text-xs font-semibold tracking-tight text-zinc-100 truncate">
                 Quadillar LiveView
               </div>
-              <div className="text-[10px] font-mono text-zinc-500">v5.5.0</div>
+              <div className="text-[10px] font-mono text-zinc-500">v5.5.1</div>
             </div>
           )}
         </div>

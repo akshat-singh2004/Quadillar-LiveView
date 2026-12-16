@@ -65,12 +65,12 @@ interface SpeechRecognitionInstance {
   onend: (() => void) | null;
 }
 
-export default function QuadmaxOperationsAssistant() {
+export default function QuadmaxOperationsAssistant({ initialOpen = false }: { initialOpen?: boolean }) {
   const router = useRouter();
   const { setTheme, toggleFullscreen } = useUiTheme();
   const { activeProjectId } = useActiveProject();
 
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(initialOpen);
   const [config, setConfig] = useState<QuadmaxUserConfig>(() => readQuadmaxConfig());
   const [input, setInput] = useState("");
   const [running, setRunning] = useState(false);

@@ -75,9 +75,9 @@ export function UnifiedHeader() {
         </div>
 
         {sandbox && (
-          <div className="hidden md:inline-flex items-center gap-1.5 h-7 px-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-medium text-amber-300 shrink-0">
+          <div className="inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-medium text-amber-300 shrink-0">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-            <span>Sandbox</span>
+            <span className="hidden sm:inline">Sandbox</span>
             <button
               type="button"
               onClick={handleResetSandbox}
@@ -153,7 +153,7 @@ export function UnifiedHeader() {
           </button>
         ) : (
           <Link
-            href="/auth"
+            href="/login"
             className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-zinc-100 hover:bg-white text-xs font-semibold text-zinc-950 transition"
           >
             <LogIn className="h-3.5 w-3.5 shrink-0" />

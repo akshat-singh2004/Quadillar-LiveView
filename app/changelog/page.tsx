@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.5.1",
+    tag: "STABLE • LIVE",
+    title: "Collection 1 Shell Button-Trail Audit & Dead-Click Elimination",
+    items: [
+      "Eliminated first-click and first-shortcut race conditions in CommandPalette (⌘K) and Quadmax Assistant mounting, and added hardware-ineligibility fallback plus Escape dismissal.",
+      "Gated Governor simulation actions in ⌘K strictly to Sandbox mode, added missing workspace shortcuts, fixed header Sign-In routing to /login, lifted OfflineSyncBanner above MobileFieldDock, and removed unused DesktopCommandWorkspace.tsx.",
+    ],
+  },
+  {
     version: "v5.5.0",
     tag: "STABLE • LIVE",
     title: "Shared UI Primitives, Unified Field Registers & Dead-Chrome Purge (Phase 2)",
