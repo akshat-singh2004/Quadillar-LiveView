@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.3.0",
+    tag: "STABLE • LIVE",
+    title: "Sandbox Statutory Exports & RLS-Safe Cross-Device Live Sync",
+    items: [
+      "Enabled isolated QCT-HQ-01 statutory downloads (BSA Sec. 63 PDF, OpenXML .xlsx, Tally Prime XML, and BSA-63 Arbitration Dossier ZIP) on demo.quadillarcontech.me while keeping Production endpoints strictly session-locked (HTTP 401).",
+      "Added RLS-safe foreground cross-device sync (tab focus, visibility resume, and 15s diff-checked heartbeat) across NCR, Pour Cards, PTW, Weighbridge, and NDT registers in Production.",
+    ],
+  },
+  {
     version: "v5.2.1",
     tag: "STABLE • LIVE",
     title: "Zero-Migration v2 Field NCR-to-Ledger Escrow Aggregation",

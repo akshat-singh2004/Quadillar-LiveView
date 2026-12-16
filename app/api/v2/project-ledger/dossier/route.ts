@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
 import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
+import { buildSandboxProjectLedgerSnapshot, isServerSandboxMode } from "@/lib/sandbox/serverEngines";
 import { buildBsa63DossierZip } from "@/lib/v2/dossierBundleEngine";
 
 export const runtime = "nodejs";
@@ -8,7 +9,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET(req: NextRequest) {
   const session = readV2SessionFromRequest(req);
-  if (!session) {
+  const sandboxFallback = !session && isServerSandboxMode();
+  if (!session && !sandboxFallback) {
     return NextResponse.json(
       { ok: false, code: "SESSION_REQUIRED", error: "Active project session required to download BSA-63 dossier bundle." },
       { status: 401 }
@@ -16,9 +18,11 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const { snapshot } = await loadProjectLedgerSnapshot(session.projectId);
+    const snapshot = sandboxFallback
+      ? buildSandboxProjectLedgerSnapshot()
+      : (await loadProjectLedgerSnapshot(session!.projectId)).snapshot;
     const { zipBuffer, fileNames, defense } = buildBsa63DossierZip(snapshot);
-    const safeProj = session.projectId.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const safeProj = snapshot.projectId.replace(/[^a-zA-Z0-9._-]/g, "_");
 
     return new NextResponse(new Uint8Array(zipBuffer), {
       status: 200,

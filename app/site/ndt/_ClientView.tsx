@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
 import { isSandboxMode } from "@/lib/sandbox/mode";
-import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
+import { loadFieldRegister, subscribeFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_NDT_READINGS } from "@/lib/sandbox/referenceProject";
 import { Activity, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -66,8 +66,14 @@ export default function NdtClientView() {
       setReadings(res.records);
       if (res.source === "SUPABASE_CLOUD") setSyncNotice("Supabase Live Sync");
     });
+    const unsubscribe = subscribeFieldRegister<NdtReading>("NDT", projectId, (nextRecords) => {
+      if (!active) return;
+      setReadings(nextRecords);
+      setSyncNotice(`Supabase Live Sync • ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`);
+    });
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [projectId]);
 

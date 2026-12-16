@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
 import { isSandboxMode } from "@/lib/sandbox/mode";
-import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
+import { loadFieldRegister, subscribeFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_NCR_RECORDS } from "@/lib/sandbox/referenceProject";
 import { AlertTriangle, CheckCircle2, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -68,8 +68,15 @@ export default function NcrRegisterClientView() {
         setSyncNotice("Supabase Live Sync • Escrow Gate Wired");
       }
     });
+    const unsubscribe = subscribeFieldRegister<SiteNcrRecord>("NCR", projectId, (nextRecords) => {
+      if (!active) return;
+      setRecords(nextRecords);
+      setSelectedId((prev) => (prev && nextRecords.some((r) => r.id === prev) ? prev : nextRecords[0]?.id ?? null));
+      setSyncNotice(`Supabase Live Sync • Escrow Gate Wired • ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`);
+    });
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [projectId]);
 

@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
 import { isSandboxMode } from "@/lib/sandbox/mode";
-import { loadFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
+import { loadFieldRegister, subscribeFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
 import { SANDBOX_POUR_CARDS } from "@/lib/sandbox/referenceProject";
 import { FlaskConical, Plus, ShieldCheck, Trash2 } from "lucide-react";
 
@@ -74,8 +74,15 @@ export default function PourCardsClientView() {
       setSelectedId(res.records[0]?.id ?? null);
       if (res.source === "SUPABASE_CLOUD") setSyncNotice("Supabase Live Sync");
     });
+    const unsubscribe = subscribeFieldRegister<SitePourCard>("POUR_CARD", projectId, (nextRecords) => {
+      if (!active) return;
+      setCards(nextRecords);
+      setSelectedId((prev) => (prev && nextRecords.some((r) => r.id === prev) ? prev : nextRecords[0]?.id ?? null));
+      setSyncNotice(`Supabase Live Sync • ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`);
+    });
     return () => {
       active = false;
+      unsubscribe();
     };
   }, [projectId]);
 

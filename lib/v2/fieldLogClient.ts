@@ -176,3 +176,76 @@ export async function syncDeleteFieldRecord<T extends { id: string }>(
     return { ok: false, error: "Offline — could not delete from cloud." };
   }
 }
+
+function fingerprintRecords<T extends { id: string }>(records: readonly T[]): string {
+  return records
+    .map((r) => {
+      const m = r as Record<string, unknown>;
+      return `${r.id}|${String(m.status ?? "")}|${String(m.sha256 ?? "")}|${String(m._persistedAt ?? "")}`;
+    })
+    .join(";");
+}
+
+export function subscribeFieldRegister<T extends { id: string }>(
+  domain: ClientFieldDomain,
+  projectId: string,
+  onRemoteUpdate: (records: T[]) => void,
+  intervalMs = 15000
+): () => void {
+  if (typeof window === "undefined" || isSandboxMode() || !projectId) {
+    return () => {};
+  }
+
+  let disposed = false;
+  let inFlight = false;
+  let lastFp = "";
+
+  const poll = async () => {
+    if (disposed || inFlight || document.visibilityState === "hidden") return;
+    inFlight = true;
+    try {
+      const res = await fetch(`/api/v2/field-logs?domain=${encodeURIComponent(domain)}`, {
+        cache: "no-store",
+      });
+      if (!res.ok) return;
+      const json = (await res.json()) as { ok?: boolean; records?: T[] };
+      if (!json.ok || !Array.isArray(json.records) || disposed) return;
+
+      const fp = fingerprintRecords(json.records);
+      if (fp === lastFp) return;
+      lastFp = fp;
+
+      const key = cacheKeyFor(domain, projectId);
+      if (key) {
+        try {
+          localStorage.setItem(key, JSON.stringify(json.records));
+        } catch {}
+      }
+      onRemoteUpdate(json.records);
+    } catch {
+      // Ignore transient offline polls
+    } finally {
+      inFlight = false;
+    }
+  };
+
+  const handleFocus = () => {
+    void poll();
+  };
+  const handleVisibility = () => {
+    if (document.visibilityState === "visible") void poll();
+  };
+
+  window.addEventListener("focus", handleFocus);
+  document.addEventListener("visibilitychange", handleVisibility);
+  const timer = window.setInterval(() => {
+    void poll();
+  }, intervalMs);
+
+  return () => {
+    disposed = true;
+    window.removeEventListener("focus", handleFocus);
+    document.removeEventListener("visibilitychange", handleVisibility);
+    window.clearInterval(timer);
+  };
+}
