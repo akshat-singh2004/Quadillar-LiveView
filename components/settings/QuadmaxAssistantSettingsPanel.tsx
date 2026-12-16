@@ -363,7 +363,7 @@ export function QuadmaxAssistantSettingsPanel({
             <div className="pl-7 pt-1 space-y-2 border-t border-zinc-800/70">
               <div className="flex items-center gap-1.5 text-[11px] font-mono text-zinc-400 pt-2">
                 <Server className="h-3.5 w-3.5 text-zinc-400" />
-                <span>Optional Site-Office / Local OpenAI-Compatible Runtime (Ollama / LiteRT-LM)</span>
+                <span>Optional Site-Office / Local OpenAI-Compatible Runtime (Run: node scripts/start-quadmax-lan-hub.mjs)</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-2">
                 <input

@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useUiTheme } from "@/components/brand/WorkspaceControls";
 import { useActiveProject } from "@/context/ProjectContext";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import {
   QUADMAX_CONFIG_EVENT,
   QUADMAX_OPEN_EVENT,
@@ -74,11 +75,15 @@ export default function QuadmaxOperationsAssistant() {
   const [input, setInput] = useState("");
   const [running, setRunning] = useState(false);
   const [listening, setListening] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [webMcpActive, setWebMcpActive] = useState(false);
   const [entries, setEntries] = useState<ConversationEntry[]>([]);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const audioStreamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     const registered = registerQuadmaxWebMcpTools({
@@ -168,20 +173,16 @@ export default function QuadmaxOperationsAssistant() {
     );
   };
 
-  const toggleVoice = () => {
-    if (listening && recognitionRef.current) {
-      recognitionRef.current.stop();
-      setListening(false);
-      return;
-    }
-
+  const startBrowserSpeechFallback = () => {
     const win = window as Window & {
       SpeechRecognition?: new () => SpeechRecognitionInstance;
       webkitSpeechRecognition?: new () => SpeechRecognitionInstance;
     };
     const Ctor = win.SpeechRecognition || win.webkitSpeechRecognition;
-    if (!Ctor) return;
-
+    if (!Ctor) {
+      setVoiceNotice("Microphone speech API unavailable on this browser.");
+      return;
+    }
     try {
       const rec = new Ctor();
       rec.lang = config.voiceLanguage || "en-IN";
@@ -190,6 +191,7 @@ export default function QuadmaxOperationsAssistant() {
       rec.onresult = (ev) => {
         const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
         if (transcript) {
+          setVoiceNotice(null);
           setInput(transcript);
           void handleRun(transcript);
         }
@@ -198,10 +200,85 @@ export default function QuadmaxOperationsAssistant() {
       rec.onend = () => setListening(false);
       recognitionRef.current = rec;
       setListening(true);
+      setVoiceNotice("Listening (Browser Speech)...");
       rec.start();
     } catch {
       setListening(false);
     }
+  };
+
+  const toggleVoice = async () => {
+    if (listening) {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+        mediaRecorderRef.current.stop();
+      }
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+      setListening(false);
+      return;
+    }
+
+    // Production noisy-site rail: compressed MediaRecorder -> /api/v2/voice (Sarvam / Gemini Hinglish)
+    if (
+      !isSandboxMode() &&
+      typeof navigator !== "undefined" &&
+      navigator.mediaDevices?.getUserMedia &&
+      typeof MediaRecorder !== "undefined"
+    ) {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioStreamRef.current = stream;
+        audioChunksRef.current = [];
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : "audio/webm";
+        const recorder = new MediaRecorder(stream, { mimeType });
+        recorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunksRef.current.push(ev.data);
+        };
+        recorder.onstop = async () => {
+          audioStreamRef.current?.getTracks().forEach((t) => t.stop());
+          audioStreamRef.current = null;
+          const blob = new Blob(audioChunksRef.current, { type: mimeType });
+          audioChunksRef.current = [];
+          if (blob.size < 400) {
+            setVoiceNotice(null);
+            return;
+          }
+          setVoiceNotice("Transcribing noisy-site audio via /api/v2/voice...");
+          try {
+            const form = new FormData();
+            form.append("audio", blob, "quadmax-site-cmd.webm");
+            form.append("gateTitle", "Quadmax Field Command");
+            const res = await fetch("/api/v2/voice", { method: "POST", body: form });
+            const json = (await res.json().catch(() => ({}))) as {
+              ok?: boolean;
+              transcript?: string;
+              engine?: string;
+            };
+            if (res.ok && json.ok && json.transcript && json.transcript !== "[No speech detected]") {
+              setVoiceNotice(`Transcribed via ${json.engine || "Voice Rail"}`);
+              setInput(json.transcript);
+              void handleRun(json.transcript);
+              return;
+            }
+            setVoiceNotice("Voice rail on standby — type command or retry.");
+          } catch {
+            setVoiceNotice("Audio upload failed — type command manually.");
+          }
+        };
+        mediaRecorderRef.current = recorder;
+        setListening(true);
+        setVoiceNotice("Recording site audio (tap mic again to send)...");
+        recorder.start();
+        return;
+      } catch {
+        // Fall back to browser speech recognition if mic stream unavailable
+      }
+    }
+
+    startBrowserSpeechFallback();
   };
 
   if (!open) {
@@ -439,6 +516,12 @@ export default function QuadmaxOperationsAssistant() {
         })}
       </div>
 
+      {voiceNotice && (
+        <div className="px-4 py-1.5 border-t border-zinc-800/80 bg-zinc-950 text-[10px] font-mono text-sky-300">
+          {voiceNotice}
+        </div>
+      )}
+
       {/* Command Input Bar */}
       <form
         onSubmit={(e) => {
@@ -449,7 +532,7 @@ export default function QuadmaxOperationsAssistant() {
       >
         <button
           type="button"
-          onClick={toggleVoice}
+          onClick={() => void toggleVoice()}
           title={listening ? "Stop Voice Capture" : "Push-to-Talk Voice Command"}
           className={`h-9 w-9 rounded-xl border flex items-center justify-center shrink-0 cursor-pointer transition ${
             listening

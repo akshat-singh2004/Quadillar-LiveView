@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.2.0",
+    tag: "STABLE • LIVE",
+    title: "Quadmax Phase 2: Noisy-Site Hinglish Audio & Site-Office LAN Hub",
+    items: [
+      "Upgraded Quadmax push-to-talk to capture compressed audio via MediaRecorder and route Production site commands through /api/v2/voice (Sarvam AI / Gemini Hinglish transcription) with automatic browser-speech fallback.",
+      "Added 1-command Site-Office LAN Hub launcher (scripts/start-quadmax-lan-hub.mjs) so 2 GB site phones on Wi-Fi can share one office PC's local Gemma 4 / Qwen3.5 runtime with zero external egress.",
+      "Expanded live Production automated verification suite to 27 checks covering cross-device field persistence, automatic NCR-to-escrow interlock, delegated RBAC, and red-team security.",
+    ],
+  },
+  {
     version: "v5.1.0",
     tag: "STABLE • LIVE",
     title: "Cross-Device Supabase Field Persistence & Automatic NCR-to-Escrow Interlock",
