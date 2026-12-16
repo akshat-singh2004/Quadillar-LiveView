@@ -1,21 +1,30 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import Link from "next/link";
 import { ArrowLeft, Calculator, CheckCircle2, Clock, Loader2, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import type { EotCalculationResult, HindranceAttribution, HindranceEventInput } from "@/lib/v2/clause42EotEngine";
 
 export default function ZeroGhostHindranceEotPage() {
-  const [contractValueInr, setContractValueInr] = useState<string>("10000000");
-  const [originalDurationDays, setOriginalDurationDays] = useState<string>("180");
-  const [actualOrForecastDurationDays, setActualOrForecastDurationDays] = useState<string>("215");
+  const [contractValueInr, setContractValueInr] = useState<string>(() => (isSandboxMode() ? "1284000000" : "10000000"));
+  const [originalDurationDays, setOriginalDurationDays] = useState<string>(() => (isSandboxMode() ? "455" : "180"));
+  const [actualOrForecastDurationDays, setActualOrForecastDurationDays] = useState<string>(() => (isSandboxMode() ? "475" : "215"));
   const [ldRatePerDayPct, setLdRatePerDayPct] = useState<string>("0.05");
-  const [prolongationCostPerDayInr, setProlongationCostPerDayInr] = useState<string>("15000");
-  const [hindrances, setHindrances] = useState<HindranceEventInput[]>([
-    { id: "H-01", title: "GFC Structural Drawing Delay", startDay: 11, endDay: 20, attribution: "EMPLOYER_COMPENSABLE", onCriticalPath: true, weightageFactor: 1 },
-    { id: "H-02", title: "Monsoon Flooding Force Majeure", startDay: 16, endDay: 25, attribution: "FORCE_MAJEURE_EXCUSABLE", onCriticalPath: true, weightageFactor: 1 },
-    { id: "H-03", title: "Contractor Shuttering Crew Shortage", startDay: 21, endDay: 25, attribution: "CONTRACTOR_CULPABLE", onCriticalPath: true, weightageFactor: 1 },
-  ]);
+  const [prolongationCostPerDayInr, setProlongationCostPerDayInr] = useState<string>(() => (isSandboxMode() ? "85000" : "15000"));
+  const [hindrances, setHindrances] = useState<HindranceEventInput[]>(() =>
+    isSandboxMode()
+      ? [
+          { id: "HQ-H01", title: "LMC Trunk Utility Diversion at Gomti Nagar Ext. Gate", startDay: 18, endDay: 29, attribution: "EMPLOYER_COMPENSABLE", onCriticalPath: true, weightageFactor: 1 },
+          { id: "HQ-H02", title: "Monsoon Dewatering Hold at Basement B2 Raft", startDay: 62, endDay: 71, attribution: "FORCE_MAJEURE_EXCUSABLE", onCriticalPath: true, weightageFactor: 1 },
+          { id: "HQ-H03", title: "Core Shear Wall Grid B-2 M40 Cube Remediation Hold", startDay: 235, endDay: 242, attribution: "CONTRACTOR_CULPABLE", onCriticalPath: true, weightageFactor: 1 },
+        ]
+      : [
+          { id: "H-01", title: "GFC Structural Drawing Delay", startDay: 11, endDay: 20, attribution: "EMPLOYER_COMPENSABLE", onCriticalPath: true, weightageFactor: 1 },
+          { id: "H-02", title: "Monsoon Flooding Force Majeure", startDay: 16, endDay: 25, attribution: "FORCE_MAJEURE_EXCUSABLE", onCriticalPath: true, weightageFactor: 1 },
+          { id: "H-03", title: "Contractor Shuttering Crew Shortage", startDay: 21, endDay: 25, attribution: "CONTRACTOR_CULPABLE", onCriticalPath: true, weightageFactor: 1 },
+        ]
+  );
 
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +66,13 @@ export default function ZeroGhostHindranceEotPage() {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (isSandboxMode()) {
+      void runEot();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { buildSandboxProjectLedgerSnapshot, handleSandboxLedgerPost, isServerSandboxMode } from "@/lib/sandbox/serverEngines";
 import { authorizeProjectMemberCapability, resolveLiveProjectMemberAuthority, type ProjectCapability } from "@/lib/v2/rbacEngine";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { computeClause42Reconciliation, type Clause42ItemInput } from "@/lib/v2/clause42EotEngine";
@@ -20,6 +21,17 @@ export const dynamic = "force-dynamic";
 const WRITE_ROLES = new Set(["SEOR", "ARCHITECT", "MEP_ENGINEER", "QS_FINANCE", "CONTRACTOR"]);
 
 export async function GET(req: NextRequest) {
+  if (isServerSandboxMode() && !readV2SessionFromRequest(req)) {
+    return NextResponse.json(
+      {
+        ok: true,
+        viewerRole: "SANDBOX_DIRECTOR",
+        dbQueryLatencyMs: 2,
+        ...buildSandboxProjectLedgerSnapshot(),
+      },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
   const live = await resolveLiveProjectMemberAuthority(req);
   if (!live.ok) return live.response;
   const session = live.authority.session;
@@ -45,6 +57,11 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const session = readV2SessionFromRequest(req);
+  if (!session && isServerSandboxMode()) {
+    const parsed = await parseJsonObject(req);
+    if (!parsed.ok) return parsed.response;
+    return handleSandboxLedgerPost(parsed.data);
+  }
   if (!session) {
     return NextResponse.json(
       { ok: false, code: "SESSION_REQUIRED", error: "Active project session required." },

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import Link from "next/link";
 import { ArrowLeft, Calculator, CheckCircle2, Loader2, PackageCheck, Plus, ShieldAlert, Trash2 } from "lucide-react";
 import type { Clause42Category, Clause42ItemInput, Clause42ReconciliationResult } from "@/lib/v2/clause42EotEngine";
@@ -14,10 +15,17 @@ const CATEGORIES: Array<{ code: Clause42Category; label: string }> = [
 ];
 
 export default function ZeroGhostClause42ReconciliationPage() {
-  const [items, setItems] = useState<Clause42ItemInput[]>([
-    { material: "OPC 53 Cement", category: "CEMENT", unit: "MT", theoreticalQty: 100, actualIssuedQty: 90, issueRateInr: 7000, permissibleVarPct: 3, penalMultiplier: 2 },
-    { material: "Fe-550D Rebar Steel", category: "REBAR_STEEL", unit: "MT", theoreticalQty: 50, actualIssuedQty: 55, issueRateInr: 60000, permissibleVarPct: 2, penalMultiplier: 2 },
-  ]);
+  const [items, setItems] = useState<Clause42ItemInput[]>(() =>
+    isSandboxMode()
+      ? [
+          { material: "OPC 53 Bulk Cement (QCT-HQ-01 • WB-HQ-2026-0607)", category: "CEMENT", unit: "MT", theoreticalQty: 28.5, actualIssuedQty: 28.45, issueRateInr: 7200, permissibleVarPct: 3, penalMultiplier: 2 },
+          { material: "Fe550D CRS TMT Steel (QCT-HQ-01 • WB-HQ-2026-0608)", category: "REBAR_STEEL", unit: "MT", theoreticalQty: 19.7, actualIssuedQty: 19.14, issueRateInr: 65000, permissibleVarPct: 2, penalMultiplier: 2 },
+        ]
+      : [
+          { material: "OPC 53 Cement", category: "CEMENT", unit: "MT", theoreticalQty: 100, actualIssuedQty: 90, issueRateInr: 7000, permissibleVarPct: 3, penalMultiplier: 2 },
+          { material: "Fe-550D Rebar Steel", category: "REBAR_STEEL", unit: "MT", theoreticalQty: 50, actualIssuedQty: 55, issueRateInr: 60000, permissibleVarPct: 2, penalMultiplier: 2 },
+        ]
+  );
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Clause42ReconciliationResult | null>(null);
@@ -49,6 +57,13 @@ export default function ZeroGhostClause42ReconciliationPage() {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (isSandboxMode()) {
+      void runAudit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">

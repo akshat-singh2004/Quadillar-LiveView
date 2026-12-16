@@ -18,13 +18,22 @@ import {
 } from "lucide-react";
 import type { MbLineInput, RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import type { LedgerEntryMetadata, ProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 
 export default function PersistedMeasurementBookPage() {
-  const [raBillNumber, setRaBillNumber] = useState<string>("RA-BILL-01");
-  const [entries, setEntries] = useState<MbLineInput[]>([
-    { boqCode: "DSR-4.1.2", description: "M30 RCC Footing & Pedestals", unit: "cum", nos: 4, lengthM: 2.5, breadthM: 2.5, depthM: 0.6, deductionQty: 0, previousBilledQty: 0, rateInr: 8000 },
-    { boqCode: "DSR-6.1.1", description: "230mm First-Class Brick Masonry", unit: "cum", nos: 2, lengthM: 10, breadthM: 0.23, depthM: 3, deductionQty: 1.8, previousBilledQty: 0, rateInr: 6000 },
-  ]);
+  const [raBillNumber, setRaBillNumber] = useState<string>(() => (isSandboxMode() ? "RA-BILL-07" : "RA-BILL-01"));
+  const [entries, setEntries] = useState<MbLineInput[]>(() =>
+    isSandboxMode()
+      ? [
+          { boqCode: "QCT-STR-501", description: "M50 RCC — Level 5 Cantilever Girder (Grid C-3)", unit: "cum", nos: 2, lengthM: 28, breadthM: 1.5, depthM: 2.0, deductionQty: 0, previousBilledQty: 0, rateInr: 16500 },
+          { boqCode: "QCT-STR-502", description: "M40 Core Shear Wall Concrete — Grid B-2 (+18.60m RL)", unit: "cum", nos: 4, lengthM: 14, breadthM: 0.45, depthM: 4.0, deductionQty: 4.8, previousBilledQty: 0, rateInr: 13200 },
+          { boqCode: "QCT-3DP-503", description: "3DCP R&D Wing Modular Structural Concrete Shell", unit: "sqm", nos: 1, lengthM: 42, breadthM: 12, depthM: 1, deductionQty: 24, previousBilledQty: 0, rateInr: 5200 },
+        ]
+      : [
+          { boqCode: "DSR-4.1.2", description: "M30 RCC Footing & Pedestals", unit: "cum", nos: 4, lengthM: 2.5, breadthM: 2.5, depthM: 0.6, deductionQty: 0, previousBilledQty: 0, rateInr: 8000 },
+          { boqCode: "DSR-6.1.1", description: "230mm First-Class Brick Masonry", unit: "cum", nos: 2, lengthM: 10, breadthM: 0.23, depthM: 3, deductionQty: 1.8, previousBilledQty: 0, rateInr: 6000 },
+        ]
+  );
   const [escalationAddedInr, setEscalationAddedInr] = useState<string>("0");
   const [gstPct, setGstPct] = useState<string>("18");
   const [retentionPct, setRetentionPct] = useState<string>("5");
@@ -46,7 +55,7 @@ export default function PersistedMeasurementBookPage() {
       if (!snap.ok) return;
       setLedger(snap);
       const raCount = snap.entries.filter((e) => e.entryType === "RA_BILL").length;
-      setRaBillNumber(`RA-BILL-${String(raCount + 1).padStart(2, "0")}`);
+      setRaBillNumber(isSandboxMode() ? "RA-BILL-07" : `RA-BILL-${String(raCount + 1).padStart(2, "0")}`);
       if (snap.totalActiveLienInr > 0) {
         setNcrHoldInr(String(snap.totalActiveLienInr));
       }
@@ -100,8 +109,27 @@ export default function PersistedMeasurementBookPage() {
       if (!res.ok) {
         setError(json.error || `RA Bill certification failed (HTTP ${res.status})`);
       } else {
-        setLatestEntry(json.entry as LedgerEntryMetadata);
-        await refreshLedger();
+        const created = json.entry as LedgerEntryMetadata;
+        setLatestEntry(created);
+        if (isSandboxMode()) {
+          setLedger((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  entryCount: prev.entryCount + 1,
+                  entries: [...prev.entries, created],
+                  latestRaBillNumber: raBillNumber,
+                  chainVerification: {
+                    ...prev.chainVerification,
+                    checkedCount: prev.chainVerification.checkedCount + 1,
+                    headSha256: created.chainSha256,
+                  },
+                }
+              : prev
+          );
+        } else {
+          await refreshLedger();
+        }
       }
     } finally {
       setBusy(false);

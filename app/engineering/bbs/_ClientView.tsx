@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import Link from "next/link";
 import { ArrowLeft, Calculator, CheckCircle2, Loader2, Plus, ShieldAlert, Trash2, Upload } from "lucide-react";
 import type { BbsCalculationResult, BbsShapeCode, RawBbsItem } from "@/lib/v2/is2502BbsEngine";
@@ -15,9 +16,17 @@ const SHAPES: Array<{ code: BbsShapeCode; label: string }> = [
 ];
 
 export default function ZeroGhostRebarBbsPage() {
-  const [rows, setRows] = useState<RawBbsItem[]>([
-    { barMark: "B-01", memberRef: "Beam / Column", shapeCode: "STRAIGHT", diaMm: 16, count: 6, dimAMm: 6000, dimBMm: 0, dimCMm: 0, coverMm: 40 },
-  ]);
+  const [rows, setRows] = useState<RawBbsItem[]>(() =>
+    isSandboxMode()
+      ? [
+          { barMark: "HQ-TG-01", memberRef: "L5 Cantilever Girder Grid C-3 (Main Top)", shapeCode: "STRAIGHT", diaMm: 25, count: 16, dimAMm: 14200, dimBMm: 0, dimCMm: 0, coverMm: 40 },
+          { barMark: "HQ-TG-02", memberRef: "L5 Cantilever Girder Grid C-3 (Anchor Leg)", shapeCode: "L_BEND", diaMm: 20, count: 12, dimAMm: 8400, dimBMm: 1200, dimCMm: 0, coverMm: 40 },
+          { barMark: "HQ-SW-03", memberRef: "Core Shear Wall Grid B-2 (IS 13920 Links)", shapeCode: "STIRRUP_RECT", diaMm: 10, count: 96, dimAMm: 450, dimBMm: 900, dimCMm: 0, coverMm: 40 },
+        ]
+      : [
+          { barMark: "B-01", memberRef: "Beam / Column", shapeCode: "STRAIGHT", diaMm: 16, count: 6, dimAMm: 6000, dimBMm: 0, dimCMm: 0, coverMm: 40 },
+        ]
+  );
   const [wastagePct, setWastagePct] = useState<string>("3");
   const [ratePerMtInr, setRatePerMtInr] = useState<string>("64000");
   const [busy, setBusy] = useState<boolean>(false);
@@ -86,6 +95,13 @@ export default function ZeroGhostRebarBbsPage() {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (isSandboxMode()) {
+      void computeBbs();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">

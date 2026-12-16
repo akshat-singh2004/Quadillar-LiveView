@@ -30,12 +30,12 @@ interface PhaseSim {
 }
 
 const SIM_PHASES: PhaseSim[] = [
-  { id: "p1", name: "Deep Excavation & Diaphragm Wall Capping", plannedStart: "2026-01-10", plannedEnd: "2026-03-15", progressPct: 100, status: "COMPLETE", clashesCount: 0 },
-  { id: "p2", name: "Foundation Raft & Core Plinth Casting", plannedStart: "2026-03-16", plannedEnd: "2026-05-30", progressPct: 100, status: "COMPLETE", clashesCount: 0 },
-  { id: "p3", name: "Basement B1-B3 Substructure & Post-Tensioned Slabs", plannedStart: "2026-06-01", plannedEnd: "2026-08-15", progressPct: 100, status: "COMPLETE", clashesCount: 0 },
-  { id: "p4", name: "Superstructure Tower Core Slipform (L1 - L16)", plannedStart: "2026-08-16", plannedEnd: "2026-11-30", progressPct: 62, status: "IN_PROGRESS", clashesCount: 1 },
-  { id: "p5", name: "Facade Unitized Curtain Wall & Glazing Envelope", plannedStart: "2026-10-15", plannedEnd: "2027-02-28", progressPct: 0, status: "QUEUED", clashesCount: 2 },
-  { id: "p6", name: "Internal Turnkey Fit-Outs & MEP Commissioning", plannedStart: "2027-01-01", plannedEnd: "2027-05-30", progressPct: 0, status: "QUEUED", clashesCount: 0 },
+  { id: "p1", name: "Site Enabling & 2B Secant Pile Shoring", plannedStart: "2026-01-10", plannedEnd: "2026-02-28", progressPct: 100, status: "COMPLETE", clashesCount: 0 },
+  { id: "p2", name: "Basement B2-B1 Foundation Raft & Retaining Wall", plannedStart: "2026-03-01", plannedEnd: "2026-05-15", progressPct: 100, status: "COMPLETE", clashesCount: 0 },
+  { id: "p3", name: "Podium Deck & 3DCP R&D Wing Substructure", plannedStart: "2026-05-16", plannedEnd: "2026-08-10", progressPct: 100, status: "COMPLETE", clashesCount: 0 },
+  { id: "p4", name: "Level 5 Innovation Deck & Cantilever Transfer Slab (+18.60m RL)", plannedStart: "2026-08-15", plannedEnd: "2026-12-30", progressPct: 68, status: "IN_PROGRESS", clashesCount: 1 },
+  { id: "p5", name: "Upper Floors (L6-L8) & Unitized Facade Glazing", plannedStart: "2027-01-05", plannedEnd: "2027-04-30", progressPct: 0, status: "QUEUED", clashesCount: 2 },
+  { id: "p6", name: "Digital Twin Operations Center Fit-Out & MEP Commissioning", plannedStart: "2027-04-15", plannedEnd: "2027-06-30", progressPct: 0, status: "QUEUED", clashesCount: 0 },
 ];
 
 export default function FourDSimulatorPage() {
@@ -130,7 +130,7 @@ export default function FourDSimulatorPage() {
           <div className="bg-zinc-900/60 border border-zinc-800 p-4 rounded-sm">
             <span className="text-[10px] text-zinc-500 uppercase block font-semibold">Critical Path Status</span>
             <div className="text-2xl font-bold text-emerald-400 mt-1">Zero Float Breach</div>
-            <span className="text-[10px] text-zinc-500 mt-1 block">Tower Core casting on critical track</span>
+            <span className="text-[10px] text-zinc-500 mt-1 block">Level 5 Cantilever & Core Shear Wall on critical track</span>
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import Link from "next/link";
 import { ArrowLeft, Calculator, CheckCircle2, Loader2, Plus, ShieldAlert, Trash2, TrendingUp } from "lucide-react";
 import type { Clause10CaItemInput, CpwdEscalationResult } from "@/lib/v2/cpwdBillingEngine";
@@ -11,7 +12,7 @@ export default function ZeroGhostPriceEscalationPage() {
     { material: "Fe-550D Rebar Steel", unit: "MT", quantity: 20, baseRateInr: 60000, baseIndex: 150, currentIndex: 165 },
   ]);
   const [enable10Cc, setEnable10Cc] = useState<boolean>(true);
-  const [workValueInr, setWorkValueInr] = useState<string>("10000000");
+  const [workValueInr, setWorkValueInr] = useState<string>(() => (isSandboxMode() ? "34200000" : "10000000"));
   const [materialPct, setMaterialPct] = useState<string>("40");
   const [materialBase, setMaterialBase] = useState<string>("100");
   const [materialCurr, setMaterialCurr] = useState<string>("110");
@@ -71,6 +72,13 @@ export default function ZeroGhostPriceEscalationPage() {
       setBusy(false);
     }
   };
+
+  useEffect(() => {
+    if (isSandboxMode()) {
+      void runCompute();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
     <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">

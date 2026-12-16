@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
+import { buildSandboxCpmScheduleResponse, isServerSandboxMode } from "@/lib/sandbox/serverEngines";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import {
@@ -16,6 +17,11 @@ const ALLOWED_ROLES = new Set(["SEOR", "ARCHITECT", "MEP_ENGINEER", "QS_FINANCE"
 
 export async function GET(req: NextRequest) {
   const session = readV2SessionFromRequest(req);
+  if (!session && isServerSandboxMode()) {
+    return NextResponse.json(buildSandboxCpmScheduleResponse(), {
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   if (!session) {
     return NextResponse.json(
       { ok: false, code: "SESSION_REQUIRED", error: "Active project session required." },
@@ -87,7 +93,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const session = readV2SessionFromRequest(req);
+  const rawSession = readV2SessionFromRequest(req);
+  const session =
+    rawSession ||
+    (isServerSandboxMode()
+      ? { projectId: "QCT-HQ-01", role: "SEOR", actorId: "sandbox-director" }
+      : null);
   if (!session) {
     return NextResponse.json(
       { ok: false, code: "SESSION_REQUIRED", error: "Active project session required." },

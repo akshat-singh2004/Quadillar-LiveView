@@ -1,6 +1,7 @@
 // @refresh reset
 "use client";
 
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import * as THREE from "three";
 import {
@@ -936,15 +937,23 @@ export default function DigitalTwinBimPage() {
                   }`}
                 >
                   <div className="flex justify-between items-center font-bold">
-                    <span>{activeNcrCode} (STRUCT-G03)</span>
-                    <span>{escrowLocked ? "₹4.50L HOLD" : "CLEARED"}</span>
+                    <span>{isSandboxMode() ? "NCR-HQ-2026-001 / 002" : `${activeNcrCode} (STRUCT)`}</span>
+                    <span>{escrowLocked ? (isSandboxMode() ? "₹2.45L HOLD" : "HOLD ACTIVE") : "CLEARED"}</span>
                   </div>
                   <span className="text-[9px] text-zinc-400">
-                    Tower A / BIT-4 Level 3 Transfer Girder (M50)
+                    {isSandboxMode() ? "QCT-HQ-01 / Level 5 Cantilever Girder Grid C-3 (M50)" : "Active Structural Transfer Zone"}
                   </span>
                 </button>
 
-                {VANGUARD_GENOME.spatialPins.map((pin) => {
+                {(isSandboxMode()
+                  ? [
+                      { pinId: "HQ-L05-C3-GIRDER", bitId: "BIT-4", severity: "MINOR", metricLabel: "NCR-HQ-001 • ₹1.45L" },
+                      { pinId: "HQ-SW-B2-M40", bitId: "BIT-3", severity: "MINOR", metricLabel: "UPV 3.28 km/s HOLD" },
+                      { pinId: "HQ-3DCP-RD-WING", bitId: "BIT-2", severity: "RESOLVED_CERTIFIED", metricLabel: "M35 PASS • 37.67 MPa" },
+                      { pinId: "HQ-GATE-WEIGHBRIDGE", bitId: "BIT-1", severity: "MINOR", metricLabel: "TMT -560 kg (-2.84%)" },
+                    ]
+                  : VANGUARD_GENOME.spatialPins
+                ).map((pin) => {
                   const targetZone =
                     pin.bitId === "BIT-4"
                       ? "BIT-4-TG03"

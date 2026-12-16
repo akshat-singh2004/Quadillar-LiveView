@@ -29,6 +29,7 @@ import {
   X
 } from "lucide-react";
 import { supabase } from "@/app/lib/supabase";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import { useActiveRole } from "@/context/RoleContext";
 
 export type ClashCategory = "HARD_CLASH" | "CLEARANCE_SOFT" | "DUPLICATE_GEOMETRY";
@@ -120,7 +121,7 @@ export default function CanonicalBimClashesPage() {
                   grid_level: "Level 01",
                   penetration_depth_mm: 22,
                   clash_type: "CLEARANCE_SOFT",
-                  assigned_trade: "Avadh MEP Solutions",
+                  assigned_trade: "Quadillar MEP Services",
                   resolution_instruction:
                     "Drop ceiling perimeter pelmet level by 35mm to maintain 1:100 gravity slope on AC condensation line.",
                   status: "APPROVED_RESOLVED",
@@ -133,16 +134,16 @@ export default function CanonicalBimClashesPage() {
                 {
                   id: "cls-twr-01",
                   project_id: project.id,
-                  clash_code: "CLS-TWR-101",
+                  clash_code: "CLS-HQ-101",
                   discipline_a: "HVAC Primary Supply Duct (600x400)",
                   discipline_b: "Structural Post-Tensioned Drop Beam",
                   element_a_revit_id: "MEP-491028 (Galvanized Duct)",
                   element_b_revit_id: "STR-102941 (PT Beam B-4)",
                   location_grid: "Grid D-3 / Transverse Axis",
-                  grid_level: "Level 08",
+                  grid_level: "Level 05",
                   penetration_depth_mm: 110,
                   clash_type: "HARD_CLASH",
-                  assigned_trade: "Avadh MEP Solutions",
+                  assigned_trade: "Quadillar MEP Services",
                   resolution_instruction:
                     "Split 600x400 supply duct into twin 400x250 low-profile rectangular runs passing under PT drop beam soffit.",
                   status: "OPEN_ACTIVE",
@@ -151,16 +152,16 @@ export default function CanonicalBimClashesPage() {
                 {
                   id: "cls-twr-02",
                   project_id: project.id,
-                  clash_code: "CLS-TWR-102",
+                  clash_code: "CLS-HQ-102",
                   discipline_a: "Fire Sprinkler Main Loop (100mm MS)",
                   discipline_b: "Cable Tray Riser Trunk (450mm)",
                   element_a_revit_id: "FPS-201948 (Fire Header)",
                   element_b_revit_id: "ELE-884910 (HT Tray)",
-                  location_grid: "Tower Core Riser A",
-                  grid_level: "Level 07-08",
+                  location_grid: "QCT-HQ Core Riser B-2",
+                  grid_level: "Level 04-05",
                   penetration_depth_mm: 35,
                   clash_type: "CLEARANCE_SOFT",
-                  assigned_trade: "Avadh MEP Solutions",
+                  assigned_trade: "Quadillar MEP Services",
                   resolution_instruction:
                     "Shift cable tray bracket 80mm west to maintain 150mm statutory clearance from pressurized fire line per NBC Part 4.",
                   status: "IN_RESOLUTION",
@@ -169,13 +170,13 @@ export default function CanonicalBimClashesPage() {
                 {
                   id: "cls-twr-03",
                   project_id: project.id,
-                  clash_code: "CLS-TWR-103",
+                  clash_code: "CLS-HQ-103",
                   discipline_a: "Facade Unitized Transom Anchor",
                   discipline_b: "Edge Beam Core Rebar Cage",
                   element_a_revit_id: "FAC-301928 (Cast-in Channel)",
                   element_b_revit_id: "STR-881920 (T25 Rebar L-Bar)",
                   location_grid: "North Elevation / Grid E2",
-                  grid_level: "Level 08 Deck",
+                  grid_level: "Level 05 Innovation Deck",
                   penetration_depth_mm: 55,
                   clash_type: "HARD_CLASH",
                   assigned_trade: "Apex Glass & Façades",

@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.0.4",
+    tag: "STABLE • LIVE",
+    title: "Complete QCT-HQ-01 Sandbox Unification & Isolated Engineering Compute",
+    items: [
+      "Enabled isolated Sandbox execution for CPM/Gantt, EVM S-Curve, IS 1200 e-MB & RA Bill Ledger, CPWD Clause 42 Reconciliation, Clause 10CA/10CC Escalation, SCL EOT, and IS 2502 Rebar BBS against Quadillar ConTech Headquarters (₹128.40 Cr) with zero HTTP 401 errors.",
+      "Purged remaining legacy project strings across BIM Clashes, 4D Sequence Simulator, and 3D Digital Twin spatial pins while preserving all 21/21 Production security and RBAC invariants.",
+      "Upgraded Next.js runtime to 16.5.2 (December 2026 security release).",
+    ],
+  },
+  {
     version: "v5.0.3",
     tag: "STABLE • LIVE",
     title: "Quadmax Agentic Operations Assistant, Hardware Compatibility Preflight & Low-Memory Field Mode",
