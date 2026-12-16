@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.1",
+    tag: "STABLE • LIVE",
+    title: "Backend Hardening — HTTP Security Headers, Outbound Timeouts & CI Lock-In",
+    items: [
+      "Added HSTS, X-Content-Type-Options, X-Frame-Options, Referrer-Policy, and Permissions-Policy headers across all routes in next.config.ts.",
+      "Added AbortSignal.timeout guards to outbound fetch() calls in /api/v2/voice, /api/v2/media/ai-audit, and /api/notifications/test.",
+      "Replaced 5 silent catch {} blocks with structured console.warn logs and wired check-ui-trails.mjs into GitHub Actions CI.",
+    ],
+  },
+  {
     version: "v5.6.0",
     tag: "STABLE • LIVE",
     title: "Collection 6 Governance & Closeout Sweep — Full C1–C6 UI Trail Sign-Off",

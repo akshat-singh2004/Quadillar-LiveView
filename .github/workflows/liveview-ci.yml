@@ -55,3 +55,4 @@ jobs:
         run: node scripts/verify_v49_delegated_rbac.mjs
       - name: Run Bible Banned-Claims Scan (Section 4.1)
         run: node scripts/ci/check-banned-claims.mjs
+          node scripts/ci/check-ui-trails.mjs

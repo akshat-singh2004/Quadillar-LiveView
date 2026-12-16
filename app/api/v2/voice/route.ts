@@ -63,6 +63,7 @@ export async function POST(req: NextRequest) {
         sForm.append("model", "saaras:v2.5");
         const sRes = await withTimeout(
           fetch("https://api.sarvam.ai/speech-to-text-translate", {
+      signal: AbortSignal.timeout(25000),
             method: "POST",
             headers: { "api-subscription-key": sarvamKey! },
             body: sForm,

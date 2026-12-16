@@ -246,7 +246,7 @@ export async function POST(req: NextRequest) {
         if (liveGates && liveGates.length > 0) {
           liveProjectContext = `LIVE PROJECT ESCROW CONTEXT (Supabase /api/mcp): ${JSON.stringify(liveGates)}`;
         }
-      } catch {}
+      } catch (err) { console.warn("[field-grounding] non-fatal error:", err instanceof Error ? err.message : String(err)); }
     }
 
     if (hasBinaryMedia) {

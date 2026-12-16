@@ -174,6 +174,7 @@ export async function POST(req: NextRequest) {
       try {
         const mRes = await withTimeout(
           fetch(modalUrl!.trim(), {
+      signal: AbortSignal.timeout(25000),
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

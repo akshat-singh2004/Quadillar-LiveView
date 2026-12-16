@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
           merkle_root_hash: committedRecord.canonical_65b_sha256,
           created_at: pinnedAt,
         });
-      } catch {}
+      } catch (err) { console.warn("[field-grounding/confirm-pin] non-fatal error:", err instanceof Error ? err.message : String(err)); }
     }
 
     return NextResponse.json({ ok: true, record: committedRecord });

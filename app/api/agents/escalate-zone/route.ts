@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
             engineMode = "GEMINI_3_8_AGENTIC_LIVE";
           }
         }
-      } catch {}
+      } catch (err) { console.warn("[agents/escalate-zone] non-fatal error:", err instanceof Error ? err.message : String(err)); }
     }
 
     const sha256Seal = computeCanonical65BDigest({

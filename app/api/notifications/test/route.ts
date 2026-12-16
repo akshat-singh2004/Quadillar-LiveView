@@ -37,6 +37,7 @@ export async function POST(req: NextRequest) {
     if (resendKey) {
       try {
         const res = await fetch("https://api.resend.com/emails", {
+      signal: AbortSignal.timeout(15000),
           method: "POST",
           headers: {
             Authorization: `Bearer ${resendKey}`,
@@ -80,6 +81,7 @@ export async function POST(req: NextRequest) {
     if (waToken && waPhoneId && cleanNum.length >= 10) {
       try {
         const res = await fetch(`https://graph.facebook.com/v20.0/${waPhoneId}/messages`, {
+      signal: AbortSignal.timeout(15000),
           method: "POST",
           headers: {
             Authorization: `Bearer ${waToken}`,

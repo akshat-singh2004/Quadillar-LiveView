@@ -535,7 +535,7 @@ export async function POST(req: NextRequest) {
         );
         if (gateRes.data && gateRes.data.length > 0) escrowGate = gateRes.data[0];
         if (fieldRes.data) recentFieldLogs = fieldRes.data;
-      } catch {}
+      } catch (err) { console.warn("[quadmax] non-fatal error:", err instanceof Error ? err.message : String(err)); }
     }
 
     const escalationTrace = incidentMode ? buildSensorEscalationTrace(recentFieldLogs, prompt) : null;
@@ -668,7 +668,7 @@ Rules:
         GEMINI_TIMEOUT_MS
       );
       if (res.text) parsed = JSON.parse(res.text);
-    } catch {}
+    } catch (err) { console.warn("[quadmax] non-fatal error:", err instanceof Error ? err.message : String(err)); }
 
     if (!parsed) {
       const payload = buildPortfolioDeterministicSynthesis({

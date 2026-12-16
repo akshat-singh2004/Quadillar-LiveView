@@ -45,7 +45,7 @@ export async function POST(req: Request) {
         },
         { onConflict: "ncr_id" }
       );
-    } catch {}
+    } catch (err) { console.warn("[demo-reset] non-fatal error:", err instanceof Error ? err.message : String(err)); }
   }
 
   return NextResponse.json({ ok: true, reset_at: now });
