@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.5.2",
+    tag: "STABLE • LIVE",
+    title: "Collection 2 Entry, Auth & Core OS Button-Trail Fixes",
+    items: [
+      "Unified legacy /auth directly onto the hardened /login v2 session gateway and eliminated its client-only bypass.",
+      "Replaced native window.confirm project-deletion dialog in UniversalOsWorkspace with an inline two-step confirmation bar.",
+      "Added Escape-key and backdrop dismissal to InspectionCertificateModal and VisualProofLightbox, and upgraded all internal raw <a> reloads in /workspace and /verify/[id] to Next.js <Link>.",
+    ],
+  },
+  {
     version: "v5.5.1",
     tag: "STABLE • LIVE",
     title: "Collection 1 Shell Button-Trail Audit & Dead-Click Elimination",

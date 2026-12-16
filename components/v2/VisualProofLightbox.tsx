@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CheckCircle2, FileText, Loader2, MapPin, ShieldCheck, Sparkles, X } from "lucide-react";
 
 export interface FaultPin {
@@ -44,6 +44,13 @@ interface Props {
 }
 
 export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPinsUpdated }: Props) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const [pins, setPins] = useState<FaultPin[]>(Array.isArray(asset.fault_pins) ? asset.fault_pins : []);
   const [draftCoord, setDraftCoord] = useState<{ xPct: number; yPct: number } | null>(null);
   const [draftNote, setDraftNote] = useState<string>("");
@@ -157,7 +164,7 @@ export default function VisualProofLightbox({ asset, canAnnotate, onClose, onPin
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0D0E11] sm:bg-black/80 sm:backdrop-blur-md flex items-center justify-center sm:p-4">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 bg-[#0D0E11] sm:bg-black/80 sm:backdrop-blur-md flex items-center justify-center sm:p-4">
       <div className="bg-[#111215] text-white sm:border sm:border-white/10 sm:rounded-3xl w-full sm:max-w-6xl h-[100dvh] sm:h-[92dvh] overflow-hidden flex flex-col shadow-2xl">
         {/* Safe-Area Top Bar */}
         <div className="px-4 sm:px-5 py-3 pt-safe border-b border-white/10 flex items-center justify-between gap-3 shrink-0">

@@ -7,6 +7,10 @@ const TARGETS = [
 
 const ROUTES = [
   "/",
+  "/login",
+  "/auth",
+  "/projects",
+  "/console",
   "/quality/ncr",
   "/quality/pour-cards",
   "/safety/ptw",

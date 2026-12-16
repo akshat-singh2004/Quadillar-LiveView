@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -245,13 +246,13 @@ export default function PublicQrVerificationPage() {
         )}
 
         <div className="pt-2 border-t border-zinc-800 flex items-center justify-between">
-          <a
+          <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white font-semibold"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Back to Command Center</span>
-          </a>
+          </Link>
           <span className="text-[10.5px] text-zinc-500">Quadillar ConTech Pvt. Ltd.</span>
         </div>
       </div>

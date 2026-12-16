@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { CheckCircle2, Printer, ShieldCheck, X } from "lucide-react";
 import type { MediaAssetItem } from "@/components/v2/VisualProofLightbox";
 
@@ -34,10 +34,17 @@ interface Props {
 }
 
 export default function InspectionCertificateModal({ projectName, projectId, scaleTier, gate, onClose }: Props) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
   const signers = gate.proView.approvedByActors || [];
 
   return (
-    <div className="fixed inset-0 z-50 bg-white sm:bg-black/75 sm:backdrop-blur-md flex items-start sm:items-center justify-center sm:p-4 overflow-y-auto print:static print:bg-white print:p-0">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 bg-white sm:bg-black/75 sm:backdrop-blur-md flex items-start sm:items-center justify-center sm:p-4 overflow-y-auto print:static print:bg-white print:p-0">
       <div className="bg-white text-[#1D1D1F] sm:rounded-3xl max-w-3xl w-full min-h-[100dvh] sm:min-h-0 sm:shadow-2xl overflow-hidden sm:border sm:border-black/10 sm:my-6 print:border-0 print:shadow-none print:my-0">
         {/* Non-print Toolbar */}
         <div className="sticky top-0 z-10 px-4 sm:px-6 py-3 pt-safe bg-[#F5F5F7]/95 backdrop-blur-md border-b border-black/[0.08] flex items-center justify-between gap-2 print:hidden">

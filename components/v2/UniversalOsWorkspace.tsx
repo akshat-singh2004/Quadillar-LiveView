@@ -225,6 +225,7 @@ export default function LiveViewV2OperatingSystemPage() {
   const [expandMicroMode, setExpandMicroMode] = useState<boolean>(false);
   const [showMobileMenu, setShowMobileMenu] = useState<boolean>(false);
   const [showTeamPanel, setShowTeamPanel] = useState<boolean>(false);
+  const [confirmDeleteProject, setConfirmDeleteProject] = useState(false);
   const [showLegalSeal, setShowLegalSeal] = useState<boolean>(false);
   const [showRailsPanel, setShowRailsPanel] = useState<boolean>(false);
   const [railsStatus, setRailsStatus] = useState<Array<{ id: string; label: string; status: string; detail: string }>>([]);
@@ -1097,18 +1098,42 @@ export default function LiveViewV2OperatingSystemPage() {
               </button>
             </form>
 
-            <div className="pt-3 border-t border-black/[0.06] flex justify-end">
-              <button
-                disabled={busyAction !== null}
-                onClick={() => {
-                  if (window.confirm("Delete this project and all its private evidence permanently?")) {
-                    void runAction("Delete Project", { action: "DELETE_PROJECT" });
-                  }
-                }}
-                className="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
-              >
-                <Trash2 className="w-3.5 h-3.5" /> Wipe Project & Storage
-              </button>
+            <div className="pt-3 border-t border-black/[0.06] flex flex-wrap items-center justify-end gap-2">
+              {confirmDeleteProject ? (
+                <>
+                  <span className="text-xs font-medium text-rose-700 mr-auto">
+                    Permanently delete this project and all private evidence?
+                  </span>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => setConfirmDeleteProject(false)}
+                    className="px-3 py-2 rounded-xl border border-black/10 bg-white hover:bg-black/5 text-[#1D1D1F] text-xs font-medium cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busyAction !== null}
+                    onClick={() => {
+                      setConfirmDeleteProject(false);
+                      void runAction("Delete Project", { action: "DELETE_PROJECT" });
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Confirm Permanent Delete
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={busyAction !== null}
+                  onClick={() => setConfirmDeleteProject(true)}
+                  className="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" /> Wipe Project & Storage
+                </button>
+              )}
             </div>
           </section>
         )}

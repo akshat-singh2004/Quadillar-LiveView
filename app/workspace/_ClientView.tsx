@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   FolderPlus,
@@ -310,12 +311,12 @@ export default function StudioWorkspacePage() {
             <span>Open Command Center</span>
             <ArrowUpRight className="w-3.5 h-3.5" />
           </button>
-          <a
-            href="/auth"
+          <Link
+            href="/login"
             className="text-center text-[10px] text-zinc-500 hover:text-zinc-300"
           >
             Switch Account / Sign Out
-          </a>
+          </Link>
         </div>
       </aside>
 
@@ -789,18 +790,18 @@ export default function StudioWorkspacePage() {
               {[
                 { label: "Master Portfolio Command Center (10 Sites)", href: "/" },
                 { label: "Federated 3D BIM & Multi-Ray Digital Twin", href: "/site/digital-twin" },
-                { label: "BSA Sec. 63 / BSA Sec 63 Notarized Evidence Vault", href: "/closeout/audit-vault" },
+                { label: "BSA Sec. 63 Notarized Evidence Vault", href: "/closeout/audit-vault" },
                 { label: "Structural IS 456 / SonReb NDT Register", href: "/site/ndt" },
                 { label: "Commercial RA Billing & UP-LDA Escrow Ledger", href: "/finance/ra-bills" },
               ].map((link) => (
-                <a
+                <Link
                   key={link.label}
                   href={link.href}
                   className="p-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-900 border border-zinc-800 text-zinc-100 font-bold flex items-center justify-between transition"
                 >
                   <span>{link.label}</span>
                   <ArrowUpRight className="w-4 h-4 text-emerald-400" />
-                </a>
+                </Link>
               ))}
             </div>
           </div>
