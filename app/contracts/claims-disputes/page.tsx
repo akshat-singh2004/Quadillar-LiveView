@@ -123,6 +123,15 @@ export default function CanonicalClaimsDisputesPage() {
   const [filterStatus, setFilterStatus] = useState<string>("ALL");
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalOpen]);
   const [actionInProgress, setActionInProgress] = useState<string | null>(null);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
@@ -479,7 +488,7 @@ export default function CanonicalClaimsDisputesPage() {
 
         {/* MODAL: LODGE CLAIM */}
         {modalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 text-xs font-mono">
+          <div onClick={(e) => { if (e.target === e.currentTarget) setModalOpen(false); }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 text-xs font-mono">
             <div className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-2xl p-6 shadow-2xl space-y-4">
               <div className="flex justify-between items-center border-b border-zinc-800 pb-3">
                 <span className="font-bold text-white uppercase">Lodge Contract Claim / LD Notice</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { logContemporaneousHindrance } from "@/app/actions/hindrance-eot-actions";
 import { Plus, Clock, Loader2 } from "lucide-react";
 
@@ -10,6 +10,16 @@ interface Props {
 
 export function LogHindranceModal({ projectId }: Props) {
   const [isOpen, setIsOpen] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen]);
   const [loading, setLoading] = useState(false);
 
   const [delayCategory, setDelayCategory] = useState("CLIENT_DESIGN_HOLD");
@@ -19,6 +29,7 @@ export function LogHindranceModal({ projectId }: Props) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmitError(null);
     setLoading(true);
     try {
       const res = await logContemporaneousHindrance({
@@ -32,7 +43,7 @@ export function LogHindranceModal({ projectId }: Props) {
       if (res.success) {
         setIsOpen(false);
       } else {
-        alert(res.error || "Failed to log hindrance event.");
+        setSubmitError(res.error || "Failed to log hindrance event.");
       }
     } finally {
       setLoading(false);
@@ -43,7 +54,7 @@ export function LogHindranceModal({ projectId }: Props) {
     <>
       <button
         type="button"
-        onClick={() => setIsOpen(true)}
+        onClick={() => { setSubmitError(null); setIsOpen(true); }}
         className="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold uppercase text-[10px] transition flex items-center gap-1.5 cursor-pointer shadow-lg shadow-rose-950/40"
       >
         <Plus className="w-3.5 h-3.5" />
@@ -51,7 +62,7 @@ export function LogHindranceModal({ projectId }: Props) {
       </button>
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs select-none">
+        <div onClick={(e) => { if (e.target === e.currentTarget) setIsOpen(false); }} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-mono text-xs select-none">
           <div className="bg-zinc-950 border border-zinc-800 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-start border-b border-zinc-800 pb-3">
               <div>
@@ -72,6 +83,11 @@ export function LogHindranceModal({ projectId }: Props) {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              {submitError && (
+                <div className="rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2 text-xs text-red-300">
+                  {submitError}
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-1">

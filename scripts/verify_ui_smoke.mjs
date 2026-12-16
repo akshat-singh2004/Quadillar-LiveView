@@ -24,11 +24,19 @@ const ROUTES = [
   "/operations/plant-machinery",
   "/finance/measurement-book",
   "/finance/ra-bills",
+  "/finance/payment-applications",
+  "/finance/price-escalation",
+  "/materials/reconciliation",
+  "/commercial/hindrance-eot",
+  "/contracts/variations",
+  "/contracts/claims-disputes",
+  "/milestones",
+  "/system/commercial-gates",
   "/settings",
   "/sandbox",
 ];
 
-console.log("=== LIVEVIEW v5.5.0: PRODUCTION & SANDBOX UI SMOKE AUDIT ===");
+console.log("=== LIVEVIEW PRODUCTION & SANDBOX UI SMOKE AUDIT ===");
 
 let passed = 0;
 for (const target of TARGETS) {

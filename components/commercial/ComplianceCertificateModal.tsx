@@ -24,6 +24,14 @@ export default function ComplianceCertificateModal({
   contractValueCr,
 }: ComplianceCertificateModalProps) {
   const [merkleDigest, setMerkleDigest] = useState<string>("");
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
   const [ncrId, setNcrId] = useState<string>("NCR-2026-STR-042");
   const [gateStatus, setGateStatus] = useState<string>("LOCKED");
   const [lienInr, setLienInr] = useState<number>(450000);
@@ -107,7 +115,7 @@ export default function ComplianceCertificateModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 font-sans">
+    <div onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 font-sans">
       <div className="w-full max-w-2xl bg-zinc-950 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
         <div className="px-5 py-3.5 border-b border-zinc-800 flex items-center justify-between print:hidden">
           <div className="flex items-center gap-2">

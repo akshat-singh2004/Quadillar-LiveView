@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.5.4",
+    tag: "STABLE • LIVE",
+    title: "Collection 4 Commercial, Billing & Contract Modal Hardening",
+    items: [
+      "Replaced 6 native browser alert() popups with inline error banners across AddMeasurementLineModal, AdjudicateEotModal, LogHindranceModal, OptimizeBbsModal, and ReconcileMaterialModal.",
+      "Added Escape-key and backdrop click dismissal across all 7 Collection 4 commercial modals and certificate overlays, including Claims & Disputes.",
+      "Expanded automated live UI smoke checks across all 10 Collection 4 commercial routes (83 total live Production and Sandbox checks).",
+    ],
+  },
+  {
     version: "v5.5.3",
     tag: "STABLE • LIVE",
     title: "Collection 3 Field Ops, Drawers & Site Modals Button-Trail Cleanup",
