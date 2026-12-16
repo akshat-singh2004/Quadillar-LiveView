@@ -2,17 +2,13 @@
 
 import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
-import LiveviewThemeQuickToggle from "@/components/LiveviewThemeQuickToggle";
 import { LiveviewThemeProvider } from "@/lib/theme/liveviewTheme";
 import { RoleProvider } from "@/context/RoleContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { GovernorProvider } from "@/context/GovernorContext";
 import { SwRegistrar } from "@/components/offline/SwRegistrar";
-import { GovernorAlertListener } from "@/components/governor/GovernorAlertListener";
-import { GovernorGlobalBar } from "@/components/governor/GovernorGlobalBar";
 import MobileFieldDock from "@/components/layout/MobileFieldDock";
 import { LazyCommandPalette, LazyQuadmaxWidgets } from "@/components/layout/LazyProWidgets";
-import { QuadillarWatermark } from "@/components/brand/QuadillarWatermark";
 import { SandboxBanner } from "@/components/sandbox/SandboxBanner";
 import { UiThemeProvider, useUiTheme } from "@/components/brand/WorkspaceControls";
 import {
@@ -55,7 +51,6 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
         <SandboxBanner />
         {children}
         {pathname === "/sandbox" && <LazyQuadmaxWidgets />}
-        <QuadillarWatermark theme={theme} />
       </div>
     );
   }
@@ -69,7 +64,6 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
         <SwRegistrar />
         <SandboxBanner />
         {children}
-        <QuadillarWatermark theme="light" />
       </div>
     );
   }
@@ -79,24 +73,19 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
       className={`min-h-screen antialiased ${liteClass} ${
         isLight
           ? "ql-theme-light bg-[#F5F5F7] text-[#18181B]"
-          : "dark bg-zinc-950 text-zinc-100"
+          : "dark bg-[#09090B] text-zinc-100"
       }`}
     >
       <LiveviewThemeProvider>
-        <LiveviewThemeQuickToggle />
         <RoleProvider>
           <GovernorProvider>
             <SwRegistrar />
-            <SandboxBanner />
-            <GovernorAlertListener />
             <LazyCommandPalette />
-            <GovernorGlobalBar />
-            <div className="pb-24 lg:pb-0">
+            <div className="pb-16 lg:pb-0">
               <AppShell>{children}</AppShell>
             </div>
             <MobileFieldDock />
             <LazyQuadmaxWidgets />
-            <QuadillarWatermark theme={theme} />
           </GovernorProvider>
         </RoleProvider>
       </LiveviewThemeProvider>

@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.4.0",
+    tag: "STABLE • LIVE",
+    title: "Ground-Up UI Shell Simplification (Phase 1)",
+    items: [
+      "Consolidated 3 colliding sticky top bars and floating theme/watermark/assistant badges into one 52px architectural header with zero overlap on desktop and mobile.",
+      "Rebuilt Sidebar into 5 clean sans-serif workspaces with fixed collapsed-state icon alignment, SPA navigation for Settings, and NDT register routing.",
+      "Fixed Command Palette header trigger mounting and upgraded MobileFieldDock with 5 icon-backed navigation targets.",
+    ],
+  },
+  {
     version: "v5.3.0",
     tag: "STABLE • LIVE",
     title: "Sandbox Statutory Exports & RLS-Safe Cross-Device Live Sync",

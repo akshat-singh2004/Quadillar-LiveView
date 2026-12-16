@@ -282,23 +282,7 @@ export default function QuadmaxOperationsAssistant() {
   };
 
   if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(true);
-          setTimeout(() => inputRef.current?.focus(), 60);
-        }}
-        className="fixed bottom-20 right-4 lg:bottom-5 lg:right-5 z-40 inline-flex items-center gap-2 rounded-full border border-sky-500/40 bg-zinc-950/95 px-3.5 py-2 text-xs font-mono text-sky-200 shadow-xl hover:border-sky-400 hover:bg-zinc-900 transition cursor-pointer"
-        title="Open Quadmax Agentic Operations Assistant (Ctrl+J)"
-      >
-        <Sparkles className="h-3.5 w-3.5 text-sky-400" />
-        <span>Quadmax</span>
-        <kbd className="hidden sm:inline rounded border border-zinc-700 bg-zinc-900 px-1 py-0.5 text-[9px] text-zinc-400">
-          Ctrl+J
-        </kbd>
-      </button>
-    );
+    return null;
   }
 
   return (

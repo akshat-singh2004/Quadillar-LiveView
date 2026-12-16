@@ -26,9 +26,21 @@ export function LazyCommandPalette() {
         setMounted(true);
       }
     };
+    const onOpenEvent = () => {
+      if (!mounted) {
+        setMounted(true);
+        window.setTimeout(() => {
+          window.dispatchEvent(new Event("quadillar:open-palette"));
+        }, 120);
+      }
+    };
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+    window.addEventListener("quadillar:open-palette", onOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("quadillar:open-palette", onOpenEvent);
+    };
+  }, [mounted]);
 
   if (!mounted) return null;
   return <CommandPalette />;

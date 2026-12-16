@@ -37,17 +37,17 @@ export function QuadmaxQuickLauncher({ compact = false }: { compact?: boolean })
         onClick={handleClick}
         title={
           config.enabled
-            ? "Open Quadmax Agentic Operations Assistant (Ctrl+J)"
-            : "Configure & Enable Quadmax Agentic Operations Assistant"
+            ? "Open Quadmax Assistant (Ctrl+J)"
+            : "Configure Quadmax Assistant"
         }
         className={`inline-flex items-center gap-1.5 rounded-lg border transition cursor-pointer shrink-0 ${
           config.enabled
-            ? "border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200"
-            : "border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-zinc-300"
-        } ${compact ? "px-2 py-1 text-[11px]" : "px-2.5 py-1.5 text-xs"}`}
+            ? "border-zinc-700 bg-zinc-800/90 hover:bg-zinc-800 text-zinc-100"
+            : "border-zinc-800/90 bg-zinc-900/70 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-100"
+        } ${compact ? "h-8 px-2.5 text-xs" : "px-3 py-1.5 text-xs"}`}
       >
-        <Cpu className={`h-3.5 w-3.5 ${config.enabled ? "text-sky-300" : "text-zinc-400"}`} />
-        <span className="font-mono">
+        <Cpu className={`h-3.5 w-3.5 ${config.enabled ? "text-emerald-400" : "text-zinc-400"}`} />
+        <span className={compact ? "hidden sm:inline font-medium" : "font-medium"}>
           {config.enabled ? "Quadmax" : compact ? "Quadmax" : "Quadmax Setup"}
         </span>
       </button>

@@ -1,110 +1,155 @@
 "use client";
 
-import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import { useSidebar } from "@/context/SidebarContext";
 import { useActiveRole } from "@/context/RoleContext";
 import { canAccessRoute } from "@/lib/rbac/pilotRoles";
-import { 
-  Compass,
-  Layers,
-  FileText,
-  Users,
-  Truck,
-  Wrench,
-  HardHat,
-  FlaskConical,
-  Thermometer,
-  ShieldAlert,
-  Clock,
-  Calendar,
-  Award,
-  Calculator,
-  Scale,
-  FileDiff,
-  PackageCheck,
-  Landmark,
-  TrendingUp,
-  Receipt,
-  ClipboardCheck,
-  FileSpreadsheet,
-  Fingerprint,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  Camera,
+import {
   Activity,
+  Award,
+  BookOpen,
+  Box,
+  Calculator,
+  Calendar,
+  Camera,
+  ChevronDown,
+  ClipboardCheck,
+  Clock,
+  Compass,
+  FileDiff,
+  FileSpreadsheet,
+  FileText,
+  Fingerprint,
+  FlaskConical,
+  HardHat,
+  Landmark,
+  Mic,
+  PackageCheck,
+  Receipt,
+  Scale,
   Scissors,
-  Box, SlidersHorizontal, X } from "lucide-react";
+  ShieldAlert,
+  SlidersHorizontal,
+  Thermometer,
+  Truck,
+  Users,
+  Waves,
+  Wrench,
+  X,
+} from "lucide-react";
 
 interface NavItem {
   label: string;
   href: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
 interface NavSection {
+  id: string;
   title: string;
+  defaultOpen?: boolean;
   items: NavItem[];
 }
 
 const NAVIGATION_SECTIONS: NavSection[] = [
   {
-    title: "1. Executive & Spatial CDE",
+    id: "overview",
+    title: "Overview",
+    defaultOpen: true,
     items: [
-      { label: "Master Command Center", href: "/", icon: Activity },
-      { label: "Executive War Room", href: "/executive/war-room", icon: ShieldAlert },
-      { label: "3D BIM Digital Twin", href: "/site/digital-twin", icon: Box },
-      { label: "Site GIS & Crane Radar", href: "/site/gis", icon: Compass },
-      { label: "360° Reality Tour", href: "/site/360-tour", icon: Camera },
+      { label: "Command Center", href: "/", icon: Activity },
+      { label: "War Room", href: "/executive/war-room", icon: ShieldAlert },
+      { label: "Milestones", href: "/milestones", icon: Award },
     ],
   },
   {
-    title: "2. Field Telemetry & Labor",
+    id: "field",
+    title: "Field Registers",
+    defaultOpen: true,
     items: [
-      { label: "Field Voice Intake", href: "/voice", icon: Activity },
-      { label: "Daily Progress Report (DPR)", href: "/site/dpr", icon: FileText },
-      { label: "Gate Inward & Weighbridge", href: "/site/gate-inward", icon: Truck },
-      { label: "Plant & Machinery (P&M)", href: "/operations/plant-machinery", icon: Wrench },
-      { label: "Biometric Labor Muster", href: "/site/labor", icon: Users },
-      { label: "Permit to Work (PTW)", href: "/safety/ptw", icon: HardHat },
-      { label: "Hindrance Register & EOT", href: "/commercial/hindrance-eot", icon: Clock },
-      { label: "Master Schedule (CPM)", href: "/schedule/gantt", icon: Calendar },
-      { label: "EVM S-Curve Cashflow", href: "/executive/evm-scurve", icon: TrendingUp },
-      { label: "Governed Milestones", href: "/milestones", icon: Award },
+      { label: "NCR Holds", href: "/quality/ncr", icon: ShieldAlert },
+      { label: "Pour Cards", href: "/quality/pour-cards", icon: FlaskConical },
+      { label: "Permit to Work", href: "/safety/ptw", icon: HardHat },
+      { label: "Gate Weighbridge", href: "/site/gate-inward", icon: Truck },
+      { label: "NDT Testing", href: "/site/ndt", icon: Waves },
+      { label: "Daily Progress", href: "/site/dpr", icon: FileText },
+      { label: "Voice Intake", href: "/voice", icon: Mic },
     ],
   },
   {
-    title: "3. Structural Quality & Materials",
+    id: "commercial",
+    title: "Commercial",
+    defaultOpen: true,
     items: [
-      { label: "Pour Cards & IS 516 Cubes", href: "/quality/pour-cards", icon: FlaskConical },
-      { label: "Rebar BBS & Billet Nesting", href: "/engineering/bbs", icon: Scissors },
-      { label: "Geotechnical & Pile Load", href: "/engineering/geotechnical", icon: Activity },
-      { label: "Concrete Maturity & Stripping", href: "/engineering/concrete-maturity", icon: Thermometer },
-      { label: "NCR Quality Debit Liens", href: "/quality/ncr", icon: ShieldAlert },
-      { label: "Material Recon (Cl. 42)", href: "/materials/reconciliation", icon: PackageCheck },
+      { label: "Measurement Book", href: "/finance/measurement-book", icon: Calculator },
+      { label: "RA Bills", href: "/finance/ra-bills", icon: Receipt },
+      { label: "Payment Ledger", href: "/finance/payment-applications", icon: Landmark },
+      { label: "Material Recon", href: "/materials/reconciliation", icon: PackageCheck },
+      { label: "Hindrance & EoT", href: "/commercial/hindrance-eot", icon: Clock },
+      { label: "Variations", href: "/contracts/variations", icon: FileDiff },
+      { label: "Claims & DAB", href: "/contracts/claims-disputes", icon: Scale },
     ],
   },
   {
-    title: "4. Commercial & Legal Handover",
+    id: "engineering",
+    title: "Engineering & Twin",
+    defaultOpen: false,
     items: [
-      { label: "Measurement Book (e-MB)", href: "/finance/measurement-book", icon: Calculator },
-      { label: "Running Account (RA) Bills", href: "/finance/ra-bills", icon: Receipt },
-      { label: "Retainage Waterfall Ledger", href: "/finance/payment-applications", icon: Landmark },
-      { label: "Contract Variations (VO)", href: "/contracts/variations", icon: FileDiff },
-      { label: "Claims & Dispute Board (DAB)", href: "/contracts/claims-disputes", icon: Scale },
-      { label: "RERA QPR Form 1 & 2", href: "/compliance/rera", icon: FileSpreadsheet },
-      { label: "TOC & Snag Clearance", href: "/handover/punch-list", icon: ClipboardCheck },
-      { label: "BSA Section 63 Audit Vault", href: "/closeout/audit-vault", icon: Fingerprint },
+      { label: "3D Digital Twin", href: "/site/digital-twin", icon: Box },
+      { label: "Master Schedule", href: "/schedule/gantt", icon: Calendar },
+      { label: "Rebar BBS", href: "/engineering/bbs", icon: Scissors },
+      { label: "Concrete Maturity", href: "/engineering/concrete-maturity", icon: Thermometer },
+      { label: "Geotechnical", href: "/engineering/geotechnical", icon: Activity },
+      { label: "Site GIS", href: "/site/gis", icon: Compass },
+      { label: "360° Tour", href: "/site/360-tour", icon: Camera },
+      { label: "Plant & Machinery", href: "/operations/plant-machinery", icon: Wrench },
+      { label: "Labor Muster", href: "/site/labor", icon: Users },
+    ],
+  },
+  {
+    id: "governance",
+    title: "Governance",
+    defaultOpen: false,
+    items: [
+      { label: "BSA-63 Audit Vault", href: "/closeout/audit-vault", icon: Fingerprint },
+      { label: "RERA Compliance", href: "/compliance/rera", icon: FileSpreadsheet },
+      { label: "Handover Snags", href: "/handover/punch-list", icon: ClipboardCheck },
+      { label: "Operating Manual", href: "/manual", icon: BookOpen },
     ],
   },
 ];
 
 export function Sidebar() {
-  const pathname = usePathname();
+  const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { isExpanded } = useSidebar();
+  const { roleId, rolePolicy } = useActiveRole();
+
+  const visibleSections = NAVIGATION_SECTIONS.map((sec) => ({
+    ...sec,
+    items: sec.items.filter((item) => canAccessRoute(roleId, item.href)),
+  })).filter((sec) => sec.items.length > 0);
+
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
+    const init: Record<string, boolean> = {};
+    for (const sec of NAVIGATION_SECTIONS) {
+      init[sec.id] = Boolean(sec.defaultOpen);
+    }
+    return init;
+  });
+
+  useEffect(() => {
+    const activeSec = NAVIGATION_SECTIONS.find((sec) =>
+      sec.items.some((item) => item.href === pathname)
+    );
+    if (activeSec) {
+      setOpenSections((prev) => (prev[activeSec.id] ? prev : { ...prev, [activeSec.id]: true }));
+    }
+    setMobileOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const onToggle = () => setMobileOpen((v) => !v);
@@ -117,50 +162,44 @@ export function Sidebar() {
     };
   }, []);
 
-  useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
-  const { isExpanded, toggleSidebar } = useSidebar();
-  const { roleId, rolePolicy } = useActiveRole();
-  const visibleSections = NAVIGATION_SECTIONS.map((sec) => ({
-    ...sec,
-    items: sec.items.filter((item) => canAccessRoute(roleId, item.href)),
-  })).filter((sec) => sec.items.length > 0);
-  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
-
-  const toggleSection = (title: string) => {
-    setCollapsedSections((prev) => ({ ...prev, [title]: !prev[title] }));
+  const toggleSection = (id: string) => {
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
   return (
     <>
-      {/* MOBILE SLIDE-OVER DRAWER (< lg only) */}
+      {/* Mobile Slide-Over Drawer (< lg) */}
       {mobileOpen && (
         <div className="lg:hidden fixed inset-0 z-[70] flex">
           <div
             className="fixed inset-0 bg-black/70 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-72 max-w-[84vw] flex-col bg-zinc-950 border-r border-zinc-800 shadow-2xl">
-            <div className="flex items-center justify-between px-4 py-3.5 border-b border-zinc-800">
-              <div>
-                <div className="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 group"><QuadillarLogo size={23} mode="mark" className="text-white" strokeWidth={2.5} /></div>
-            <div className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">QUADILLAR OS</div>
-                <div className="text-sm font-bold text-emerald-400">LiveView.OS Core</div>
+          <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-[#09090B] border-r border-zinc-800/80 shadow-2xl">
+            <div className="flex h-13 items-center justify-between px-4 border-b border-zinc-800/80">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 shrink-0">
+                  <QuadillarLogo size={18} mode="mark" className="text-zinc-100" strokeWidth={2.4} />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xs font-semibold text-zinc-100 truncate">Quadillar LiveView</div>
+                  <div className="text-[10px] font-mono text-zinc-500">v5.4.0</div>
+                </div>
               </div>
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
-                aria-label="Close Menu"
-                className="p-2 rounded-lg border border-zinc-800 bg-zinc-900 text-zinc-300 hover:text-white"
+                aria-label="Close navigation"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-900 transition cursor-pointer"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
+
+            <nav className="flex-1 overflow-y-auto px-3 py-3 space-y-4">
               {visibleSections.map((section) => (
-                <div key={section.title} className="space-y-1">
-                  <div className="px-2 text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                <div key={section.id} className="space-y-0.5">
+                  <div className="px-2.5 pb-1 text-[11px] font-medium text-zinc-500">
                     {section.title}
                   </div>
                   {section.items.map((item) => {
@@ -171,146 +210,137 @@ export function Sidebar() {
                         key={item.href}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        className={`flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs transition ${
+                        className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs transition ${
                           isActive
-                            ? "bg-emerald-500/15 text-emerald-400 font-bold border border-emerald-500/30"
-                            : "text-zinc-300 hover:bg-zinc-900"
+                            ? "bg-zinc-800/90 text-zinc-100 font-medium"
+                            : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
                         }`}
                       >
-                        <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-emerald-400" : "text-zinc-500"}`} />
+                        <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-zinc-100" : "text-zinc-500"}`} />
                         <span className="truncate">{item.label}</span>
                       </Link>
                     );
                   })}
                 </div>
               ))}
-            </div>
+            </nav>
+
             {rolePolicy.canManageSettings && (
-<div className="p-3 border-t border-zinc-800 bg-zinc-950">
-              <Link
-                href="/settings"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-xs font-mono font-semibold text-zinc-200 hover:bg-zinc-900"
-              >
-                <SlidersHorizontal className="w-4 h-4 text-cyan-400 shrink-0" />
-                <span>System Settings & Limits</span>
-              </Link>
-            </div>
-)}
+              <div className="p-3 border-t border-zinc-800/80">
+                <Link
+                  href="/settings"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-900 hover:text-zinc-100 transition"
+                >
+                  <SlidersHorizontal className="h-4 w-4 text-zinc-400 shrink-0" />
+                  <span>Settings</span>
+                </Link>
+              </div>
+            )}
           </aside>
         </div>
       )}
 
+      {/* Desktop Left Rail (lg+) */}
       <aside
-      className={`hidden lg:flex sticky top-0 h-screen shrink-0 border-r border-zinc-800 bg-zinc-950 flex flex-col select-none font-mono text-xs transition-all duration-300 ease-in-out z-30 ${
-        isExpanded ? "w-72" : "w-16"
-      }`}
-    >
-      {/* BRAND & WITHDRAWAL HEADER */}
-      <div
-        className={`h-14 border-b border-zinc-800 flex items-center shrink-0 bg-zinc-950 px-3 ${
-          isExpanded ? "justify-between" : "justify-center"
+        className={`hidden lg:flex sticky top-0 h-screen shrink-0 border-r border-zinc-800/80 bg-[#09090B] flex-col select-none transition-[width] duration-200 ease-out z-20 ${
+          isExpanded ? "w-60" : "w-14"
         }`}
       >
-        {isExpanded ? (
-          <>
-            <div className="flex items-center gap-2 overflow-hidden pl-1">
-              <div>
-                <div className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">QUADILLAR OS</div>
-                <div className="text-sm font-bold text-white tracking-tight flex items-center gap-1.5 mt-0.5">
-                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span className="truncate">LiveView.OS Core</span>
-                </div>
-              </div>
-            </div>
-
-            
-          </>
-        ) : (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              toggleSidebar();
-            }}
-            className="p-2 rounded-lg border border-zinc-800 bg-zinc-900 text-cyan-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer"
-            title="Draw Sidebar"
-            aria-label="Draw Sidebar"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        )}
-      </div>
-
-      {/* NAVIGATION SECTIONS */}
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-3.5 scrollbar-thin scrollbar-thumb-zinc-800 overflow-x-hidden">
-        {visibleSections.map((sec) => {
-          const isCollapsed = collapsedSections[sec.title];
-
-          return (
-            <div key={sec.title} className="space-y-1">
-              {isExpanded ? (
-                <button
-                  type="button"
-                  onClick={() => toggleSection(sec.title)}
-                  className="w-full flex items-center justify-between text-[10px] uppercase font-bold text-zinc-500 hover:text-zinc-300 py-1 px-2 tracking-wider cursor-pointer"
-                >
-                  <span className="truncate">{sec.title}</span>
-                  <ChevronDown
-                    className={`w-3 h-3 transition-transform shrink-0 ${isCollapsed ? "-rotate-90" : ""}`}
-                  />
-                </button>
-              ) : (
-                <div className="h-px bg-zinc-850 my-2 mx-1" />
-              )}
-
-              {(!isCollapsed || !isExpanded) && (
-                <div className="space-y-0.5">
-                  {sec.items.map((item) => {
-                    const isActive = pathname === item.href;
-                    const Icon = item.icon;
-
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        title={item.label}
-                        className={`flex items-center rounded-xl transition ${
-                          isExpanded ? "gap-2.5 px-3 py-2" : "justify-center p-2.5"
-                        } ${
-                          isActive
-                            ? "bg-emerald-500/10 text-emerald-400 font-bold border border-emerald-500/30"
-                            : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
-                        }`}
-                      >
-                        <Icon
-                          className={`w-4 h-4 shrink-0 ${isActive ? "text-emerald-400" : "text-zinc-500"}`}
-                        />
-                        {isExpanded && <span className="truncate">{item.label}</span>}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-{/* SYSTEM GOVERNANCE & SETTINGS LINK */}
-      {rolePolicy.canManageSettings && (
-<div className="p-3 border-t border-zinc-800 bg-zinc-950/80">
-        <a
-          href="/settings"
-          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-mono font-medium text-zinc-400 hover:text-white hover:bg-zinc-800/60 transition group"
+        <div
+          className={`h-13 border-b border-zinc-800/80 flex items-center shrink-0 px-3 ${
+            isExpanded ? "gap-2.5" : "justify-center"
+          }`}
         >
-          <SlidersHorizontal className="w-4 h-4 text-cyan-400 group-hover:rotate-45 transition-transform duration-200" />
-          <span>System Settings &amp; Limits</span>
-        </a>
-      </div>
-)}
-    
-    </aside>
+          <Link
+            href="/"
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900 shrink-0"
+            title="Quadillar LiveView"
+          >
+            <QuadillarLogo size={18} mode="mark" className="text-zinc-100" strokeWidth={2.4} />
+          </Link>
+          {isExpanded && (
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-semibold tracking-tight text-zinc-100 truncate">
+                Quadillar LiveView
+              </div>
+              <div className="text-[10px] font-mono text-zinc-500">v5.4.0</div>
+            </div>
+          )}
+        </div>
+
+        <nav className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-3 space-y-3 no-scrollbar">
+          {visibleSections.map((sec) => {
+            const isOpen = openSections[sec.id] ?? true;
+
+            return (
+              <div key={sec.id} className="space-y-0.5">
+                {isExpanded ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleSection(sec.id)}
+                    className="w-full flex items-center justify-between px-2.5 py-1 text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition cursor-pointer"
+                  >
+                    <span className="truncate">{sec.title}</span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 shrink-0 transition-transform ${isOpen ? "" : "-rotate-90"}`}
+                    />
+                  </button>
+                ) : (
+                  <div className="h-px bg-zinc-800/70 my-2 mx-1.5" />
+                )}
+
+                {(isOpen || !isExpanded) && (
+                  <div className="space-y-0.5">
+                    {sec.items.map((item) => {
+                      const isActive = pathname === item.href;
+                      const Icon = item.icon;
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          title={item.label}
+                          className={`flex items-center rounded-lg text-xs transition ${
+                            isExpanded ? "gap-2.5 px-2.5 py-1.5" : "justify-center h-9 w-9 mx-auto"
+                          } ${
+                            isActive
+                              ? "bg-zinc-800/90 text-zinc-100 font-medium"
+                              : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                          }`}
+                        >
+                          <Icon
+                            className={`h-4 w-4 shrink-0 ${isActive ? "text-zinc-100" : "text-zinc-500"}`}
+                          />
+                          {isExpanded && <span className="truncate">{item.label}</span>}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </nav>
+
+        {rolePolicy.canManageSettings && (
+          <div className="p-2 border-t border-zinc-800/80">
+            <Link
+              href="/settings"
+              title="Settings"
+              className={`flex items-center rounded-lg text-xs transition ${
+                isExpanded ? "gap-2.5 px-2.5 py-2" : "justify-center h-9 w-9 mx-auto"
+              } ${
+                pathname === "/settings"
+                  ? "bg-zinc-800/90 text-zinc-100 font-medium"
+                  : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4 shrink-0" />
+              {isExpanded && <span className="truncate">Settings</span>}
+            </Link>
+          </div>
+        )}
+      </aside>
     </>
   );
 }
