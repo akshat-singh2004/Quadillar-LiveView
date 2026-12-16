@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.5.0",
+    tag: "STABLE • LIVE",
+    title: "Shared UI Primitives, Unified Field Registers & Dead-Chrome Purge (Phase 2)",
+    items: [
+      "Created 6 atomic UI primitives (PageShell, StatStrip, SplitRegister, SlideOverForm, StatusDot, ToastNotice) with 1-click navigation across all 5 field registers.",
+      "Rebuilt NCR Holds, Pour Cards, Permit to Work, Gate Weighbridge, and NDT Testing onto the unified split-pane and slide-over drawer system with full Supabase sync and Escrow interlock intact.",
+      "Purged 8 zero-reference legacy chrome files (1,731 lines), fixed globals.css box-sizing syntax, and added a 20-route Production + Sandbox UI smoke audit.",
+    ],
+  },
+  {
     version: "v5.4.0",
     tag: "STABLE • LIVE",
     title: "Ground-Up UI Shell Simplification (Phase 1)",

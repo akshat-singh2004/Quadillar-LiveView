@@ -3,9 +3,26 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
 import { isSandboxMode } from "@/lib/sandbox/mode";
-import { loadFieldRegister, subscribeFieldRegister, syncDeleteFieldRecord, syncUpsertFieldRecord } from "@/lib/v2/fieldLogClient";
+import {
+  loadFieldRegister,
+  subscribeFieldRegister,
+  syncDeleteFieldRecord,
+  syncUpsertFieldRecord,
+} from "@/lib/v2/fieldLogClient";
 import { SANDBOX_NDT_READINGS } from "@/lib/sandbox/referenceProject";
-import { Activity, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import {
+  DetailRow,
+  PageShell,
+  SlideOverForm,
+  SplitRegister,
+  StatStrip,
+  StatusDot,
+  ToastNotice,
+  inputClass,
+  labelClass,
+  type Tone,
+} from "@/components/ui/primitives";
+import { Plus, Trash2 } from "lucide-react";
 
 interface NdtReading {
   id: string;
@@ -32,7 +49,6 @@ async function sha256Hex(payload: string): Promise<string> {
 
 function computeSonReb(pathMm: number, transitUs: number, rebound: number, fck: number) {
   const upvKmPerSec = transitUs > 0 ? Number((pathMm / transitUs).toFixed(2)) : 0;
-  // Standard combined SonReb empirical reference model: f_c = 1.2 * 10^-9 * R^1.4 * (V_m_s)^2.6
   const vMs = upvKmPerSec * 1000;
   const sonrebMpa =
     vMs > 0 && rebound > 0
@@ -50,9 +66,14 @@ export default function NdtClientView() {
   const { activeProject } = useActiveProject();
   const projectId = activeProject?.projectId || "";
   const projectName = activeProject?.name || "Active Project";
-  const [syncNotice, setSyncNotice] = useState<string | null>(null);
 
   const [readings, setReadings] = useState<NdtReading[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [liveSynced, setLiveSynced] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; tone: Tone } | null>(null);
+
   const [elementRef, setElementRef] = useState("");
   const [designFck, setDesignFck] = useState("30");
   const [pathLengthMm, setPathLengthMm] = useState("300");
@@ -64,12 +85,14 @@ export default function NdtClientView() {
     void loadFieldRegister<NdtReading>("NDT", projectId, SANDBOX_NDT_READINGS).then((res) => {
       if (!active) return;
       setReadings(res.records);
-      if (res.source === "SUPABASE_CLOUD") setSyncNotice("Supabase Live Sync");
+      setSelectedId(res.records[0]?.id ?? null);
+      setLiveSynced(res.source === "SUPABASE_CLOUD");
     });
     const unsubscribe = subscribeFieldRegister<NdtReading>("NDT", projectId, (nextRecords) => {
       if (!active) return;
       setReadings(nextRecords);
-      setSyncNotice(`Supabase Live Sync • ${new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}`);
+      setSelectedId((prev) => (prev && nextRecords.some((r) => r.id === prev) ? prev : nextRecords[0]?.id ?? null));
+      setLiveSynced(true);
     });
     return () => {
       active = false;
@@ -80,189 +103,255 @@ export default function NdtClientView() {
   const persistUpsert = async (item: NdtReading, next: NdtReading[]) => {
     setReadings(next);
     const res = await syncUpsertFieldRecord("NDT", projectId, item, next);
-    if (!res.ok && res.error) setSyncNotice(res.error);
-    else if (!isSandboxMode()) setSyncNotice("Synced to Supabase");
+    if (!res.ok && res.error) setToast({ msg: res.error, tone: "danger" });
+    else if (!isSandboxMode()) setToast({ msg: `${item.elementRef} synced to Supabase`, tone: "good" });
+    else setToast({ msg: `${item.elementRef} saved in sandbox`, tone: "neutral" });
   };
 
   const persistDelete = async (id: string, next: NdtReading[]) => {
     setReadings(next);
     const res = await syncDeleteFieldRecord("NDT", projectId, id, next);
-    if (!res.ok && res.error) setSyncNotice(res.error);
-    else if (!isSandboxMode()) setSyncNotice("Removed from Supabase");
+    if (!res.ok && res.error) setToast({ msg: res.error, tone: "danger" });
+    else setToast({ msg: "NDT reading removed", tone: "neutral" });
   };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return readings;
+    return readings.filter(
+      (r) => r.elementRef.toLowerCase().includes(q) || r.gradeLabel.toLowerCase().includes(q)
+    );
+  }, [readings, search]);
+
+  const selected = useMemo(
+    () => filtered.find((r) => r.id === selectedId) || filtered[0] || null,
+    [filtered, selectedId]
+  );
 
   const preview = useMemo(() => {
     const p = Number(pathLengthMm) || 0;
     const t = Number(transitTimeUs) || 0;
     const r = Number(reboundIndex) || 0;
-    const f = Number(designFck) || 0;
-    if (p <= 0 || t <= 0 || r <= 0) return null;
-    return computeSonReb(p, t, r, f);
+    const f = Number(designFck) || 30;
+    if (p > 0 && t > 0 && r > 0) return computeSonReb(p, t, r, f);
+    return null;
   }, [pathLengthMm, transitTimeUs, reboundIndex, designFck]);
 
-  const handleLog = async (e: React.FormEvent) => {
+  const passCount = readings.filter((r) => r.passed).length;
+  const avgUpv = readings.length
+    ? (readings.reduce((s, r) => s + r.upvKmPerSec, 0) / readings.length).toFixed(2)
+    : "—";
+  const avgMpa = readings.length
+    ? (readings.reduce((s, r) => s + r.sonrebMpa, 0) / readings.length).toFixed(1)
+    : "—";
+
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!elementRef.trim() || !preview) return;
+    const p = Number(pathLengthMm) || 0;
+    const t = Number(transitTimeUs) || 0;
+    const r = Number(reboundIndex) || 0;
+    const f = Number(designFck) || 30;
+    if (!elementRef.trim() || p <= 0 || t <= 0 || r <= 0) return;
+    const calc = computeSonReb(p, t, r, f);
     const createdAt = new Date().toISOString();
     const sha256 = await sha256Hex(
-      JSON.stringify({
-        projectId,
-        elementRef: elementRef.trim(),
-        ...preview,
-        createdAt,
-      })
+      JSON.stringify({ projectId, elementRef: elementRef.trim(), p, t, r, f, ...calc, createdAt })
     );
     const entry: NdtReading = {
       id: `ndt_${Date.now().toString(36)}`,
       elementRef: elementRef.trim(),
-      designFck: Number(designFck) || 0,
-      pathLengthMm: Number(pathLengthMm) || 0,
-      transitTimeUs: Number(transitTimeUs) || 0,
-      reboundIndex: Number(reboundIndex) || 0,
-      ...preview,
+      designFck: f,
+      pathLengthMm: p,
+      transitTimeUs: t,
+      reboundIndex: r,
+      ...calc,
       createdAt,
       sha256,
     };
-    void persistUpsert(entry, [entry, ...readings]);
+    const next = [entry, ...readings];
+    setSelectedId(entry.id);
     setElementRef("");
     setTransitTimeUs("");
     setReboundIndex("");
+    setShowForm(false);
+    void persistUpsert(entry, next);
   };
 
   const removeReading = (id: string) => {
-    void persistDelete(id, readings.filter((r) => r.id !== id));
+    const next = readings.filter((r) => r.id !== id);
+    setSelectedId(next[0]?.id ?? null);
+    void persistDelete(id, next);
   };
 
   return (
-    <div className="min-h-[75vh] bg-zinc-950 text-zinc-100 p-4 sm:p-6 space-y-6">
-      <div className="border-b border-zinc-800/80 pb-4">
-        <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-          {projectName} {projectId ? `• ${projectId}` : ""} {syncNotice ? `• ${syncNotice}` : ""}
-        </div>
-        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight mt-0.5">
-          Non-Destructive Testing (IS 13311 UPV & SonReb)
-        </h1>
-      </div>
+    <PageShell
+      showFieldTabs
+      title="NDT Testing (IS 13311 & SonReb)"
+      subtitle={`${projectName}${projectId ? ` · ${projectId}` : ""}`}
+      status={
+        liveSynced ? (
+          <StatusDot label="Live sync" tone="good" />
+        ) : isSandboxMode() ? (
+          <StatusDot label="Sandbox local" tone="warn" />
+        ) : undefined
+      }
+      action={
+        <button
+          type="button"
+          onClick={() => setShowForm(true)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3.5 py-2 text-xs font-semibold text-zinc-950 transition cursor-pointer"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Log Reading
+        </button>
+      }
+    >
+      <StatStrip
+        items={[
+          { label: "Total readings", value: String(readings.length), hint: "Auto-sealed SHA-256" },
+          {
+            label: "Compliant",
+            value: `${passCount}/${readings.length}`,
+            tone: readings.length && passCount === readings.length ? "good" : "warn",
+            hint: "UPV ≥ 3.5 & ≥ 85% fck",
+          },
+          { label: "Mean UPV", value: avgUpv === "—" ? "—" : `${avgUpv} km/s`, hint: "IS 13311 Part 1" },
+          { label: "Mean SonReb", value: avgMpa === "—" ? "—" : `${avgMpa} MPa`, hint: "Combined estimate" },
+        ]}
+      />
 
-      <form onSubmit={(e) => void handleLog(e)} className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
-        <div className="text-sm font-medium">Enter Field UPV & Rebound Hammer Measurements</div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <SplitRegister
+        count={filtered.length}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search element or concrete grade…"
+        emptyState={
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-zinc-300">No NDT readings</p>
+            <p className="text-xs text-zinc-500">Enter UPV path length, transit time, and rebound number to compute SonReb strength.</p>
+          </div>
+        }
+        list={filtered.map((r) => {
+          const active = selected?.id === r.id;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              onClick={() => setSelectedId(r.id)}
+              className={`w-full text-left px-4 py-3.5 transition cursor-pointer ${
+                active ? "bg-zinc-900/90" : "hover:bg-zinc-900/40"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-zinc-100 truncate">{r.elementRef}</span>
+                <StatusDot label={r.passed ? "Pass" : "Core Test"} tone={r.passed ? "good" : "danger"} />
+              </div>
+              <div className="mt-1 flex items-center justify-between text-[11px] font-mono text-zinc-500">
+                <span>{r.upvKmPerSec.toFixed(2)} km/s · R={r.reboundIndex}</span>
+                <span className="text-zinc-300">{r.sonrebMpa} MPa</span>
+              </div>
+            </button>
+          );
+        })}
+        detail={
+          selected ? (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-zinc-800/80">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2.5">
+                    <h2 className="text-base font-semibold text-zinc-100">{selected.elementRef}</h2>
+                    <StatusDot
+                      label={selected.passed ? "IS 13311 Pass" : "Core Test Required"}
+                      tone={selected.passed ? "good" : "danger"}
+                    />
+                  </div>
+                  <p className="text-xs text-zinc-400">{selected.gradeLabel}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeReading(selected.id)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 px-2.5 py-1.5 text-xs text-zinc-400 hover:border-red-500/40 hover:text-red-300 transition cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete
+                </button>
+              </div>
+
+              <div>
+                <DetailRow label="Design Characteristic Strength" value={`M${selected.designFck} (${selected.designFck} MPa)`} mono />
+                <DetailRow label="UPV Velocity" value={`${selected.upvKmPerSec.toFixed(2)} km/s`} mono />
+                <DetailRow label="Path Length / Transit Time" value={`${selected.pathLengthMm} mm / ${selected.transitTimeUs} µs`} mono />
+                <DetailRow label="Rebound Hammer Index (R)" value={String(selected.reboundIndex)} mono />
+                <DetailRow label="SonReb Estimated Strength" value={`${selected.sonrebMpa} MPa`} mono />
+                <DetailRow
+                  label="Recorded"
+                  value={new Date(selected.createdAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+                />
+                <DetailRow label="SHA-256 Evidence Hash" value={`${selected.sha256.slice(0, 24)}…`} mono />
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-1 items-center justify-center text-xs text-zinc-500">
+              Select an NDT reading to inspect IS 13311 UPV and SonReb calculations.
+            </div>
+          )
+        }
+      />
+
+      <SlideOverForm
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        title="Log IS 13311 UPV & Rebound Reading"
+        subtitle="Automatically computes pulse velocity, SonReb MPa, and SHA-256 seal."
+        onSubmit={(e) => void handleCreate(e)}
+        submitLabel="Seal & Save Reading"
+      >
+        <div>
+          <label className={labelClass}>Structural Element</label>
           <input
             required
+            className={inputClass}
+            placeholder="e.g. Column C-12 · Basement 1"
             value={elementRef}
             onChange={(e) => setElementRef(e.target.value)}
-            placeholder="Structural Member (e.g. Col C4 L1)"
-            className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
-          />
-          <input
-            type="number"
-            min="15"
-            value={designFck}
-            onChange={(e) => setDesignFck(e.target.value)}
-            placeholder="Design fck (MPa)"
-            className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
-          />
-          <input
-            type="number"
-            min="50"
-            value={pathLengthMm}
-            onChange={(e) => setPathLengthMm(e.target.value)}
-            placeholder="Path Length (mm)"
-            className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
-          />
-          <input
-            required
-            type="number"
-            step="0.1"
-            min="1"
-            value={transitTimeUs}
-            onChange={(e) => setTransitTimeUs(e.target.value)}
-            placeholder="Transit Time (µs)"
-            className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
-          />
-          <input
-            required
-            type="number"
-            step="0.5"
-            min="10"
-            max="80"
-            value={reboundIndex}
-            onChange={(e) => setReboundIndex(e.target.value)}
-            placeholder="Rebound Index (R)"
-            className="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-zinc-100"
           />
         </div>
-
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelClass}>Design Grade fck (MPa)</label>
+            <input required type="number" className={inputClass} value={designFck} onChange={(e) => setDesignFck(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Path Length (mm)</label>
+            <input required type="number" className={inputClass} value={pathLengthMm} onChange={(e) => setPathLengthMm(e.target.value)} />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={labelClass}>Transit Time (µs)</label>
+            <input required type="number" step="0.1" className={inputClass} placeholder="e.g. 72.5" value={transitTimeUs} onChange={(e) => setTransitTimeUs(e.target.value)} />
+          </div>
+          <div>
+            <label className={labelClass}>Rebound Index (R)</label>
+            <input required type="number" step="0.5" className={inputClass} placeholder="e.g. 38" value={reboundIndex} onChange={(e) => setReboundIndex(e.target.value)} />
+          </div>
+        </div>
         {preview && (
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
-              <div className="text-[11px] font-mono text-zinc-500">UPV Velocity</div>
-              <div className="text-lg font-mono font-semibold mt-0.5">{preview.upvKmPerSec} km/s</div>
-              <div className="text-[11px] text-zinc-400">{preview.gradeLabel}</div>
+          <div className="rounded-lg border border-zinc-800 bg-zinc-950 px-3 py-2.5 space-y-1 text-xs font-mono">
+            <div className="flex items-center justify-between">
+              <span className="text-zinc-300">{preview.upvKmPerSec} km/s · {preview.sonrebMpa} MPa</span>
+              <StatusDot label={preview.passed ? "Pass" : "Fail"} tone={preview.passed ? "good" : "danger"} />
             </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3">
-              <div className="text-[11px] font-mono text-zinc-500">Estimated SonReb Strength</div>
-              <div className="text-lg font-mono font-semibold mt-0.5">{preview.sonrebMpa} MPa</div>
-              <div className="text-[11px] text-zinc-400">Advisory IS 13311 reference</div>
-            </div>
-            <div className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 flex flex-col justify-between">
-              <div className="text-[11px] font-mono text-zinc-500">Screening Verdict</div>
-              <div className={`text-sm font-mono font-semibold ${preview.passed ? "text-emerald-300" : "text-amber-300"}`}>
-                {preview.passed ? "MEETS 0.85 fck & UPV ≥ 3.5" : "HOLD — CORE / SEOR REVIEW"}
-              </div>
-            </div>
+            <div className="text-[11px] text-zinc-500">{preview.gradeLabel}</div>
           </div>
         )}
+      </SlideOverForm>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={!preview}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 hover:bg-white px-4 py-2 text-xs font-semibold text-zinc-950 cursor-pointer disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-            Log & Seal NDT Reading
-          </button>
-        </div>
-      </form>
-
-      {readings.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-zinc-800 bg-zinc-900/30 p-10 text-center space-y-2">
-          <Activity className="h-8 w-8 text-zinc-500 mx-auto" />
-          <div className="text-sm font-medium text-zinc-200">No NDT test readings logged for {projectName}</div>
-          <p className="text-xs text-zinc-400 max-w-md mx-auto">
-            Enter actual UPV transit time and Schmidt rebound index readings above to populate this project's NDT register.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {readings.map((r) => (
-            <div
-              key={r.id}
-              className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="space-y-0.5">
-                <div className="text-sm font-semibold text-zinc-100">
-                  {r.elementRef} <span className="font-mono text-xs text-zinc-400">• M{r.designFck}</span>
-                </div>
-                <div className="text-xs font-mono text-zinc-400">
-                  UPV {r.upvKmPerSec} km/s • SonReb {r.sonrebMpa} MPa • {r.gradeLabel}
-                </div>
-                <div className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-300">
-                  <ShieldCheck className="h-3.5 w-3.5" /> SHA-256: {r.sha256.slice(0, 24)}…
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => removeReading(r.id)}
-                className="rounded-lg border border-zinc-800 p-2 text-zinc-400 hover:text-red-400 cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+      <ToastNotice
+        message={toast?.msg || null}
+        tone={toast?.tone || "neutral"}
+        onDismiss={() => setToast(null)}
+      />
+    </PageShell>
   );
 }
