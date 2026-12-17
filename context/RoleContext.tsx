@@ -1,5 +1,6 @@
 'use client';
 
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import {
   PILOT_ROLE_POLICIES,
@@ -75,6 +76,15 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     const hydrateFromV3Session = async () => {
+      if (isSandboxMode()) {
+        setProjectState({
+          id: "QCT-HQ-01",
+          project_id: "QCT-HQ-01",
+          project_name: "Quadillar ConTech Headquarters",
+          tier: "COMMERCIAL",
+        });
+        return;
+      }
       try {
         const [accRes, govRes] = await Promise.all([
           fetch('/api/v2/account', { cache: 'no-store' }),

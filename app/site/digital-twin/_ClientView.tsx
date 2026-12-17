@@ -21,7 +21,7 @@ import {
   buildRevitAsBuiltDeltaPacket,
   RevitAsBuiltDeltaPacket,
 } from "@/lib/bim/revitDeltaSync";
-import { supabase } from "@/lib/supabaseClient";
+import { supabase, hasSupabaseConfig } from "@/lib/supabaseClient";
 import { useActiveProject } from "@/context/ProjectContext";
 import MillimeterHeatmapHud from "@/components/bim/MillimeterHeatmapHud";
 import AutonomousEscalationHud from "@/components/bim/AutonomousEscalationHud";
@@ -199,6 +199,7 @@ export default function DigitalTwinBimPage() {
   }, [focusCameraOn]);
 
   useEffect(() => {
+    if (isSandboxMode() || !hasSupabaseConfig) return;
     const fetchGate = async () => {
       try {
         const res = await fetch("/api/escrow-gate?project_id=ACTIVE-PROJECT", { cache: "no-store" });

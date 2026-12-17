@@ -241,7 +241,7 @@ export default function InteractiveCdeCanvasPage() {
 
           {/* LEFT: THE INTERACTIVE CANVAS VIEWPORT */}
           <div className="lg:col-span-8 bg-zinc-900/40 border border-zinc-800 p-4 space-y-3">
-            <div className="flex justify-between items-center text-[10px] text-zinc-500 uppercase border-b border-zinc-850 pb-2">
+            <div className="flex justify-between items-center text-[10px] text-zinc-500 uppercase border-b border-zinc-800 pb-2">
               <span>Sanctioned Architectural Footprint</span>
               <span>Click Drawing to Drop Spatial Pin</span>
             </div>
@@ -251,7 +251,7 @@ export default function InteractiveCdeCanvasPage() {
                 ref={canvasContainerRef}
                 onClick={handleCanvasClick}
                 style={{ transform: `scale(${zoomScale})`, transformOrigin: "top left" }}
-                className="relative w-full h-[620px] min-w-[700px] cursor-crosshair transition-transform duration-150 flex items-center justify-center overflow-hidden"
+                className="relative w-full h-[360px] sm:h-[520px] lg:h-[620px] min-w-[520px] sm:min-w-[700px] cursor-crosshair transition-transform duration-150 flex items-center justify-center overflow-hidden"
               >
                 {/* SVG Architectural Vector Footprint Background */}
                 <svg
@@ -441,7 +441,7 @@ export default function InteractiveCdeCanvasPage() {
                 <div className="space-y-2">
                   <h3 className="text-sm font-bold text-white">{selectedPin.title}</h3>
                   <div className="text-[11px] text-cyan-400 font-mono">Anchor: {selectedPin.grid_location}</div>
-                  <p className="text-xs text-zinc-300 font-sans leading-relaxed pt-1 bg-zinc-950 p-3 border border-zinc-850">
+                  <p className="text-xs text-zinc-300 font-sans leading-relaxed pt-1 bg-zinc-950 p-3 border border-zinc-800">
                     {selectedPin.description || "No extended engineering remarks provided."}
                   </p>
                 </div>
@@ -469,7 +469,7 @@ export default function InteractiveCdeCanvasPage() {
               </div>
             ) : (
               /* CASE 3: ZERO SELECTION IDLE HINT */
-              <div className="p-6 bg-zinc-900/20 border border-zinc-850 text-center space-y-2 rounded">
+              <div className="p-6 bg-zinc-900/20 border border-zinc-800 text-center space-y-2 rounded">
                 <Compass className="w-8 h-8 text-zinc-600 mx-auto" />
                 <h4 className="text-xs font-bold text-zinc-300 uppercase">Interactive Drawing Canvas</h4>
                 <p className="text-[11px] text-zinc-500 font-sans">
@@ -496,7 +496,7 @@ export default function InteractiveCdeCanvasPage() {
                         setSelectedPin(pin);
                         setPendingCoords(null);
                       }}
-                      className="w-full text-left p-2.5 bg-zinc-950 hover:bg-zinc-850 border border-zinc-850 hover:border-zinc-700 rounded transition flex items-center justify-between"
+                      className="w-full text-left p-2.5 bg-zinc-950 hover:bg-zinc-850 border border-zinc-800 hover:border-zinc-700 rounded transition flex items-center justify-between"
                     >
                       <div className="truncate pr-2">
                         <span className="text-zinc-200 font-bold block truncate">{pin.title}</span>

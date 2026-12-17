@@ -203,7 +203,7 @@ export default function Section65BAuditVaultPage() {
         <header className="border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold mb-1">
-              STATUTORY EVIDENTIARY VAULT • BSA Section 63 INDIAN EVIDENCE ACT / BSA 2023 SEC. 63
+              STATUTORY EVIDENTIARY VAULT • BSA 2023 SECTION 63
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
               <Fingerprint className="w-6 h-6 text-emerald-400" />
@@ -220,7 +220,7 @@ export default function Section65BAuditVaultPage() {
               className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs uppercase rounded transition flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Seal New 65B Dossier</span>
+              <span>Seal New BSA-63 Dossier</span>
             </button>
             <button
               onClick={() => void loadDossiers()}

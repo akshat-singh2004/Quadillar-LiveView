@@ -203,20 +203,22 @@ export function ProjectArtifactGate({
 
   if (allSatisfied && !(isSandboxMode() && sandboxPreviewLock)) {
     return (
-      <div className="ql-surface-enter relative">
+      <>
+        <div className="ql-surface-enter relative">{children}</div>
         {isSandboxMode() && (
-          <div className="fixed bottom-18 lg:bottom-5 right-4 z-40">
+          <div className="fixed bottom-20 lg:bottom-5 right-3 z-40">
             <button
               type="button"
               onClick={() => setSandboxPreviewLock(true)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-zinc-950/90 px-3 py-1.5 text-[11px] font-mono text-amber-300 shadow-lg hover:bg-zinc-900 cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-zinc-950/95 px-3 py-1.5 text-[11px] font-medium text-amber-300 shadow-lg hover:bg-zinc-900 cursor-pointer"
             >
-              <Lock className="h-3 w-3" /> Preview Prod Pre-Upload Gate
+              <Lock className="h-3 w-3 shrink-0" />
+              <span className="hidden sm:inline">Preview Prod Pre-Upload Gate</span>
+              <span className="sm:hidden">Pre-Upload Gate</span>
             </button>
           </div>
         )}
-        {children}
-      </div>
+      </>
     );
   }
 

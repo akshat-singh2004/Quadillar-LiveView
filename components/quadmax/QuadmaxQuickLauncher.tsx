@@ -70,27 +70,28 @@ export function QuadmaxQuickLauncher({ compact = false }: { compact?: boolean })
 
       {modalOpen && (
         <div
-          className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[90] bg-black/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-2 sm:p-4 pt-12 sm:pt-4"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-zinc-800 bg-[#09090B] shadow-2xl"
+            className="w-full max-w-2xl max-h-[82dvh] flex flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-[#09090B] shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800">
-              <div className="text-xs font-medium text-zinc-300">
+            <div className="shrink-0 flex items-center justify-between px-4 py-3 border-b border-zinc-800 bg-zinc-950">
+              <div className="text-xs font-semibold text-zinc-100">
                 Quadmax Assistant & Hardware Preflight
               </div>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                className="rounded-lg p-1 text-zinc-400 hover:text-zinc-100 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-medium text-zinc-300 hover:text-zinc-100 cursor-pointer"
                 aria-label="Close Quadmax Setup Modal"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
+                <span>Close</span>
               </button>
             </div>
-            <div className="p-4">
+            <div className="flex-1 overflow-y-auto p-4">
               <QuadmaxAssistantSettingsPanel
                 compact
                 onOpenAssistant={() => {

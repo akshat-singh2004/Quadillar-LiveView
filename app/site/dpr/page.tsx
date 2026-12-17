@@ -1,5 +1,6 @@
 "use client";
 
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -47,7 +48,7 @@ export default function OfflineFirstFieldDprPage() {
   const loadLocalAndRemote = useCallback(async () => {
     const local = await listOfflineCaptures();
     setOutbox(local);
-    if (typeof navigator !== "undefined" && navigator.onLine && !simulateBasementOffline) {
+    if (!isSandboxMode() && typeof navigator !== "undefined" && navigator.onLine && !simulateBasementOffline) {
       try {
         const res = await fetch("/api/v2/offline-sync", { cache: "no-store" });
         if (res.ok) {

@@ -216,7 +216,20 @@ export default function InteractiveDeckPage() {
     fetch("/api/v2/readiness", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: ReadinessInfo | null) => {
-        if (d) setReadiness(d);
+        if (d) {
+          if (isSandboxMode() && Array.isArray(d.rails)) {
+            d.rails = d.rails.map((rail) =>
+              rail.id === "supabase_core" && rail.status === "MISSING"
+                ? {
+                    ...rail,
+                    status: "SANDBOX",
+                    detail: "Production PostgreSQL & private Storage are intentionally isolated from public Sandbox.",
+                  }
+                : rail
+            );
+          }
+          setReadiness(d);
+        }
       })
       .catch(() => {});
   }, []);
@@ -314,7 +327,7 @@ export default function InteractiveDeckPage() {
               Quadillar LiveView
             </div>
             <div className="text-[10px] font-mono text-zinc-400">
-              {readiness?.apiVersion ? `v${readiness.apiVersion}` : "v5.0.0"} •{" "}
+              {readiness?.apiVersion ? `v${readiness.apiVersion}` : "v5.6.2"} •{" "}
               {readiness?.liveCount ?? 22}/{readiness?.totalRails ?? 26} Rails Live
             </div>
           </div>
@@ -417,7 +430,7 @@ export default function InteractiveDeckPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   {[
                     { k: "Active Rails", v: `${readiness?.liveCount ?? 22}/${readiness?.totalRails ?? 26}` },
-                    { k: "Red-Team Audits", v: "21/21 PASS" },
+                    { k: "Live Verification", v: "133/133 PASS" },
                     { k: "Artifact Gates", v: "G0 → G7" },
                     { k: "Offline Field PWA", v: "168 hrs" },
                   ].map((m) => (

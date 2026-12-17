@@ -1,5 +1,6 @@
 "use client";
 
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -30,6 +31,11 @@ export default function ZeroGhostExecutiveWarRoomPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadGate = useCallback(async () => {
+    if (isSandboxMode()) {
+      setBusy(false);
+      setError(null);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {

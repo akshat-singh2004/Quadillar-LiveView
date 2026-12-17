@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.2",
+    tag: "STABLE • LIVE",
+    title: "Unified Dark/Light Theme Engine, Zero Fixed-Traps & Clean Sandbox Runtime",
+    items: [
+      "Collapsed 4 conflicting CSS theme overrides into one unified Dark/Light system synced to <html>, eliminating black-on-black inputs and contrast corruption.",
+      "Removed CSS transform retention on .ql-surface-enter and moved ProjectArtifactGate sandbox pill outside transformed wrappers; fixed mobile Quadmax modal header clipping and sticky changelog overlap.",
+      "Eliminated all Sandbox runtime 503/401/ws://localhost:54321 errors across RoleContext, Digital Twin, Field DPR, and Executive War Room; updated Deck metrics, Audit Vault BSA-63 wording, and Redlines mobile height.",
+    ],
+  },
+  {
     version: "v5.6.1",
     tag: "STABLE • LIVE",
     title: "Backend Hardening — HTTP Security Headers, Outbound Timeouts & CI Lock-In",
@@ -259,7 +269,7 @@ export default function ChangelogRoadmapPage() {
 
   return (
     <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100">
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
+      <header className="relative z-30 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="h-8 w-8 rounded-lg border border-zinc-800 bg-zinc-950 flex items-center justify-center group">
             <QuadillarLogo size={22} mode="mark" className="text-white" strokeWidth={2.4} />
