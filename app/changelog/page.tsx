@@ -16,6 +16,14 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.8",
+    tag: "STABLE • LIVE",
+    title: "Hedged 3.2s First-Token Racing for Sub-5s Quadmax Streaming",
+    items: [
+      "Added hedged first-token failover in /api/v2/quadmax-chat: primary gemini-3.1-flash-lite runs solo for 3.2s before racing gemini-3.5-flash-lite, eliminating 14s tail-latency stalls.",
+    ],
+  },
+  {
     version: "v5.6.7",
     tag: "STABLE • LIVE",
     title: "Verified Live Gemini Model Failover & Clean Streaming Config",

@@ -11,12 +11,19 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const FIRST_CHUNK_TIMEOUT_MS = 14000;
+const HEDGE_DELAY_MS = 3200;
+const PER_MODEL_TIMEOUT_MS = 9500;
 const MAX_HISTORY_TURNS = 8;
 
 interface IncomingTurn {
   role?: string;
   content?: string;
+}
+
+interface StreamHandle {
+  model: string;
+  firstDelta: string;
+  iterator: AsyncIterator<{ text?: string }>;
 }
 
 function readCloudApiKey(): string {
@@ -41,6 +48,147 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
       }
     );
   });
+}
+
+function firstFulfilled<T>(promises: Array<Promise<T>>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let remaining = promises.length;
+    if (remaining === 0) {
+      reject(new Error("no_candidates"));
+      return;
+    }
+    let settled = false;
+    let lastErr: unknown;
+    for (const p of promises) {
+      p.then(
+        (val) => {
+          if (!settled) {
+            settled = true;
+            resolve(val);
+          }
+        },
+        (err) => {
+          lastErr = err;
+          remaining -= 1;
+          if (!settled && remaining === 0) {
+            reject(lastErr);
+          }
+        }
+      );
+    }
+  });
+}
+
+async function openAndReadFirstDelta(
+  ai: GoogleGenAI,
+  model: string,
+  contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
+  systemInstruction: string,
+  timeoutMs: number
+): Promise<StreamHandle> {
+  const started = Date.now();
+  const stream = await withTimeout(
+    ai.models.generateContentStream({
+      model,
+      contents,
+      config: {
+        systemInstruction,
+        temperature: 0.35,
+        maxOutputTokens: 1024,
+      },
+    }),
+    timeoutMs,
+    `${model}_connect`
+  );
+
+  const iterator = (stream as AsyncIterable<{ text?: string }>)[Symbol.asyncIterator]();
+  const deadline = started + timeoutMs;
+
+  while (true) {
+    const remaining = Math.max(250, deadline - Date.now());
+    const step = await withTimeout(iterator.next(), remaining, `${model}_first_token`);
+    if (step.done) {
+      throw new Error(`${model}_empty_stream`);
+    }
+    const text = typeof step.value?.text === "string" ? step.value.text : "";
+    if (text) {
+      return { model, firstDelta: text, iterator };
+    }
+  }
+}
+
+async function raceHedgedModels(
+  ai: GoogleGenAI,
+  models: string[],
+  contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
+  systemInstruction: string
+): Promise<{ winner: StreamHandle | null; attempts: Array<{ model: string; error: string }> }> {
+  const attempts: Array<{ model: string; error: string }> = [];
+  if (models.length === 0) return { winner: null, attempts };
+
+  const launch = (model: string): Promise<StreamHandle> =>
+    openAndReadFirstDelta(ai, model, contents, systemInstruction, PER_MODEL_TIMEOUT_MS).catch(
+      (err) => {
+        attempts.push({
+          model,
+          error: err instanceof Error ? err.message.slice(0, 140) : "gemini_stream_error",
+        });
+        throw err;
+      }
+    );
+
+  const p0 = launch(models[0]);
+  if (models.length === 1) {
+    try {
+      return { winner: await p0, attempts };
+    } catch {
+      return { winner: null, attempts };
+    }
+  }
+
+  let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
+  const stage1 = await Promise.race([
+    p0.then(
+      (handle) => ({ status: "ok" as const, handle }),
+      () => ({ status: "failed" as const })
+    ),
+    new Promise<{ status: "hedge" }>((resolve) => {
+      hedgeTimer = setTimeout(() => resolve({ status: "hedge" }), HEDGE_DELAY_MS);
+    }),
+  ]);
+  if (hedgeTimer) clearTimeout(hedgeTimer);
+
+  if (stage1.status === "ok") {
+    return { winner: stage1.handle, attempts };
+  }
+
+  const p1 = launch(models[1]);
+  const activeRace: Array<Promise<StreamHandle>> = stage1.status === "hedge" ? [p0, p1] : [p1];
+
+  try {
+    const winner = await firstFulfilled(activeRace);
+    for (const p of activeRace) {
+      p.then((h) => {
+        if (h !== winner) {
+          void h.iterator.return?.().catch(() => {});
+        }
+      }).catch(() => {});
+    }
+    return { winner, attempts };
+  } catch {
+    // Fall through to remaining fallback models sequentially
+  }
+
+  for (const model of models.slice(2)) {
+    try {
+      const winner = await launch(model);
+      return { winner, attempts };
+    } catch {
+      // already recorded
+    }
+  }
+
+  return { winner: null, attempts };
 }
 
 function buildStrictSystemPrompt(opts: {
@@ -168,47 +316,21 @@ export async function POST(req: NextRequest) {
   const useVertexAi = process.env.GEMINI_USE_VERTEXAI === "true";
   const ai = new GoogleGenAI({ apiKey, vertexai: useVertexAi });
 
-  const verifiedDefaults: string[] = ["gemini-3.1-flash-lite","gemini-3.5-flash-lite","gemini-4-hydrogen"];
   const models = Array.from(
     new Set(
       [
         ...(process.env.GEMINI_QUADMAX_MODEL ? [process.env.GEMINI_QUADMAX_MODEL.trim()] : []),
-        ...verifiedDefaults,
+        "gemini-3.1-flash-lite",
+        "gemini-3.5-flash-lite",
+        "gemini-4-hydrogen",
       ].filter(Boolean)
     )
   );
 
   const startedAt = Date.now();
-  let activeStream: AsyncIterable<{ text?: string }> | null = null;
-  let activeModel = models[0] || "gemini-3.5-flash-lite";
-  const attempts: Array<{ model: string; error: string }> = [];
+  const { winner, attempts } = await raceHedgedModels(ai, models, contents, systemInstruction);
 
-  for (const model of models) {
-    try {
-      activeStream = await withTimeout(
-        ai.models.generateContentStream({
-          model,
-          contents,
-          config: {
-            systemInstruction,
-            temperature: 0.35,
-            maxOutputTokens: 1024,
-          },
-        }),
-        FIRST_CHUNK_TIMEOUT_MS,
-        model
-      );
-      activeModel = model;
-      break;
-    } catch (err) {
-      attempts.push({
-        model,
-        error: err instanceof Error ? err.message.slice(0, 140) : "gemini_stream_error",
-      });
-    }
-  }
-
-  if (!activeStream) {
+  if (!winner) {
     return NextResponse.json(
       {
         ok: false,
@@ -224,32 +346,31 @@ export async function POST(req: NextRequest) {
   const encoder = new TextEncoder();
   const readable = new ReadableStream({
     async start(controller) {
-      let sentAny = false;
       try {
-        for await (const chunk of activeStream!) {
-          if (req.signal.aborted) break;
-          const delta = typeof chunk?.text === "string" ? chunk.text : "";
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ delta: winner.firstDelta, model: winner.model })}\n\n`
+          )
+        );
+        while (!req.signal.aborted) {
+          const next = await winner.iterator.next();
+          if (next.done) break;
+          const delta = typeof next.value?.text === "string" ? next.value.text : "";
           if (!delta) continue;
-          sentAny = true;
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta, model: activeModel })}\n\n`));
-        }
-        if (!sentAny && !req.signal.aborted) {
           controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ error: "EMPTY_RESPONSE", model: activeModel })}\n\n`
-            )
-          );
-        } else {
-          controller.enqueue(
-            encoder.encode(
-              `data: ${JSON.stringify({ done: true, model: activeModel, latencyMs: Date.now() - startedAt })}\n\n`
-            )
+            encoder.encode(`data: ${JSON.stringify({ delta, model: winner.model })}\n\n`)
           );
         }
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ done: true, model: winner.model, latencyMs: Date.now() - startedAt })}\n\n`
+          )
+        );
       } catch (err) {
         const msg = err instanceof Error ? err.message.slice(0, 120) : "stream_interrupted";
         controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: msg })}\n\n`));
       } finally {
+        void winner.iterator.return?.().catch(() => {});
         try {
           controller.close();
         } catch {}
