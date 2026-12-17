@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.4",
+    tag: "STABLE • LIVE",
+    title: "Quadmax Cloud-First Streaming Copilot & Strict Domain Boundary",
+    items: [
+      "Added streaming SSE endpoint /api/v2/quadmax-chat using DPDP-approved Gemini fast/lite failover, rate limits, and Production session auth.",
+      "Flipped Quadmax orchestration from Browser-Native AI first (17s) to Cloud-First SSE streaming with multi-turn memory, Ollama LAN fallback, and offline browser fallback.",
+      "Enforced strict Quadillar LiveView domain boundaries and conversational project-copilot tone across Cloud, Local Ollama, and Browser AI tiers.",
+    ],
+  },
+  {
     version: "v5.6.3",
     tag: "STABLE • LIVE",
     title: "100% Light-Mode Primitive Parity (#0D0D10) & 40-View Mobile Crawler Sign-Off",

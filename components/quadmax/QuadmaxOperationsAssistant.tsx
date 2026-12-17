@@ -127,25 +127,64 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
       setInput("");
       setRunning(true);
 
-      const res = await executeQuadmaxCommand(prompt, config, activeProjectId);
+      const entryId = `qm_${Date.now()}`;
+      let streamed = false;
+
+      const history = entries
+        .slice(0, 6)
+        .reverse()
+        .flatMap((item) => [
+          { role: "user" as const, content: item.prompt },
+          { role: "assistant" as const, content: item.result.answer },
+        ])
+        .filter((m) => Boolean(m.content?.trim()));
+
+      const res = await executeQuadmaxCommand(prompt, config, activeProjectId, {
+        history,
+        pathname: typeof window !== "undefined" ? window.location.pathname : "/",
+        onStream: (partial) => {
+          const partialEntry: ConversationEntry = {
+            id: entryId,
+            prompt,
+            result: {
+              tier: partial.tier,
+              governanceClass: "CLASS_A_AUTO",
+              title: partial.title,
+              answer: partial.answer,
+              latencyMs: 0,
+              metrics: [{ label: "Status", value: "Streaming...", tone: "nominal" }],
+            },
+          };
+          if (!streamed) {
+            streamed = true;
+            setEntries((prev) => [partialEntry, ...prev.slice(0, 14)]);
+          } else {
+            setEntries((prev) =>
+              prev.map((item) => (item.id === entryId ? partialEntry : item))
+            );
+          }
+        },
+      });
 
       // Apply Class A immediate UI actions
       if (res.themeAction) setTheme(res.themeAction);
       if (res.fullscreenAction) void toggleFullscreen();
       if (res.navigateTo) router.push(res.navigateTo);
 
-      setEntries((prev) => [
-        {
-          id: `qm_${Date.now()}`,
-          prompt,
-          result: res,
-          hitlState: res.hitlDraft ? "PENDING" : undefined,
-        },
-        ...prev.slice(0, 14),
-      ]);
+      const finalEntry: ConversationEntry = {
+        id: entryId,
+        prompt,
+        result: res,
+        hitlState: res.hitlDraft ? "PENDING" : undefined,
+      };
+      if (streamed) {
+        setEntries((prev) => prev.map((item) => (item.id === entryId ? finalEntry : item)));
+      } else {
+        setEntries((prev) => [finalEntry, ...prev.slice(0, 14)]);
+      }
       setRunning(false);
     },
-    [input, running, config, activeProjectId, setTheme, toggleFullscreen, router]
+    [input, running, config, activeProjectId, entries, setTheme, toggleFullscreen, router]
   );
 
   const handleApproveHitl = async (entryId: string, draft: HitlDraftPayload) => {
@@ -298,7 +337,7 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
               Quadmax Operations Assistant
             </div>
             <div className="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5">
-              <span>{config.localInferenceEnabled ? "Hybrid Local + MCP" : "Tier 0 + MCP Rail"}</span>
+              <span>{config.localInferenceEnabled ? "Cloud Streaming + Local Fallback • MCP" : "Cloud Streaming + MCP Rail"}</span>
               {webMcpActive && <span>• WebMCP Active</span>}
             </div>
           </div>

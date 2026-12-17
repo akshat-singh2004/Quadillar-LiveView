@@ -36,6 +36,21 @@ export interface QuadmaxExecutionResult {
   links?: Array<{ label: string; href: string }>;
 }
 
+export interface QuadmaxHistoryTurn {
+  role: "user" | "assistant";
+  content: string;
+}
+
+export interface QuadmaxExecutionOptions {
+  history?: QuadmaxHistoryTurn[];
+  pathname?: string;
+  onStream?: (partial: {
+    tier: ExecutionTierLabel;
+    title: string;
+    answer: string;
+  }) => void;
+}
+
 function readLiveSandboxNcrs() {
   if (typeof window === "undefined") return SANDBOX_NCR_RECORDS;
   try {
@@ -89,7 +104,132 @@ function buildProjectContextSummary(): string {
   return "Live Production workspace governed by 3-layer delegated RBAC, G0-G7 artifact gates, and SHA-256 hash-chained ledgers.";
 }
 
-async function tryTier1BrowserNativeAi(
+function buildBoundedQuadmaxPrompt(contextSummary: string): string {
+  return [
+    "You are Quadmax, the built-in operations copilot inside Quadillar LiveView.",
+    "Tone: calm, sharp, conversational project-controls teammate. Never say 'As a large language model' and avoid fluff or emojis.",
+    "Strict boundary: ONLY answer questions about Quadillar LiveView, construction/civil engineering, IS/CPWD/ISO 19650/SCL/BSA-63 ops, or brief project status check-ins. Politely redirect unrelated requests back to the active project.",
+    "Keep replies concise (2-4 sentences). Never invent project figures not present in context.",
+    `Active Project Context: ${contextSummary}`,
+  ].join("\n");
+}
+
+async function tryCloudStreamingChat(
+  command: string,
+  contextSummary: string,
+  activeProjectId: string,
+  options?: QuadmaxExecutionOptions
+): Promise<{ text: string; model: string; ttftMs: number } | null> {
+  if (typeof navigator !== "undefined" && !navigator.onLine) return null;
+  const started = performance.now();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 16000);
+  try {
+    const res = await fetch("/api/v2/quadmax-chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        prompt: command,
+        history: (options?.history || []).slice(-8),
+        contextSummary,
+        pathname: options?.pathname || (typeof window !== "undefined" ? window.location.pathname : "/"),
+        projectId: activeProjectId || (isSandboxMode() ? "QCT-HQ-01" : ""),
+      }),
+    });
+    if (!res.ok || !res.body) return null;
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let fullText = "";
+    let model = "gemini-fast";
+    let ttftMs = 0;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop() || "";
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line.startsWith("data:")) continue;
+        const payloadStr = line.slice(5).trim();
+        if (!payloadStr) continue;
+        try {
+          const evt = JSON.parse(payloadStr) as {
+            delta?: string;
+            model?: string;
+            done?: boolean;
+            error?: string;
+          };
+          if (evt.model) model = evt.model;
+          if (evt.error && !fullText) return null;
+          if (evt.delta) {
+            if (!ttftMs) ttftMs = Math.max(1, Math.round(performance.now() - started));
+            fullText += evt.delta;
+            options?.onStream?.({
+              tier: "TIER_3_CLOUD_ENTERPRISE",
+              title: "Quadmax Cloud Copilot",
+              answer: fullText,
+            });
+          }
+        } catch {
+          // ignore malformed partial frame
+        }
+      }
+    }
+
+    const cleaned = fullText.trim();
+    if (!cleaned) return null;
+    return { text: cleaned, model, ttftMs: ttftMs || Math.max(1, Math.round(performance.now() - started)) };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function tryLocalServerChat(
+  command: string,
+  contextSummary: string,
+  config: QuadmaxUserConfig,
+  history: QuadmaxHistoryTurn[]
+): Promise<string | null> {
+  if (!config.localInferenceEnabled || !config.localEndpointUrl) return null;
+  const base = config.localEndpointUrl.trim().replace(/\/+$/, "");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const res = await fetch(`${base}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: config.localModelName || "qwen2.5-coder:3b",
+        temperature: 0.25,
+        max_tokens: 240,
+        messages: [
+          { role: "system", content: buildBoundedQuadmaxPrompt(contextSummary) },
+          ...history.slice(-6).map((t) => ({ role: t.role, content: t.content.slice(0, 600) })),
+          { role: "user", content: command },
+        ],
+      }),
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    return json.choices?.[0]?.message?.content?.trim() || null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function tryBrowserNativeAiFallback(
   command: string,
   contextSummary: string
 ): Promise<string | null> {
@@ -107,7 +247,7 @@ async function tryTier1BrowserNativeAi(
     const avail = String(await win.LanguageModel.availability()).toLowerCase();
     if (avail !== "available" && avail !== "readily") return null;
     const session = await win.LanguageModel.create({
-      systemPrompt: `You are Quadmax, an enterprise AEC operations assistant for Quadillar LiveView. Answer concisely in 2-4 crisp technical sentences grounded strictly in this project context: ${contextSummary}`,
+      systemPrompt: buildBoundedQuadmaxPrompt(contextSummary),
     });
     try {
       const output = await session.prompt(command);
@@ -120,49 +260,11 @@ async function tryTier1BrowserNativeAi(
   }
 }
 
-async function tryTier2LocalServer(
-  command: string,
-  contextSummary: string,
-  config: QuadmaxUserConfig
-): Promise<string | null> {
-  if (!config.localInferenceEnabled || !config.localEndpointUrl) return null;
-  const base = config.localEndpointUrl.trim().replace(/\/+$/, "");
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 7000);
-  try {
-    const res = await fetch(`${base}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: config.localModelName || "gemma4:e4b",
-        temperature: 0.2,
-        max_tokens: 240,
-        messages: [
-          {
-            role: "system",
-            content: `You are Quadmax, an enterprise AEC operations assistant for Quadillar LiveView. Keep answers concise, factual, and grounded in this context: ${contextSummary}`,
-          },
-          { role: "user", content: command },
-        ],
-      }),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    return json.choices?.[0]?.message?.content?.trim() || null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 export async function executeQuadmaxCommand(
   rawCommand: string,
   config: QuadmaxUserConfig,
-  activeProjectId: string
+  activeProjectId: string,
+  options?: QuadmaxExecutionOptions
 ): Promise<QuadmaxExecutionResult> {
   const started = performance.now();
   const command = rawCommand.trim();
@@ -482,35 +584,51 @@ export async function executeQuadmaxCommand(
   }
 
   // -------------------------------------------------------------------------
-  // 7) ADAPTIVE AI ESCALATION: Tier 1 (Browser-Native AI) -> Tier 2 (Local Server) -> Fallback
+  // 7) ADAPTIVE AI ESCALATION: Cloud Streaming FIRST -> Local Ollama -> Offline Browser AI
   // -------------------------------------------------------------------------
   const contextSummary = buildProjectContextSummary();
+  const history = options?.history || [];
+
+  const cloudReply = await tryCloudStreamingChat(command, contextSummary, activeProjectId, options);
+  if (cloudReply) {
+    return {
+      tier: "TIER_3_CLOUD_ENTERPRISE",
+      governanceClass: "CLASS_A_AUTO",
+      title: "Quadmax Cloud Copilot",
+      answer: cloudReply.text,
+      latencyMs: elapsed(),
+      metrics: [
+        { label: "First Token", value: `${cloudReply.ttftMs}ms`, tone: "nominal" },
+        { label: "Scope", value: "Quadillar Bounded", tone: "nominal" },
+      ],
+    };
+  }
 
   if (config.localInferenceEnabled) {
-    const tier1Reply = await tryTier1BrowserNativeAi(command, contextSummary);
-    if (tier1Reply) {
-      return {
-        tier: "TIER_1_BROWSER_NATIVE_AI",
-        governanceClass: "CLASS_A_AUTO",
-        title: "On-Device Browser-Native Inference",
-        answer: tier1Reply,
-        latencyMs: elapsed(),
-        metrics: [{ label: "Inference Rail", value: "Browser Local AI", tone: "nominal" }],
-      };
-    }
-
-    const tier2Reply = await tryTier2LocalServer(command, contextSummary, config);
-    if (tier2Reply) {
+    const localReply = await tryLocalServerChat(command, contextSummary, config, history);
+    if (localReply) {
       return {
         tier: "TIER_2_LOCAL_SERVER",
         governanceClass: "CLASS_A_AUTO",
         title: `Local Runtime (${config.localModelName || "Local Model"})`,
-        answer: tier2Reply,
+        answer: localReply,
         latencyMs: elapsed(),
         metrics: [
           { label: "Runtime", value: config.localModelName || "Local LLM", tone: "nominal" },
           { label: "Data Egress", value: "Zero (Local/LAN)", tone: "nominal" },
         ],
+      };
+    }
+
+    const browserFallback = await tryBrowserNativeAiFallback(command, contextSummary);
+    if (browserFallback) {
+      return {
+        tier: "TIER_1_BROWSER_NATIVE_AI",
+        governanceClass: "CLASS_A_AUTO",
+        title: "Offline Browser AI Fallback",
+        answer: browserFallback,
+        latencyMs: elapsed(),
+        metrics: [{ label: "Inference Rail", value: "Offline Fallback", tone: "warn" }],
       };
     }
   }
@@ -526,7 +644,7 @@ export async function executeQuadmaxCommand(
     title: looseRoute ? `Suggested Module: ${looseRoute.label}` : "Quadmax Operational Command Ready",
     answer: looseRoute
       ? `Matched ${looseRoute.label} (${looseRoute.standard}). Try "open ${looseRoute.aliases[0]}", "summarize QCT-HQ-01 holds", "check 16.5 m/s crane wind", or "raise NCR on Level 5 Grid C-4 with ₹75,000 withholding".`
-      : 'Try natural operational commands such as "summarize HQ holds", "open NCR register", "check 16 m/s crane wind", "raise NCR on Level 6 Grid D-2 with ₹65,000", "switch to light mode", or enable Local On-Device / Site-Server Inference in Settings for open-ended reasoning.',
+      : 'Try natural operational commands such as "summarize HQ holds", "open NCR register", "check 16 m/s crane wind", "raise NCR on Level 6 Grid D-2 with ₹65,000", "switch to light mode", or check GEMINI_API_KEY / local Ollama server status in Settings for conversational copilot replies.',
     latencyMs: elapsed(),
     links: looseRoute
       ? [{ label: `Open ${looseRoute.label}`, href: looseRoute.href }]
