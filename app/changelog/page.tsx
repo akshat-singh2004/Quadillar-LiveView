@@ -16,6 +16,14 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.7",
+    tag: "STABLE • LIVE",
+    title: "Verified Live Gemini Model Failover & Clean Streaming Config",
+    items: [
+      "Removed incompatible thinkingBudget: 0 and retired 2.5-* slugs from /api/v2/quadmax-chat and calibrated failover against verified low-latency AI Studio streaming models.",
+    ],
+  },
+  {
     version: "v5.6.6",
     tag: "STABLE • LIVE",
     title: "Native AI Studio Routing for AQ.* Gemini Auth Keys",

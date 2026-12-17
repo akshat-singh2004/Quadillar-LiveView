@@ -11,7 +11,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const FIRST_CHUNK_TIMEOUT_MS = 9000;
+const FIRST_CHUNK_TIMEOUT_MS = 14000;
 const MAX_HISTORY_TURNS = 8;
 
 interface IncomingTurn {
@@ -165,58 +165,44 @@ export async function POST(req: NextRequest) {
     contextSummary,
   });
 
-  // Route AI Studio keys (both AIza* and AQ.*) natively to generativelanguage.googleapis.com
-  // unless Vertex AI is explicitly requested via GEMINI_USE_VERTEXAI=true.
   const useVertexAi = process.env.GEMINI_USE_VERTEXAI === "true";
   const ai = new GoogleGenAI({ apiKey, vertexai: useVertexAi });
 
-  const rawCandidates = [
-    ...(process.env.GEMINI_FAST_MODEL
-      ? [
-          { model: process.env.GEMINI_FAST_MODEL.trim(), fast: true },
-          { model: process.env.GEMINI_FAST_MODEL.trim(), fast: false },
-        ]
-      : []),
-    { model: "gemini-2.5-flash-lite", fast: true },
-    { model: "gemini-2.5-flash", fast: true },
-    { model: (process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite").trim(), fast: true },
-    { model: "gemini-4-hydrogen", fast: true },
-    { model: "gemini-4-hydrogen", fast: false },
-  ];
-
-  const seen = new Set<string>();
-  const candidates = rawCandidates.filter((c) => {
-    if (!c.model) return false;
-    const key = `${c.model}:${c.fast ? "fast" : "std"}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
+  const verifiedDefaults: string[] = ["gemini-3.1-flash-lite","gemini-3.5-flash-lite","gemini-4-hydrogen"];
+  const models = Array.from(
+    new Set(
+      [
+        ...(process.env.GEMINI_QUADMAX_MODEL ? [process.env.GEMINI_QUADMAX_MODEL.trim()] : []),
+        ...verifiedDefaults,
+      ].filter(Boolean)
+    )
+  );
 
   const startedAt = Date.now();
   let activeStream: AsyncIterable<{ text?: string }> | null = null;
-  let activeModel = candidates[0]?.model || "gemini-2.5-flash-lite";
+  let activeModel = models[0] || "gemini-3.5-flash-lite";
   const attempts: Array<{ model: string; error: string }> = [];
 
-  for (const c of candidates) {
+  for (const model of models) {
     try {
-      const cfg = {
-        systemInstruction,
-        temperature: 0.35,
-        maxOutputTokens: 1024,
-        ...(c.fast ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
-      } as Parameters<typeof ai.models.generateContentStream>[0]["config"];
-
       activeStream = await withTimeout(
-        ai.models.generateContentStream({ model: c.model, contents, config: cfg }),
+        ai.models.generateContentStream({
+          model,
+          contents,
+          config: {
+            systemInstruction,
+            temperature: 0.35,
+            maxOutputTokens: 1024,
+          },
+        }),
         FIRST_CHUNK_TIMEOUT_MS,
-        c.model
+        model
       );
-      activeModel = c.model;
+      activeModel = model;
       break;
     } catch (err) {
       attempts.push({
-        model: `${c.model}${c.fast ? ":fast" : ""}`,
+        model,
         error: err instanceof Error ? err.message.slice(0, 140) : "gemini_stream_error",
       });
     }
