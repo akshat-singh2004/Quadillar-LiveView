@@ -165,29 +165,29 @@ export async function POST(req: NextRequest) {
     contextSummary,
   });
 
-  // Google AI Studio issues both AIza* and AQ.* keys for generativelanguage.googleapis.com.
-  // Only route to Vertex AI when explicitly opted in via GEMINI_USE_VERTEXAI=true.
+  // Route AI Studio keys (both AIza* and AQ.*) natively to generativelanguage.googleapis.com
+  // unless Vertex AI is explicitly requested via GEMINI_USE_VERTEXAI=true.
   const useVertexAi = process.env.GEMINI_USE_VERTEXAI === "true";
   const ai = new GoogleGenAI({ apiKey, vertexai: useVertexAi });
 
-  const rawCandidates: Array<{ model: string; disableThinking: boolean }> = [
+  const rawCandidates = [
     ...(process.env.GEMINI_FAST_MODEL
       ? [
-          { model: process.env.GEMINI_FAST_MODEL.trim(), disableThinking: true },
-          { model: process.env.GEMINI_FAST_MODEL.trim(), disableThinking: false },
+          { model: process.env.GEMINI_FAST_MODEL.trim(), fast: true },
+          { model: process.env.GEMINI_FAST_MODEL.trim(), fast: false },
         ]
       : []),
-    { model: (process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite").trim(), disableThinking: true },
-    { model: "gemini-2.5-flash-lite", disableThinking: true },
-    { model: "gemini-2.5-flash", disableThinking: true },
-    { model: "gemini-4-hydrogen", disableThinking: true },
-    { model: "gemini-4-hydrogen", disableThinking: false },
+    { model: "gemini-2.5-flash-lite", fast: true },
+    { model: "gemini-2.5-flash", fast: true },
+    { model: (process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite").trim(), fast: true },
+    { model: "gemini-4-hydrogen", fast: true },
+    { model: "gemini-4-hydrogen", fast: false },
   ];
 
   const seen = new Set<string>();
   const candidates = rawCandidates.filter((c) => {
     if (!c.model) return false;
-    const key = `${c.model}:${c.disableThinking ? "no_think" : "default"}`;
+    const key = `${c.model}:${c.fast ? "fast" : "std"}`;
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
@@ -198,30 +198,25 @@ export async function POST(req: NextRequest) {
   let activeModel = candidates[0]?.model || "gemini-2.5-flash-lite";
   const attempts: Array<{ model: string; error: string }> = [];
 
-  for (const candidate of candidates) {
+  for (const c of candidates) {
     try {
-      const genConfig = {
+      const cfg = {
         systemInstruction,
         temperature: 0.35,
         maxOutputTokens: 1024,
-        ...(candidate.disableThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+        ...(c.fast ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
       } as Parameters<typeof ai.models.generateContentStream>[0]["config"];
 
-      const stream = await withTimeout(
-        ai.models.generateContentStream({
-          model: candidate.model,
-          contents,
-          config: genConfig,
-        }),
+      activeStream = await withTimeout(
+        ai.models.generateContentStream({ model: c.model, contents, config: cfg }),
         FIRST_CHUNK_TIMEOUT_MS,
-        candidate.model
+        c.model
       );
-      activeStream = stream;
-      activeModel = candidate.model;
+      activeModel = c.model;
       break;
     } catch (err) {
       attempts.push({
-        model: `${candidate.model}${candidate.disableThinking ? ":fast" : ""}`,
+        model: `${c.model}${c.fast ? ":fast" : ""}`,
         error: err instanceof Error ? err.message.slice(0, 140) : "gemini_stream_error",
       });
     }
