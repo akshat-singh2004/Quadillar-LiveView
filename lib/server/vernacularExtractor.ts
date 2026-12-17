@@ -7,7 +7,7 @@ import {
 } from "@/lib/domain/vernacularGroundingEngine";
 
 export const PRIMARY_GROUNDING_MODEL =
-  process.env.GEMINI_GROUNDING_MODEL?.trim() || "gemini-4-hydrogen";
+  process.env.GEMINI_GROUNDING_MODEL?.trim() || "gemini-3.1-flash-lite";
 export const FALLBACK_GROUNDING_MODEL = "gemini-3.5-flash-lite";
 
 const EXTRACTION_RESPONSE_SCHEMA = {

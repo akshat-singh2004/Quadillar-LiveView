@@ -16,6 +16,14 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.9",
+    tag: "STABLE • LIVE",
+    title: "Fleet-Wide Gemini Model Chain Alignment & thinkingBudget Cleanup",
+    items: [
+      "Removed incompatible thinkingBudget: 0 from escalate-zone and vision-spoof-check, purged retired gemini-2.5-flash and overloaded gemini-3.8-flash slugs, and standardized all 9 AI routes on gemini-3.1-flash-lite -> gemini-3.5-flash-lite -> gemini-4-hydrogen.",
+    ],
+  },
+  {
     version: "v5.6.8",
     tag: "STABLE • LIVE",
     title: "Hedged 3.2s First-Token Racing for Sub-5s Quadmax Streaming",

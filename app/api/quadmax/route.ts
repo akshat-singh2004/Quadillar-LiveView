@@ -645,7 +645,7 @@ Rules:
     try {
       const res = await withTimeout(
         ai.models.generateContent({
-          model: process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
+          model: process.env.GEMINI_FAST_MODEL || "gemini-3.1-flash-lite",
           contents: [
             {
               role: "user",

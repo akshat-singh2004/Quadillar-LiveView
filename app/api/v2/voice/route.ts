@@ -88,13 +88,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // Rail 2: Fast Gemini Audio chain (gemini-3.5-flash-lite primary -> gemini-4-hydrogen fallback)
+    // Rail 2: Fast Gemini Audio chain (gemini-3.1-flash-lite -> gemini-3.5-flash-lite -> gemini-4-hydrogen)
     const geminiKey = process.env.GEMINI_API_KEY;
     if (isLiveEnv(geminiKey)) {
       const ai = new GoogleGenAI({ apiKey: geminiKey! });
       const models = Array.from(
         new Set([
-          process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+          process.env.GEMINI_LITE_MODEL || "gemini-3.1-flash-lite",
+          "gemini-3.5-flash-lite",
           process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
         ])
       );

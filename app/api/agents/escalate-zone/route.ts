@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 3200);
         const res = await ai.models.generateContent({
-          model: "gemini-3.5-flash-lite",
+          model: process.env.GEMINI_LITE_MODEL || "gemini-3.1-flash-lite",
           contents: [
             {
               role: "user",
@@ -149,7 +149,6 @@ export async function POST(req: NextRequest) {
           config: {
             responseMimeType: "application/json",
             responseSchema: ESCALATION_SCHEMA,
-            thinkingConfig: { thinkingBudget: 0 },
           },
         });
         clearTimeout(timer);

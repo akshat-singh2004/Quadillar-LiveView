@@ -40,19 +40,22 @@ interface OpenAiCompatProvider {
 function getGeminiModels(tier: AiTaskTier): string[] {
   if (tier === "deep_reasoning") {
     return [
-      process.env.GEMINI_REASONING_MODEL || "gemini-3.8-flash",
+      process.env.GEMINI_REASONING_MODEL || "gemini-3.1-flash-lite",
+      process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
       process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
     ];
   }
   if (tier === "vision_forensic") {
     return [
+      process.env.GEMINI_LITE_MODEL || "gemini-3.1-flash-lite",
+      "gemini-3.5-flash-lite",
       process.env.GEMINI_VISION_MODEL || "gemini-4-hydrogen",
-      process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
     ];
   }
   return [
+    process.env.GEMINI_LITE_MODEL || "gemini-3.1-flash-lite",
+    "gemini-3.5-flash-lite",
     process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
-    process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
   ];
 }
 

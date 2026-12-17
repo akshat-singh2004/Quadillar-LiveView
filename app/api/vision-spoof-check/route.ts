@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     const apiKey = process.env.GEMINI_API_KEY;
     if (apiKey) {
       const ai = new GoogleGenAI({ apiKey });
-      const models = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+      const models = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-4-hydrogen"];
 
       for (const modelName of models) {
         try {
@@ -136,7 +136,6 @@ export async function POST(req: NextRequest) {
               config: {
                 responseMimeType: "application/json",
                 responseSchema: SPOOF_RESPONSE_SCHEMA,
-                thinkingConfig: { thinkingBudget: 0 },
               },
             }),
             VISION_TIMEOUT_MS

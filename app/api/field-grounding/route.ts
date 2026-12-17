@@ -310,9 +310,10 @@ export async function POST(req: NextRequest) {
       .join("\n\n");
 
     const attempts: Array<{ model: string; useSchema: boolean }> = [
+      { model: "gemini-3.1-flash-lite", useSchema: true },
       { model: "gemini-3.5-flash-lite", useSchema: true },
       { model: "gemini-3.5-flash-lite", useSchema: false },
-      { model: "gemini-3.8-flash", useSchema: false },
+      { model: "gemini-4-hydrogen", useSchema: false },
     ];
 
     for (const attempt of attempts) {
