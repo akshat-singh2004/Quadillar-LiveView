@@ -21,7 +21,7 @@ interface IncomingTurn {
 
 function readCloudApiKey(): string {
   for (const envName of ["GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY"] as const) {
-    const val = (process.env[envName] || "").trim();
+    const val = (process.env[envName] || "").trim().replace(/^["']|["']$/g, "");
     if (val && val !== "[SENSITIVE]") return val;
   }
   return "";
@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         code: "GEMINI_UNAVAILABLE",
-        error: "Cloud Gemini/Vertex key is not configured on this environment.",
+        error: "Cloud Gemini key is not configured on this environment.",
       },
       { status: 503 }
     );
@@ -165,47 +165,64 @@ export async function POST(req: NextRequest) {
     contextSummary,
   });
 
+  // Google AI Studio issues both AIza* and AQ.* keys for generativelanguage.googleapis.com.
+  // Only route to Vertex AI when explicitly opted in via GEMINI_USE_VERTEXAI=true.
   const useVertexAi = process.env.GEMINI_USE_VERTEXAI === "true";
   const ai = new GoogleGenAI({ apiKey, vertexai: useVertexAi });
 
-  const models = Array.from(
-    new Set(
-      [
-        process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
-        process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
-        "gemini-2.5-flash",
-        "gemini-2.5-flash-lite",
-      ].filter((m): m is string => Boolean(m && m.trim()))
-    )
-  );
+  const rawCandidates: Array<{ model: string; disableThinking: boolean }> = [
+    ...(process.env.GEMINI_FAST_MODEL
+      ? [
+          { model: process.env.GEMINI_FAST_MODEL.trim(), disableThinking: true },
+          { model: process.env.GEMINI_FAST_MODEL.trim(), disableThinking: false },
+        ]
+      : []),
+    { model: (process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite").trim(), disableThinking: true },
+    { model: "gemini-2.5-flash-lite", disableThinking: true },
+    { model: "gemini-2.5-flash", disableThinking: true },
+    { model: "gemini-4-hydrogen", disableThinking: true },
+    { model: "gemini-4-hydrogen", disableThinking: false },
+  ];
+
+  const seen = new Set<string>();
+  const candidates = rawCandidates.filter((c) => {
+    if (!c.model) return false;
+    const key = `${c.model}:${c.disableThinking ? "no_think" : "default"}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
   const startedAt = Date.now();
   let activeStream: AsyncIterable<{ text?: string }> | null = null;
-  let activeModel = models[0];
+  let activeModel = candidates[0]?.model || "gemini-2.5-flash-lite";
   const attempts: Array<{ model: string; error: string }> = [];
 
-  for (const model of models) {
+  for (const candidate of candidates) {
     try {
+      const genConfig = {
+        systemInstruction,
+        temperature: 0.35,
+        maxOutputTokens: 1024,
+        ...(candidate.disableThinking ? { thinkingConfig: { thinkingBudget: 0 } } : {}),
+      } as Parameters<typeof ai.models.generateContentStream>[0]["config"];
+
       const stream = await withTimeout(
         ai.models.generateContentStream({
-          model,
+          model: candidate.model,
           contents,
-          config: {
-            systemInstruction,
-            temperature: 0.35,
-            maxOutputTokens: 420,
-          },
+          config: genConfig,
         }),
         FIRST_CHUNK_TIMEOUT_MS,
-        model
+        candidate.model
       );
       activeStream = stream;
-      activeModel = model;
+      activeModel = candidate.model;
       break;
     } catch (err) {
       attempts.push({
-        model,
-        error: err instanceof Error ? err.message.slice(0, 120) : "gemini_stream_error",
+        model: `${candidate.model}${candidate.disableThinking ? ":fast" : ""}`,
+        error: err instanceof Error ? err.message.slice(0, 140) : "gemini_stream_error",
       });
     }
   }
