@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.3",
+    tag: "STABLE • LIVE",
+    title: "100% Light-Mode Primitive Parity (#0D0D10) & 40-View Mobile Crawler Sign-Off",
+    items: [
+      "Mapped #0D0D10 and all dark arbitrary-hex primitive card surfaces cleanly in Light Mode across NCR, Pour Cards, PTW, Weighbridge, and NDT registers.",
+      "Verified 0 contrast failures, 0 CSS fixed-traps, 0 overflows, and 0 network/WebSocket errors across 40 Dark + Light 390px mobile views.",
+    ],
+  },
+  {
     version: "v5.6.2",
     tag: "STABLE • LIVE",
     title: "Unified Dark/Light Theme Engine, Zero Fixed-Traps & Clean Sandbox Runtime",
