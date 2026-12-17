@@ -16,6 +16,14 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.6",
+    tag: "STABLE • LIVE",
+    title: "Native AI Studio Routing for AQ.* Gemini Auth Keys",
+    items: [
+      "Fixed AQ.* key routing in /api/v2/quadmax-chat so Google AI Studio Free Tier keys route natively to generativelanguage.googleapis.com unless GEMINI_USE_VERTEXAI=true.",
+    ],
+  },
+  {
     version: "v5.6.5",
     tag: "STABLE • LIVE",
     title: "Vertex AI Express Key Auto-Detection & Streaming Model Failover",

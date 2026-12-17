@@ -165,10 +165,8 @@ export async function POST(req: NextRequest) {
     contextSummary,
   });
 
-  const isVertexExpress = apiKey.startsWith("AQ.");
-  const ai = isVertexExpress
-    ? new GoogleGenAI({ vertexai: true, apiKey })
-    : new GoogleGenAI({ apiKey });
+  const useVertexAi = process.env.GEMINI_USE_VERTEXAI === "true";
+  const ai = new GoogleGenAI({ apiKey, vertexai: useVertexAi });
 
   const models = Array.from(
     new Set(
@@ -217,7 +215,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         code: "GEMINI_STREAM_FAILED",
-        rail: isVertexExpress ? "vertex_express" : "ai_studio",
+        rail: useVertexAi ? "vertex_express" : "ai_studio",
         error: attempts[attempts.length - 1]?.error || "unavailable",
         attempts,
       },
