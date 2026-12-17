@@ -19,6 +19,14 @@ interface IncomingTurn {
   content?: string;
 }
 
+function readCloudApiKey(): string {
+  for (const envName of ["GEMINI_API_KEY", "GOOGLE_API_KEY", "VERTEX_API_KEY"] as const) {
+    const val = (process.env[envName] || "").trim();
+    if (val && val !== "[SENSITIVE]") return val;
+  }
+  return "";
+}
+
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`${label}_timeout_${ms}ms`)), ms);
@@ -97,13 +105,13 @@ export async function POST(req: NextRequest) {
   });
   if (!rl.allowed) return rateLimitExceededResponse(rl);
 
-  const apiKey = (process.env.GEMINI_API_KEY || "").trim();
-  if (!apiKey || apiKey === "[SENSITIVE]") {
+  const apiKey = readCloudApiKey();
+  if (!apiKey) {
     return NextResponse.json(
       {
         ok: false,
         code: "GEMINI_UNAVAILABLE",
-        error: "Cloud Gemini key is not configured on this environment.",
+        error: "Cloud Gemini/Vertex key is not configured on this environment.",
       },
       { status: 503 }
     );
@@ -157,17 +165,26 @@ export async function POST(req: NextRequest) {
     contextSummary,
   });
 
-  const models = [
-    process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
-    process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
-  ];
+  const isVertexExpress = apiKey.startsWith("AQ.");
+  const ai = isVertexExpress
+    ? new GoogleGenAI({ vertexai: true, apiKey })
+    : new GoogleGenAI({ apiKey });
 
-  const ai = new GoogleGenAI({ apiKey });
+  const models = Array.from(
+    new Set(
+      [
+        process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
+        process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+      ].filter((m): m is string => Boolean(m && m.trim()))
+    )
+  );
+
   const startedAt = Date.now();
-
   let activeStream: AsyncIterable<{ text?: string }> | null = null;
   let activeModel = models[0];
-  let lastError = "unavailable";
+  const attempts: Array<{ model: string; error: string }> = [];
 
   for (const model of models) {
     try {
@@ -188,13 +205,22 @@ export async function POST(req: NextRequest) {
       activeModel = model;
       break;
     } catch (err) {
-      lastError = err instanceof Error ? err.message.slice(0, 140) : "gemini_stream_error";
+      attempts.push({
+        model,
+        error: err instanceof Error ? err.message.slice(0, 120) : "gemini_stream_error",
+      });
     }
   }
 
   if (!activeStream) {
     return NextResponse.json(
-      { ok: false, code: "GEMINI_STREAM_FAILED", error: lastError },
+      {
+        ok: false,
+        code: "GEMINI_STREAM_FAILED",
+        rail: isVertexExpress ? "vertex_express" : "ai_studio",
+        error: attempts[attempts.length - 1]?.error || "unavailable",
+        attempts,
+      },
       { status: 503 }
     );
   }

@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.6.5",
+    tag: "STABLE • LIVE",
+    title: "Vertex AI Express Key Auto-Detection & Streaming Model Failover",
+    items: [
+      "Auto-detected Vertex AI Express Mode keys (AQ.*) vs Google AI Studio keys (AIza*) in /api/v2/quadmax-chat and accepted GEMINI_API_KEY / GOOGLE_API_KEY / VERTEX_API_KEY.",
+      "Added multi-model streaming failover so Quadmax stays sub-second across both AI Studio and Vertex Express deployments.",
+    ],
+  },
+  {
     version: "v5.6.4",
     tag: "STABLE • LIVE",
     title: "Quadmax Cloud-First Streaming Copilot & Strict Domain Boundary",
