@@ -14,20 +14,12 @@ import {
 import {
   mountQctHqThreeTwin,
   type QctHqTwinEngineHandle,
+  type TwinThemeMode,
 } from "@/lib/bim/qctHqThreeEngine";
 
-interface SwarmHealthSnapshot {
-  totalRuns: number;
-  avgTtftMs: number;
-  groundedCitationRatePct: number;
-}
-
-interface InlineSpecialistStream {
+interface InlineQuadmaxStream {
   loading: boolean;
   runId: string | null;
-  agentName: string | null;
-  model: string | null;
-  ttftMs: number | null;
   text: string;
   error: string | null;
   feedbackSent: "accepted" | "edited" | null;
@@ -40,16 +32,52 @@ const DISCIPLINES: Array<{ id: QctHqDiscipline; label: string }> = [
   { id: "SITE_PLANT", label: "Weighbridge & Crane TC-01" },
 ];
 
-function statusStyle(status: QctHqAttestedElement["status"]): string {
+function detectAppTheme(): TwinThemeMode {
+  if (typeof window === "undefined") return "light";
+  const html = document.documentElement;
+  const body = document.body;
+
+  const dataTheme = (html.getAttribute("data-theme") || body.getAttribute("data-theme") || "").toLowerCase();
+  if (dataTheme === "dark") return "dark";
+  if (dataTheme === "light") return "light";
+
+  if (html.classList.contains("dark") || body.classList.contains("dark")) return "dark";
+  if (html.classList.contains("light") || body.classList.contains("light")) return "light";
+
+  // Fallback: inspect computed page background luminance
+  for (const node of [body, html]) {
+    const bg = window.getComputedStyle(node).backgroundColor;
+    const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
+    if (m) {
+      const alpha = m[4] !== undefined ? Number(m[4]) : 1;
+      if (alpha > 0.1) {
+        const lum = Number(m[1]) * 0.299 + Number(m[2]) * 0.587 + Number(m[3]) * 0.114;
+        return lum > 145 ? "light" : "dark";
+      }
+    }
+  }
+
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function statusStyle(status: QctHqAttestedElement["status"], isDark: boolean): string {
   switch (status) {
     case "OPEN_HOLD":
-      return "bg-red-500/15 text-red-300 border-red-500/40";
+      return isDark
+        ? "bg-red-500/15 text-red-300 border-red-500/40"
+        : "bg-red-50 text-red-700 border-red-200";
     case "VARIANCE_ALERT":
-      return "bg-amber-500/15 text-amber-300 border-amber-500/40";
+      return isDark
+        ? "bg-amber-500/15 text-amber-300 border-amber-500/40"
+        : "bg-amber-50 text-amber-800 border-amber-200";
     case "VERIFIED_CLOSED":
-      return "bg-emerald-500/15 text-emerald-300 border-emerald-500/40";
+      return isDark
+        ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/40"
+        : "bg-emerald-50 text-emerald-700 border-emerald-200";
     default:
-      return "bg-sky-500/15 text-sky-300 border-sky-500/40";
+      return isDark
+        ? "bg-sky-500/15 text-sky-300 border-sky-500/40"
+        : "bg-sky-50 text-sky-700 border-sky-200";
   }
 }
 
@@ -62,6 +90,9 @@ export default function DigitalTwinBimPage() {
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<QctHqTwinEngineHandle | null>(null);
 
+  const [theme, setTheme] = useState<TwinThemeMode>("light");
+  const isDark = theme === "dark";
+
   const [selectedId, setSelectedId] = useState<QctHqElementId | null>("GRID-C3-GIRDER");
   const [hoveredId, setHoveredId] = useState<QctHqElementId | null>(null);
   const [xrayFacade, setXrayFacade] = useState(true);
@@ -72,13 +103,9 @@ export default function DigitalTwinBimPage() {
     WING_3DCP: true,
     SITE_PLANT: true,
   });
-  const [swarmHealth, setSwarmHealth] = useState<SwarmHealthSnapshot | null>(null);
-  const [streamState, setStreamState] = useState<InlineSpecialistStream>({
+  const [streamState, setStreamState] = useState<InlineQuadmaxStream>({
     loading: false,
     runId: null,
-    agentName: null,
-    model: null,
-    ttftMs: null,
     text: "",
     error: null,
     feedbackSent: null,
@@ -94,31 +121,60 @@ export default function DigitalTwinBimPage() {
     [hoveredId]
   );
 
+  // Continuously sync with the application's light/dark theme
+  useEffect(() => {
+    const syncTheme = () => setTheme(detectAppTheme());
+    syncTheme();
+
+    const observer = new MutationObserver(syncTheme);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "style"],
+    });
+    observer.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "style"],
+    });
+
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", syncTheme);
+
+    return () => {
+      observer.disconnect();
+      media.removeEventListener("change", syncTheme);
+    };
+  }, []);
+
   // Mount pure Three.js engine in canonical Sandbox / QCT-HQ-01 mode
   useEffect(() => {
     if (!isCanonicalSandbox || !mountRef.current) return;
-    const handle = mountQctHqThreeTwin(mountRef.current, {
-      onSelect: (id) => {
-        setSelectedId(id);
-        setStreamState({
-          loading: false,
-          runId: null,
-          agentName: null,
-          model: null,
-          ttftMs: null,
-          text: "",
-          error: null,
-          feedbackSent: null,
-        });
+    const handle = mountQctHqThreeTwin(
+      mountRef.current,
+      {
+        onSelect: (id) => {
+          setSelectedId(id);
+          setStreamState({
+            loading: false,
+            runId: null,
+            text: "",
+            error: null,
+            feedbackSent: null,
+          });
+        },
+        onHover: (id) => setHoveredId(id),
       },
-      onHover: (id) => setHoveredId(id),
-    });
+      detectAppTheme()
+    );
     engineRef.current = handle;
     return () => {
       handle.dispose();
       engineRef.current = null;
     };
   }, [isCanonicalSandbox]);
+
+  useEffect(() => {
+    engineRef.current?.setTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     engineRef.current?.setSelectedHighlight(selectedId);
@@ -132,7 +188,7 @@ export default function DigitalTwinBimPage() {
     engineRef.current?.setBlockersOnly(blockersOnly);
   }, [blockersOnly]);
 
-  // Escape key clears active selection drawer cleanly
+  // Escape clears active selection drawer cleanly
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -143,37 +199,11 @@ export default function DigitalTwinBimPage() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // Load lightweight swarm telemetry health pill
-  const refreshSwarmHealth = useCallback(async () => {
-    if (!isCanonicalSandbox) return;
-    try {
-      const res = await fetch("/api/v2/swarm-telemetry?projectId=QCT-HQ-01", { cache: "no-store" });
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data?.ok) {
-        setSwarmHealth({
-          totalRuns: Number(data.totalRuns) || 0,
-          avgTtftMs: Number(data.avgTtftMs) || 0,
-          groundedCitationRatePct: Number(data.groundedCitationRatePct) || 100,
-        });
-      }
-    } catch {
-      // Quiet fail — telemetry pill is auxiliary
-    }
-  }, [isCanonicalSandbox]);
-
-  useEffect(() => {
-    void refreshSwarmHealth();
-  }, [refreshSwarmHealth]);
-
   const handleSelectAndFocus = useCallback((id: QctHqElementId) => {
     setSelectedId(id);
     setStreamState({
       loading: false,
       runId: null,
-      agentName: null,
-      model: null,
-      ttftMs: null,
       text: "",
       error: null,
       feedbackSent: null,
@@ -202,96 +232,83 @@ export default function DigitalTwinBimPage() {
     URL.revokeObjectURL(url);
   }, []);
 
-  const handleAskSpecialist = useCallback(
-    async (el: QctHqAttestedElement) => {
-      setStreamState({
-        loading: true,
-        runId: null,
-        agentName: el.governingAgentName,
-        model: null,
-        ttftMs: null,
-        text: "",
-        error: null,
-        feedbackSent: null,
+  // Backend specialist routing executes silently inside /api/v2/quadmax-chat
+  const handleAskQuadmax = useCallback(async (el: QctHqAttestedElement) => {
+    setStreamState({
+      loading: true,
+      runId: null,
+      text: "",
+      error: null,
+      feedbackSent: null,
+    });
+
+    const contextSummary = [
+      `QCT-HQ-01 (${QCT_HQ_CANONICAL_IFC.subtitle})`,
+      `Selected Element: ${el.name} [${el.ifcClass} GlobalId=${el.ifcGlobalId}] at ${el.elevation}`,
+      `L1 Spec: ${el.attestation.l1Spec}`,
+      `L2 Field: ${el.attestation.l2Field}`,
+      `L3 Commercial: ${el.attestation.l3Commercial}`,
+      `L4 Legal: ${el.attestation.l4Legal}`,
+    ].join(" | ");
+
+    try {
+      const res = await fetch("/api/v2/quadmax-chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          prompt: el.specialistPrompt,
+          projectId: QCT_HQ_CANONICAL_IFC.projectId,
+          pathname: "/site/digital-twin",
+          contextSummary,
+        }),
       });
-
-      const contextSummary = [
-        `QCT-HQ-01 (${QCT_HQ_CANONICAL_IFC.subtitle})`,
-        `Selected Element: ${el.name} [${el.ifcClass} GlobalId=${el.ifcGlobalId}] at ${el.elevation}`,
-        `L1 Spec: ${el.attestation.l1Spec}`,
-        `L2 Field: ${el.attestation.l2Field}`,
-        `L3 Commercial: ${el.attestation.l3Commercial}`,
-        `L4 Legal: ${el.attestation.l4Legal}`,
-      ].join(" | ");
-
-      try {
-        const res = await fetch("/api/v2/quadmax-chat", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            prompt: el.specialistPrompt,
-            projectId: QCT_HQ_CANONICAL_IFC.projectId,
-            pathname: "/site/digital-twin",
-            contextSummary,
-          }),
-        });
-        if (!res.ok || !res.body) {
-          setStreamState((s) => ({
-            ...s,
-            loading: false,
-            error: `Specialist unavailable (HTTP ${res.status}).`,
-          }));
-          return;
-        }
-        const reader = res.body.getReader();
-        const dec = new TextDecoder();
-        let buf = "";
-        while (true) {
-          const { value, done } = await reader.read();
-          if (done) break;
-          buf += dec.decode(value, { stream: true });
-          const lines = buf.split("\n");
-          buf = lines.pop() || "";
-          for (const l of lines) {
-            if (!l.startsWith("data:")) continue;
-            const evt = JSON.parse(l.slice(5).trim());
-            if (evt.meta) {
-              setStreamState((s) => ({
-                ...s,
-                runId: evt.meta.runId || s.runId,
-                agentName: evt.meta.agentName || s.agentName,
-                model: evt.model || s.model,
-              }));
-            }
-            if (evt.delta) {
-              setStreamState((s) => ({ ...s, text: s.text + evt.delta }));
-            }
-            if (evt.done) {
-              setStreamState((s) => ({
-                ...s,
-                loading: false,
-                runId: evt.runId || s.runId,
-                model: evt.model || s.model,
-                ttftMs: evt.ttftMs ?? s.ttftMs,
-              }));
-            }
-            if (evt.error) {
-              setStreamState((s) => ({ ...s, loading: false, error: String(evt.error) }));
-            }
-          }
-        }
-        setStreamState((s) => ({ ...s, loading: false }));
-        void refreshSwarmHealth();
-      } catch (err) {
+      if (!res.ok || !res.body) {
         setStreamState((s) => ({
           ...s,
           loading: false,
-          error: err instanceof Error ? err.message : "Stream error",
+          error: `Quadmax unavailable (HTTP ${res.status}).`,
         }));
+        return;
       }
-    },
-    [refreshSwarmHealth]
-  );
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() || "";
+        for (const l of lines) {
+          if (!l.startsWith("data:")) continue;
+          const evt = JSON.parse(l.slice(5).trim());
+          if (evt.meta?.runId) {
+            setStreamState((s) => ({ ...s, runId: evt.meta.runId }));
+          }
+          if (evt.delta) {
+            setStreamState((s) => ({ ...s, text: s.text + evt.delta }));
+          }
+          if (evt.done) {
+            setStreamState((s) => ({
+              ...s,
+              loading: false,
+              runId: evt.runId || s.runId,
+            }));
+          }
+          if (evt.error) {
+            setStreamState((s) => ({ ...s, loading: false, error: String(evt.error) }));
+          }
+        }
+      }
+      setStreamState((s) => ({ ...s, loading: false }));
+    } catch (err) {
+      setStreamState((s) => ({
+        ...s,
+        loading: false,
+        error: err instanceof Error ? err.message : "Stream error",
+      }));
+    }
+  }, []);
 
   const handleSubmitFeedback = useCallback(
     async (verdict: "accepted" | "edited") => {
@@ -307,41 +324,56 @@ export default function DigitalTwinBimPage() {
           }),
         });
         setStreamState((s) => ({ ...s, feedbackSent: verdict }));
-        void refreshSwarmHealth();
       } catch {
         // Non-blocking
       }
     },
-    [streamState.runId, refreshSwarmHealth]
+    [streamState.runId]
   );
 
-  // Strict Production Zero-Ghost Gate: never render QCT-HQ-01 demo data on real tenant projects
+  // Strict Production Zero-Ghost Gate (theme-aware)
   if (!isCanonicalSandbox) {
     return (
-      <div className="min-h-[calc(100vh-4rem)] bg-zinc-950 text-zinc-100 p-8 flex items-center justify-center">
-        <div className="max-w-xl w-full rounded-xl border border-zinc-800 bg-zinc-900/70 p-6 space-y-4">
-          <div className="text-xs uppercase tracking-widest text-zinc-400">
+      <div
+        className={`min-h-[calc(100vh-4rem)] p-8 flex items-center justify-center ${
+          isDark ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-zinc-900"
+        }`}
+      >
+        <div
+          className={`max-w-xl w-full rounded-xl border p-6 space-y-4 ${
+            isDark ? "border-zinc-800 bg-zinc-900/70" : "border-zinc-200 bg-white shadow-sm"
+          }`}
+        >
+          <div className={`text-xs uppercase tracking-widest ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
             Zero-Ghost Spatial Gate • Production Workspace
           </div>
           <h1 className="text-xl font-semibold tracking-tight">
             No Attested 3D BIM Asset Uploaded for {activeProjObj?.name || "Active Project"}
           </h1>
-          <p className="text-sm text-zinc-400 leading-relaxed">
+          <p className={`text-sm leading-relaxed ${isDark ? "text-zinc-400" : "text-zinc-600"}`}>
             Production Digital Twin strictly enforces tenant isolation and never falls back to sample models.
-            Upload a SHA-256 hashed <code className="text-zinc-200">.ifc</code>,{" "}
-            <code className="text-zinc-200">.rvt</code>, or <code className="text-zinc-200">.dwg</code> via
-            the Direct-to-S3 Multipart Pipeline (up to 2,048 MB) to bind GlobalIds, NCR holds, and RA billing.
+            Upload a SHA-256 hashed <code className="font-mono">.ifc</code>,{" "}
+            <code className="font-mono">.rvt</code>, or <code className="font-mono">.dwg</code> via the
+            Direct-to-S3 Multipart Pipeline (up to 2,048 MB) to bind GlobalIds, NCR holds, and RA billing.
           </p>
           <div className="flex flex-wrap gap-3 pt-2">
             <Link
               href="/console"
-              className="px-4 py-2 rounded-lg bg-zinc-100 text-zinc-950 text-sm font-medium hover:bg-white transition"
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
+                isDark
+                  ? "bg-zinc-100 text-zinc-950 hover:bg-white"
+                  : "bg-zinc-900 text-white hover:bg-zinc-800"
+              }`}
             >
               Open Direct-to-S3 BIM Uploader
             </Link>
             <Link
               href="/quality/ncr"
-              className="px-4 py-2 rounded-lg border border-zinc-700 text-zinc-200 text-sm hover:bg-zinc-800 transition"
+              className={`px-4 py-2 rounded-lg border text-sm transition ${
+                isDark
+                  ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+                  : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+              }`}
             >
               View NCR Quality Liens
             </Link>
@@ -352,50 +384,66 @@ export default function DigitalTwinBimPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-[#0b0d10] text-zinc-100 flex flex-col">
+    <div
+      className={`min-h-[calc(100vh-4rem)] flex flex-col transition-colors ${
+        isDark ? "bg-[#0b0d10] text-zinc-100" : "bg-[#f8fafc] text-zinc-900"
+      }`}
+    >
       {/* Top Attestation & Provenance Strip */}
-      <header className="border-b border-zinc-800/80 bg-zinc-950/90 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+      <header
+        className={`border-b px-5 py-3 flex flex-wrap items-center justify-between gap-3 ${
+          isDark ? "border-zinc-800/80 bg-zinc-950/90" : "border-zinc-200 bg-white/95"
+        }`}
+      >
         <div className="space-y-0.5">
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
-            <span className="font-mono text-zinc-200">{QCT_HQ_CANONICAL_IFC.projectId}</span>
+          <div className={`flex items-center gap-2 text-xs ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
+            <span className={`font-mono font-medium ${isDark ? "text-zinc-200" : "text-zinc-800"}`}>
+              {QCT_HQ_CANONICAL_IFC.projectId}
+            </span>
             <span>•</span>
             <span>{QCT_HQ_CANONICAL_IFC.schema}</span>
             <span>•</span>
             <span className="font-mono">SHA-256 {QCT_HQ_CANONICAL_IFC.sha256.slice(0, 12)}…</span>
           </div>
-          <h1 className="text-base font-semibold tracking-tight text-zinc-100">
+          <h1 className="text-base font-semibold tracking-tight">
             {QCT_HQ_CANONICAL_IFC.projectName} — {QCT_HQ_CANONICAL_IFC.subtitle}
           </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {swarmHealth && (
-            <span className="text-xs font-mono px-2.5 py-1 rounded-md border border-zinc-800 bg-zinc-900 text-zinc-300">
-              Swarm: {swarmHealth.totalRuns} runs · {swarmHealth.avgTtftMs || "—"}ms avg ·{" "}
-              {swarmHealth.groundedCitationRatePct}% grounded
-            </span>
-          )}
           <button
             type="button"
             onClick={() => void handleDownloadIfc()}
-            className="text-xs px-3 py-1.5 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800 transition"
+            className={`text-xs px-3 py-1.5 rounded-md border transition ${
+              isDark
+                ? "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+                : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100"
+            }`}
           >
             Download Canonical .IFC ({(QCT_HQ_CANONICAL_IFC.bytes / 1024).toFixed(1)} KB)
           </button>
           <button
             type="button"
             onClick={() => engineRef.current?.resetView()}
-            className="text-xs px-3 py-1.5 rounded-md border border-zinc-800 text-zinc-300 hover:bg-zinc-900 transition"
+            className={`text-xs px-3 py-1.5 rounded-md border transition ${
+              isDark
+                ? "border-zinc-800 text-zinc-300 hover:bg-zinc-900"
+                : "border-zinc-200 text-zinc-600 hover:bg-zinc-100"
+            }`}
           >
             Reset Camera
           </button>
         </div>
       </header>
 
-      {/* Main 3-Column Ergonomic Spatial Workspace */}
+      {/* Main 3-Column Spatial Workspace */}
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-[270px_1fr_390px] min-h-[640px]">
         {/* Left Control & Attested Element Index */}
-        <aside className="border-r border-zinc-800/80 bg-zinc-950/75 p-4 space-y-5 overflow-y-auto">
+        <aside
+          className={`border-r p-4 space-y-5 overflow-y-auto ${
+            isDark ? "border-zinc-800/80 bg-zinc-950/75" : "border-zinc-200 bg-white/90"
+          }`}
+        >
           <div className="space-y-2">
             <div className="text-[11px] uppercase tracking-wider text-zinc-500 font-medium">
               Viewport Mode
@@ -406,8 +454,12 @@ export default function DigitalTwinBimPage() {
                 onClick={() => setXrayFacade((v) => !v)}
                 className={`flex-1 text-xs py-1.5 px-2.5 rounded-md border transition ${
                   xrayFacade
-                    ? "border-zinc-500 bg-zinc-800 text-zinc-100"
-                    : "border-zinc-800 bg-zinc-900/50 text-zinc-400"
+                    ? isDark
+                      ? "border-zinc-500 bg-zinc-800 text-zinc-100"
+                      : "border-zinc-900 bg-zinc-900 text-white"
+                    : isDark
+                      ? "border-zinc-800 bg-zinc-900/50 text-zinc-400"
+                      : "border-zinc-200 bg-zinc-50 text-zinc-600"
                 }`}
               >
                 X-Ray Shell
@@ -417,8 +469,12 @@ export default function DigitalTwinBimPage() {
                 onClick={() => setBlockersOnly((v) => !v)}
                 className={`flex-1 text-xs py-1.5 px-2.5 rounded-md border transition ${
                   blockersOnly
-                    ? "border-red-500/60 bg-red-500/15 text-red-200"
-                    : "border-zinc-800 bg-zinc-900/50 text-zinc-400"
+                    ? isDark
+                      ? "border-red-500/60 bg-red-500/15 text-red-200"
+                      : "border-red-300 bg-red-50 text-red-700"
+                    : isDark
+                      ? "border-zinc-800 bg-zinc-900/50 text-zinc-400"
+                      : "border-zinc-200 bg-zinc-50 text-zinc-600"
                 }`}
               >
                 Blockers Only
@@ -440,18 +496,27 @@ export default function DigitalTwinBimPage() {
                     onClick={() => handleSelectAndFocus(el.id)}
                     className={`w-full text-left p-2.5 rounded-lg border transition ${
                       active
-                        ? "border-zinc-500 bg-zinc-900 text-zinc-100"
-                        : "border-zinc-800/80 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700"
+                        ? isDark
+                          ? "border-zinc-500 bg-zinc-900 text-zinc-100"
+                          : "border-zinc-900 bg-zinc-100/90 text-zinc-900"
+                        : isDark
+                          ? "border-zinc-800/80 bg-zinc-950/60 text-zinc-300 hover:border-zinc-700"
+                          : "border-zinc-200 bg-white text-zinc-800 hover:border-zinc-300"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-medium truncate">{el.shortLabel}</span>
-                      <span className={`text-[10px] px-1.5 py-0.5 rounded border ${statusStyle(el.status)}`}>
+                      <span
+                        className={`text-[10px] px-1.5 py-0.5 rounded border shrink-0 ${statusStyle(
+                          el.status,
+                          isDark
+                        )}`}
+                      >
                         {el.financialBadge}
                       </span>
                     </div>
                     <div className="text-[11px] text-zinc-500 mt-1 truncate">
-                      {el.governingAgentName}
+                      {el.elevation} · {el.ifcClass}
                     </div>
                   </button>
                 );
@@ -466,14 +531,16 @@ export default function DigitalTwinBimPage() {
             {DISCIPLINES.map((d) => (
               <label
                 key={d.id}
-                className="flex items-center justify-between text-xs text-zinc-300 py-1 cursor-pointer"
+                className={`flex items-center justify-between text-xs py-1 cursor-pointer ${
+                  isDark ? "text-zinc-300" : "text-zinc-700"
+                }`}
               >
                 <span>{d.label}</span>
                 <input
                   type="checkbox"
                   checked={visibleDisciplines[d.id]}
                   onChange={() => handleToggleDiscipline(d.id)}
-                  className="accent-zinc-200"
+                  className={isDark ? "accent-zinc-200" : "accent-zinc-900"}
                 />
               </label>
             ))}
@@ -481,54 +548,71 @@ export default function DigitalTwinBimPage() {
         </aside>
 
         {/* Center 3D WebGL Canvas */}
-        <main className="relative bg-[#0b0d10] min-h-[480px]">
+        <main className={`relative min-h-[480px] ${isDark ? "bg-[#0b0d10]" : "bg-[#f8fafc]"}`}>
           <div ref={mountRef} className="w-full h-full min-h-[540px]" />
 
           {/* Hover HUD */}
           {hoveredElement && (
-            <div className="pointer-events-none absolute top-3 left-3 rounded-md border border-zinc-700/80 bg-zinc-950/90 px-3 py-1.5 text-xs">
-              <div className="font-medium text-zinc-100">{hoveredElement.name}</div>
-              <div className="text-[11px] text-zinc-400">
+            <div
+              className={`pointer-events-none absolute top-3 left-3 rounded-md border px-3 py-1.5 text-xs ${
+                isDark
+                  ? "border-zinc-700/80 bg-zinc-950/90 text-zinc-100"
+                  : "border-zinc-200 bg-white/95 text-zinc-900 shadow-sm"
+              }`}
+            >
+              <div className="font-medium">{hoveredElement.name}</div>
+              <div className={`text-[11px] ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
                 {hoveredElement.ifcClass} · {hoveredElement.elevation} · {hoveredElement.financialBadge}
               </div>
             </div>
           )}
 
-          {/* Bottom Summary Metrics Bar */}
-          <div className="pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800/80 bg-zinc-950/85 px-3.5 py-2 text-[11px] text-zinc-400">
+          {/* Bottom Summary Bar */}
+          <div
+            className={`pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-[11px] ${
+              isDark
+                ? "border-zinc-800/80 bg-zinc-950/85 text-zinc-400"
+                : "border-zinc-200 bg-white/90 text-zinc-600 shadow-sm"
+            }`}
+          >
             <span>Stage: {QCT_HQ_CANONICAL_IFC.currentStage}</span>
-            <span className="font-mono text-zinc-300">
+            <span className={`font-mono ${isDark ? "text-zinc-300" : "text-zinc-800"}`}>
               RA-BILL-06: ₹3.42 Cr · Open NCR Liens: ₹2,45,000 · Cl.42 Recovery: ₹72,800
             </span>
           </div>
         </main>
 
-        {/* Right 5-Level Attestation & Governing Swarm Specialist Inspector */}
-        <aside className="border-l border-zinc-800/80 bg-zinc-950/90 p-4 overflow-y-auto space-y-4">
+        {/* Right 5-Level Attestation & Quadmax Inspector */}
+        <aside
+          className={`border-l p-4 overflow-y-auto space-y-4 ${
+            isDark ? "border-zinc-800/80 bg-zinc-950/90" : "border-zinc-200 bg-white/95"
+          }`}
+        >
           {!selectedElement ? (
-            <div className="text-sm text-zinc-400 py-8 text-center">
+            <div className="text-sm text-zinc-500 py-8 text-center">
               Click any structural member, NCR marker, weighbridge pad, or tower crane in the 3D twin to inspect
               its L0–L4 attested records.
             </div>
           ) : (
             <>
-              <div className="space-y-1.5 border-b border-zinc-800/80 pb-3">
+              <div className={`space-y-1.5 border-b pb-3 ${isDark ? "border-zinc-800/80" : "border-zinc-200"}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <span className={`text-[10px] font-medium px-2 py-0.5 rounded border ${statusStyle(selectedElement.status)}`}>
+                  <span
+                    className={`text-[10px] font-medium px-2 py-0.5 rounded border ${statusStyle(
+                      selectedElement.status,
+                      isDark
+                    )}`}
+                  >
                     {selectedElement.status.replace("_", " ")}
                   </span>
-                  <span className="text-[11px] font-mono text-zinc-400">
+                  <span className="text-[11px] font-mono text-zinc-500">
                     {selectedElement.ifcClass}
                   </span>
                 </div>
-                <h2 className="text-sm font-semibold text-zinc-100">{selectedElement.name}</h2>
-                <div className="text-[11px] text-zinc-400 flex flex-wrap gap-x-3 gap-y-0.5">
+                <h2 className="text-sm font-semibold">{selectedElement.name}</h2>
+                <div className={`text-[11px] flex flex-wrap gap-x-3 gap-y-0.5 ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
                   <span>{selectedElement.elevation}</span>
                   <span className="font-mono">GlobalId: {selectedElement.ifcGlobalId}</span>
-                </div>
-                <div className="text-[11px] text-zinc-300 pt-1">
-                  Governing Specialist:{" "}
-                  <span className="font-medium text-zinc-100">{selectedElement.governingAgentName}</span>
                 </div>
               </div>
 
@@ -548,73 +632,101 @@ export default function DigitalTwinBimPage() {
                 ).map(([label, val]) => (
                   <div
                     key={label}
-                    className="rounded-lg border border-zinc-800/80 bg-zinc-900/50 p-2.5 space-y-0.5"
+                    className={`rounded-lg border p-2.5 space-y-0.5 ${
+                      isDark ? "border-zinc-800/80 bg-zinc-900/50" : "border-zinc-200 bg-slate-50/80"
+                    }`}
                   >
                     <div className="text-[10px] uppercase tracking-wider text-zinc-500">{label}</div>
-                    <div className="text-xs text-zinc-200 leading-relaxed">{val}</div>
+                    <div className={`text-xs leading-relaxed ${isDark ? "text-zinc-200" : "text-zinc-800"}`}>
+                      {val}
+                    </div>
                   </div>
                 ))}
               </div>
 
-              {/* Inline Specialist Invocation + Human Acceptance Telemetry */}
-              <div className="space-y-2 pt-1 border-t border-zinc-800/80">
+              {/* Quiet Inline Quadmax Copilot Action */}
+              <div className={`space-y-2 pt-2 border-t ${isDark ? "border-zinc-800/80" : "border-zinc-200"}`}>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={streamState.loading}
-                    onClick={() => void handleAskSpecialist(selectedElement)}
-                    className="flex-1 text-xs font-medium py-2 px-3 rounded-lg bg-zinc-100 text-zinc-950 hover:bg-white disabled:opacity-60 transition"
+                    onClick={() => void handleAskQuadmax(selectedElement)}
+                    className={`flex-1 text-xs font-medium py-2 px-3 rounded-lg disabled:opacity-60 transition ${
+                      isDark
+                        ? "bg-zinc-100 text-zinc-950 hover:bg-white"
+                        : "bg-zinc-900 text-white hover:bg-zinc-800"
+                    }`}
                   >
-                    {streamState.loading
-                      ? `Streaming ${selectedElement.governingAgentName}…`
-                      : `Ask ${selectedElement.governingAgentName}`}
+                    {streamState.loading ? "Analyzing with Quadmax…" : "Ask Quadmax"}
                   </button>
                   <Link
                     href={selectedElement.deepLinkHref}
-                    className="text-xs py-2 px-3 rounded-lg border border-zinc-700 text-zinc-200 hover:bg-zinc-800 transition"
+                    className={`text-xs py-2 px-3 rounded-lg border transition ${
+                      isDark
+                        ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+                        : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                    }`}
                   >
                     {selectedElement.deepLinkLabel}
                   </Link>
                 </div>
 
                 {(streamState.text || streamState.error) && (
-                  <div className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-3 space-y-2">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
-                      <span>{streamState.agentName || selectedElement.governingAgentName}</span>
-                      <span>
-                        {streamState.model ? `${streamState.model}` : "streaming"}
-                        {streamState.ttftMs ? ` · ${streamState.ttftMs}ms` : ""}
-                      </span>
+                  <div
+                    className={`rounded-lg border p-3 space-y-2 ${
+                      isDark ? "border-zinc-800 bg-zinc-900/70" : "border-zinc-200 bg-slate-50"
+                    }`}
+                  >
+                    <div className="text-[10px] uppercase tracking-wider text-zinc-500 font-medium">
+                      Quadmax
                     </div>
                     {streamState.error ? (
-                      <div className="text-xs text-red-300">{streamState.error}</div>
+                      <div className={`text-xs ${isDark ? "text-red-300" : "text-red-700"}`}>
+                        {streamState.error}
+                      </div>
                     ) : (
-                      <div className="text-xs text-zinc-200 whitespace-pre-wrap leading-relaxed">
+                      <div
+                        className={`text-xs whitespace-pre-wrap leading-relaxed ${
+                          isDark ? "text-zinc-200" : "text-zinc-800"
+                        }`}
+                      >
                         {streamState.text}
                       </div>
                     )}
                     {!streamState.loading && streamState.runId && !streamState.error && (
-                      <div className="flex items-center justify-between pt-1 border-t border-zinc-800/70 text-[11px]">
-                        <span className="text-zinc-500">Telemetry check:</span>
+                      <div
+                        className={`flex items-center justify-between pt-1.5 border-t text-[11px] ${
+                          isDark ? "border-zinc-800/70" : "border-zinc-200"
+                        }`}
+                      >
+                        <span className="text-zinc-500">Helpful?</span>
                         {streamState.feedbackSent ? (
-                          <span className="text-emerald-400 font-mono">
-                            Logged ({streamState.feedbackSent})
+                          <span className={isDark ? "text-emerald-400" : "text-emerald-700"}>
+                            Noted
                           </span>
                         ) : (
                           <div className="flex gap-2">
                             <button
                               type="button"
                               onClick={() => void handleSubmitFeedback("accepted")}
-                              className="px-2 py-0.5 rounded border border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
+                              className={`px-2 py-0.5 rounded border ${
+                                isDark
+                                  ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800"
+                                  : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
+                              }`}
                             >
-                              Accept
+                              Yes
                             </button>
                             <button
                               type="button"
                               onClick={() => void handleSubmitFeedback("edited")}
-                              className="px-2 py-0.5 rounded border border-amber-500/40 text-amber-300 hover:bg-amber-500/10"
+                              className={`px-2 py-0.5 rounded border ${
+                                isDark
+                                  ? "border-zinc-700 text-zinc-400 hover:bg-zinc-800"
+                                  : "border-zinc-300 text-zinc-500 hover:bg-zinc-100"
+                              }`}
                             >
-                              Flag Edit
+                              Refine
                             </button>
                           </div>
                         )}

@@ -8,6 +8,8 @@ import {
   type QctHqElementId,
 } from "@/lib/bim/qctHqTwinManifest";
 
+export type TwinThemeMode = "light" | "dark";
+
 export interface QctHqTwinEngineCallbacks {
   onSelect: (id: QctHqElementId | null) => void;
   onHover: (id: QctHqElementId | null) => void;
@@ -16,6 +18,7 @@ export interface QctHqTwinEngineCallbacks {
 export interface QctHqTwinEngineHandle {
   focusElement: (id: QctHqElementId) => void;
   resetView: () => void;
+  setTheme: (theme: TwinThemeMode) => void;
   setXrayFacade: (enabled: boolean) => void;
   setBlockersOnly: (enabled: boolean) => void;
   setDisciplineVisible: (discipline: QctHqDiscipline, visible: boolean) => void;
@@ -24,22 +27,27 @@ export interface QctHqTwinEngineHandle {
 }
 
 const STATUS_COLOR: Record<string, number> = {
-  OPEN_HOLD: 0xef4444,
-  VARIANCE_ALERT: 0xf59e0b,
-  VERIFIED_CLOSED: 0x10b981,
-  MONITORED: 0x38bdf8,
+  OPEN_HOLD: 0xdc2626,
+  VARIANCE_ALERT: 0xd97706,
+  VERIFIED_CLOSED: 0x059669,
+  MONITORED: 0x0284c7,
 };
 
 export function mountQctHqThreeTwin(
   container: HTMLElement,
-  callbacks: QctHqTwinEngineCallbacks
+  callbacks: QctHqTwinEngineCallbacks,
+  initialTheme: TwinThemeMode = "light"
 ): QctHqTwinEngineHandle {
   const width = Math.max(container.clientWidth, 320);
   const height = Math.max(container.clientHeight, 360);
 
+  let currentTheme: TwinThemeMode = initialTheme;
+  let currentSelectedId: QctHqElementId | null = null;
+  let xrayEnabled = true;
+
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b0d10);
-  scene.fog = new THREE.FogExp2(0x0b0d10, 0.0085);
+  scene.background = new THREE.Color(initialTheme === "light" ? 0xf8fafc : 0x0b0d10);
+  scene.fog = new THREE.FogExp2(initialTheme === "light" ? 0xf8fafc : 0x0b0d10, 0.0068);
 
   const camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 400);
   const defaultCamPos = new THREE.Vector3(34, 28, 38);
@@ -52,7 +60,7 @@ export function mountQctHqThreeTwin(
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = initialTheme === "light" ? 1.02 : 1.06;
   container.innerHTML = "";
   container.appendChild(renderer.domElement);
 
@@ -65,33 +73,37 @@ export function mountQctHqThreeTwin(
   controls.target.copy(defaultTarget);
   controls.update();
 
-  // Quiet-luxury matte studio lighting
-  scene.add(new THREE.HemisphereLight(0xdbeafe, 0x18181b, 0.85));
-  const keyLight = new THREE.DirectionalLight(0xf8fafc, 1.45);
+  // Studio lighting (adjusted dynamically on theme switch)
+  const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe2e8f0, 1.15);
+  scene.add(hemiLight);
+
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.25);
   keyLight.position.set(36, 54, 28);
   keyLight.castShadow = true;
   keyLight.shadow.mapSize.set(1024, 1024);
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0x64748b, 0.55);
+  const rimLight = new THREE.DirectionalLight(0xcbd5e1, 0.5);
   rimLight.position.set(-32, 24, -28);
   scene.add(rimLight);
 
-  // Subtle datum ground plane + engineering grid
-  const grid = new THREE.GridHelper(90, 30, 0x27272a, 0x18181b);
-  grid.position.y = 0.02;
-  scene.add(grid);
+  // Dual grids (light vs dark) swapped cleanly on theme change
+  const gridLight = new THREE.GridHelper(90, 30, 0xcbd5e1, 0xe2e8f0);
+  gridLight.position.y = 0.02;
+  scene.add(gridLight);
 
-  const groundPlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(90, 90),
-    new THREE.MeshStandardMaterial({
-      color: 0x111317,
-      roughness: 0.95,
-      metalness: 0.05,
-      transparent: true,
-      opacity: 0.65,
-    })
-  );
+  const gridDark = new THREE.GridHelper(90, 30, 0x27272a, 0x18181b);
+  gridDark.position.y = 0.02;
+  scene.add(gridDark);
+
+  const groundMat = new THREE.MeshStandardMaterial({
+    color: 0xf1f5f9,
+    roughness: 0.94,
+    metalness: 0.02,
+    transparent: true,
+    opacity: 0.82,
+  });
+  const groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), groundMat);
   groundPlane.rotation.x = -Math.PI / 2;
   groundPlane.receiveShadow = true;
   scene.add(groundPlane);
@@ -106,8 +118,24 @@ export function mountQctHqThreeTwin(
 
   const pickables: THREE.Mesh[] = [];
   const elementMeshes = new Map<QctHqElementId, THREE.Mesh[]>();
-  const facadeMaterials: THREE.MeshStandardMaterial[] = [];
   const nonBlockerMeshes: THREE.Mesh[] = [];
+
+  // Theme-tracked material groups
+  const primaryConcreteMats: THREE.MeshStandardMaterial[] = [];
+  const darkCoreMats: THREE.MeshStandardMaterial[] = [];
+  const futureFrameMats: THREE.MeshStandardMaterial[] = [];
+  const facadeMaterials: THREE.MeshStandardMaterial[] = [];
+  const wingMats: THREE.MeshStandardMaterial[] = [];
+  const craneMats: THREE.MeshStandardMaterial[] = [];
+
+  const trackMat = (
+    list: THREE.MeshStandardMaterial[],
+    params: THREE.MeshStandardMaterialParameters
+  ) => {
+    const m = new THREE.MeshStandardMaterial(params);
+    list.push(m);
+    return m;
+  };
 
   const registerMesh = (
     mesh: THREE.Mesh,
@@ -128,48 +156,27 @@ export function mountQctHqThreeTwin(
     if (!isBlocker) nonBlockerMeshes.push(mesh);
   };
 
-  // Materials (minimalist matte architectural palette)
-  const matteConcrete = new THREE.MeshStandardMaterial({
-    color: 0x3f434a,
-    roughness: 0.88,
-    metalness: 0.08,
-  });
-  const darkConcrete = new THREE.MeshStandardMaterial({
-    color: 0x2a2e35,
-    roughness: 0.92,
-    metalness: 0.06,
-  });
-  const futureFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x525866,
-    roughness: 0.7,
-    metalness: 0.12,
-    transparent: true,
-    opacity: 0.32,
-  });
-  const glassMat = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    roughness: 0.25,
-    metalness: 0.2,
-    transparent: true,
-    opacity: 0.16,
-  });
-  facadeMaterials.push(glassMat);
-
   // 1. Substructure (B2 -7.2m, B1 -3.6m)
-  const raftMesh = new THREE.Mesh(new THREE.BoxGeometry(19.5, 0.9, 14.5), darkConcrete.clone());
+  const raftMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(19.5, 0.9, 14.5),
+    trackMat(darkCoreMats, { color: 0xcbd5e1, roughness: 0.9, metalness: 0.04 })
+  );
   raftMesh.position.set(0, -7.2, 0);
   registerMesh(raftMesh, "STRUCTURAL");
 
-  const b1Slab = new THREE.Mesh(new THREE.BoxGeometry(19.0, 0.45, 14.0), darkConcrete.clone());
+  const b1Slab = new THREE.Mesh(
+    new THREE.BoxGeometry(19.0, 0.45, 14.0),
+    trackMat(darkCoreMats, { color: 0xcbd5e1, roughness: 0.9, metalness: 0.04 })
+  );
   b1Slab.position.set(0, -3.6, 0);
   registerMesh(b1Slab, "STRUCTURAL");
 
   // Attested Element: B1-JOINT-A1 (NCR-HQ-2026-003 VERIFIED_CLOSED)
   const b1JointMat = new THREE.MeshStandardMaterial({
-    color: 0x10b981,
-    emissive: 0x064e3b,
-    emissiveIntensity: 0.45,
-    roughness: 0.65,
+    color: 0x059669,
+    emissive: 0x065f46,
+    emissiveIntensity: 0.2,
+    roughness: 0.62,
   });
   const b1JointMesh = new THREE.Mesh(new THREE.BoxGeometry(3.6, 3.2, 0.65), b1JointMat);
   b1JointMesh.position.set(-7.5, -3.6, 5.5);
@@ -180,38 +187,59 @@ export function mountQctHqThreeTwin(
   const colZs = [-5.2, 0.0, 5.2];
   for (const x of colXs) {
     for (const z of colZs) {
-      const lowerCol = new THREE.Mesh(new THREE.BoxGeometry(0.65, 25.8, 0.65), matteConcrete.clone());
+      const lowerCol = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 25.8, 0.65),
+        trackMat(primaryConcreteMats, { color: 0xe2e8f0, roughness: 0.85, metalness: 0.04 })
+      );
       lowerCol.position.set(x, 5.7, z);
       registerMesh(lowerCol, "STRUCTURAL");
 
-      const upperCol = new THREE.Mesh(new THREE.BoxGeometry(0.55, 12.0, 0.55), futureFrameMat.clone());
+      const upperCol = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 12.0, 0.55),
+        trackMat(futureFrameMats, {
+          color: 0x94a3b8,
+          roughness: 0.72,
+          metalness: 0.08,
+          transparent: true,
+          opacity: 0.34,
+        })
+      );
       upperCol.position.set(x, 24.6, z);
       registerMesh(upperCol, "STRUCTURAL");
     }
   }
 
-  // Floor slabs G (0m) through L4 (14.4m)
-  const floorElevs = [0, 4.2, 7.8, 11.1, 14.4];
-  for (const y of floorElevs) {
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.38, 12.2), matteConcrete.clone());
+  for (const y of [0, 4.2, 7.8, 11.1, 14.4]) {
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(17.6, 0.38, 12.2),
+      trackMat(primaryConcreteMats, { color: 0xe2e8f0, roughness: 0.86, metalness: 0.04 })
+    );
     slab.position.set(0, y, 0);
     registerMesh(slab, "STRUCTURAL");
   }
 
-  // Upper future slabs L6–L8 (22.6m, 26.6m, 30.6m)
   for (const y of [22.6, 26.6, 30.6]) {
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(17.4, 0.3, 12.0), futureFrameMat.clone());
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(17.4, 0.3, 12.0),
+      trackMat(futureFrameMats, {
+        color: 0x94a3b8,
+        roughness: 0.72,
+        metalness: 0.08,
+        transparent: true,
+        opacity: 0.34,
+      })
+    );
     slab.position.set(0, y, 0);
     registerMesh(slab, "STRUCTURAL");
   }
 
   // Attested Element: L5-INNOVATION-DECK (+18.60m RL Cantilever Transfer Slab)
   const l5DeckMat = new THREE.MeshStandardMaterial({
-    color: 0x64748b,
-    emissive: 0x0c4a6e,
-    emissiveIntensity: 0.25,
+    color: 0x94a3b8,
+    emissive: 0x0369a1,
+    emissiveIntensity: 0.14,
     roughness: 0.72,
-    metalness: 0.14,
+    metalness: 0.1,
   });
   const l5Deck = new THREE.Mesh(new THREE.BoxGeometry(22.4, 0.62, 13.6), l5DeckMat);
   l5Deck.position.set(2.2, 18.6, 0);
@@ -219,61 +247,79 @@ export function mountQctHqThreeTwin(
 
   // Attested Element: GRID-C3-GIRDER (NCR-HQ-2026-001 OPEN_HOLD ₹1,45,000)
   const girderMat = new THREE.MeshStandardMaterial({
-    color: 0xef4444,
+    color: 0xdc2626,
     emissive: 0x991b1b,
-    emissiveIntensity: 0.72,
-    roughness: 0.5,
+    emissiveIntensity: 0.32,
+    roughness: 0.48,
   });
   const girderMesh = new THREE.Mesh(new THREE.BoxGeometry(8.2, 1.15, 0.95), girderMat);
   girderMesh.position.set(6.8, 18.05, 4.2);
   registerMesh(girderMesh, "STRUCTURAL", "GRID-C3-GIRDER", true);
 
-  // Central Shear Core (B2 to L8) + Highlighted Attested Segment CORE-SW-B2 (+14.4m to +18.6m RL)
-  const coreLower = new THREE.Mesh(new THREE.BoxGeometry(4.6, 21.6, 4.2), darkConcrete.clone());
+  // Central Shear Core + Highlighted Segment CORE-SW-B2 (+14.4m to +18.6m RL)
+  const coreLower = new THREE.Mesh(
+    new THREE.BoxGeometry(4.6, 21.6, 4.2),
+    trackMat(darkCoreMats, { color: 0xcbd5e1, roughness: 0.88, metalness: 0.05 })
+  );
   coreLower.position.set(-1.2, 3.6, -0.8);
   registerMesh(coreLower, "STRUCTURAL");
 
-  const coreUpper = new THREE.Mesh(new THREE.BoxGeometry(4.5, 12.2, 4.1), futureFrameMat.clone());
+  const coreUpper = new THREE.Mesh(
+    new THREE.BoxGeometry(4.5, 12.2, 4.1),
+    trackMat(futureFrameMats, {
+      color: 0x94a3b8,
+      roughness: 0.72,
+      metalness: 0.08,
+      transparent: true,
+      opacity: 0.34,
+    })
+  );
   coreUpper.position.set(-1.2, 24.7, -0.8);
   registerMesh(coreUpper, "STRUCTURAL");
 
   const coreHoldMat = new THREE.MeshStandardMaterial({
     color: 0xdc2626,
     emissive: 0x7f1d1d,
-    emissiveIntensity: 0.78,
-    roughness: 0.52,
+    emissiveIntensity: 0.34,
+    roughness: 0.5,
   });
   const coreHoldMesh = new THREE.Mesh(new THREE.BoxGeometry(4.78, 4.2, 4.38), coreHoldMat);
   coreHoldMesh.position.set(-1.2, 16.5, -0.8);
   registerMesh(coreHoldMesh, "STRUCTURAL", "CORE-SW-B2", true);
 
   // Curtain-wall matte glazing shell (G to L5)
+  const glassMat = trackMat(facadeMaterials, {
+    color: 0x64748b,
+    roughness: 0.25,
+    metalness: 0.16,
+    transparent: true,
+    opacity: 0.16,
+  });
   const facadeShell = new THREE.Mesh(new THREE.BoxGeometry(17.8, 18.5, 12.4), glassMat);
   facadeShell.position.set(0, 9.3, 0);
   registerMesh(facadeShell, "ARCHITECTURE");
 
   // 3. 3DCP R&D Wing Pavilion (East Bay)
-  const wingMat = new THREE.MeshStandardMaterial({
-    color: 0x475569,
-    emissive: 0x0f172a,
-    emissiveIntensity: 0.25,
-    roughness: 0.85,
-    metalness: 0.1,
-  });
-  const wingBase = new THREE.Mesh(new THREE.BoxGeometry(9.5, 7.6, 11.2), wingMat);
+  const wingBase = new THREE.Mesh(
+    new THREE.BoxGeometry(9.5, 7.6, 11.2),
+    trackMat(wingMats, { color: 0xdbe4ee, emissive: 0x0f172a, emissiveIntensity: 0.04, roughness: 0.84, metalness: 0.06 })
+  );
   wingBase.position.set(16.5, 3.8, -1.5);
   registerMesh(wingBase, "WING_3DCP", "WING-3DCP-RD", false);
 
-  const wingRoof = new THREE.Mesh(new THREE.BoxGeometry(10.6, 0.55, 12.0), matteConcrete.clone());
+  const wingRoof = new THREE.Mesh(
+    new THREE.BoxGeometry(10.6, 0.55, 12.0),
+    trackMat(primaryConcreteMats, { color: 0xe2e8f0, roughness: 0.85, metalness: 0.04 })
+  );
   wingRoof.position.set(16.5, 7.9, -1.5);
   registerMesh(wingRoof, "WING_3DCP", "WING-3DCP-RD", false);
 
   // 4. North Gate Weighbridge & Steel Yard (WB-HQ-2026-0608 VARIANCE_ALERT ₹72,800)
   const wbMat = new THREE.MeshStandardMaterial({
-    color: 0xf59e0b,
+    color: 0xd97706,
     emissive: 0x78350f,
-    emissiveIntensity: 0.65,
-    roughness: 0.58,
+    emissiveIntensity: 0.26,
+    roughness: 0.56,
   });
   const wbDeck = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.55, 3.4), wbMat);
   wbDeck.position.set(-14.0, 0.3, -11.5);
@@ -284,32 +330,31 @@ export function mountQctHqThreeTwin(
   registerMesh(rebarBundle, "SITE_PLANT", "WB-HQ-2026-0608", true);
 
   // 5. Perimeter Tower Crane TC-01 (IS 875 15 m/s Lockout)
-  const craneMat = new THREE.MeshStandardMaterial({
-    color: 0x94a3b8,
-    emissive: 0x1e293b,
-    emissiveIntensity: 0.25,
-    roughness: 0.55,
-    metalness: 0.45,
-  });
-  const mast = new THREE.Mesh(new THREE.BoxGeometry(1.1, 38.0, 1.1), craneMat);
+  const mast = new THREE.Mesh(
+    new THREE.BoxGeometry(1.1, 38.0, 1.1),
+    trackMat(craneMats, { color: 0x475569, emissive: 0x0f172a, emissiveIntensity: 0.05, roughness: 0.55, metalness: 0.35 })
+  );
   mast.position.set(-14.5, 19.0, 9.5);
   registerMesh(mast, "SITE_PLANT", "TC-01", false);
 
-  const jib = new THREE.Mesh(new THREE.BoxGeometry(28.0, 0.9, 1.0), craneMat.clone());
+  const jib = new THREE.Mesh(
+    new THREE.BoxGeometry(28.0, 0.9, 1.0),
+    trackMat(craneMats, { color: 0x475569, emissive: 0x0f172a, emissiveIntensity: 0.05, roughness: 0.55, metalness: 0.35 })
+  );
   jib.position.set(-4.5, 38.2, 9.5);
   registerMesh(jib, "SITE_PLANT", "TC-01", false);
 
-  // Floating beacon markers for every attested element
+  // Floating status markers
   const beacons: Array<{ mesh: THREE.Mesh; baseY: number }> = [];
   for (const el of QCT_HQ_ATTESTED_ELEMENTS) {
-    const color = STATUS_COLOR[el.status] ?? 0x38bdf8;
+    const color = STATUS_COLOR[el.status] ?? 0x0284c7;
     const beacon = new THREE.Mesh(
       new THREE.OctahedronGeometry(0.62, 0),
       new THREE.MeshStandardMaterial({
         color,
         emissive: color,
-        emissiveIntensity: 0.75,
-        roughness: 0.3,
+        emissiveIntensity: 0.35,
+        roughness: 0.32,
       })
     );
     const by = el.focusTarget[1] + 2.2;
@@ -318,6 +363,72 @@ export function mountQctHqThreeTwin(
     registerMesh(beacon, el.discipline, el.id, isBlocker);
     beacons.push({ mesh: beacon, baseY: by });
   }
+
+  const refreshSelectionEmissive = () => {
+    const isLight = currentTheme === "light";
+    for (const [elId, meshes] of elementMeshes.entries()) {
+      const selected = elId === currentSelectedId;
+      for (const m of meshes) {
+        const mat = m.material as THREE.MeshStandardMaterial;
+        if (!mat || !("emissiveIntensity" in mat)) continue;
+        if (selected) {
+          mat.emissiveIntensity = isLight ? 0.55 : 1.1;
+        } else {
+          mat.emissiveIntensity = isLight ? 0.16 : 0.42;
+        }
+      }
+    }
+  };
+
+  const applyTheme = (theme: TwinThemeMode) => {
+    currentTheme = theme;
+    const isLight = theme === "light";
+
+    const bgHex = isLight ? 0xf8fafc : 0x0b0d10;
+    scene.background = new THREE.Color(bgHex);
+    scene.fog = new THREE.FogExp2(bgHex, isLight ? 0.0055 : 0.0085);
+    renderer.toneMappingExposure = isLight ? 1.02 : 1.06;
+
+    hemiLight.color.setHex(isLight ? 0xffffff : 0xdbeafe);
+    hemiLight.groundColor.setHex(isLight ? 0xe2e8f0 : 0x18181b);
+    hemiLight.intensity = isLight ? 1.18 : 0.85;
+
+    keyLight.color.setHex(isLight ? 0xffffff : 0xf8fafc);
+    keyLight.intensity = isLight ? 1.25 : 1.45;
+
+    rimLight.color.setHex(isLight ? 0xcbd5e1 : 0x64748b);
+    rimLight.intensity = isLight ? 0.48 : 0.55;
+
+    gridLight.visible = isLight;
+    gridDark.visible = !isLight;
+
+    groundMat.color.setHex(isLight ? 0xf1f5f9 : 0x111317);
+    groundMat.opacity = isLight ? 0.84 : 0.65;
+
+    for (const m of primaryConcreteMats) m.color.setHex(isLight ? 0xe8edf3 : 0x3f434a);
+    for (const m of darkCoreMats) m.color.setHex(isLight ? 0xcbd5e1 : 0x2a2e35);
+    for (const m of futureFrameMats) {
+      m.color.setHex(isLight ? 0x94a3b8 : 0x525866);
+      m.opacity = isLight ? 0.36 : 0.32;
+    }
+    for (const m of facadeMaterials) {
+      m.color.setHex(isLight ? 0x64748b : 0x94a3b8);
+      m.opacity = xrayEnabled ? (isLight ? 0.14 : 0.15) : isLight ? 0.42 : 0.56;
+    }
+    for (const m of wingMats) {
+      m.color.setHex(isLight ? 0xdde5ee : 0x475569);
+      m.emissiveIntensity = isLight ? 0.04 : 0.22;
+    }
+    for (const m of craneMats) {
+      m.color.setHex(isLight ? 0x475569 : 0x94a3b8);
+      m.emissiveIntensity = isLight ? 0.05 : 0.24;
+    }
+    l5DeckMat.color.setHex(isLight ? 0x94a3b8 : 0x64748b);
+
+    refreshSelectionEmissive();
+  };
+
+  applyTheme(initialTheme);
 
   // Smooth camera tweening
   let tween: {
@@ -362,8 +473,7 @@ export function mountQctHqThreeTwin(
   const onPointerUp = (ev: PointerEvent) => {
     const dist = Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y);
     if (dist > 6) return;
-    const hit = resolvePick(ev);
-    callbacks.onSelect(hit);
+    callbacks.onSelect(resolvePick(ev));
   };
   const onPointerMove = (ev: PointerEvent) => {
     const hit = resolvePick(ev);
@@ -400,7 +510,7 @@ export function mountQctHqThreeTwin(
       if (p >= 1) tween = null;
     }
 
-    const pulse = Math.sin(now * 0.003) * 0.25;
+    const pulse = Math.sin(now * 0.003) * 0.22;
     for (const b of beacons) {
       b.mesh.position.y = b.baseY + pulse;
       b.mesh.rotation.y += 0.014;
@@ -426,9 +536,14 @@ export function mountQctHqThreeTwin(
     resetView() {
       animateTo(defaultCamPos, defaultTarget);
     },
+    setTheme(theme) {
+      applyTheme(theme);
+    },
     setXrayFacade(enabled) {
+      xrayEnabled = enabled;
+      const isLight = currentTheme === "light";
       for (const m of facadeMaterials) {
-        m.opacity = enabled ? 0.14 : 0.58;
+        m.opacity = enabled ? (isLight ? 0.14 : 0.15) : isLight ? 0.42 : 0.56;
         m.needsUpdate = true;
       }
     },
@@ -442,7 +557,7 @@ export function mountQctHqThreeTwin(
             m.userData._origTransparent = mat.transparent;
           }
           mat.transparent = true;
-          mat.opacity = 0.09;
+          mat.opacity = currentTheme === "light" ? 0.14 : 0.09;
         } else if (m.userData._origOpacity !== undefined) {
           mat.opacity = m.userData._origOpacity;
           mat.transparent = m.userData._origTransparent;
@@ -454,13 +569,8 @@ export function mountQctHqThreeTwin(
       disciplineGroups[discipline].visible = visible;
     },
     setSelectedHighlight(id) {
-      for (const [elId, meshes] of elementMeshes.entries()) {
-        for (const m of meshes) {
-          const mat = m.material as THREE.MeshStandardMaterial;
-          if (!mat || !("emissiveIntensity" in mat)) continue;
-          mat.emissiveIntensity = elId === id ? 1.15 : 0.45;
-        }
-      }
+      currentSelectedId = id;
+      refreshSelectionEmissive();
     },
     dispose() {
       disposed = true;

@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.2",
+    tag: "STABLE • LIVE",
+    title: "Adaptive Light/Dark 3D Studio & Silent Backend Quadmax Routing",
+    items: [
+      "Synced the QCT-HQ-01 Three.js Digital Twin to render a white architectural studio in Light Theme and matte obsidian in Dark Theme.",
+      "Kept specialist orchestration and telemetry strictly backend-only with a clean, label-free Quadmax interface inside /site/digital-twin.",
+    ],
+  },
+  {
     version: "v5.7.1",
     tag: "STABLE • LIVE",
     title: "Canonical QCT-HQ-01 IFC4 Digital Twin & 5-Level Attestation Binding",
