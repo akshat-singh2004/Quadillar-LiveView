@@ -18,6 +18,7 @@ const PROTECTED_FILES = [
   "app/safety/ptw/_ClientView.tsx",
   "app/site/gate-inward/_ClientView.tsx",
   "app/site/ndt/_ClientView.tsx",
+  "app/site/digital-twin/_ClientView.tsx",
   "app/actions/cube-actions.ts",
   "app/actions/dpr-actions.ts",
   "app/actions/labor-actions.ts",

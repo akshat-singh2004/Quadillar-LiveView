@@ -189,7 +189,7 @@ export function Sidebar() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-zinc-100 truncate">Quadillar LiveView</div>
-                  <div className="text-[10px] font-mono text-zinc-500">v5.7.0</div>
+                  <div className="text-[10px] font-mono text-zinc-500">v5.7.1</div>
                 </div>
               </div>
               <button
@@ -270,7 +270,7 @@ export function Sidebar() {
               <div className="text-xs font-semibold tracking-tight text-zinc-100 truncate">
                 Quadillar LiveView
               </div>
-              <div className="text-[10px] font-mono text-zinc-500">v5.7.0</div>
+              <div className="text-[10px] font-mono text-zinc-500">v5.7.1</div>
             </div>
           )}
         </div>

@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.1",
+    tag: "STABLE • LIVE",
+    title: "Canonical QCT-HQ-01 IFC4 Digital Twin & 5-Level Attestation Binding",
+    items: [
+      "Purged legacy Vanguard ghost twin from /site/digital-twin and locked it into the zero-ghost CI guardrail.",
+      "Generated canonical ISO-10303-21 IFC4 asset QCT_HQ_Federated_LOD400_Arch_Str_MEP.ifc (G+8 + 2B + 3DCP R&D Wing) with SHA-256 provenance, Three.js interactive spatial twin, L0-L4 attestation inspector, and inline Quadmax swarm specialist streaming.",
+    ],
+  },
+  {
     version: "v5.7.0",
     tag: "STABLE • LIVE",
     title: "Function-Mapped Quadmax Agent Swarm & Ergonomic Telemetry",
