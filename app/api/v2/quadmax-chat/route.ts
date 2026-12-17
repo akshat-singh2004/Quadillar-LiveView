@@ -6,6 +6,13 @@ import {
   extractClientIp,
   rateLimitExceededResponse,
 } from "@/lib/server/securityGuard";
+import { routeToSwarmAgent, type SwarmDispatchDecision } from "@/lib/quadmax/swarm/registry";
+import {
+  countGroundedCitations,
+  createSwarmRunId,
+  detectBoundaryDecline,
+  recordSwarmTelemetryRun,
+} from "@/lib/quadmax/swarm/telemetry";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -122,9 +129,13 @@ async function raceHedgedModels(
   models: string[],
   contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
   systemInstruction: string
-): Promise<{ winner: StreamHandle | null; attempts: Array<{ model: string; error: string }> }> {
+): Promise<{
+  winner: StreamHandle | null;
+  hedged: boolean;
+  attempts: Array<{ model: string; error: string }>;
+}> {
   const attempts: Array<{ model: string; error: string }> = [];
-  if (models.length === 0) return { winner: null, attempts };
+  if (models.length === 0) return { winner: null, hedged: false, attempts };
 
   const launch = (model: string): Promise<StreamHandle> =>
     openAndReadFirstDelta(ai, model, contents, systemInstruction, PER_MODEL_TIMEOUT_MS).catch(
@@ -140,9 +151,9 @@ async function raceHedgedModels(
   const p0 = launch(models[0]);
   if (models.length === 1) {
     try {
-      return { winner: await p0, attempts };
+      return { winner: await p0, hedged: false, attempts };
     } catch {
-      return { winner: null, attempts };
+      return { winner: null, hedged: false, attempts };
     }
   }
 
@@ -159,11 +170,12 @@ async function raceHedgedModels(
   if (hedgeTimer) clearTimeout(hedgeTimer);
 
   if (stage1.status === "ok") {
-    return { winner: stage1.handle, attempts };
+    return { winner: stage1.handle, hedged: false, attempts };
   }
 
+  const hedged = stage1.status === "hedge";
   const p1 = launch(models[1]);
-  const activeRace: Array<Promise<StreamHandle>> = stage1.status === "hedge" ? [p0, p1] : [p1];
+  const activeRace: Array<Promise<StreamHandle>> = hedged ? [p0, p1] : [p1];
 
   try {
     const winner = await firstFulfilled(activeRace);
@@ -174,7 +186,7 @@ async function raceHedgedModels(
         }
       }).catch(() => {});
     }
-    return { winner, attempts };
+    return { winner, hedged, attempts };
   } catch {
     // Fall through to remaining fallback models sequentially
   }
@@ -182,13 +194,13 @@ async function raceHedgedModels(
   for (const model of models.slice(2)) {
     try {
       const winner = await launch(model);
-      return { winner, attempts };
+      return { winner, hedged: true, attempts };
     } catch {
       // already recorded
     }
   }
 
-  return { winner: null, attempts };
+  return { winner: null, hedged: true, attempts };
 }
 
 function buildStrictSystemPrompt(opts: {
@@ -196,13 +208,24 @@ function buildStrictSystemPrompt(opts: {
   projectId: string;
   pathname: string;
   contextSummary: string;
+  dispatch: SwarmDispatchDecision;
 }): string {
   const modeLabel = opts.isSandbox
     ? "Sandbox Reference Project (QCT-HQ-01 — Quadillar ConTech Headquarters)"
     : "Authenticated Live Production Workspace";
 
+  const secondaryLine = opts.dispatch.secondary
+    ? `SUPPORTING_SPECIALIST: ${opts.dispatch.secondary.name} (${opts.dispatch.secondary.directive})`
+    : "SUPPORTING_SPECIALIST: None";
+
   return [
     "You are Quadmax, the built-in operations copilot inside Quadillar LiveView (enterprise AEC construction governance platform).",
+    "",
+    "ACTIVE SWARM SPECIALIST ASSIGNMENT:",
+    `- LEAD_SPECIALIST: ${opts.dispatch.primary.name}`,
+    `- SPECIALIST_DIRECTIVE: ${opts.dispatch.primary.directive}`,
+    `- AUTONOMY_CEILING: ${opts.dispatch.primary.autonomyCeiling}`,
+    `- ${secondaryLine}`,
     "",
     "IDENTITY & TONE:",
     "- Speak like a calm, sharp, conversational project-controls & site-operations teammate.",
@@ -306,11 +329,16 @@ export async function POST(req: NextRequest) {
     { role: "user" as const, parts: [{ text: prompt }] },
   ];
 
+  const dispatch = routeToSwarmAgent(prompt, pathname);
+  const runId = createSwarmRunId();
+  const turnsInThread = Math.floor(normalizedHistory.length / 2) + 1;
+
   const systemInstruction = buildStrictSystemPrompt({
     isSandbox,
     projectId,
     pathname,
     contextSummary,
+    dispatch,
   });
 
   const useVertexAi = process.env.GEMINI_USE_VERTEXAI === "true";
@@ -328,14 +356,36 @@ export async function POST(req: NextRequest) {
   );
 
   const startedAt = Date.now();
-  const { winner, attempts } = await raceHedgedModels(ai, models, contents, systemInstruction);
+  const { winner, hedged, attempts } = await raceHedgedModels(ai, models, contents, systemInstruction);
 
   if (!winner) {
+    recordSwarmTelemetryRun({
+      runId,
+      createdAt: new Date().toISOString(),
+      appMode: isSandbox ? "sandbox" : "production",
+      projectId: projectId || "UNSELECTED",
+      pathname,
+      agentId: dispatch.primary.id,
+      secondaryAgentId: dispatch.secondary?.id || null,
+      modelUsed: "none",
+      hedgedTriggered: hedged,
+      deterministicOnly: false,
+      ttftMs: Date.now() - startedAt,
+      totalMs: Date.now() - startedAt,
+      groundedCitations: 0,
+      turnsInThread,
+      promptChars: prompt.length,
+      responseChars: 0,
+      outcome: "error",
+      spatialFocusIds: dispatch.spatialFocusIds,
+    });
     return NextResponse.json(
       {
         ok: false,
         code: "GEMINI_STREAM_FAILED",
         rail: useVertexAi ? "vertex_express" : "ai_studio",
+        runId,
+        agentId: dispatch.primary.id,
         error: attempts[attempts.length - 1]?.error || "unavailable",
         attempts,
       },
@@ -343,10 +393,27 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const ttftMs = Date.now() - startedAt;
   const encoder = new TextEncoder();
   const readable = new ReadableStream({
     async start(controller) {
+      let fullText = winner.firstDelta;
       try {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({
+              meta: {
+                runId,
+                agentId: dispatch.primary.id,
+                agentName: dispatch.primary.name,
+                secondaryAgentId: dispatch.secondary?.id || null,
+                spatialFocusIds: dispatch.spatialFocusIds,
+                hedged,
+              },
+              model: winner.model,
+            })}\n\n`
+          )
+        );
         controller.enqueue(
           encoder.encode(
             `data: ${JSON.stringify({ delta: winner.firstDelta, model: winner.model })}\n\n`
@@ -357,13 +424,49 @@ export async function POST(req: NextRequest) {
           if (next.done) break;
           const delta = typeof next.value?.text === "string" ? next.value.text : "";
           if (!delta) continue;
+          fullText += delta;
           controller.enqueue(
             encoder.encode(`data: ${JSON.stringify({ delta, model: winner.model })}\n\n`)
           );
         }
+        const totalMs = Date.now() - startedAt;
+        const declined = detectBoundaryDecline(fullText);
+        const groundedCitations = declined ? 0 : countGroundedCitations(fullText, contextSummary);
+
+        recordSwarmTelemetryRun({
+          runId,
+          createdAt: new Date().toISOString(),
+          appMode: isSandbox ? "sandbox" : "production",
+          projectId: projectId || "UNSELECTED",
+          pathname,
+          agentId: dispatch.primary.id,
+          secondaryAgentId: dispatch.secondary?.id || null,
+          modelUsed: winner.model,
+          hedgedTriggered: hedged,
+          deterministicOnly: false,
+          ttftMs,
+          totalMs,
+          groundedCitations,
+          turnsInThread,
+          promptChars: prompt.length,
+          responseChars: fullText.length,
+          outcome: declined ? "boundary_declined" : "ok",
+          spatialFocusIds: dispatch.spatialFocusIds,
+        });
+
         controller.enqueue(
           encoder.encode(
-            `data: ${JSON.stringify({ done: true, model: winner.model, latencyMs: Date.now() - startedAt })}\n\n`
+            `data: ${JSON.stringify({
+              done: true,
+              runId,
+              agentId: dispatch.primary.id,
+              agentName: dispatch.primary.name,
+              spatialFocusIds: dispatch.spatialFocusIds,
+              model: winner.model,
+              ttftMs,
+              latencyMs: totalMs,
+              groundedCitations,
+            })}\n\n`
           )
         );
       } catch (err) {

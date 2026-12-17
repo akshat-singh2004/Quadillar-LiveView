@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.0",
+    tag: "STABLE • LIVE",
+    title: "Function-Mapped Quadmax Agent Swarm & Ergonomic Telemetry",
+    items: [
+      "Added Supervisor + 6 function-mapped specialist agents (QA-BIM, Site Physics, Materials/Cl.42, Commercial/Escrow, Schedule/EOT, Field/BSA-63) with deterministic sub-ms dispatch and spatial focus tags.",
+      "Added B0-hardened append-only swarm telemetry migration, /api/v2/swarm-telemetry endpoint (401 fail-closed in production), and automated latency/grounding/ergonomic KPI aggregation.",
+    ],
+  },
+  {
     version: "v5.6.9",
     tag: "STABLE • LIVE",
     title: "Fleet-Wide Gemini Model Chain Alignment & thinkingBudget Cleanup",
