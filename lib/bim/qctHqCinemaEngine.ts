@@ -11,7 +11,7 @@ export interface CinemaSiteOverrides {
   gateFlagged: boolean | null;
   b1VoiceHold?: boolean | null;
   droneBoostNonce: number;
-  pulseTarget?: "CRANE" | "L5" | "B1" | "GATE" | "DRONE" | null;
+  pulseTarget?: "CRANE" | "L5" | "B1" | "GATE" | "DRONE" | "QUADMAX" | null;
 }
 
 export interface QctHqCinemaEngineHandle {
@@ -50,7 +50,8 @@ const ORBIT_KEYFRAMES: Array<{
   { t: 0.38, angle: 2.28, radius: 46, camY: 34, target: [-4, 17, 3] }, // TC-01 Wind Lockout + 3DCP
   { t: 0.47, angle: 0.92, radius: 42, camY: 27, target: [4, 13, 0] }, // L4 & 3DCP Wing
   { t: 0.56, angle: 0.62, radius: 35, camY: 26, target: [2.2, 17.5, 1.5] }, // Level 5 Dual Holds (C-3 & B-2)
-  { t: 0.67, angle: -2.28, radius: 35, camY: 16, target: [-11.5, 1.5, -10.0] }, // North Gate Weighbridge (outer arc!)
+  { t: 0.65, angle: -2.28, radius: 35, camY: 16, target: [-11.5, 1.5, -10.0] },
+  { t: 0.73, angle: -1.15, radius: 44, camY: 28, target: [-4.0, 12.0, -3.5] }, // Quadmax Live Briefing (L5 + Gate both in view!) // North Gate Weighbridge (outer arc!)
   { t: 0.80, angle: 0.78, radius: 42, camY: 29, target: [2, 19, 0] }, // L5 Cleared & L6-L8
   { t: 0.96, angle: 0.68, radius: 48, camY: 30, target: [2, 13, 0] }, // Full Handover Hero Reveal
 ];
@@ -936,7 +937,7 @@ export function mountQctHqCinemaEngine(
 
     // 9. Highlighted Level 5 Attested Members (pop ONLY when held or newly cleared; blend cleanly at handover)
     const l5Active = smoothstep(0.495, 0.53, t);
-    const remediated = userDefectCleared !== null ? userDefectCleared : t >= 0.725;
+    const remediated = userDefectCleared !== null ? userDefectCleared : t >= 0.765;
     const handoverClean = t >= 0.89;
     girderC3Mesh.visible = l5Active > 0.02;
     if (girderC3Mesh.visible) {
@@ -1049,7 +1050,7 @@ export function mountQctHqCinemaEngine(
     const wbVisible = t >= 0.06 && t < 0.93;
     wbDeck.visible = wbVisible;
     wbRebarStack.visible = t >= 0.14 && t < 0.88;
-    const inSteelBreach = userGateFlagged !== null ? userGateFlagged : (t >= 0.615 && t < 0.725);
+    const inSteelBreach = userGateFlagged !== null ? userGateFlagged : (t >= 0.61 && t < 0.765);
     if (inSteelBreach) {
       wbDeckMat.color.setHex(0xf59e0b);
       wbDeckMat.emissive.setHex(0xb45309);
@@ -1419,6 +1420,9 @@ export function mountQctHqCinemaEngine(
         } else if (ov.pulseTarget === "GATE") {
           pulseOrigin.set(-14.0, 1.5, -11.5);
           pulseColorHex = ov.gateFlagged ? 0xf59e0b : 0x10b981;
+        } else if (ov.pulseTarget === "QUADMAX") {
+          pulseOrigin.set(-2.0, 15.0, -2.0);
+          pulseColorHex = 0x0ea5e9;
         } else {
           pulseOrigin.set(0, 12.0, 0);
           pulseColorHex = 0x10b981;

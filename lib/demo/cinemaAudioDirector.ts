@@ -7,21 +7,76 @@ export interface SpeechProgressEvent {
   words: string[];
   activeWordIndex: number;
   speaking: boolean;
-  source: "NARRATOR" | "INGRESS";
+  source: "NARRATOR" | "INGRESS" | "QUADMAX_Q" | "QUADMAX_A";
   language: SpokenLang;
+}
+
+export function sanitizeForSpeech(raw: string): string {
+  return raw
+    .replace(/→|->|=>/g, " to ")
+    .replace(/[•·✓✔●]/g, ", ")
+    .replace(/₹\s*([0-9.,]+)\s*Cr\b/gi, "$1 crore rupees")
+    .replace(/₹\s*([0-9.,]+)\s*L\b/gi, "$1 lakh rupees")
+    .replace(/₹\s*([0-9.,]+)\s*K\b/gi, "$1 thousand rupees")
+    .replace(/₹\s*([0-9,]+)/g, "$1 rupees")
+    .replace(/\bm³\b/g, " cubic meters")
+    .replace(/\bm\/s\b/gi, " meters per second")
+    .replace(/\bkm\/s\b/gi, " kilometers per second")
+    .replace(/(\d+)\s*mm\b/gi, "$1 millimeters")
+    .replace(/(\d+)\s*kg\b/gi, "$1 kilograms")
+    .replace(/\bTC-01\b/g, "T C 0 1")
+    .replace(/\bWB-0608\b/g, "W B 0 6 0 8")
+    .replace(/\bRA-BILL-06\b/gi, "R A Bill 0 6")
+    .replace(/\bRA Bill 06\b/gi, "R A Bill 0 6")
+    .replace(/\bQCT-HQ-01\b/g, "Q C T H Q 0 1")
+    .replace(/\b3DCP\b/g, "3D printed")
+    .replace(/\bB1\b/g, "B 1")
+    .replace(/\bB2\b/g, "B 2")
+    .replace(/\bA-1\b/g, "A 1")
+    .replace(/\bC-3\b/g, "C 3")
+    .replace(/\bL5\b/g, "Floor 5")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export class CinemaAudioDirector {
   private generation = 0;
   private settleTimer: ReturnType<typeof setTimeout> | null = null;
+  private watchdogTimer: ReturnType<typeof setTimeout> | null = null;
   private fallbackTicker: ReturnType<typeof setInterval> | null = null;
   private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
   private audioCtx: AudioContext | null = null;
   private activeRecognition: { stop: () => void } | null = null;
+  private cachedVoices: SpeechSynthesisVoice[] = [];
+  private voicesBound = false;
 
   private muted = false;
-  private volume = 0.9;
+  private volume = 0.92;
   private speaking = false;
+
+  constructor() {
+    this.bindVoices();
+  }
+
+  private bindVoices() {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const load = () => {
+      const list = window.speechSynthesis.getVoices();
+      if (list && list.length > 0) this.cachedVoices = list;
+    };
+    load();
+    if (!this.voicesBound) {
+      this.voicesBound = true;
+      window.speechSynthesis.addEventListener?.("voiceschanged", load);
+    }
+  }
+
+  hasHindiVoice(): boolean {
+    this.bindVoices();
+    return this.cachedVoices.some(
+      (v) => v.lang.toLowerCase().startsWith("hi") || /hindi|swara|madhur/i.test(v.name)
+    );
+  }
 
   setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
@@ -32,8 +87,8 @@ export class CinemaAudioDirector {
     if (muted) this.cancelSpeechOnly();
   }
 
-  isMuted(): boolean {
-    return this.muted;
+  isSpeaking(): boolean {
+    return this.speaking;
   }
 
   private getAudioCtx(): AudioContext | null {
@@ -54,7 +109,7 @@ export class CinemaAudioDirector {
     }
   }
 
-  playCue(kind: "mic_start" | "ingress_done" | "alert") {
+  playCue(kind: "mic_start" | "ingress_done" | "alert" | "quadmax") {
     if (this.muted || this.volume <= 0.02) return;
     const ctx = this.getAudioCtx();
     if (!ctx) return;
@@ -79,34 +134,56 @@ export class CinemaAudioDirector {
     };
 
     if (kind === "mic_start") {
-      playTone(660, 0, 0.09, 0.09);
-      playTone(880, 0.09, 0.11, 0.09);
+      playTone(620, 0, 0.09, 0.08);
+      playTone(840, 0.09, 0.11, 0.08);
     } else if (kind === "ingress_done") {
-      playTone(587.33, 0, 0.1, 0.1);
-      playTone(880, 0.09, 0.16, 0.11);
+      playTone(587.33, 0, 0.09, 0.09);
+      playTone(880, 0.09, 0.16, 0.1);
+    } else if (kind === "quadmax") {
+      playTone(523.25, 0, 0.08, 0.08);
+      playTone(659.25, 0.08, 0.08, 0.08);
+      playTone(783.99, 0.16, 0.14, 0.09);
     } else {
-      playTone(440, 0, 0.12, 0.08);
+      playTone(440, 0, 0.11, 0.08);
       playTone(349.23, 0.11, 0.14, 0.08);
     }
   }
 
-  private pickVoice(lang: SpokenLang): SpeechSynthesisVoice | null {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
-    const voices = window.speechSynthesis.getVoices();
+  private pickVoice(lang: SpokenLang, source: SpeechProgressEvent["source"]): SpeechSynthesisVoice | null {
+    this.bindVoices();
+    const voices = this.cachedVoices;
     if (!voices || voices.length === 0) return null;
 
     if (lang === "hi") {
       return (
+        voices.find((v) => /swara|madhur|hemant|kalpana/i.test(v.name) && v.lang.toLowerCase().startsWith("hi")) ||
         voices.find((v) => v.lang.toLowerCase().startsWith("hi")) ||
         voices.find((v) => /hindi/i.test(v.name)) ||
-        voices.find((v) => v.lang.toLowerCase().includes("in")) ||
+        voices.find((v) => v.lang.toLowerCase() === "en-in") ||
         voices[0]
       );
     }
+
+    // Prioritize natural Indian English voices so tempo & cadence feel grounded in India
+    const preferFemale = source === "QUADMAX_A";
+    const enInVoices = voices.filter(
+      (v) => v.lang.toLowerCase() === "en-in" || /india/i.test(v.name)
+    );
+    if (enInVoices.length > 0) {
+      if (preferFemale) {
+        return (
+          enInVoices.find((v) => /neerja|heera|veena|google/i.test(v.name)) ||
+          enInVoices[0]
+        );
+      }
+      return (
+        enInVoices.find((v) => /prabhat|ravi|rishi|neerja|heera|google/i.test(v.name)) ||
+        enInVoices[0]
+      );
+    }
+
     return (
-      voices.find((v) => v.lang.toLowerCase() === "en-in" && /natural|google|heera|ravi|neerja/i.test(v.name)) ||
-      voices.find((v) => v.lang.toLowerCase() === "en-in") ||
-      voices.find((v) => v.lang.toLowerCase().startsWith("en-gb")) ||
+      voices.find((v) => v.lang.toLowerCase().startsWith("en-us") && /natural|google|aria|guy/i.test(v.name)) ||
       voices.find((v) => v.lang.toLowerCase().startsWith("en")) ||
       voices[0]
     );
@@ -116,6 +193,10 @@ export class CinemaAudioDirector {
     if (this.settleTimer) {
       clearTimeout(this.settleTimer);
       this.settleTimer = null;
+    }
+    if (this.watchdogTimer) {
+      clearTimeout(this.watchdogTimer);
+      this.watchdogTimer = null;
     }
     if (this.fallbackTicker) {
       clearInterval(this.fallbackTicker);
@@ -146,19 +227,22 @@ export class CinemaAudioDirector {
   }
 
   /**
-   * Speaks text glitch-free with word-by-word live transcription callbacks.
-   * Even when muted or when Web Speech is unavailable, runs a smooth timed transcript pass!
+   * Speaks cleanly with Indian-accent voice priority, calm tempo, and live word-by-word captions.
+   * Never cuts itself off prematurely; runs calibrated visual captions when muted.
    */
   speak(opts: {
-    text: string;
+    displayText: string;
+    spokenText?: string;
     language: SpokenLang;
-    source: "NARRATOR" | "INGRESS";
+    source: SpeechProgressEvent["source"];
     rate?: number;
+    pitch?: number;
     onProgress: (ev: SpeechProgressEvent) => void;
     onDone?: () => void;
   }) {
-    const cleanText = opts.text.trim();
-    const words = cleanText.split(/\s+/).filter(Boolean);
+    const cleanDisplay = opts.displayText.trim();
+    const speechBody = sanitizeForSpeech(opts.spokenText || cleanDisplay);
+    const words = cleanDisplay.split(/\s+/).filter(Boolean);
     if (words.length === 0) {
       opts.onDone?.();
       return;
@@ -167,13 +251,14 @@ export class CinemaAudioDirector {
     const gen = ++this.generation;
     this.cancelSpeechOnly();
 
-    const rate = opts.rate ?? 1.04;
-    const msPerWord = Math.max(150, Math.round(310 / rate));
+    const rate = opts.rate ?? 0.88;
+    const msPerWord = Math.max(210, Math.round(355 / rate));
 
     const runSilentTranscriptPass = () => {
       let idx = 0;
+      this.speaking = true;
       opts.onProgress({
-        text: cleanText,
+        text: cleanDisplay,
         words,
         activeWordIndex: 0,
         speaking: true,
@@ -187,9 +272,10 @@ export class CinemaAudioDirector {
         }
         idx++;
         if (idx >= words.length) {
+          this.speaking = false;
           this.clearTimers();
           opts.onProgress({
-            text: cleanText,
+            text: cleanDisplay,
             words,
             activeWordIndex: words.length - 1,
             speaking: false,
@@ -200,7 +286,7 @@ export class CinemaAudioDirector {
           return;
         }
         opts.onProgress({
-          text: cleanText,
+          text: cleanDisplay,
           words,
           activeWordIndex: idx,
           speaking: true,
@@ -221,21 +307,26 @@ export class CinemaAudioDirector {
       return;
     }
 
-    // 35ms settle delay after cancel() eliminates Chrome's silent-drop glitch
+    this.speaking = true;
+
     this.settleTimer = setTimeout(() => {
       if (gen !== this.generation) return;
 
       try {
-        const utter = new SpeechSynthesisUtterance(cleanText);
+        const utter = new SpeechSynthesisUtterance(speechBody);
         utter.lang = opts.language === "hi" ? "hi-IN" : "en-IN";
         utter.rate = rate;
+        utter.pitch = opts.pitch ?? 1.0;
         utter.volume = this.volume;
-        const voice = this.pickVoice(opts.language);
-        if (voice) utter.voice = voice;
+        const voice = this.pickVoice(opts.language, opts.source);
+        if (voice) {
+          utter.voice = voice;
+          utter.lang = voice.lang;
+        }
 
-        let sawNativeBoundary = false;
-        let currentIdx = 0;
+        let started = false;
         let finished = false;
+        let currentIdx = 0;
 
         const finishOnce = () => {
           if (finished || gen !== this.generation) return;
@@ -243,7 +334,7 @@ export class CinemaAudioDirector {
           this.speaking = false;
           this.clearTimers();
           opts.onProgress({
-            text: cleanText,
+            text: cleanDisplay,
             words,
             activeWordIndex: words.length - 1,
             speaking: false,
@@ -253,20 +344,17 @@ export class CinemaAudioDirector {
           opts.onDone?.();
         };
 
-        // Pre-compute word start offsets for exact onboundary mapping
-        const wordOffsets: number[] = [];
-        let cursor = 0;
-        for (const w of words) {
-          const found = cleanText.indexOf(w, cursor);
-          wordOffsets.push(found >= 0 ? found : cursor);
-          cursor = (found >= 0 ? found : cursor) + w.length;
-        }
-
         utter.onstart = () => {
           if (gen !== this.generation) return;
+          started = true;
           this.speaking = true;
+          if (this.watchdogTimer) {
+            clearTimeout(this.watchdogTimer);
+            this.watchdogTimer = null;
+          }
+
           opts.onProgress({
-            text: cleanText,
+            text: cleanDisplay,
             words,
             activeWordIndex: 0,
             speaking: true,
@@ -274,13 +362,13 @@ export class CinemaAudioDirector {
             language: opts.language,
           });
 
-          // Smooth fallback ticker in case OS voice (e.g. hi-IN) doesn't fire onboundary
+          // Smooth word-march ticker synced to calm rate across all OS voices (including hi-IN & Hinglish)
           this.fallbackTicker = setInterval(() => {
-            if (gen !== this.generation || sawNativeBoundary) return;
+            if (gen !== this.generation || finished) return;
             if (currentIdx < words.length - 1) {
               currentIdx++;
               opts.onProgress({
-                text: cleanText,
+                text: cleanDisplay,
                 words,
                 activeWordIndex: currentIdx,
                 speaking: true,
@@ -290,7 +378,7 @@ export class CinemaAudioDirector {
             }
           }, msPerWord);
 
-          // Chrome 15s speech freeze guard
+          // Chrome/Edge long-utterance keepalive
           this.keepAliveTimer = setInterval(() => {
             if (gen !== this.generation || !this.speaking) return;
             try {
@@ -304,47 +392,34 @@ export class CinemaAudioDirector {
           }, 9500);
         };
 
-        utter.onboundary = (ev) => {
-          if (gen !== this.generation) return;
-          sawNativeBoundary = true;
-          const charIdx = ev.charIndex ?? 0;
-          let matched = 0;
-          for (let i = 0; i < wordOffsets.length; i++) {
-            if (wordOffsets[i] <= charIdx) matched = i;
-            else break;
-          }
-          currentIdx = matched;
-          opts.onProgress({
-            text: cleanText,
-            words,
-            activeWordIndex: matched,
-            speaking: true,
-            source: opts.source,
-            language: opts.language,
-          });
-        };
-
         utter.onend = finishOnce;
-        utter.onerror = finishOnce;
+        utter.onerror = (ev) => {
+          // Ignore intentional cancellations from a newer generation
+          if (gen !== this.generation) return;
+          if (ev.error === "interrupted" || ev.error === "canceled") return;
+          finishOnce();
+        };
 
         window.speechSynthesis.speak(utter);
 
-        // Safety watchdog: if browser blocks autoplay silently (onstart never fires within 450ms), fall back to smooth visual captions
-        setTimeout(() => {
-          if (gen === this.generation && !this.speaking && !finished) {
+        // Generous 2200ms watchdog: ONLY falls back if browser truly blocked autoplay and speechSynthesis isn't speaking
+        this.watchdogTimer = setTimeout(() => {
+          if (
+            gen === this.generation &&
+            !started &&
+            !finished &&
+            !window.speechSynthesis.speaking
+          ) {
             this.cancelSpeechOnly();
             runSilentTranscriptPass();
           }
-        }, 450);
+        }, 2200);
       } catch {
         runSilentTranscriptPass();
       }
-    }, 35);
+    }, 60);
   }
 
-  /**
-   * Optional real browser microphone recognition for live stage demos (English / Hindi / Hinglish).
-   */
   startLiveMic(opts: {
     language: SpokenLang;
     onInterim: (text: string) => void;
@@ -356,7 +431,7 @@ export class CinemaAudioDirector {
       (window as unknown as { SpeechRecognition?: new () => unknown }).SpeechRecognition ||
       (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
     if (!SpeechRec) {
-      opts.onError("Browser mic API unavailable — playing sample voice note instead.");
+      opts.onError("Mic API unavailable");
       return false;
     }
 
@@ -403,7 +478,7 @@ export class CinemaAudioDirector {
         this.activeRecognition = null;
         if (!resolved) {
           resolved = true;
-          opts.onError(ev.error || "Mic capture stopped");
+          opts.onError(ev.error || "Mic stopped");
         }
       };
 
@@ -412,7 +487,7 @@ export class CinemaAudioDirector {
         if (!resolved) {
           resolved = true;
           if (latest) opts.onFinal(latest);
-          else opts.onError("No speech detected — try speaking closer or tap Record Voice Note.");
+          else opts.onError("No speech detected");
         }
       };
 
@@ -420,7 +495,7 @@ export class CinemaAudioDirector {
       rec.start();
       return true;
     } catch {
-      opts.onError("Could not start microphone.");
+      opts.onError("Mic start error");
       return false;
     }
   }

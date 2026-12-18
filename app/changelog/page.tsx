@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.5",
+    tag: "STABLE • LIVE",
+    title: "Speech-Paced Indian Voice Director, Self-Demonstrating Hinglish/Hindi Ingress & Live Quadmax AI Glimpse",
+    items: [
+      "Rebuilt cinema sequencer to pace each beat cleanly to speech completion at a calm Indian-accent tempo (0.85x), eliminating mid-sentence cutoffs, watchdog truncation, and literal symbol reading.",
+      "Added hands-free self-demonstrating Voice Ingress #1 (Hinglish Basement B1 hold) and Voice Ingress #2 (Hindi North Gate steel shortage) with animated button taps and real 3D shockwave effects.",
+      "Added Step 10 Live Quadmax AI Briefing where the Owner queries RA-BILL-06 holds and steel deviations aloud and Quadmax answers live while highlighting Floor 5 and North Gate in 3D.",
+    ],
+  },
+  {
     version: "v5.8.4",
     tag: "STABLE • LIVE",
     title: "Background Voice Director, Live Word-by-Word Transcriptions & Dual Multilingual Audio Ingress",
