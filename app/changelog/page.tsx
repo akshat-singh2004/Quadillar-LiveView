@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.4",
+    tag: "STABLE • LIVE",
+    title: "Background Voice Director, Live Word-by-Word Transcriptions & Dual Multilingual Audio Ingress",
+    items: [
+      "Added glitch-free CinemaAudioDirector with monotonic utterance guards, live word-by-word highlighted captions, volume/mute/replay controls, and acoustic cue chimes that narrate the entire 540-day build and verbally prompt interactive checkpoints.",
+      "Added /api/v2/cinema-narration backend multilingual parser and 2 live English/Hindi/Hinglish Audio Ingress checkpoints (Basement B1 leak hold & North Gate 560kg steel deduction) with real-time 3D site shockwaves and optional live microphone capture.",
+    ],
+  },
+  {
     version: "v5.8.3",
     tag: "STABLE • LIVE",
     title: "Guided Auto-Pause Interactive Checkpoints, Tall Portrait Phone & Zero-Gap Fullscreen Layout",

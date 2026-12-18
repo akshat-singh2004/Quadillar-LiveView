@@ -4,11 +4,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ArrowRight,
   Maximize2,
+  Mic,
   Minimize2,
   Pause,
   Play,
   RotateCcw,
   Sparkles,
+  Volume1,
   Volume2,
   VolumeX,
   Zap,
@@ -23,9 +25,16 @@ import { getTimelineStamp } from "@/lib/demo/cinemaTimelineData";
 import {
   CINEMA_STORY_BEATS,
   getActiveStoryBeat,
+  getNarratorScriptForBeat,
   SIMPLE_CHAPTER_BUTTONS,
+  VOICE_INGRESS_BY_BEAT,
   type DeviceSiteAction,
 } from "@/lib/demo/cinemaStoryBeats";
+import {
+  CinemaAudioDirector,
+  type SpeechProgressEvent,
+  type SpokenLang,
+} from "@/lib/demo/cinemaAudioDirector";
 import {
   StakeholderDeviceStage,
   type GuidedCheckpointPrompt,
@@ -39,29 +48,42 @@ interface ProjectLifecycleTimelapseProps {
   onStageChange?: (stageIndex: number, focusElementId: QctHqElementId | null) => void;
 }
 
-const BASE_LOOP_DURATION_SEC = 68;
+const BASE_LOOP_DURATION_SEC = 74;
 
 const GUIDED_CHECKPOINTS: Array<GuidedCheckpointPrompt & { triggerT: number }> = [
   {
     beatId: "beat-03-b1-halt",
-    triggerT: 0.145,
+    triggerT: 0.142,
     targetDevice: "PHONE",
-    headline: "TRY IT LIVE (1 of 3) • BASEMENT LEAK",
-    instruction: "Tap 'Approve Fix in 3D' on the Site Phone below to clear the Basement B1 hold and watch the 3D site turn green.",
+    isVoiceIngress: true,
+    headline: "VOICE INGRESS 1 of 2 • BASEMENT LEAK",
+    instruction:
+      "Pick English, हिन्दी, or Hinglish on the Phone and tap 'Record Voice Note' (or speak into your real mic) to pause the basement pour in 3D.",
   },
   {
     beatId: "beat-06-wind-lock",
     triggerT: 0.372,
     targetDevice: "WATCH",
-    headline: "TRY IT LIVE (2 of 3) • CRANE WIND STOP",
-    instruction: "Tap the Owner Watch button below to unlock or freeze Tower Crane TC-01 directly on the 3D site.",
+    headline: "TRY WATCH CONTROL • CRANE WIND STOP",
+    instruction:
+      "Tap the Owner Watch button below to freeze or resume Tower Crane TC-01 directly on the 3D site.",
   },
   {
     beatId: "beat-08-l5-holds",
     triggerT: 0.545,
     targetDevice: "PHONE",
-    headline: "TRY IT LIVE (3 of 3) • FLOOR 5 HOLD",
-    instruction: "Tap 'Approve Fix in 3D' on the Phone below to fix Floor 5 in 3D and switch the Office PC from PAYOUT LOCKED to SAFE TO PAY.",
+    headline: "TRY PHONE APPROVAL • FLOOR 5 HOLD",
+    instruction:
+      "Tap 'Approve Fix in 3D' on the Phone below to turn Floor 5 green and switch the Office PC from PAYOUT LOCKED to SAFE TO PAY.",
+  },
+  {
+    beatId: "beat-09-steel-audit",
+    triggerT: 0.652,
+    targetDevice: "PHONE",
+    isVoiceIngress: true,
+    headline: "VOICE INGRESS 2 of 2 • STEEL SHORTAGE",
+    instruction:
+      "Pick English, हिन्दी, or Hinglish on the Phone and tap 'Record Voice Note' to trigger the 3D North Gate alarm and deduct ₹72,800 automatically.",
   },
 ];
 
@@ -112,8 +134,9 @@ export function ProjectLifecycleTimelapse({
   const sectionRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<QctHqCinemaEngineHandle | null>(null);
+  const audioRef = useRef<CinemaAudioDirector | null>(null);
   const lastChapterRef = useRef<number>(initialStage);
-  const lastSpokenBeatRef = useRef<string | null>(null);
+  const lastNarratedKeyRef = useRef<string | null>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const droneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -127,15 +150,32 @@ export function ProjectLifecycleTimelapse({
   const startFocus = SIMPLE_CHAPTER_BUTTONS[initialStage]?.tFocus ?? 0.005;
   const [progress, setProgress] = useState<number>(initialStage === 0 ? 0.005 : startFocus);
   const [playing, setPlaying] = useState<boolean>(autoPlay);
-  const [voiceOn, setVoiceOn] = useState<boolean>(false);
   const [speed, setSpeed] = useState<1 | 2 | 0.5>(1);
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
 
-  // Interactive Phone/Watch -> 3D Site Control + Guided Checkpoint Pause State
+  // Audio Director & Live Transcription State
+  const [narratorEnabled, setNarratorEnabled] = useState<boolean>(true);
+  const [volumeLevel, setVolumeLevel] = useState<0 | 0.5 | 1>(1);
+  const [liveTranscript, setLiveTranscript] = useState<SpeechProgressEvent | null>(null);
+
+  // Multilingual Audio Ingress State (English / Hindi / Hinglish)
+  const [ingressLang, setIngressLang] = useState<SpokenLang>("hinglish");
+  const [ingressRecording, setIngressRecording] = useState<boolean>(false);
+  const [ingressRealMic, setIngressRealMic] = useState<boolean>(false);
+  const [ingressLiveText, setIngressLiveText] = useState<string>("");
+  const [completedIngressBeats, setCompletedIngressBeats] = useState<string[]>([]);
+  const [parsedIngressSummary, setParsedIngressSummary] = useState<{
+    location: string;
+    issue: string;
+    impact: string;
+  } | null>(null);
+
+  // Interactive Phone/Watch -> 3D Site Control + Guided Checkpoint State
   const [craneLocked, setCraneLocked] = useState<boolean | null>(null);
   const [defectCleared, setDefectCleared] = useState<boolean | null>(null);
   const [gateFlagged, setGateFlagged] = useState<boolean | null>(null);
+  const [b1VoiceHold, setB1VoiceHold] = useState<boolean | null>(null);
   const [droneBoostNonce, setDroneBoostNonce] = useState<number>(0);
   const [droneBoostActive, setDroneBoostActive] = useState<boolean>(false);
   const [liveEffectBanner, setLiveEffectBanner] = useState<string | null>(null);
@@ -153,6 +193,33 @@ export function ProjectLifecycleTimelapse({
     return Math.max(0, Math.min(100, Math.round(((progress - beat.tStart) / span) * 100)));
   }, [progress, beat.tStart, beat.tEnd]);
 
+  // Initialize Glitch-Free Audio Director once
+  useEffect(() => {
+    const dir = new CinemaAudioDirector();
+    dir.setVolume(volumeLevel);
+    dir.setMuted(!narratorEnabled || volumeLevel === 0);
+    audioRef.current = dir;
+    return () => {
+      dir.dispose();
+      audioRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    audioRef.current?.setVolume(volumeLevel);
+    audioRef.current?.setMuted(!narratorEnabled || volumeLevel === 0);
+  }, [narratorEnabled, volumeLevel]);
+
+  // Pause audio cleanly if browser tab is hidden
+  useEffect(() => {
+    const onVis = () => {
+      if (document.hidden) audioRef.current?.stop();
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
   // Auto-sync Light/Dark theme
   useEffect(() => {
     if (theme !== "auto") {
@@ -167,39 +234,49 @@ export function ProjectLifecycleTimelapse({
     return () => obs.disconnect();
   }, [theme]);
 
-  // Browser Voiceover Narrator
-  const stopSpeech = useCallback(() => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-  }, []);
+  // Background Voice Director: narrates every beat & verbally prompts every interactive checkpoint (never glitches or overlaps!)
+  const speakBeatOrPrompt = useCallback(
+    (force = false) => {
+      if (!audioRef.current || ingressRecording) return;
+      if (!playing && !activeCheckpoint && !force) {
+        audioRef.current.stop();
+        return;
+      }
+
+      const ingressSpec = VOICE_INGRESS_BY_BEAT[beat.id];
+      const key = activeCheckpoint ? `cp:${activeCheckpoint.beatId}` : `beat:${beat.id}`;
+      if (!force && lastNarratedKeyRef.current === key) return;
+      lastNarratedKeyRef.current = key;
+
+      const textToSpeak = activeCheckpoint
+        ? activeCheckpoint.isVoiceIngress && ingressSpec
+          ? ingressSpec.narratorPrompt
+          : activeCheckpoint.instruction
+        : getNarratorScriptForBeat(beat);
+
+      audioRef.current.speak({
+        text: textToSpeak,
+        language: "en",
+        source: "NARRATOR",
+        rate: speed === 2 ? 1.18 : speed === 0.5 ? 0.92 : 1.04,
+        onProgress: (ev) => setLiveTranscript(ev),
+      });
+    },
+    [beat, playing, activeCheckpoint, ingressRecording, speed]
+  );
 
   useEffect(() => {
-    if (!voiceOn || (!playing && !activeCheckpoint)) {
-      stopSpeech();
-      lastSpokenBeatRef.current = null;
-      return;
-    }
-    const speakKey = activeCheckpoint ? `cp-${activeCheckpoint.beatId}` : beat.id;
-    if (lastSpokenBeatRef.current === speakKey) return;
-    lastSpokenBeatRef.current = speakKey;
+    speakBeatOrPrompt(false);
+  }, [speakBeatOrPrompt]);
 
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-      const text = activeCheckpoint ? activeCheckpoint.instruction : beat.nowHappening;
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = "en-IN";
-      utter.rate = speed === 2 ? 1.2 : speed === 0.5 ? 0.92 : 1.04;
-      window.speechSynthesis.speak(utter);
-    }
-  }, [voiceOn, playing, activeCheckpoint, beat.id, beat.nowHappening, speed, stopSpeech]);
-
-  useEffect(() => () => {
-    stopSpeech();
-    if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-    if (droneTimerRef.current) clearTimeout(droneTimerRef.current);
-    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-  }, [stopSpeech]);
+  useEffect(
+    () => () => {
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      if (droneTimerRef.current) clearTimeout(droneTimerRef.current);
+      if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    },
+    []
+  );
 
   // Native Fullscreen exit sync
   useEffect(() => {
@@ -261,10 +338,14 @@ export function ProjectLifecycleTimelapse({
       setCraneLocked(null);
       setDefectCleared(null);
       setGateFlagged(null);
+      setB1VoiceHold(null);
+      setIngressLiveText("");
+      setParsedIngressSummary(null);
       engineRef.current?.setSiteOverrides({
         craneLocked: null,
         defectCleared: null,
         gateFlagged: null,
+        b1VoiceHold: null,
         droneBoostNonce,
         pulseTarget: null,
       });
@@ -272,7 +353,7 @@ export function ProjectLifecycleTimelapse({
     }
   }, [progress, beat.chapterIndex, droneBoostNonce, onStageChange]);
 
-  // Smooth 60fps playback with 3 Guided Auto-Pause Checkpoints (pauses cleanly so viewer can tap Phone/Watch!)
+  // Smooth 60fps playback with 4 Guided Checkpoints (including 2 Multilingual Voice Ingress moments)
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
@@ -285,7 +366,6 @@ export function ProjectLifecycleTimelapse({
         setProgress((prev) => {
           const next = prev + (dtSec * speed) / BASE_LOOP_DURATION_SEC;
 
-          // Check if playback just crossed one of the 3 definitive Guided Checkpoints
           for (const cp of GUIDED_CHECKPOINTS) {
             if (
               prev < cp.triggerT &&
@@ -297,6 +377,7 @@ export function ProjectLifecycleTimelapse({
               setActiveCheckpoint({
                 beatId: cp.beatId,
                 targetDevice: cp.targetDevice,
+                isVoiceIngress: cp.isVoiceIngress,
                 headline: cp.headline,
                 instruction: cp.instruction,
               });
@@ -306,6 +387,7 @@ export function ProjectLifecycleTimelapse({
 
           if (next >= 1) {
             triggeredCheckpointsRef.current.clear();
+            setCompletedIngressBeats([]);
             return 0.002;
           }
           return next;
@@ -317,13 +399,169 @@ export function ProjectLifecycleTimelapse({
     return () => cancelAnimationFrame(rafId);
   }, [playing, speed]);
 
+  const showToast = useCallback((msg: string) => {
+    setLiveEffectBanner(msg);
+    if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+    bannerTimerRef.current = setTimeout(() => setLiveEffectBanner(null), 5400);
+  }, []);
+
+  const scheduleAutoResumeIfCheckpoint = useCallback(() => {
+    if (!activeCheckpoint) return;
+    setActiveCheckpoint(null);
+    setResumingAfterAction(true);
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+    resumeTimerRef.current = setTimeout(() => {
+      setResumingAfterAction(false);
+      setPlaying(true);
+    }, 2800);
+  }, [activeCheckpoint]);
+
+  // Execute Multilingual Audio Ingress -> Backend /api/v2/cinema-narration -> Real 3D & Screen Impact!
+  const finalizeVoiceIngress = useCallback(
+    async (spokenText: string, lang: SpokenLang, beatId: string) => {
+      setIngressRecording(false);
+      setIngressRealMic(false);
+      audioRef.current?.playCue("ingress_done");
+
+      let extracted = {
+        location: beatId === "beat-09-steel-audit" ? "North Gate Weighbridge (WB-0608)" : "Basement B1 • Grid A-1",
+        issue: beatId === "beat-09-steel-audit" ? "-560 kg (-2.84%) Steel Shortage" : "18mm Waterproof Seal Shift",
+        impact:
+          beatId === "beat-09-steel-audit"
+            ? "₹72,800 Auto-Deducted & Entry Held in 3D"
+            : "Basement B1 Pour Locked in 3D • Leak Prevented",
+      };
+
+      try {
+        const res = await fetch("/api/v2/cinema-narration", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ transcript: spokenText, language: lang, beatId }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            extracted?: { location?: string; issue?: string; impact?: string };
+          };
+          if (data.extracted?.impact) {
+            extracted = {
+              location: data.extracted.location || extracted.location,
+              issue: data.extracted.issue || extracted.issue,
+              impact: data.extracted.impact,
+            };
+          }
+        }
+      } catch {
+        // Clean deterministic fallback already prepared
+      }
+
+      setParsedIngressSummary(extracted);
+      setCompletedIngressBeats((prev) => (prev.includes(beatId) ? prev : [...prev, beatId]));
+
+      // Apply unmistakable live 3D site reaction!
+      if (beatId === "beat-09-steel-audit") {
+        setGateFlagged(true);
+        engineRef.current?.setSiteOverrides({
+          craneLocked,
+          defectCleared,
+          gateFlagged: true,
+          b1VoiceHold,
+          droneBoostNonce,
+          pulseTarget: "GATE",
+        });
+        showToast(`Voice Ingress (${lang.toUpperCase()}) → North Gate ANPR Fired & ₹72,800 Deducted!`);
+      } else {
+        setB1VoiceHold(true);
+        setDefectCleared(false);
+        engineRef.current?.setSiteOverrides({
+          craneLocked,
+          defectCleared: false,
+          gateFlagged,
+          b1VoiceHold: true,
+          droneBoostNonce,
+          pulseTarget: "B1",
+        });
+        showToast(`Voice Ingress (${lang.toUpperCase()}) → Basement B1 Pour Paused in 3D!`);
+      }
+
+      scheduleAutoResumeIfCheckpoint();
+    },
+    [craneLocked, defectCleared, gateFlagged, b1VoiceHold, droneBoostNonce, showToast, scheduleAutoResumeIfCheckpoint]
+  );
+
+  const handleTriggerVoiceIngress = useCallback(
+    (useRealMic: boolean) => {
+      const spec = VOICE_INGRESS_BY_BEAT[beat.id];
+      if (!spec || !audioRef.current) return;
+
+      setPlaying(false);
+      setIngressRecording(true);
+      setParsedIngressSummary(null);
+
+      const sampleText = spec.samples[ingressLang];
+
+      const runSimulatedVoice = () => {
+        setIngressRealMic(false);
+        audioRef.current?.playCue("mic_start");
+        setIngressLiveText("");
+        audioRef.current?.speak({
+          text: sampleText,
+          language: ingressLang,
+          source: "INGRESS",
+          rate: 1.06,
+          onProgress: (ev) => {
+            setLiveTranscript(ev);
+            setIngressLiveText(ev.words.slice(0, ev.activeWordIndex + 1).join(" "));
+          },
+          onDone: () => {
+            void finalizeVoiceIngress(sampleText, ingressLang, beat.id);
+          },
+        });
+      };
+
+      if (useRealMic) {
+        setIngressRealMic(true);
+        setIngressLiveText("Speak now in English, Hindi, or Hinglish...");
+        const started = audioRef.current.startLiveMic({
+          language: ingressLang,
+          onInterim: (txt) => {
+            setIngressLiveText(txt);
+            const words = txt.split(/\s+/).filter(Boolean);
+            setLiveTranscript({
+              text: txt,
+              words,
+              activeWordIndex: Math.max(0, words.length - 1),
+              speaking: true,
+              source: "INGRESS",
+              language: ingressLang,
+            });
+          },
+          onFinal: (txt) => {
+            setIngressLiveText(txt);
+            void finalizeVoiceIngress(txt, ingressLang, beat.id);
+          },
+          onError: () => {
+            // Smooth fallback to realistic spoken multilingual sample so demo NEVER stalls on stage!
+            runSimulatedVoice();
+          },
+        });
+        if (!started) runSimulatedVoice();
+      } else {
+        runSimulatedVoice();
+      }
+    },
+    [beat.id, ingressLang, finalizeVoiceIngress]
+  );
+
   const handleSkipCheckpoint = useCallback(() => {
+    audioRef.current?.stop();
+    setIngressRecording(false);
+    setIngressRealMic(false);
     setActiveCheckpoint(null);
     setResumingAfterAction(false);
     setPlaying(true);
   }, []);
 
-  // Handle Live Phone / Watch -> 3D Construction Site Commands!
+  // Standard Phone / Watch -> 3D Site Controls
   const handleDeviceAction = useCallback(
     (_source: "PHONE" | "WATCH", action: DeviceSiteAction) => {
       let nextCrane = craneLocked;
@@ -339,23 +577,28 @@ export function ProjectLifecycleTimelapse({
         setCraneLocked(nextCrane);
         pulseTarget = "CRANE";
         msg = nextCrane ? action.bannerOn : action.bannerOff;
+        audioRef.current?.playCue(nextCrane ? "alert" : "ingress_done");
       } else if (action.kind === "TOGGLE_DEFECT_CLEAR") {
         const currentlyCleared = defectCleared === true;
         nextDefect = !currentlyCleared;
         setDefectCleared(nextDefect);
+        if (nextDefect) setB1VoiceHold(false);
         pulseTarget = beat.id === "beat-03-b1-halt" ? "B1" : "L5";
         msg = nextDefect ? action.bannerOn : action.bannerOff;
+        audioRef.current?.playCue(nextDefect ? "ingress_done" : "alert");
       } else if (action.kind === "FLAG_GATE") {
         const currentlyFlagged = gateFlagged === true;
         nextGate = !currentlyFlagged;
         setGateFlagged(nextGate);
         pulseTarget = "GATE";
         msg = nextGate ? action.bannerOn : action.bannerOff;
+        audioRef.current?.playCue(nextGate ? "alert" : "ingress_done");
       } else {
         nextNonce = droneBoostNonce + 1;
         setDroneBoostNonce(nextNonce);
         setDroneBoostActive(true);
         pulseTarget = "DRONE";
+        audioRef.current?.playCue("mic_start");
         if (droneTimerRef.current) clearTimeout(droneTimerRef.current);
         droneTimerRef.current = setTimeout(() => setDroneBoostActive(false), 7500);
       }
@@ -364,32 +607,24 @@ export function ProjectLifecycleTimelapse({
         craneLocked: nextCrane,
         defectCleared: nextDefect,
         gateFlagged: nextGate,
+        b1VoiceHold: nextDefect ? false : b1VoiceHold,
         droneBoostNonce: nextNonce,
         pulseTarget,
       });
 
-      setLiveEffectBanner(msg);
-      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
-      bannerTimerRef.current = setTimeout(() => setLiveEffectBanner(null), 5000);
-
-      // If we were paused on a Guided Checkpoint, celebrate the live 3D change for 2.4s then auto-resume!
-      if (activeCheckpoint) {
-        setActiveCheckpoint(null);
-        setResumingAfterAction(true);
-        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
-        resumeTimerRef.current = setTimeout(() => {
-          setResumingAfterAction(false);
-          setPlaying(true);
-        }, 2400);
-      }
+      showToast(msg);
+      scheduleAutoResumeIfCheckpoint();
     },
-    [craneLocked, defectCleared, gateFlagged, droneBoostNonce, beat.id, activeCheckpoint]
+    [craneLocked, defectCleared, gateFlagged, b1VoiceHold, droneBoostNonce, beat.id, showToast, scheduleAutoResumeIfCheckpoint]
   );
 
   const jumpToChapter = useCallback((idx: number) => {
     const clamped = Math.max(0, Math.min(SIMPLE_CHAPTER_BUTTONS.length - 1, idx));
     const target = SIMPLE_CHAPTER_BUTTONS[clamped];
-    lastSpokenBeatRef.current = null;
+    audioRef.current?.stop();
+    lastNarratedKeyRef.current = null;
+    setIngressRecording(false);
+    setIngressRealMic(false);
     setActiveCheckpoint(null);
     setResumingAfterAction(false);
     setProgress(target.tFocus);
@@ -402,11 +637,22 @@ export function ProjectLifecycleTimelapse({
       handleSkipCheckpoint();
       return;
     }
-    setPlaying((p) => !p);
+    setPlaying((p) => {
+      if (p) audioRef.current?.stop();
+      return !p;
+    });
   };
 
   const cycleSpeed = () => {
     setSpeed((prev) => (prev === 1 ? 2 : prev === 2 ? 0.5 : 1));
+  };
+
+  const cycleVolume = () => {
+    setVolumeLevel((prev) => {
+      const next = prev === 1 ? 0.5 : prev === 0.5 ? 0 : 1;
+      setNarratorEnabled(next > 0);
+      return next;
+    });
   };
 
   useEffect(() => {
@@ -421,11 +667,8 @@ export function ProjectLifecycleTimelapse({
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === " ") {
         e.preventDefault();
-        if (activeCheckpoint) {
-          handleSkipCheckpoint();
-        } else {
-          setPlaying((p) => !p);
-        }
+        if (activeCheckpoint) handleSkipCheckpoint();
+        else setPlaying((p) => !p);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         jumpToChapter(beat.chapterIndex - 1);
@@ -443,14 +686,20 @@ export function ProjectLifecycleTimelapse({
     : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
 
   const mainGridCls = fullscreen
-    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_465px] xl:grid-cols-[minmax(0,1fr)_485px] gap-4 items-stretch flex-1"
-    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_460px] 2xl:grid-cols-[minmax(0,1fr)_475px] gap-3.5 items-stretch";
+    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_470px] xl:grid-cols-[minmax(0,1fr)_490px] gap-4 items-stretch flex-1"
+    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_464px] 2xl:grid-cols-[minmax(0,1fr)_480px] gap-3.5 items-stretch";
 
   const stageHeight = fullscreen
-    ? "h-[54dvh] min-h-[360px] max-h-[620px]"
+    ? "h-[52dvh] min-h-[340px] max-h-[600px]"
     : compact
-      ? "h-[360px] sm:h-[420px]"
-      : "h-[380px] sm:h-[450px]";
+      ? "h-[350px] sm:h-[410px]"
+      : "h-[370px] sm:h-[440px]";
+
+  const displayedTranscriptWords =
+    liveTranscript?.words && liveTranscript.words.length > 0
+      ? liveTranscript.words
+      : getNarratorScriptForBeat(beat).split(/\s+/);
+  const displayedActiveWord = liveTranscript?.activeWordIndex ?? -1;
 
   return (
     <section
@@ -462,7 +711,7 @@ export function ProjectLifecycleTimelapse({
         borderColor: isLight ? "#e2e8f0" : "#27272a",
       }}
     >
-      {/* ZONE 1: Clean 4-Control Header Bar */}
+      {/* ZONE 1: Clean Header Bar + Audio Director Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight">
@@ -482,7 +731,8 @@ export function ProjectLifecycleTimelapse({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        {/* Simple Playback + Audio Director Controls */}
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={handleTogglePlay}
@@ -510,19 +760,47 @@ export function ProjectLifecycleTimelapse({
             {speed}x
           </button>
 
+          {/* Narrator Audio On/Off + Volume Cycle */}
           <button
             type="button"
-            onClick={() => setVoiceOn((v) => !v)}
-            title="Toggle spoken voiceover"
+            onClick={() => {
+              const next = !narratorEnabled;
+              setNarratorEnabled(next);
+              if (next && volumeLevel === 0) setVolumeLevel(1);
+              if (next) setTimeout(() => speakBeatOrPrompt(true), 40);
+            }}
+            title="Toggle Background Narrator Audio"
             className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition"
             style={{
-              backgroundColor: voiceOn ? "#0284c7" : isLight ? "#f8fafc" : "#181c24",
-              color: voiceOn ? "#ffffff" : isLight ? "#334155" : "#e4e4e7",
-              border: `1px solid ${voiceOn ? "#0284c7" : isLight ? "#e2e8f0" : "#27272a"}`,
+              backgroundColor: narratorEnabled && volumeLevel > 0 ? "#0284c7" : isLight ? "#f8fafc" : "#181c24",
+              color: narratorEnabled && volumeLevel > 0 ? "#ffffff" : isLight ? "#334155" : "#e4e4e7",
+              border: `1px solid ${narratorEnabled && volumeLevel > 0 ? "#0284c7" : isLight ? "#e2e8f0" : "#27272a"}`,
             }}
           >
-            {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{voiceOn ? "Voice On" : "Voice"}</span>
+            {!narratorEnabled || volumeLevel === 0 ? (
+              <VolumeX className="h-3.5 w-3.5" />
+            ) : volumeLevel < 1 ? (
+              <Volume1 className="h-3.5 w-3.5" />
+            ) : (
+              <Volume2 className="h-3.5 w-3.5" />
+            )}
+            <span className="hidden sm:inline">
+              {narratorEnabled && volumeLevel > 0 ? "Audio On" : "Muted"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={cycleVolume}
+            title="Cycle Audio Volume (100% / 50% / Mute)"
+            className="h-8 px-2 rounded-lg text-[10px] font-mono font-semibold cursor-pointer"
+            style={{
+              backgroundColor: isLight ? "#f8fafc" : "#181c24",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              color: isLight ? "#475569" : "#a1a1aa",
+            }}
+          >
+            {Math.round(volumeLevel * 100)}%
           </button>
 
           <button
@@ -544,7 +822,7 @@ export function ProjectLifecycleTimelapse({
 
       {/* ZONE 2: Wide 3D Stage + Fixed-Width Portrait Phone/Watch/PC Twin Dock */}
       <div className={mainGridCls}>
-        {/* Left: Clean 3D Building + Live Site Command Toast + Plain-English Dialogue Box */}
+        {/* Left: Clean 3D Building + Live Word-by-Word Narrator & Voice Ingress Transcription Box */}
         <div className="flex flex-col gap-2.5 min-w-0">
           <div
             className="relative rounded-xl overflow-hidden flex-1"
@@ -553,7 +831,6 @@ export function ProjectLifecycleTimelapse({
               border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
             }}
           >
-            {/* Live Interactive Effect Confirmation Banner on the 3D Site */}
             {liveEffectBanner && (
               <div className="pointer-events-none absolute top-3 inset-x-3 z-20 flex justify-center">
                 <div
@@ -591,39 +868,84 @@ export function ProjectLifecycleTimelapse({
             <div ref={mountRef} className={`w-full ${stageHeight}`} />
           </div>
 
-          {/* Plain-English Story Dialogue Box (Never Covers Building) */}
+          {/* Live Synchronized Narration & Voice Ingress Transcript Box */}
           <div
-            className="rounded-xl p-3 sm:p-3.5 space-y-1.5"
+            className="rounded-xl p-3 sm:p-3.5 space-y-2"
             style={{
               backgroundColor: isLight ? "#f8fafc" : "#141820",
               border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-              borderLeft: `4px solid ${toneHex(beat.tone)}`,
+              borderLeft: `4px solid ${liveTranscript?.source === "INGRESS" ? "#0284c7" : toneHex(beat.tone)}`,
             }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="text-[10px] font-mono font-bold uppercase tracking-wide"
-                style={{ color: toneHex(beat.tone) }}
-              >
-                {beat.stageBadge} ({beatIdx + 1}/{CINEMA_STORY_BEATS.length})
-              </span>
-              <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                {activeCheckpoint
-                  ? "Paused for interactive demo →"
-                  : voiceOn
-                    ? "Voiceover speaking"
-                    : "Drag 3D building to inspect anytime"}
-              </span>
+              <div className="flex items-center gap-2">
+                <span
+                  className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wide"
+                  style={{
+                    color: liveTranscript?.source === "INGRESS" ? "#0284c7" : toneHex(beat.tone),
+                  }}
+                >
+                  {liveTranscript?.source === "INGRESS" ? (
+                    <>
+                      <Mic className="h-3 w-3" />
+                      LIVE FIELD AUDIO INGRESS ({liveTranscript.language.toUpperCase()})
+                    </>
+                  ) : (
+                    <>
+                      {beat.stageBadge} ({beatIdx + 1}/{CINEMA_STORY_BEATS.length})
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => speakBeatOrPrompt(true)}
+                  className="text-[10px] font-mono underline cursor-pointer"
+                  style={{ color: "#0284c7" }}
+                >
+                  Replay Voice
+                </button>
+                <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
+                  {liveTranscript?.speaking ? "● Live Transcript" : "Live Captions"}
+                </span>
+              </div>
             </div>
 
-            <div className="text-xs sm:text-sm font-semibold leading-snug">
-              {beat.nowHappening}
-            </div>
-            <div
-              className="text-[11px] sm:text-xs leading-relaxed"
-              style={{ color: isLight ? "#475569" : "#a1a1aa" }}
-            >
-              {beat.plainExplanation}
+            {/* Word-by-Word Highlighted Live Transcription */}
+            <div className="text-xs sm:text-[13px] leading-relaxed font-medium">
+              {displayedTranscriptWords.map((word, idx) => {
+                const isCurrent = idx === displayedActiveWord;
+                const isSpoken = displayedActiveWord >= 0 && idx < displayedActiveWord;
+                return (
+                  <span
+                    key={`${idx}-${word}`}
+                    className="inline-block mr-1 rounded px-0.5 transition-colors duration-100"
+                    style={{
+                      backgroundColor: isCurrent
+                        ? isLight
+                          ? "#e0f2fe"
+                          : "#0c4a6e"
+                        : "transparent",
+                      color: isCurrent
+                        ? isLight
+                          ? "#0369a1"
+                          : "#bae6fd"
+                        : isSpoken
+                          ? isLight
+                            ? "#0f172a"
+                            : "#f8fafc"
+                          : isLight
+                            ? "#64748b"
+                            : "#94a3b8",
+                      fontWeight: isCurrent ? 700 : isSpoken ? 600 : 500,
+                    }}
+                  >
+                    {word}
+                  </span>
+                );
+              })}
             </div>
 
             <div
@@ -638,7 +960,7 @@ export function ProjectLifecycleTimelapse({
           </div>
         </div>
 
-        {/* Right: Fixed-Width Stakeholder Screen Twin Dock (Zero Vertical Dead Space) */}
+        {/* Right: Fixed-Width Stakeholder Screen Twin Dock */}
         <div
           className="rounded-xl p-3 flex flex-col gap-2.5"
           style={{
@@ -655,10 +977,24 @@ export function ProjectLifecycleTimelapse({
               craneLocked,
               defectCleared,
               gateFlagged,
+              b1VoiceHold,
               droneBoostActive,
             }}
             activeCheckpoint={activeCheckpoint}
             resumingAfterAction={resumingAfterAction}
+            voiceIngressState={{
+              recording: ingressRecording,
+              listeningRealMic: ingressRealMic,
+              language: ingressLang,
+              liveText: ingressLiveText,
+              completedBeatIds: completedIngressBeats,
+              parsedSummary: parsedIngressSummary,
+            }}
+            onSelectIngressLang={(lg) => {
+              setIngressLang(lg);
+              setIngressLiveText("");
+            }}
+            onTriggerVoiceIngress={handleTriggerVoiceIngress}
             onSkipCheckpoint={handleSkipCheckpoint}
             onTriggerAction={handleDeviceAction}
           />
@@ -678,9 +1014,10 @@ export function ProjectLifecycleTimelapse({
             step={0.001}
             value={progress}
             onChange={(e) => {
+              audioRef.current?.stop();
               setPlaying(false);
               setActiveCheckpoint(null);
-              lastSpokenBeatRef.current = null;
+              lastNarratedKeyRef.current = null;
               setProgress(Number(e.target.value));
             }}
             aria-label="Project timeline slider"
@@ -730,7 +1067,6 @@ export function ProjectLifecycleTimelapse({
           })}
         </div>
 
-        {/* Dead-Simple 3-Step Story Strip */}
         <div
           className="rounded-xl px-3 py-2 flex flex-wrap items-center gap-2 text-[11px]"
           style={{

@@ -900,3 +900,47 @@ export function getActiveStoryBeat(tRaw: number): StoryDialogueBeat {
     CINEMA_STORY_BEATS[CINEMA_STORY_BEATS.length - 1]
   );
 }
+
+
+export interface VoiceIngressConfig {
+  ingressNumber: 1 | 2;
+  speakerTitle: string;
+  samples: {
+    en: string;
+    hi: string;
+    hinglish: string;
+  };
+  narratorPrompt: string;
+  impactSummary: string;
+}
+
+export const VOICE_INGRESS_BY_BEAT: Record<string, VoiceIngressConfig> = {
+  "beat-03-b1-halt": {
+    ingressNumber: 1,
+    speakerTitle: "Site Engineer • Basement B1",
+    samples: {
+      en: "Basement B1 Grid A-1 waterproof seal shifted by 18 millimeters. Hold the concrete pour immediately and schedule re-welding.",
+      hi: "बेसमेंट B1 ग्रिड A-1 की वाटरप्रूफ सील 18 मिलीमीटर खिसक गई है। कंक्रीट डालना तुरंत रोकें और री-वेल्डिंग करें।",
+      hinglish: "Basement B1 Grid A-1 ka waterproof seal 18mm shift ho gaya hai, concrete pour turant hold karo aur re-weld schedule karo.",
+    },
+    narratorPrompt:
+      "Audio Ingress 1 of 2. Watch how an engineer underground logs a defect just by speaking in English, Hindi, or Hinglish. Pick a language on the phone and tap Record Voice Note, or use your real mic, to pause the basement pour in 3D.",
+    impactSummary: "Basement B1 locked in 3D • Pour Card paused • Future leak stopped",
+  },
+  "beat-09-steel-audit": {
+    ingressNumber: 2,
+    speakerTitle: "Gate Supervisor • North Gate",
+    samples: {
+      en: "North Gate truck WB-0608 is 560 kilograms short on steel rods. Hold gate entry and deduct 72,800 rupees penalty on RA Bill 06.",
+      hi: "नॉर्थ गेट ट्रक WB-0608 में 560 किलो सरिया कम निकला है। एंट्री रोकें और बिल से 72,800 रुपये की कटौती लगाएं।",
+      hinglish: "North Gate truck WB-0608 me 560 kg TMT steel kam nikla hai, entry hold karo aur RA Bill 06 se 72,800 rupaye penalty kato.",
+    },
+    narratorPrompt:
+      "Audio Ingress 2 of 2. A steel truck just arrived 560 kilograms underweight at the North Gate. Pick English, Hindi, or Hinglish on the phone and tap Record Voice Note to fire the 3D gate alarm and deduct 72,800 rupees automatically.",
+    impactSummary: "North Gate ANPR triggered in 3D • ₹72,800 deducted on Billing PC",
+  },
+};
+
+export function getNarratorScriptForBeat(beat: StoryDialogueBeat): string {
+  return `${beat.nowHappening} ${beat.plainExplanation}`;
+}

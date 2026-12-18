@@ -9,6 +9,7 @@ export interface CinemaSiteOverrides {
   craneLocked: boolean | null;
   defectCleared: boolean | null;
   gateFlagged: boolean | null;
+  b1VoiceHold?: boolean | null;
   droneBoostNonce: number;
   pulseTarget?: "CRANE" | "L5" | "B1" | "GATE" | "DRONE" | null;
 }
@@ -78,6 +79,7 @@ export function mountQctHqCinemaEngine(
   let userCraneLocked: boolean | null = null;
   let userDefectCleared: boolean | null = null;
   let userGateFlagged: boolean | null = null;
+  let userB1VoiceHold: boolean | null = null;
   let droneBoostUntilSec = 0;
   let lastBoostNonce = 0;
   let pulseStartSec = -10;
@@ -736,7 +738,7 @@ export function mountQctHqCinemaEngine(
   const evaluateTimeline = (t: number, nowSec: number) => {
     // Spotlight transparency: soften main structure slightly during interior L5 or B1 hold explanation
     const inL5CoreFocus = t >= 0.495 && t <= 0.615;
-    const inB1Focus = t >= 0.135 && t <= 0.195 && userDefectCleared !== true;
+    const inB1Focus = userB1VoiceHold === true ? true : (t >= 0.135 && t <= 0.195 && userDefectCleared !== true);
     const targetConcreteOpacity = inL5CoreFocus ? 0.56 : 1.0;
     concreteMat.opacity += (targetConcreteOpacity - concreteMat.opacity) * 0.14;
     concreteMat.depthWrite = concreteMat.opacity > 0.92;
@@ -1391,11 +1393,13 @@ export function mountQctHqCinemaEngine(
         ov.craneLocked !== userCraneLocked ||
         ov.defectCleared !== userDefectCleared ||
         ov.gateFlagged !== userGateFlagged ||
+        (ov.b1VoiceHold ?? null) !== userB1VoiceHold ||
         ov.droneBoostNonce !== lastBoostNonce;
 
       userCraneLocked = ov.craneLocked;
       userDefectCleared = ov.defectCleared;
       userGateFlagged = ov.gateFlagged;
+      userB1VoiceHold = ov.b1VoiceHold ?? null;
       if (ov.droneBoostNonce !== lastBoostNonce) {
         lastBoostNonce = ov.droneBoostNonce;
         droneBoostUntilSec = nowSec + 7.5;
