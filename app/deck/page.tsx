@@ -1061,29 +1061,26 @@ export default function InteractiveDeckPage() {
               </div>
             </div>
           )}
-        </div>
 
         {slide === 8 && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <div className="text-[11px] font-mono uppercase tracking-widest text-sky-400">
-                  Slide 09 • Interactive Project Lifecycle Walkthrough
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white mt-1">
-                  One Complete Project on Quadillar — Day 0 to Handover
-                </h2>
+          <div className="w-full space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] font-mono uppercase tracking-widest text-sky-500">
+                Slide 09 • Watch One Complete Project Unfold (Day 0 → Handover)
               </div>
               <Link
                 href="/site/digital-twin"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-3 py-1.5 text-xs font-mono text-zinc-200 transition"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 px-3 py-1 text-xs font-mono hover:opacity-80 transition"
               >
-                Open Full 3D Digital Twin <ArrowRight className="h-3.5 w-3.5" />
+                Open 3D BIM Inspector <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-            <ProjectLifecycleTimelapse theme="dark" compact />
+            <ProjectLifecycleTimelapse theme="auto" compact autoPlay />
           </div>
         )}
+        </div>
+
+        
       </main>
 
       {/* Bottom Slide Controls */}

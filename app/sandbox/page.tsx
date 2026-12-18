@@ -380,7 +380,7 @@ export default function SandboxHubPage() {
 
         {/* Module Groups */}
         <div className="space-y-8">
-          <ProjectLifecycleTimelapse theme="dark" />
+          <ProjectLifecycleTimelapse theme="auto" autoPlay />
 
           {SANDBOX_MODULES.map((section) => {
             const visible =

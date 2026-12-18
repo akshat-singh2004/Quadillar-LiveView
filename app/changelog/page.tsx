@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.0",
+    tag: "STABLE • LIVE",
+    title: "Daylight Cinema, Story Dialogue Boxes, Authentic Phone/Watch Twin Screens & Orbital Camera",
+    items: [
+      "Rebuilt QCT-HQ-01 demo cinema with bright architectural white default theme, semantic spotlight highlighting, and non-clipping cylindrical orbital camera transitions.",
+      "Added 11 plain-English documentary Story Dialogue Boxes and realistic paired Phone, Smartwatch, and Desktop data screens that auto-play cleanly with zero clutter, plus fixed /deck Slide 09 full-width alignment.",
+    ],
+  },
+  {
     version: "v5.7.8",
     tag: "STABLE • LIVE",
     title: "Cross-Screen Responsive Cinema Director & Fullscreen Presenter Mode",
