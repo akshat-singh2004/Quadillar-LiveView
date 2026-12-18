@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.8",
+    tag: "STABLE • LIVE",
+    title: "Cross-Screen Responsive Cinema Director & Fullscreen Presenter Mode",
+    items: [
+      "Added aspect-ratio-aware Three.js FOV scaling (38-54 deg), adaptive DPR caps, and narrow-screen 3D callout decluttering so the 540-day QCT-HQ-01 cinema stays framed across ultrawide, 16:9, 4:3 projectors, short split-screens, and portrait mobile.",
+      "Added container/height-aware Tabbed Dock Trays and one-click Cinema Fullscreen Presenter Mode with keyboard shortcuts (Space, Left/Right, L, R, Esc).",
+    ],
+  },
+  {
     version: "v5.7.7",
     tag: "STABLE • LIVE",
     title: "Focus-and-Dock Multi-Window Broadcast Stage, Escalation Flowcharts & 3D World Callouts",

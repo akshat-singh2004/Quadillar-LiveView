@@ -1155,12 +1155,24 @@ export function mountQctHqCinemaEngine(
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
 
-  const onResize = () => {
-    const w = Math.max(container.clientWidth, 320);
-    const h = Math.max(container.clientHeight, 260);
-    camera.aspect = w / h;
+  let viewportW = width;
+  const applyResponsiveOptics = (w: number, h: number) => {
+    viewportW = w;
+    const aspect = w / Math.max(h, 1);
+    camera.aspect = aspect;
+    // Widen FOV on portrait/square viewports so crane, tower, and 3DCP wing stay framed
+    camera.fov = aspect < 0.9 ? 54 : aspect < 1.25 ? 48 : aspect > 2.05 ? 38 : 42;
     camera.updateProjectionMatrix();
+    const maxDpr = w < 640 ? 1.5 : w < 1024 ? 1.75 : 2;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     renderer.setSize(w, h);
+  };
+  applyResponsiveOptics(width, height);
+
+  const onResize = () => {
+    const w = Math.max(container.clientWidth, 280);
+    const h = Math.max(container.clientHeight, 220);
+    applyResponsiveOptics(w, h);
   };
   const resizeObs = new ResizeObserver(onResize);
   resizeObs.observe(container);
@@ -1194,8 +1206,10 @@ export function mountQctHqCinemaEngine(
       calloutLayer.style.display = "none";
     } else {
       calloutLayer.style.display = "block";
-      const cw = renderer.domElement.clientWidth || width;
+      const cw = renderer.domElement.clientWidth || viewportW || width;
       const ch = renderer.domElement.clientHeight || height;
+      const maxLabels = cw < 480 ? 1 : cw < 900 ? 3 : 5;
+      let shownLabels = 0;
 
       const placeCallout = (
         idx: number,
@@ -1207,7 +1221,7 @@ export function mountQctHqCinemaEngine(
         tone: "info" | "warn" | "hold" | "ok"
       ) => {
         const node = calloutNodes[idx];
-        if (!active) {
+        if (!active || shownLabels >= maxLabels) {
           node.el.style.display = "none";
           return;
         }
@@ -1218,7 +1232,10 @@ export function mountQctHqCinemaEngine(
         }
         const sx = Math.round((projVec.x * 0.5 + 0.5) * cw);
         const sy = Math.round((-projVec.y * 0.5 + 0.5) * ch);
+        shownLabels++;
         node.el.style.display = "inline-flex";
+        node.el.style.fontSize = cw < 480 ? "9px" : "10px";
+        node.el.style.padding = cw < 480 ? "2px 6px" : "3px 8px";
         node.el.style.transform = `translate3d(${sx}px,${sy}px,0) translate(-50%,-100%)`;
         if (node.lastText !== label) {
           node.text.textContent = label;
@@ -1251,7 +1268,7 @@ export function mountQctHqCinemaEngine(
           -7.5,
           0.6,
           5.5,
-          inB1Halt ? "NCR-003 • B1 A-1 Waterstop Hold" : "NCR-003 Cleared • UPV 4.42 km/s",
+          inB1Halt ? "NCR-003 • B1 A-1 Hold" : "NCR-003 Cleared • 4.42 km/s",
           inB1Halt ? "warn" : "ok"
         );
       } else {
