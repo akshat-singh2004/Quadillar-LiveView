@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.1",
+    tag: "STABLE • LIVE",
+    title: "Fixed Non-Jumping 3-Device Twin Dock, True-Contrast Phone/Watch Hardware & Voiceover Captions",
+    items: [
+      "Locked Desktop, Smartphone, and Smartwatch into consistent non-jumping positions with Light-Mode-proof hardware contrast and clean non-overlapping phone data cards.",
+      "Moved the Story Dialogue Box beneath the 3D canvas with a live beat progress bar, optional Voiceover Narrator (SpeechSynthesis), and continuous Auto-Loop playback.",
+    ],
+  },
+  {
     version: "v5.8.0",
     tag: "STABLE • LIVE",
     title: "Daylight Cinema, Story Dialogue Boxes, Authentic Phone/Watch Twin Screens & Orbital Camera",

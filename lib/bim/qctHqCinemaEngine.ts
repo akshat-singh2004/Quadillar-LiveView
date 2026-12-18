@@ -36,10 +36,10 @@ const ORBIT_KEYFRAMES: Array<{
   { t: 0.0, angle: 0.72, radius: 38, camY: 24, target: [0, -2.5, 0] },
   { t: 0.08, angle: 1.05, radius: 34, camY: 20, target: [0, -4.0, 0] },
   { t: 0.16, angle: 2.25, radius: 30, camY: 13, target: [-4.5, -1.8, 3.2] }, // B1 Grid A-1 Waterstop
-  { t: 0.25, angle: 1.45, radius: 38, camY: 22, target: [2, 5.0, 0] }, // Plinths & G-L2
-  { t: 0.38, angle: 2.38, radius: 42, camY: 30, target: [-5, 16, 4] }, // TC-01 Wind Lockout + 3DCP
+  { t: 0.25, angle: 1.38, radius: 42, camY: 26, target: [2, 6.0, 0] }, // Plinths & G-L2
+  { t: 0.38, angle: 2.28, radius: 46, camY: 34, target: [-4, 17, 3] }, // TC-01 Wind Lockout + 3DCP
   { t: 0.47, angle: 0.92, radius: 42, camY: 27, target: [4, 13, 0] }, // L4 & 3DCP Wing
-  { t: 0.56, angle: 0.62, radius: 31, camY: 24, target: [2.2, 17.5, 1.8] }, // Level 5 Dual Holds (C-3 & B-2)
+  { t: 0.56, angle: 0.62, radius: 35, camY: 26, target: [2.2, 17.5, 1.5] }, // Level 5 Dual Holds (C-3 & B-2)
   { t: 0.67, angle: -2.28, radius: 35, camY: 16, target: [-11.5, 1.5, -10.0] }, // North Gate Weighbridge (outer arc!)
   { t: 0.80, angle: 0.78, radius: 42, camY: 29, target: [2, 19, 0] }, // L5 Cleared & L6-L8
   { t: 0.96, angle: 0.68, radius: 48, camY: 30, target: [2, 13, 0] }, // Full Handover Hero Reveal

@@ -8,13 +8,13 @@ import {
   Maximize2,
   Mic,
   Minimize2,
-  Monitor,
   Pause,
   Play,
+  Repeat,
   RotateCcw,
-  Smartphone,
   Sparkles,
-  Watch,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import type { QctHqElementId } from "@/lib/bim/qctHqTwinManifest";
 import {
@@ -22,12 +22,8 @@ import {
   type CinemaThemeMode,
   type QctHqCinemaEngineHandle,
 } from "@/lib/bim/qctHqCinemaEngine";
-import {
-  CINEMA_CHAPTERS,
-  getTimelineStamp,
-  type DeviceFrameMode,
-} from "@/lib/demo/cinemaTimelineData";
-import { getActiveStoryBeat } from "@/lib/demo/cinemaStoryBeats";
+import { CINEMA_CHAPTERS, getTimelineStamp } from "@/lib/demo/cinemaTimelineData";
+import { CINEMA_STORY_BEATS, getActiveStoryBeat } from "@/lib/demo/cinemaStoryBeats";
 import { StakeholderDeviceStage } from "@/components/demo/StakeholderDeviceStage";
 
 interface ProjectLifecycleTimelapseProps {
@@ -38,7 +34,7 @@ interface ProjectLifecycleTimelapseProps {
   onStageChange?: (stageIndex: number, focusElementId: QctHqElementId | null) => void;
 }
 
-const BASE_LOOP_DURATION_SEC = 62;
+const BASE_LOOP_DURATION_SEC = 66;
 
 function detectCurrentAppTheme(): CinemaThemeMode {
   if (typeof window === "undefined") return "light";
@@ -64,24 +60,16 @@ function detectCurrentAppTheme(): CinemaThemeMode {
   return "light";
 }
 
-function dialogueBadgeClass(tone: "info" | "warn" | "hold" | "ok", isLight: boolean): string {
+function toneHex(tone: "info" | "warn" | "hold" | "ok"): string {
   switch (tone) {
     case "hold":
-      return isLight
-        ? "bg-red-50 text-red-700 border-red-200"
-        : "bg-red-500/20 text-red-300 border-red-500/40";
+      return "#dc2626";
     case "warn":
-      return isLight
-        ? "bg-amber-50 text-amber-800 border-amber-200"
-        : "bg-amber-500/20 text-amber-300 border-amber-500/40";
+      return "#d97706";
     case "ok":
-      return isLight
-        ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-        : "bg-emerald-500/20 text-emerald-300 border-emerald-500/40";
+      return "#059669";
     default:
-      return isLight
-        ? "bg-sky-50 text-sky-700 border-sky-200"
-        : "bg-sky-500/20 text-sky-300 border-sky-500/40";
+      return "#0284c7";
   }
 }
 
@@ -98,24 +86,34 @@ export function ProjectLifecycleTimelapse({
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<QctHqCinemaEngineHandle | null>(null);
   const lastChapterRef = useRef<number>(initialChapter.index);
+  const lastSpokenBeatRef = useRef<string | null>(null);
 
   const [resolvedTheme, setResolvedTheme] = useState<CinemaThemeMode>(
     theme === "dark" ? "dark" : "light"
   );
   const isLight = resolvedTheme === "light";
 
-  const [progress, setProgress] = useState<number>(initialStage === 0 ? 0.01 : initialChapter.tFocus);
+  const [progress, setProgress] = useState<number>(initialStage === 0 ? 0.005 : initialChapter.tFocus);
   const [playing, setPlaying] = useState<boolean>(autoPlay);
+  const [autoLoop, setAutoLoop] = useState<boolean>(true);
+  const [voiceOn, setVoiceOn] = useState<boolean>(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
-  const [deviceMode, setDeviceMode] = useState<DeviceFrameMode>("AUTO");
   const [fullscreen, setFullscreen] = useState<boolean>(false);
 
   const stamp = useMemo(() => getTimelineStamp(progress), [progress]);
   const chapter = stamp.chapter;
   const beat = useMemo(() => getActiveStoryBeat(progress), [progress]);
+  const beatIdx = useMemo(
+    () => Math.max(0, CINEMA_STORY_BEATS.findIndex((b) => b.id === beat.id)),
+    [beat.id]
+  );
+  const beatProgressPct = useMemo(() => {
+    const span = Math.max(0.001, beat.tEnd - beat.tStart);
+    return Math.max(0, Math.min(100, Math.round(((progress - beat.tStart) / span) * 100)));
+  }, [progress, beat.tStart, beat.tEnd]);
 
-  // Sync automatically with the page's Light / Dark theme when theme="auto"
+  // Auto-sync Light/Dark theme
   useEffect(() => {
     if (theme !== "auto") {
       setResolvedTheme(theme);
@@ -129,7 +127,34 @@ export function ProjectLifecycleTimelapse({
     return () => obs.disconnect();
   }, [theme]);
 
-  // Sync native Fullscreen API exit
+  // Browser Voiceover Narrator (reads each beat crisply when Voice is turned on)
+  const stopSpeech = useCallback(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!voiceOn || !playing) {
+      stopSpeech();
+      lastSpokenBeatRef.current = null;
+      return;
+    }
+    if (lastSpokenBeatRef.current === beat.id) return;
+    lastSpokenBeatRef.current = beat.id;
+
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(beat.nowHappening);
+      utter.lang = "en-IN";
+      utter.rate = speed === 2 ? 1.25 : speed === 0.5 ? 0.92 : 1.06;
+      window.speechSynthesis.speak(utter);
+    }
+  }, [voiceOn, playing, beat.id, beat.nowHappening, speed, stopSpeech]);
+
+  useEffect(() => () => stopSpeech(), [stopSpeech]);
+
+  // Native Fullscreen exit sync
   useEffect(() => {
     const onFsChange = () => {
       if (!document.fullscreenElement) setFullscreen(false);
@@ -146,7 +171,7 @@ export function ProjectLifecycleTimelapse({
           await sectionRef.current.requestFullscreen();
         }
       } catch {
-        // Fallback to fixed overlay cleanly
+        // Fixed overlay fallback
       }
     } else {
       setFullscreen(false);
@@ -190,7 +215,7 @@ export function ProjectLifecycleTimelapse({
     }
   }, [progress, chapter.index, chapter.focusElementId, onStageChange]);
 
-  // Smooth 60fps auto-playback loop (pauses cleanly when tab is hidden)
+  // Smooth 60fps hands-free playback loop (auto-loops cleanly so viewers never have to click Replay)
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
@@ -203,6 +228,7 @@ export function ProjectLifecycleTimelapse({
         setProgress((prev) => {
           const next = prev + (dtSec * speed) / BASE_LOOP_DURATION_SEC;
           if (next >= 1) {
+            if (autoLoop) return 0.002;
             setPlaying(false);
             return 1;
           }
@@ -213,11 +239,12 @@ export function ProjectLifecycleTimelapse({
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [playing, speed]);
+  }, [playing, speed, autoLoop]);
 
   const jumpToChapter = useCallback((idx: number) => {
     const clamped = Math.max(0, Math.min(CINEMA_CHAPTERS.length - 1, idx));
     const target = CINEMA_CHAPTERS[clamped];
+    lastSpokenBeatRef.current = null;
     setProgress(target.tFocus);
     engineRef.current?.setAutoCamera(true);
     setAutoCamera(true);
@@ -228,7 +255,6 @@ export function ProjectLifecycleTimelapse({
     setPlaying((p) => !p);
   }, []);
 
-  // Keyboard shortcuts (Escape always exits fullscreen cleanly)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && fullscreen) {
@@ -255,54 +281,87 @@ export function ProjectLifecycleTimelapse({
   }, [fullscreen, toggleFullscreen, handleTogglePlay, jumpToChapter, chapter.index]);
 
   const wrapperCls = fullscreen
-    ? `fixed inset-0 z-50 overflow-y-auto p-3 sm:p-5 flex flex-col justify-between gap-3 ${
-        isLight ? "bg-[#f8fafc] text-zinc-900" : "bg-[#0d1016] text-zinc-100"
-      }`
-    : `w-full rounded-2xl border transition-colors ${
-        isLight
-          ? "border-zinc-200 bg-white text-zinc-900 shadow-sm"
-          : "border-zinc-800 bg-zinc-950/90 text-zinc-100"
-      } ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
+    ? "fixed inset-0 z-50 overflow-y-auto p-3 sm:p-5 flex flex-col justify-between gap-3"
+    : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
 
   const stageHeight = fullscreen
-    ? "h-[52dvh] min-h-[340px] max-h-[600px]"
+    ? "h-[48dvh] min-h-[320px] max-h-[540px]"
     : compact
-      ? "h-[360px] sm:h-[410px]"
-      : "h-[380px] sm:h-[450px]";
+      ? "h-[330px] sm:h-[370px]"
+      : "h-[350px] sm:h-[400px]";
 
   return (
-    <section ref={sectionRef} className={wrapperCls}>
-      {/* ZONE 1: Single Clean Header Bar */}
+    <section
+      ref={sectionRef}
+      className={wrapperCls}
+      style={{
+        backgroundColor: isLight ? "#ffffff" : "#0d1016",
+        color: isLight ? "#0f172a" : "#f4f4f5",
+        borderColor: isLight ? "#e2e8f0" : "#27272a",
+      }}
+    >
+      {/* ZONE 1: Single Clean Header & Playback Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight">
-            <Sparkles className="h-4 w-4 text-sky-600 shrink-0" />
-            <span>QCT-HQ-01 Live Project Story</span>
+            <Sparkles className="h-4 w-4 shrink-0" style={{ color: "#0284c7" }} />
+            <span>QCT-HQ-01 Live Project Film</span>
           </div>
           <span
-            className={`rounded-full border px-2.5 py-0.5 text-[10px] sm:text-[11px] font-mono ${
-              isLight
-                ? "border-zinc-200 bg-slate-50 text-zinc-700"
-                : "border-zinc-800 bg-zinc-900 text-zinc-300"
-            }`}
+            className="rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-mono"
+            style={{
+              backgroundColor: isLight ? "#f8fafc" : "#181c24",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              color: isLight ? "#334155" : "#d4d4d8",
+            }}
           >
-            Day {String(stamp.day).padStart(3, "0")}/540 • Month {stamp.month} ({stamp.dateLabel}) • {stamp.rlLabel} •{" "}
-            <strong className="text-sky-600">{stamp.physicalPct}%</strong>
+            Day {String(stamp.day).padStart(3, "0")}/540 • M{stamp.month} ({stamp.dateLabel}) • {stamp.rlLabel} •{" "}
+            <strong style={{ color: "#0284c7" }}>{stamp.physicalPct}%</strong>
           </span>
         </div>
 
-        {/* Simple Video Controls */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Voiceover Narrator Toggle */}
+          <button
+            type="button"
+            onClick={() => setVoiceOn((v) => !v)}
+            title="Toggle Spoken Voiceover Narration"
+            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition"
+            style={{
+              backgroundColor: voiceOn ? "#0284c7" : isLight ? "#f8fafc" : "#181c24",
+              color: voiceOn ? "#ffffff" : isLight ? "#334155" : "#e4e4e7",
+              border: `1px solid ${voiceOn ? "#0284c7" : isLight ? "#e2e8f0" : "#27272a"}`,
+            }}
+          >
+            {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{voiceOn ? "Voice On" : "Voice Off"}</span>
+          </button>
+
+          {/* Auto-Loop Toggle */}
+          <button
+            type="button"
+            onClick={() => setAutoLoop((l) => !l)}
+            title={autoLoop ? "Continuous Auto-Loop On" : "Auto-Loop Off"}
+            className="h-8 px-2 rounded-lg inline-flex items-center gap-1 text-[10px] font-mono cursor-pointer transition"
+            style={{
+              backgroundColor: isLight ? "#f8fafc" : "#181c24",
+              color: autoLoop ? "#0284c7" : "#71717a",
+              border: `1px solid ${autoLoop ? "#0284c755" : isLight ? "#e2e8f0" : "#27272a"}`,
+            }}
+          >
+            <Repeat className="h-3.5 w-3.5" />
+          </button>
+
           <button
             type="button"
             onClick={() => jumpToChapter(chapter.index - 1)}
             disabled={chapter.index === 0}
             aria-label="Previous stage"
-            className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-35 cursor-pointer transition ${
-              isLight
-                ? "border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-700"
-                : "border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-200"
-            }`}
+            className="h-8 w-8 rounded-lg inline-flex items-center justify-center disabled:opacity-35 cursor-pointer"
+            style={{
+              backgroundColor: isLight ? "#ffffff" : "#181c24",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+            }}
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
@@ -310,11 +369,11 @@ export function ProjectLifecycleTimelapse({
           <button
             type="button"
             onClick={handleTogglePlay}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-mono font-semibold cursor-pointer transition ${
-              isLight
-                ? "bg-zinc-900 text-white hover:bg-zinc-800"
-                : "bg-white text-zinc-950 hover:bg-zinc-200"
-            }`}
+            className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer"
+            style={{
+              backgroundColor: isLight ? "#0f172a" : "#ffffff",
+              color: isLight ? "#ffffff" : "#09090b",
+            }}
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             <span>{playing ? "Pause" : progress >= 0.995 ? "Replay" : "Play"}</span>
@@ -325,32 +384,32 @@ export function ProjectLifecycleTimelapse({
             onClick={() => jumpToChapter(chapter.index + 1)}
             disabled={chapter.index === CINEMA_CHAPTERS.length - 1}
             aria-label="Next stage"
-            className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-35 cursor-pointer transition ${
-              isLight
-                ? "border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-700"
-                : "border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-200"
-            }`}
+            className="h-8 w-8 rounded-lg inline-flex items-center justify-center disabled:opacity-35 cursor-pointer"
+            style={{
+              backgroundColor: isLight ? "#ffffff" : "#181c24",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+            }}
           >
             <ChevronRight className="h-4 w-4" />
           </button>
 
           <div
-            className={`inline-flex rounded-lg border p-0.5 text-[10px] font-mono ${
-              isLight ? "border-zinc-200 bg-slate-50" : "border-zinc-800 bg-zinc-900"
-            }`}
+            className="inline-flex rounded-lg p-0.5 text-[10px] font-mono"
+            style={{
+              backgroundColor: isLight ? "#f8fafc" : "#181c24",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+            }}
           >
             {([0.5, 1, 2] as const).map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => setSpeed(s)}
-                className={`px-1.5 py-1 rounded cursor-pointer transition ${
-                  speed === s
-                    ? isLight
-                      ? "bg-zinc-900 text-white"
-                      : "bg-zinc-100 text-zinc-950"
-                    : "text-zinc-500"
-                }`}
+                className="px-1.5 py-1 rounded cursor-pointer"
+                style={{
+                  backgroundColor: speed === s ? (isLight ? "#0f172a" : "#ffffff") : "transparent",
+                  color: speed === s ? (isLight ? "#ffffff" : "#09090b") : "#71717a",
+                }}
               >
                 {s}x
               </button>
@@ -361,11 +420,11 @@ export function ProjectLifecycleTimelapse({
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            className={`h-8 px-2.5 rounded-lg border inline-flex items-center gap-1 text-[11px] font-mono cursor-pointer transition ${
-              isLight
-                ? "border-zinc-200 bg-white hover:bg-zinc-100 text-zinc-700"
-                : "border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-200"
-            }`}
+            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono cursor-pointer"
+            style={{
+              backgroundColor: isLight ? "#ffffff" : "#181c24",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+            }}
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
             <span className="hidden sm:inline">{fullscreen ? "Exit" : "Fullscreen"}</span>
@@ -373,135 +432,128 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      {/* ZONE 2: Balanced Side-by-Side Stage (Left: Light 3D Building + Story Dialogue | Right: Authentic Device Twin Screens) */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1.32fr_0.96fr] gap-3.5 items-stretch">
-        {/* Left: Crisp Architectural 3D Viewport + Overlaid Plain-English Story Dialogue Box */}
-        <div
-          className={`relative rounded-xl border overflow-hidden flex flex-col ${
-            isLight ? "border-zinc-200 bg-[#f8fafc]" : "border-zinc-800 bg-[#111318]"
-          }`}
-        >
-          {/* Minimal Resume Auto-Cam Pill (only appears if user manually dragged the 3D scene) */}
-          {!autoCamera && (
-            <button
-              type="button"
-              onClick={() => {
-                setAutoCamera(true);
-                engineRef.current?.resetCamera();
-              }}
-              className={`absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full border backdrop-blur-md px-2.5 py-1 text-[10px] font-mono cursor-pointer shadow-sm transition ${
-                isLight
-                  ? "border-zinc-300 bg-white/90 text-zinc-800 hover:bg-zinc-100"
-                  : "border-zinc-700 bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800"
-              }`}
-            >
-              <RotateCcw className="h-3 w-3" /> Resume Camera
-            </button>
-          )}
+      {/* ZONE 2: Balanced Side-by-Side Stage (Left: Unobstructed 3D + Dedicated Dialogue Box | Right: Fixed 3-Device Twin Dock) */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1.22fr_1.04fr] gap-3.5 items-stretch">
+        {/* Left Column: Clean 3D Building Canvas + Dedicated Below-Canvas Subtitle / Dialogue Box */}
+        <div className="flex flex-col gap-2.5">
+          <div
+            className="relative rounded-xl overflow-hidden flex-1"
+            style={{
+              backgroundColor: isLight ? "#f8fafc" : "#111318",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+            }}
+          >
+            {!autoCamera && (
+              <button
+                type="button"
+                onClick={() => {
+                  setAutoCamera(true);
+                  engineRef.current?.resetCamera();
+                }}
+                className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer shadow-sm"
+                style={{
+                  backgroundColor: isLight ? "rgba(255,255,255,0.92)" : "rgba(15,23,42,0.9)",
+                  color: isLight ? "#0f172a" : "#f8fafc",
+                  border: `1px solid ${isLight ? "#cbd5e1" : "#3f3f46"}`,
+                }}
+              >
+                <RotateCcw className="h-3 w-3" /> Resume Camera
+              </button>
+            )}
 
-          {/* 3D WebGL Canvas */}
-          <div ref={mountRef} className={`w-full ${stageHeight}`} />
+            <div ref={mountRef} className={`w-full ${stageHeight}`} />
+          </div>
 
-          {/* Live Story Dialogue Box (Plain-English Documentary Narration) */}
-          <div className="pointer-events-none absolute inset-x-3 bottom-3 z-10">
-            <div
-              className={`rounded-xl border backdrop-blur-md px-3.5 py-2.5 shadow-lg space-y-1 ${
-                isLight
-                  ? "border-zinc-200/95 bg-white/92 text-zinc-900"
-                  : "border-zinc-700/80 bg-zinc-950/90 text-zinc-100"
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* Dedicated Cinema Narration / Dialogue Box (Never covers the 3D building!) */}
+          <div
+            className="rounded-xl p-3 sm:p-3.5 space-y-1.5"
+            style={{
+              backgroundColor: isLight ? "#f8fafc" : "#141820",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              borderLeft: `4px solid ${toneHex(beat.tone)}`,
+            }}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
                 <span
-                  className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[9px] font-mono font-semibold tracking-wide ${dialogueBadgeClass(
-                    beat.tone,
-                    isLight
-                  )}`}
+                  className="text-[10px] font-mono font-bold uppercase tracking-wide"
+                  style={{ color: toneHex(beat.tone) }}
                 >
                   {beat.stageBadge}
                 </span>
-                <span className="text-[10px] font-mono text-zinc-500">
-                  Drag 3D to inspect • Auto-narrating
+                <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
+                  ({beatIdx + 1} / {CINEMA_STORY_BEATS.length})
                 </span>
               </div>
-              <div className="text-xs sm:text-[13px] font-semibold leading-snug">
-                {beat.nowHappening}
-              </div>
-              <div className={`text-[11px] leading-snug ${isLight ? "text-zinc-600" : "text-zinc-400"}`}>
-                {beat.plainExplanation}
-              </div>
+              <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
+                {voiceOn ? "Voiceover Active" : "Live Captions • Click Voice On for Audio"}
+              </span>
+            </div>
+
+            <div className="text-xs sm:text-sm font-semibold leading-snug">
+              {beat.nowHappening}
+            </div>
+            <div className="text-[11px] sm:text-xs leading-relaxed" style={{ color: isLight ? "#475569" : "#a1a1aa" }}>
+              {beat.plainExplanation}
+            </div>
+
+            {/* Live Beat Reading Progress Bar */}
+            <div
+              className="h-1 w-full rounded-full overflow-hidden pt-0.5"
+              style={{ backgroundColor: isLight ? "#e2e8f0" : "#27272a" }}
+            >
+              <div
+                className="h-full rounded-full transition-all duration-150"
+                style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
+              />
             </div>
           </div>
         </div>
 
-        {/* Right: Authentic Live Stakeholder Device Twin Stage */}
+        {/* Right Column: Consistent, Non-Jumping 3-Device Twin Dock (Desktop Top, Phone Left, Watch Right) */}
         <div
-          className={`rounded-xl border p-3.5 flex flex-col justify-between gap-2.5 ${
-            isLight ? "border-zinc-200 bg-slate-50/80" : "border-zinc-800 bg-zinc-900/50"
-          }`}
+          className="rounded-xl p-3 sm:p-3.5 flex flex-col justify-between gap-2.5"
+          style={{
+            backgroundColor: isLight ? "#f8fafc" : "#141820",
+            border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+          }}
         >
-          {/* Slim Device Stage Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                Live Screen Twin • Auto-Synced
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <div className="text-[10px] font-mono uppercase tracking-wider" style={{ color: "#64748b" }}>
+                Synced Stakeholder Screens • Fixed View
               </div>
-              <div className="text-xs font-semibold truncate">
-                {beat.activeRoleLabel}
+              <div className="text-xs font-semibold">
+                Now Highlighting: <span style={{ color: toneHex(beat.tone) }}>{beat.activeRoleLabel}</span>
               </div>
             </div>
-
-            <div
-              className={`inline-flex items-center rounded-lg border p-0.5 text-[10px] font-mono ${
-                isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-950"
-              }`}
+            <span
+              className="text-[9px] font-mono px-2 py-0.5 rounded-full"
+              style={{
+                backgroundColor: isLight ? "#ffffff" : "#181c24",
+                border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+                color: "#64748b",
+              }}
             >
-              {(
-                [
-                  { id: "AUTO", label: "Auto", icon: Sparkles },
-                  { id: "PHONE", label: "Phone", icon: Smartphone },
-                  { id: "WATCH", label: "Watch", icon: Watch },
-                  { id: "DESKTOP", label: "Web", icon: Monitor },
-                ] as const
-              ).map((d) => {
-                const Icon = d.icon;
-                const active = deviceMode === d.id;
-                return (
-                  <button
-                    key={d.id}
-                    type="button"
-                    onClick={() => setDeviceMode(d.id)}
-                    className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded cursor-pointer transition ${
-                      active
-                        ? isLight
-                          ? "bg-zinc-900 text-white"
-                          : "bg-zinc-100 text-zinc-950"
-                        : "text-zinc-500 hover:text-zinc-700"
-                    }`}
-                  >
-                    <Icon className="h-3 w-3" />
-                    <span className="hidden sm:inline">{d.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+              PC • Phone • Watch
+            </span>
           </div>
 
-          {/* Authentic Hardware Mockup(s) Showing Real Stage Data */}
           <StakeholderDeviceStage
             beat={beat}
             day={stamp.day}
             dateLabel={stamp.dateLabel}
             isLight={isLight}
-            forcedDevice={deviceMode}
           />
         </div>
       </div>
 
-      {/* ZONE 3: Smooth Scrubber + 7 Clean Milestone Pills + Single-Line Signal Flow */}
+      {/* ZONE 3: Smooth Scrubber + 7 Clean Chapter Pills + Single-Line Signal Flow */}
       <div className="space-y-2">
         <div className="flex items-center gap-2.5">
-          <span className="text-[10px] font-mono text-zinc-500 shrink-0">Day 0</span>
+          <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>
+            Day 0
+          </span>
           <input
             type="range"
             min={0}
@@ -510,14 +562,15 @@ export function ProjectLifecycleTimelapse({
             value={progress}
             onChange={(e) => {
               setPlaying(false);
+              lastSpokenBeatRef.current = null;
               setProgress(Number(e.target.value));
             }}
             aria-label="Project lifecycle timeline scrubber"
-            className={`flex-1 h-1.5 rounded-lg cursor-pointer ${
-              isLight ? "accent-zinc-900" : "accent-zinc-100"
-            }`}
+            className="flex-1 h-1.5 rounded-lg cursor-pointer accent-sky-600"
           />
-          <span className="text-[10px] font-mono text-zinc-500 shrink-0">Day 540</span>
+          <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>
+            Day 540
+          </span>
         </div>
 
         <div className="flex gap-1.5 overflow-x-auto pb-0.5 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
@@ -529,43 +582,52 @@ export function ProjectLifecycleTimelapse({
                 key={ch.code}
                 type="button"
                 onClick={() => jumpToChapter(ch.index)}
-                className={`min-w-[110px] lg:min-w-0 shrink-0 rounded-lg border px-2 py-1.5 text-left transition cursor-pointer ${
-                  active
+                className="min-w-[110px] lg:min-w-0 shrink-0 rounded-lg px-2 py-1.5 text-left transition cursor-pointer"
+                style={{
+                  backgroundColor: active
                     ? isLight
-                      ? "border-zinc-900 bg-zinc-900 text-white"
-                      : "border-zinc-100 bg-zinc-100 text-zinc-950"
+                      ? "#0f172a"
+                      : "#f4f4f5"
                     : passed
                       ? isLight
-                        ? "border-zinc-300 bg-slate-100 text-zinc-700"
-                        : "border-zinc-700 bg-zinc-900 text-zinc-300"
+                        ? "#f1f5f9"
+                        : "#1e2430"
                       : isLight
-                        ? "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300"
-                        : "border-zinc-800 bg-zinc-950 text-zinc-500 hover:border-zinc-700"
-                }`}
+                        ? "#ffffff"
+                        : "#11141a",
+                  color: active
+                    ? isLight
+                      ? "#ffffff"
+                      : "#09090b"
+                    : isLight
+                      ? "#475569"
+                      : "#a1a1aa",
+                  border: `1px solid ${active ? (isLight ? "#0f172a" : "#f4f4f5") : isLight ? "#e2e8f0" : "#27272a"}`,
+                }}
               >
                 <div className="text-[10px] font-mono font-semibold truncate">{ch.shortLabel}</div>
-                <div className={`text-[9px] truncate ${active ? "opacity-80" : "opacity-65"}`}>
-                  {ch.cueBadge}
-                </div>
+                <div className="text-[9px] truncate opacity-75">{ch.cueBadge}</div>
               </button>
             );
           })}
         </div>
 
-        {/* Single-Line Multimodal Ingestion Strip (Audio/Video/Sensor -> Quadmax AI -> Stakeholder Screen) */}
+        {/* Single-Line Multimodal Ingestion Flow */}
         <div
-          className={`rounded-xl border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] ${
-            isLight ? "border-zinc-200 bg-slate-50/90 text-zinc-700" : "border-zinc-800 bg-zinc-900/60 text-zinc-300"
-          }`}
+          className="rounded-xl px-3 py-2 flex flex-wrap items-center gap-1.5 text-[11px]"
+          style={{
+            backgroundColor: isLight ? "#f8fafc" : "#141820",
+            border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+          }}
         >
-          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-            <Mic className="h-3.5 w-3.5 text-sky-600 shrink-0" />
-            <span className="font-medium">{beat.signalFlow.capture}</span>
-            <ArrowRight className="h-3 w-3 text-zinc-400 shrink-0" />
-            <span className="text-sky-600 font-semibold">{beat.signalFlow.aiAction}</span>
-            <ArrowRight className="h-3 w-3 text-zinc-400 shrink-0" />
-            <span className="font-medium">{beat.signalFlow.screenOutput}</span>
-          </div>
+          <Mic className="h-3.5 w-3.5 shrink-0" style={{ color: "#0284c7" }} />
+          <span className="font-medium">{beat.signalFlow.capture}</span>
+          <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
+          <span className="font-semibold" style={{ color: "#0284c7" }}>
+            {beat.signalFlow.aiAction}
+          </span>
+          <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
+          <span className="font-medium">{beat.signalFlow.screenOutput}</span>
         </div>
       </div>
     </section>
