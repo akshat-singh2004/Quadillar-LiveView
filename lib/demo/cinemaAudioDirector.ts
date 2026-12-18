@@ -149,12 +149,14 @@ export class CinemaAudioDirector {
     language: SpokenLang;
     source: SpeechProgressEvent["source"];
     rate?: number;
+    onClock?: (progress01: number) => void;
     onProgress: (ev: SpeechProgressEvent) => void;
     onDone?: () => void;
   }) {
     const cleanDisplay = opts.displayText.trim();
     const words = cleanDisplay.split(/\s+/).filter(Boolean);
     if (words.length === 0) {
+      opts.onClock?.(1);
       opts.onDone?.();
       return;
     }
@@ -176,22 +178,35 @@ export class CinemaAudioDirector {
       return words.length - 1;
     };
 
-    const runTimedCaptions = () => {
-      const estDurationMs = Math.max(2400, Math.round((words.length * 320) / rate));
-      const t0 = performance.now();
-      this.speaking = true;
-      const step = () => {
-        if (gen !== this.generation) return;
-        const p = Math.min(1, (performance.now() - t0) / estDurationMs);
+    let lastWordIdx = -1;
+    let lastSpeaking: boolean | null = null;
+    const emitIfChanged = (p: number, isSpeaking: boolean, force = false) => {
+      opts.onClock?.(p);
+      const wordIdx = indexForProgress(p);
+      if (force || wordIdx !== lastWordIdx || isSpeaking !== lastSpeaking) {
+        lastWordIdx = wordIdx;
+        lastSpeaking = isSpeaking;
         opts.onProgress({
           text: cleanDisplay,
           words,
-          activeWordIndex: indexForProgress(p),
-          speaking: p < 1,
+          activeWordIndex: wordIdx,
+          speaking: isSpeaking,
           progress01: p,
           source: opts.source,
           language: opts.language,
         });
+      }
+    };
+
+    const runTimedCaptions = () => {
+      const estDurationMs = Math.max(2400, Math.round((words.length * 320) / rate));
+      const t0 = performance.now();
+      this.speaking = true;
+      emitIfChanged(0, true, true);
+      const step = () => {
+        if (gen !== this.generation) return;
+        const p = Math.min(1, (performance.now() - t0) / estDurationMs);
+        emitIfChanged(p, p < 1);
         if (p >= 1) {
           this.speaking = false;
           opts.onDone?.();
@@ -225,15 +240,7 @@ export class CinemaAudioDirector {
         cancelAnimationFrame(this.rafId);
         this.rafId = 0;
       }
-      opts.onProgress({
-        text: cleanDisplay,
-        words,
-        activeWordIndex: words.length - 1,
-        speaking: false,
-        progress01: 1,
-        source: opts.source,
-        language: opts.language,
-      });
+      emitIfChanged(1, false, true);
       opts.onDone?.();
     };
 
@@ -241,15 +248,7 @@ export class CinemaAudioDirector {
       if (finished || gen !== this.generation) return;
       const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
       const p = dur > 0 ? Math.min(1, audio.currentTime / dur) : 0;
-      opts.onProgress({
-        text: cleanDisplay,
-        words,
-        activeWordIndex: indexForProgress(p),
-        speaking: !audio.paused && !audio.ended,
-        progress01: p,
-        source: opts.source,
-        language: opts.language,
-      });
+      emitIfChanged(p, !audio.paused && !audio.ended);
       this.rafId = requestAnimationFrame(syncLoop);
     };
 
@@ -260,6 +259,7 @@ export class CinemaAudioDirector {
       runTimedCaptions();
     };
 
+    emitIfChanged(0, true, true);
     audio
       .play()
       .then(() => {

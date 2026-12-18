@@ -51,6 +51,7 @@ const ORBIT_KEYFRAMES: Array<{
   { t: 0.38, angle: 2.28, radius: 46, camY: 34, target: [-4, 17, 3] }, // TC-01 Wind Lockout + 3DCP
   { t: 0.47, angle: 0.92, radius: 42, camY: 27, target: [4, 13, 0] }, // L4 & 3DCP Wing
   { t: 0.56, angle: 0.62, radius: 35, camY: 26, target: [2.2, 17.5, 1.5] }, // Level 5 Dual Holds (C-3 & B-2)
+  { t: 0.605, angle: -0.82, radius: 44, camY: 22, target: [-4.5, 10.0, -4.5] }, // Smooth outer-corner arc to North Gate
   { t: 0.65, angle: -2.28, radius: 35, camY: 16, target: [-11.5, 1.5, -10.0] },
   { t: 0.73, angle: -1.15, radius: 44, camY: 28, target: [-4.0, 12.0, -3.5] }, // Quadmax Live Briefing (L5 + Gate both in view!) // North Gate Weighbridge (outer arc!)
   { t: 0.80, angle: 0.78, radius: 42, camY: 29, target: [2, 19, 0] }, // L5 Cleared & L6-L8
@@ -1318,29 +1319,58 @@ export function mountQctHqCinemaEngine(
   };
   document.addEventListener("visibilitychange", onVisibilityChange);
 
+  let lastAppliedW = width;
+  let lastAppliedH = height;
+  let resizeTimer: ReturnType<typeof setTimeout> | null = null;
+  const applyResizeNow = () => {
+    const w = Math.max(container.clientWidth, 280);
+    const h = Math.max(container.clientHeight, 220);
+    if (Math.abs(w - lastAppliedW) < 2 && Math.abs(h - lastAppliedH) < 2) return;
+    lastAppliedW = w;
+    lastAppliedH = h;
+    applyResponsiveOptics(w, h);
+  };
   const onResize = () => {
     const w = Math.max(container.clientWidth, 280);
     const h = Math.max(container.clientHeight, 220);
-    applyResponsiveOptics(w, h);
+    if (Math.abs(w - lastAppliedW) < 2 && Math.abs(h - lastAppliedH) < 2) return;
+    if (Math.abs(w - lastAppliedW) > 60 || Math.abs(h - lastAppliedH) > 60) {
+      if (resizeTimer) {
+        clearTimeout(resizeTimer);
+        resizeTimer = null;
+      }
+      applyResizeNow();
+      return;
+    }
+    if (resizeTimer) clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(applyResizeNow, 120);
   };
   const resizeObs = new ResizeObserver(onResize);
   resizeObs.observe(container);
 
   let rafId = 0;
   let disposed = false;
+  let lastFrameMs = performance.now();
 
   const renderLoop = (nowMs: number) => {
     if (disposed) return;
     rafId = requestAnimationFrame(renderLoop);
-    if (tabHidden) return;
+    if (tabHidden) {
+      lastFrameMs = nowMs;
+      return;
+    }
 
+    const dtSec = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) * 0.001));
+    lastFrameMs = nowMs;
     const nowSec = nowMs * 0.001;
     evaluateTimeline(progressT, nowSec);
 
     if (autoCamera) {
       updateAutoCameraTarget(progressT, nowSec);
-      camera.position.lerp(desiredCamPos, 0.06);
-      controls.target.lerp(desiredCamTarget, 0.07);
+      const camAlpha = 1 - Math.exp(-3.6 * dtSec);
+      const targetAlpha = 1 - Math.exp(-4.2 * dtSec);
+      camera.position.lerp(desiredCamPos, camAlpha);
+      controls.target.lerp(desiredCamTarget, targetAlpha);
     }
 
     glassMat.opacity = progressT >= 0.495 && progressT <= 0.615 ? 0.1 : 0.22;

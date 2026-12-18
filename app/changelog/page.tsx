@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.8",
+    tag: "STABLE • LIVE",
+    title: "Silky Audio-Paced 60fps Cinema Engine, Delta-Time Camera & Zero-Flicker Transitions",
+    items: [
+      "Decoupled 60fps Three.js timeline updates from React state and synced each beat's 3D progression directly to MP3 playback duration, eliminating ceiling stalls, stage snaps, and 120Hz React re-renders.",
+      "Added delta-time exponential camera lerping, an outer-corner North Gate waypoint, debounced ResizeObserver handling, a stable caption min-height, and clean intra-chapter override resets.",
+    ],
+  },
+  {
     version: "v5.8.7",
     tag: "STABLE • LIVE",
     title: "Dynamic Full-Bleed 3D Stage & Hide/Show Transcription Toggle",

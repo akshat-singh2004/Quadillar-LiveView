@@ -55,8 +55,6 @@ interface ProjectLifecycleTimelapseProps {
   onStageChange?: (stageIndex: number, focusElementId: QctHqElementId | null) => void;
 }
 
-const BASE_VISUAL_DURATION_SEC = 84;
-
 function detectCurrentAppTheme(): CinemaThemeMode {
   if (typeof window === "undefined") return "light";
   const html = document.documentElement;
@@ -101,15 +99,25 @@ export function ProjectLifecycleTimelapse({
   autoPlay = true,
   onStageChange,
 }: ProjectLifecycleTimelapseProps) {
+  const startFocus = SIMPLE_CHAPTER_BUTTONS[initialStage]?.tFocus ?? 0.005;
+  const initialProgress = initialStage === 0 ? 0.005 : startFocus;
+
   const sectionRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<QctHqCinemaEngineHandle | null>(null);
   const audioRef = useRef<CinemaAudioDirector | null>(null);
 
+  // High-frequency refs (60fps engine progression with ZERO React re-render storm)
+  const progressRef = useRef<number>(initialProgress);
+  const beatStartTRef = useRef<number>(initialProgress);
+  const beatPhaseProgressRef = useRef<number>(0);
+  const lastUiSyncMsRef = useRef<number>(0);
+
   const sequenceTokenRef = useRef<number>(0);
   const beatBusyRef = useRef<boolean>(false);
   const lastStartedBeatRef = useRef<string | null>(null);
   const lastChapterRef = useRef<number>(initialStage);
+  const lastBeatIdRef = useRef<string>(getActiveStoryBeat(initialProgress).id);
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
   const [resolvedTheme, setResolvedTheme] = useState<CinemaThemeMode>(
@@ -117,8 +125,7 @@ export function ProjectLifecycleTimelapse({
   );
   const isLight = resolvedTheme === "light";
 
-  const startFocus = SIMPLE_CHAPTER_BUTTONS[initialStage]?.tFocus ?? 0.005;
-  const [progress, setProgress] = useState<number>(initialStage === 0 ? 0.005 : startFocus);
+  const [progress, setProgress] = useState<number>(initialProgress);
   const [playing, setPlaying] = useState<boolean>(autoPlay);
   const [tempo, setTempo] = useState<0.9 | 1 | 1.15>(1);
   const [narratorLang, setNarratorLang] = useState<NarratorLang>("en");
@@ -186,6 +193,16 @@ export function ProjectLifecycleTimelapse({
     [scheduleTimer]
   );
 
+  const setProgressImmediately = useCallback((nextVal: number) => {
+    const clamped = Math.max(0, Math.min(1, nextVal));
+    progressRef.current = clamped;
+    beatStartTRef.current = clamped;
+    beatPhaseProgressRef.current = 0;
+    lastUiSyncMsRef.current = performance.now();
+    engineRef.current?.setProgress(clamped);
+    setProgress(clamped);
+  }, []);
+
   useEffect(() => {
     const dir = new CinemaAudioDirector();
     dir.setVolume(volumeLevel);
@@ -214,11 +231,14 @@ export function ProjectLifecycleTimelapse({
         sequenceTokenRef.current++;
         beatBusyRef.current = false;
         audioRef.current?.stop();
+      } else if (playing) {
+        lastStartedBeatRef.current = null;
+        setProgress(progressRef.current);
       }
     };
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
-  }, []);
+  }, [playing]);
 
   useEffect(
     () => () => {
@@ -279,7 +299,7 @@ export function ProjectLifecycleTimelapse({
       startTheme,
       () => setAutoCamera(false)
     );
-    handle.setProgress(progress);
+    handle.setProgress(progressRef.current);
     engineRef.current = handle;
     return () => {
       handle.dispose();
@@ -292,10 +312,14 @@ export function ProjectLifecycleTimelapse({
     engineRef.current?.setTheme(resolvedTheme);
   }, [resolvedTheme]);
 
+  // Clean chapter & intra-chapter override resets (prevents B1 hold bleeding into Beat 4 or crane lock into Beat 7)
   useEffect(() => {
-    engineRef.current?.setProgress(progress);
-    if (beat.chapterIndex !== lastChapterRef.current) {
+    const chapterChanged = beat.chapterIndex !== lastChapterRef.current;
+    const beatChanged = beat.id !== lastBeatIdRef.current;
+
+    if (chapterChanged) {
       lastChapterRef.current = beat.chapterIndex;
+      lastBeatIdRef.current = beat.id;
       setCraneLocked(null);
       setDefectCleared(null);
       setGateFlagged(null);
@@ -312,8 +336,34 @@ export function ProjectLifecycleTimelapse({
         pulseTarget: null,
       });
       onStageChange?.(beat.chapterIndex, null);
+    } else if (beatChanged) {
+      lastBeatIdRef.current = beat.id;
+      if (beat.id === "beat-04-plinths") {
+        setB1VoiceHold(null);
+        setDefectCleared(null);
+        setIngressLiveText("");
+        setParsedIngressSummary(null);
+        engineRef.current?.setSiteOverrides({
+          craneLocked,
+          defectCleared: null,
+          gateFlagged,
+          b1VoiceHold: null,
+          droneBoostNonce,
+          pulseTarget: null,
+        });
+      } else if (beat.id === "beat-07-l4-climb") {
+        setCraneLocked(null);
+        engineRef.current?.setSiteOverrides({
+          craneLocked: null,
+          defectCleared,
+          gateFlagged,
+          b1VoiceHold,
+          droneBoostNonce,
+          pulseTarget: null,
+        });
+      }
     }
-  }, [progress, beat.chapterIndex, droneBoostNonce, onStageChange]);
+  }, [beat.chapterIndex, beat.id, craneLocked, defectCleared, gateFlagged, b1VoiceHold, droneBoostNonce, onStageChange]);
 
   const playStudioStep = useCallback(
     (
@@ -323,6 +373,8 @@ export function ProjectLifecycleTimelapse({
         displayText: string;
         language: SpokenLang;
         source: SpeechProgressEvent["source"];
+        phaseStart?: number;
+        phaseEnd?: number;
         rate?: number;
         onWord?: (ev: SpeechProgressEvent) => void;
       }
@@ -332,12 +384,21 @@ export function ProjectLifecycleTimelapse({
           resolve(false);
           return;
         }
+        const pStart = opts.phaseStart ?? 0;
+        const pEnd = opts.phaseEnd ?? 1;
         audioRef.current.playClip({
           audioUrl: opts.audioUrl,
           displayText: opts.displayText,
           language: opts.language,
           source: opts.source,
           rate: opts.rate ?? tempo,
+          onClock: (clipP) => {
+            if (token !== sequenceTokenRef.current) return;
+            beatPhaseProgressRef.current = Math.max(
+              beatPhaseProgressRef.current,
+              pStart + (pEnd - pStart) * clipP
+            );
+          },
           onProgress: (ev: SpeechProgressEvent) => {
             if (token !== sequenceTokenRef.current) return;
             setLiveTranscript(ev);
@@ -427,26 +488,35 @@ export function ProjectLifecycleTimelapse({
       const activeLang = langOverride ?? narratorLang;
       const token = ++sequenceTokenRef.current;
       beatBusyRef.current = true;
+      beatStartTRef.current = Math.max(targetBeat.tStart, Math.min(targetBeat.tEnd - 0.002, progressRef.current));
+      beatPhaseProgressRef.current = 0;
+
       setAutoTapTarget(null);
       setIngressRecording(false);
       setIngressRealMic(false);
       setQuadmaxState({ phase: "IDLE", questionText: "", answerText: "" });
+
+      const ingressSpec = VOICE_INGRESS_BY_BEAT[targetBeat.id];
+      const hasQuadmax = Boolean(targetBeat.quadmaxSpotlight);
+      const isWindOrL5 = targetBeat.id === "beat-06-wind-lock" || targetBeat.id === "beat-08-l5-holds";
+      const introPhaseEnd = ingressSpec ? 0.42 : hasQuadmax ? 0.2 : isWindOrL5 ? 0.82 : 0.96;
 
       const ok1 = await playStudioStep(token, {
         audioUrl: getNarratorAudioUrl(targetBeat.id, activeLang),
         displayText: getNarratorDisplayLine(targetBeat, activeLang),
         language: activeLang,
         source: "NARRATOR",
+        phaseStart: 0,
+        phaseEnd: introPhaseEnd,
       });
       if (!ok1) return;
 
-      const ingressSpec = VOICE_INGRESS_BY_BEAT[targetBeat.id];
       if (ingressSpec) {
         const chosenLang: SpokenLang = ingressSpec.defaultLang;
         setIngressLang(chosenLang);
         setIngressLiveText("");
         setAutoTapTarget("PHONE");
-        if (!(await waitMs(token, 420))) return;
+        if (!(await waitMs(token, 380))) return;
 
         setIngressRecording(true);
         audioRef.current?.playCue("mic_start");
@@ -456,6 +526,8 @@ export function ProjectLifecycleTimelapse({
           displayText: dictationText,
           language: chosenLang,
           source: "INGRESS",
+          phaseStart: 0.42,
+          phaseEnd: 0.78,
           onWord: (ev) => setIngressLiveText(ev.words.slice(0, ev.activeWordIndex + 1).join(" ")),
         });
         if (!okDict) return;
@@ -465,7 +537,7 @@ export function ProjectLifecycleTimelapse({
         await applyParsedVoiceIngress(dictationText, chosenLang, targetBeat.id);
         if (token !== sequenceTokenRef.current) return;
 
-        if (!(await waitMs(token, 350))) return;
+        if (!(await waitMs(token, 300))) return;
         const afterKey = targetBeat.id === "beat-09-steel-audit" ? "gate-after" : "b1-after";
         const afterText =
           activeLang === "hinglish"
@@ -477,15 +549,18 @@ export function ProjectLifecycleTimelapse({
           displayText: afterText,
           language: activeLang,
           source: "NARRATOR",
+          phaseStart: 0.78,
+          phaseEnd: 0.98,
         });
-        if (!(await waitMs(token, 450))) return;
+        beatPhaseProgressRef.current = 1;
+        if (!(await waitMs(token, 350))) return;
         beatBusyRef.current = false;
         return;
       }
 
       if (targetBeat.id === "beat-06-wind-lock") {
         setAutoTapTarget("WATCH");
-        if (!(await waitMs(token, 400))) return;
+        if (!(await waitMs(token, 350))) return;
         setCraneLocked(true);
         audioRef.current?.playCue("alert");
         engineRef.current?.setSiteOverrides({
@@ -497,7 +572,8 @@ export function ProjectLifecycleTimelapse({
           pulseTarget: "CRANE",
         });
         showToast("Watch Command → Tower Crane TC-01 locked & safety ring fired in 3D!");
-        if (!(await waitMs(token, 950))) return;
+        beatPhaseProgressRef.current = 1;
+        if (!(await waitMs(token, 900))) return;
         setAutoTapTarget(null);
         beatBusyRef.current = false;
         return;
@@ -505,7 +581,7 @@ export function ProjectLifecycleTimelapse({
 
       if (targetBeat.id === "beat-08-l5-holds") {
         setAutoTapTarget("PHONE");
-        if (!(await waitMs(token, 450))) return;
+        if (!(await waitMs(token, 380))) return;
         setDefectCleared(true);
         audioRef.current?.playCue("ingress_done");
         engineRef.current?.setSiteOverrides({
@@ -517,7 +593,8 @@ export function ProjectLifecycleTimelapse({
           pulseTarget: "L5",
         });
         showToast("Phone Command → Floor 5 turned GREEN & Office PC unlocked to SAFE TO PAY ✓");
-        if (!(await waitMs(token, 1300))) return;
+        beatPhaseProgressRef.current = 1;
+        if (!(await waitMs(token, 1150))) return;
         setAutoTapTarget(null);
         beatBusyRef.current = false;
         return;
@@ -537,6 +614,8 @@ export function ProjectLifecycleTimelapse({
           displayText: qText,
           language: activeLang,
           source: "QUADMAX_Q",
+          phaseStart: 0.2,
+          phaseEnd: 0.42,
           onWord: (ev) =>
             setQuadmaxState((prev) => ({
               ...prev,
@@ -546,7 +625,7 @@ export function ProjectLifecycleTimelapse({
         });
         if (!okQ) return;
 
-        if (!(await waitMs(token, 350))) return;
+        if (!(await waitMs(token, 300))) return;
 
         engineRef.current?.setSiteOverrides({
           craneLocked: null,
@@ -564,6 +643,8 @@ export function ProjectLifecycleTimelapse({
           displayText: aText,
           language: activeLang,
           source: "QUADMAX_A",
+          phaseStart: 0.42,
+          phaseEnd: 0.98,
           onWord: (ev) =>
             setQuadmaxState((prev) => ({
               ...prev,
@@ -575,12 +656,14 @@ export function ProjectLifecycleTimelapse({
 
         setQuadmaxState((prev) => ({ ...prev, phase: "DONE" }));
         setAutoTapTarget(null);
-        if (!(await waitMs(token, 650))) return;
+        beatPhaseProgressRef.current = 1;
+        if (!(await waitMs(token, 550))) return;
         beatBusyRef.current = false;
         return;
       }
 
-      if (!(await waitMs(token, 400))) return;
+      beatPhaseProgressRef.current = 1;
+      if (!(await waitMs(token, 320))) return;
       beatBusyRef.current = false;
     },
     [narratorLang, playStudioStep, waitMs, applyParsedVoiceIngress, droneBoostNonce, showToast]
@@ -593,37 +676,56 @@ export function ProjectLifecycleTimelapse({
     void runBeatChoreography(beat);
   }, [playing, beat, runBeatChoreography]);
 
+  // Smooth Audio-Paced 60fps Loop:
+  // Pushes continuous progress directly to Three.js via refs (zero 60fps React churn) and syncs UI chrome at ~10Hz + beat transitions.
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
     let lastTs = performance.now();
 
     const tick = (now: number) => {
-      const dtSec = Math.min(0.1, (now - lastTs) / 1000);
+      const dtSec = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
+
       if (!document.hidden) {
-        setProgress((prev) => {
-          const curBeat = getActiveStoryBeat(prev);
-          const next = prev + (dtSec * tempo) / BASE_VISUAL_DURATION_SEC;
+        const prev = progressRef.current;
+        const curBeat = getActiveStoryBeat(prev);
+        let next = prev;
 
-          const ceiling = curBeat.tEnd - 0.0012;
-          if (beatBusyRef.current && next >= ceiling) {
-            return Math.min(prev, ceiling);
-          }
-
-          if (next >= 1) {
+        if (beatBusyRef.current) {
+          const endCap = Math.min(0.9985, curBeat.tEnd - 0.0008);
+          const span = Math.max(0.001, endCap - beatStartTRef.current);
+          const targetT = beatStartTRef.current + span * Math.min(1, beatPhaseProgressRef.current);
+          const alpha = 1 - Math.exp(-5.0 * dtSec);
+          next = Math.max(prev, prev + (targetT - prev) * alpha);
+        } else {
+          // Beat finished its speech & breath -> glide cleanly across into the next beat (or loop cleanly)
+          const stepIntoNext = Math.min(1, curBeat.tEnd + 0.0005);
+          if (curBeat.tEnd >= 1) {
             lastStartedBeatRef.current = null;
             setCompletedIngressBeats([]);
-            return 0.002;
+            next = 0.002;
+          } else {
+            next = Math.max(prev + dtSec * 0.015, stepIntoNext);
           }
-          return next;
-        });
+        }
+
+        progressRef.current = next;
+        engineRef.current?.setProgress(next);
+
+        const crossedBeat = getActiveStoryBeat(next).id !== curBeat.id;
+        if (crossedBeat || now - lastUiSyncMsRef.current >= 100) {
+          lastUiSyncMsRef.current = now;
+          setProgress(next);
+        }
       }
+
       rafId = requestAnimationFrame(tick);
     };
+
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [playing, tempo]);
+  }, [playing]);
 
   const stopEverythingCleanly = useCallback(() => {
     sequenceTokenRef.current++;
@@ -669,6 +771,8 @@ export function ProjectLifecycleTimelapse({
           displayText: sampleText,
           language: ingressLang,
           source: "INGRESS",
+          phaseStart: beatPhaseProgressRef.current,
+          phaseEnd: 0.95,
           onWord: (ev) => setIngressLiveText(ev.words.slice(0, ev.activeWordIndex + 1).join(" ")),
         });
         if (!ok) return;
@@ -778,12 +882,12 @@ export function ProjectLifecycleTimelapse({
       const target = SIMPLE_CHAPTER_BUTTONS[clamped];
       stopEverythingCleanly();
       lastStartedBeatRef.current = null;
-      setProgress(target.tFocus);
+      setProgressImmediately(target.tFocus);
       setPlaying(true);
       engineRef.current?.setAutoCamera(true);
       setAutoCamera(true);
     },
-    [stopEverythingCleanly]
+    [stopEverythingCleanly, setProgressImmediately]
   );
 
   const handleTogglePlay = () => {
@@ -1123,122 +1227,123 @@ export function ProjectLifecycleTimelapse({
           </div>
 
           {showCaptions && (
-          <div
-            className="rounded-xl p-3 sm:p-3.5 space-y-2 shrink-0"
-            style={{
-              backgroundColor: isLight ? "#f8fafc" : "#141820",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-              borderLeft: `4px solid ${
-                liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
-                  ? "#0284c7"
-                  : toneHex(beat.tone)
-              }`,
-            }}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span
-                className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wide"
-                style={{
-                  color:
-                    liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
-                      ? "#0284c7"
-                      : toneHex(beat.tone),
-                }}
-              >
-                {liveTranscript?.source === "INGRESS" ? (
-                  <>
-                    <Mic className="h-3 w-3" />
-                    LIVE FIELD VOICE ({liveTranscript.language.toUpperCase()})
-                  </>
-                ) : liveTranscript?.source === "QUADMAX_Q" ? (
-                  <>
-                    <Sparkles className="h-3 w-3" />
-                    OWNER ASKING QUADMAX AI
-                  </>
-                ) : liveTranscript?.source === "QUADMAX_A" ? (
-                  <>
-                    <Sparkles className="h-3 w-3" />
-                    QUADMAX AI LIVE RESPONSE
-                  </>
-                ) : (
-                  <>
-                    {beat.stageBadge} ({beatIdx + 1}/{CINEMA_STORY_BEATS.length})
-                  </>
-                )}
-              </span>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioRef.current?.unlockFromUserGesture();
-                    stopEverythingCleanly();
-                    lastStartedBeatRef.current = beat.id;
-                    void runBeatChoreography(beat);
+            <div
+              className="rounded-xl p-3 sm:p-3.5 flex flex-col justify-between gap-2 shrink-0 min-h-[104px]"
+              style={{
+                backgroundColor: isLight ? "#f8fafc" : "#141820",
+                border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+                borderLeft: `4px solid ${
+                  liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
+                    ? "#0284c7"
+                    : toneHex(beat.tone)
+                }`,
+              }}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wide"
+                  style={{
+                    color:
+                      liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
+                        ? "#0284c7"
+                        : toneHex(beat.tone),
                   }}
-                  className="text-[10px] font-mono underline cursor-pointer"
-                  style={{ color: "#0284c7" }}
                 >
-                  Replay Step
-                </button>
-                <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                  {liveTranscript?.speaking ? "● Studio Voice Live" : "Synced Captions"}
+                  {liveTranscript?.source === "INGRESS" ? (
+                    <>
+                      <Mic className="h-3 w-3" />
+                      LIVE FIELD VOICE ({liveTranscript.language.toUpperCase()})
+                    </>
+                  ) : liveTranscript?.source === "QUADMAX_Q" ? (
+                    <>
+                      <Sparkles className="h-3 w-3" />
+                      OWNER ASKING QUADMAX AI
+                    </>
+                  ) : liveTranscript?.source === "QUADMAX_A" ? (
+                    <>
+                      <Sparkles className="h-3 w-3" />
+                      QUADMAX AI LIVE RESPONSE
+                    </>
+                  ) : (
+                    <>
+                      {beat.stageBadge} ({beatIdx + 1}/{CINEMA_STORY_BEATS.length})
+                    </>
+                  )}
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setShowCaptions(false)}
-                  className="text-[10px] font-mono underline cursor-pointer"
-                  style={{ color: "#64748b" }}
-                >
-                  Hide
-                </button>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioRef.current?.unlockFromUserGesture();
+                      stopEverythingCleanly();
+                      setProgressImmediately(beat.tStart + 0.001);
+                      lastStartedBeatRef.current = beat.id;
+                      void runBeatChoreography(beat);
+                    }}
+                    className="text-[10px] font-mono underline cursor-pointer"
+                    style={{ color: "#0284c7" }}
+                  >
+                    Replay Step
+                  </button>
+                  <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
+                    {liveTranscript?.speaking ? "● Studio Voice Live" : "Synced Captions"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowCaptions(false)}
+                    className="text-[10px] font-mono underline cursor-pointer"
+                    style={{ color: "#64748b" }}
+                  >
+                    Hide
+                  </button>
+                </div>
+              </div>
+
+              <div className="text-xs sm:text-[13px] leading-relaxed font-medium">
+                {displayedTranscriptWords.map((word, idx) => {
+                  const isCurrent = idx === displayedActiveWord;
+                  const isSpoken = displayedActiveWord >= 0 && idx < displayedActiveWord;
+                  return (
+                    <span
+                      key={`${idx}-${word}`}
+                      className="inline-block mr-1 rounded px-0.5 transition-colors duration-100"
+                      style={{
+                        backgroundColor: isCurrent
+                          ? isLight
+                            ? "#e0f2fe"
+                            : "#0c4a6e"
+                          : "transparent",
+                        color: isCurrent
+                          ? isLight
+                            ? "#0369a1"
+                            : "#bae6fd"
+                          : isSpoken
+                            ? isLight
+                              ? "#0f172a"
+                              : "#f8fafc"
+                            : isLight
+                              ? "#64748b"
+                              : "#94a3b8",
+                        fontWeight: isCurrent ? 700 : isSpoken ? 600 : 500,
+                      }}
+                    >
+                      {word}
+                    </span>
+                  );
+                })}
+              </div>
+
+              <div
+                className="h-1 w-full rounded-full overflow-hidden"
+                style={{ backgroundColor: isLight ? "#e2e8f0" : "#27272a" }}
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-150"
+                  style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
+                />
               </div>
             </div>
-
-            <div className="text-xs sm:text-[13px] leading-relaxed font-medium">
-              {displayedTranscriptWords.map((word, idx) => {
-                const isCurrent = idx === displayedActiveWord;
-                const isSpoken = displayedActiveWord >= 0 && idx < displayedActiveWord;
-                return (
-                  <span
-                    key={`${idx}-${word}`}
-                    className="inline-block mr-1 rounded px-0.5 transition-colors duration-100"
-                    style={{
-                      backgroundColor: isCurrent
-                        ? isLight
-                          ? "#e0f2fe"
-                          : "#0c4a6e"
-                        : "transparent",
-                      color: isCurrent
-                        ? isLight
-                          ? "#0369a1"
-                          : "#bae6fd"
-                        : isSpoken
-                          ? isLight
-                            ? "#0f172a"
-                            : "#f8fafc"
-                          : isLight
-                            ? "#64748b"
-                            : "#94a3b8",
-                      fontWeight: isCurrent ? 700 : isSpoken ? 600 : 500,
-                    }}
-                  >
-                    {word}
-                  </span>
-                );
-              })}
-            </div>
-
-            <div
-              className="h-1 w-full rounded-full overflow-hidden"
-              style={{ backgroundColor: isLight ? "#e2e8f0" : "#27272a" }}
-            >
-              <div
-                className="h-full rounded-full transition-all duration-150"
-                style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
-              />
-            </div>
-          </div>
           )}
         </div>
 
@@ -1296,7 +1401,7 @@ export function ProjectLifecycleTimelapse({
               stopEverythingCleanly();
               lastStartedBeatRef.current = null;
               setPlaying(false);
-              setProgress(Number(e.target.value));
+              setProgressImmediately(Number(e.target.value));
             }}
             aria-label="Project timeline slider"
             className="flex-1 h-1.5 rounded-lg cursor-pointer accent-sky-600"
