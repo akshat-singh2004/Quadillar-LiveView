@@ -3,18 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Maximize2,
-  Mic,
   Minimize2,
   Pause,
   Play,
-  Repeat,
   RotateCcw,
   Sparkles,
   Volume2,
   VolumeX,
+  Zap,
 } from "lucide-react";
 import type { QctHqElementId } from "@/lib/bim/qctHqTwinManifest";
 import {
@@ -22,8 +19,13 @@ import {
   type CinemaThemeMode,
   type QctHqCinemaEngineHandle,
 } from "@/lib/bim/qctHqCinemaEngine";
-import { CINEMA_CHAPTERS, getTimelineStamp } from "@/lib/demo/cinemaTimelineData";
-import { CINEMA_STORY_BEATS, getActiveStoryBeat } from "@/lib/demo/cinemaStoryBeats";
+import { getTimelineStamp } from "@/lib/demo/cinemaTimelineData";
+import {
+  CINEMA_STORY_BEATS,
+  getActiveStoryBeat,
+  SIMPLE_CHAPTER_BUTTONS,
+  type DeviceSiteAction,
+} from "@/lib/demo/cinemaStoryBeats";
 import { StakeholderDeviceStage } from "@/components/demo/StakeholderDeviceStage";
 
 interface ProjectLifecycleTimelapseProps {
@@ -34,7 +36,7 @@ interface ProjectLifecycleTimelapseProps {
   onStageChange?: (stageIndex: number, focusElementId: QctHqElementId | null) => void;
 }
 
-const BASE_LOOP_DURATION_SEC = 66;
+const BASE_LOOP_DURATION_SEC = 68;
 
 function detectCurrentAppTheme(): CinemaThemeMode {
   if (typeof window === "undefined") return "light";
@@ -80,29 +82,36 @@ export function ProjectLifecycleTimelapse({
   autoPlay = true,
   onStageChange,
 }: ProjectLifecycleTimelapseProps) {
-  const initialChapter = CINEMA_CHAPTERS[initialStage] || CINEMA_CHAPTERS[0];
-
   const sectionRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<QctHqCinemaEngineHandle | null>(null);
-  const lastChapterRef = useRef<number>(initialChapter.index);
+  const lastChapterRef = useRef<number>(initialStage);
   const lastSpokenBeatRef = useRef<string | null>(null);
+  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const droneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [resolvedTheme, setResolvedTheme] = useState<CinemaThemeMode>(
     theme === "dark" ? "dark" : "light"
   );
   const isLight = resolvedTheme === "light";
 
-  const [progress, setProgress] = useState<number>(initialStage === 0 ? 0.005 : initialChapter.tFocus);
+  const startFocus = SIMPLE_CHAPTER_BUTTONS[initialStage]?.tFocus ?? 0.005;
+  const [progress, setProgress] = useState<number>(initialStage === 0 ? 0.005 : startFocus);
   const [playing, setPlaying] = useState<boolean>(autoPlay);
-  const [autoLoop, setAutoLoop] = useState<boolean>(true);
   const [voiceOn, setVoiceOn] = useState<boolean>(false);
-  const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
+  const [speed, setSpeed] = useState<1 | 2 | 0.5>(1);
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
 
+  // Interactive Phone/Watch -> 3D Site Control State
+  const [craneLocked, setCraneLocked] = useState<boolean | null>(null);
+  const [defectCleared, setDefectCleared] = useState<boolean | null>(null);
+  const [gateFlagged, setGateFlagged] = useState<boolean | null>(null);
+  const [droneBoostNonce, setDroneBoostNonce] = useState<number>(0);
+  const [droneBoostActive, setDroneBoostActive] = useState<boolean>(false);
+  const [liveEffectBanner, setLiveEffectBanner] = useState<string | null>(null);
+
   const stamp = useMemo(() => getTimelineStamp(progress), [progress]);
-  const chapter = stamp.chapter;
   const beat = useMemo(() => getActiveStoryBeat(progress), [progress]);
   const beatIdx = useMemo(
     () => Math.max(0, CINEMA_STORY_BEATS.findIndex((b) => b.id === beat.id)),
@@ -127,7 +136,7 @@ export function ProjectLifecycleTimelapse({
     return () => obs.disconnect();
   }, [theme]);
 
-  // Browser Voiceover Narrator (reads each beat crisply when Voice is turned on)
+  // Browser Voiceover Narrator
   const stopSpeech = useCallback(() => {
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -147,12 +156,16 @@ export function ProjectLifecycleTimelapse({
       window.speechSynthesis.cancel();
       const utter = new SpeechSynthesisUtterance(beat.nowHappening);
       utter.lang = "en-IN";
-      utter.rate = speed === 2 ? 1.25 : speed === 0.5 ? 0.92 : 1.06;
+      utter.rate = speed === 2 ? 1.25 : speed === 0.5 ? 0.92 : 1.05;
       window.speechSynthesis.speak(utter);
     }
   }, [voiceOn, playing, beat.id, beat.nowHappening, speed, stopSpeech]);
 
-  useEffect(() => () => stopSpeech(), [stopSpeech]);
+  useEffect(() => () => {
+    stopSpeech();
+    if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+    if (droneTimerRef.current) clearTimeout(droneTimerRef.current);
+  }, [stopSpeech]);
 
   // Native Fullscreen exit sync
   useEffect(() => {
@@ -209,13 +222,24 @@ export function ProjectLifecycleTimelapse({
 
   useEffect(() => {
     engineRef.current?.setProgress(progress);
-    if (chapter.index !== lastChapterRef.current) {
-      lastChapterRef.current = chapter.index;
-      onStageChange?.(chapter.index, chapter.focusElementId);
+    if (beat.chapterIndex !== lastChapterRef.current) {
+      lastChapterRef.current = beat.chapterIndex;
+      // Clear manual overrides cleanly when moving into a new chapter so each story beat plays naturally
+      setCraneLocked(null);
+      setDefectCleared(null);
+      setGateFlagged(null);
+      engineRef.current?.setSiteOverrides({
+        craneLocked: null,
+        defectCleared: null,
+        gateFlagged: null,
+        droneBoostNonce,
+        pulseTarget: null,
+      });
+      onStageChange?.(beat.chapterIndex, null);
     }
-  }, [progress, chapter.index, chapter.focusElementId, onStageChange]);
+  }, [progress, beat.chapterIndex, droneBoostNonce, onStageChange]);
 
-  // Smooth 60fps hands-free playback loop (auto-loops cleanly so viewers never have to click Replay)
+  // Smooth 60fps continuous auto-looping playback
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
@@ -227,34 +251,81 @@ export function ProjectLifecycleTimelapse({
       if (!document.hidden) {
         setProgress((prev) => {
           const next = prev + (dtSec * speed) / BASE_LOOP_DURATION_SEC;
-          if (next >= 1) {
-            if (autoLoop) return 0.002;
-            setPlaying(false);
-            return 1;
-          }
-          return next;
+          return next >= 1 ? 0.002 : next;
         });
       }
       rafId = requestAnimationFrame(tick);
     };
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
-  }, [playing, speed, autoLoop]);
+  }, [playing, speed]);
+
+  // Handle Live Phone / Watch -> 3D Construction Site Commands!
+  const handleDeviceAction = useCallback(
+    (_source: "PHONE" | "WATCH", action: DeviceSiteAction) => {
+      let nextCrane = craneLocked;
+      let nextDefect = defectCleared;
+      let nextGate = gateFlagged;
+      let nextNonce = droneBoostNonce;
+      let pulseTarget: "CRANE" | "L5" | "B1" | "GATE" | "DRONE" = "DRONE";
+      let msg = action.bannerOn;
+
+      if (action.kind === "TOGGLE_CRANE_LOCK") {
+        const currentlyLocked = craneLocked !== null ? craneLocked : beat.id === "beat-06-wind-lock";
+        nextCrane = !currentlyLocked;
+        setCraneLocked(nextCrane);
+        pulseTarget = "CRANE";
+        msg = nextCrane ? action.bannerOn : action.bannerOff;
+      } else if (action.kind === "TOGGLE_DEFECT_CLEAR") {
+        const currentlyCleared = defectCleared === true;
+        nextDefect = !currentlyCleared;
+        setDefectCleared(nextDefect);
+        pulseTarget = beat.id === "beat-03-b1-halt" ? "B1" : "L5";
+        msg = nextDefect ? action.bannerOn : action.bannerOff;
+      } else if (action.kind === "FLAG_GATE") {
+        const currentlyFlagged = gateFlagged === true;
+        nextGate = !currentlyFlagged;
+        setGateFlagged(nextGate);
+        pulseTarget = "GATE";
+        msg = nextGate ? action.bannerOn : action.bannerOff;
+      } else {
+        nextNonce = droneBoostNonce + 1;
+        setDroneBoostNonce(nextNonce);
+        setDroneBoostActive(true);
+        pulseTarget = "DRONE";
+        if (droneTimerRef.current) clearTimeout(droneTimerRef.current);
+        droneTimerRef.current = setTimeout(() => setDroneBoostActive(false), 7500);
+      }
+
+      engineRef.current?.setSiteOverrides({
+        craneLocked: nextCrane,
+        defectCleared: nextDefect,
+        gateFlagged: nextGate,
+        droneBoostNonce: nextNonce,
+        pulseTarget,
+      });
+
+      setLiveEffectBanner(msg);
+      if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
+      bannerTimerRef.current = setTimeout(() => setLiveEffectBanner(null), 5000);
+    },
+    [craneLocked, defectCleared, gateFlagged, droneBoostNonce, beat.id]
+  );
 
   const jumpToChapter = useCallback((idx: number) => {
-    const clamped = Math.max(0, Math.min(CINEMA_CHAPTERS.length - 1, idx));
-    const target = CINEMA_CHAPTERS[clamped];
+    const clamped = Math.max(0, Math.min(SIMPLE_CHAPTER_BUTTONS.length - 1, idx));
+    const target = SIMPLE_CHAPTER_BUTTONS[clamped];
     lastSpokenBeatRef.current = null;
     setProgress(target.tFocus);
     engineRef.current?.setAutoCamera(true);
     setAutoCamera(true);
   }, []);
 
-  const handleTogglePlay = useCallback(() => {
-    setProgress((prev) => (prev >= 0.995 ? 0 : prev));
-    setPlaying((p) => !p);
-  }, []);
+  const cycleSpeed = () => {
+    setSpeed((prev) => (prev === 1 ? 2 : prev === 2 ? 0.5 : 1));
+  };
 
+  // Keyboard shortcuts (Escape always exits fullscreen cleanly)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && fullscreen) {
@@ -267,28 +338,33 @@ export function ProjectLifecycleTimelapse({
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === " ") {
         e.preventDefault();
-        handleTogglePlay();
+        setPlaying((p) => !p);
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        jumpToChapter(chapter.index - 1);
+        jumpToChapter(beat.chapterIndex - 1);
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        jumpToChapter(chapter.index + 1);
+        jumpToChapter(beat.chapterIndex + 1);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [fullscreen, toggleFullscreen, handleTogglePlay, jumpToChapter, chapter.index]);
+  }, [fullscreen, toggleFullscreen, jumpToChapter, beat.chapterIndex]);
 
   const wrapperCls = fullscreen
     ? "fixed inset-0 z-50 overflow-y-auto p-3 sm:p-5 flex flex-col justify-between gap-3"
     : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
 
+  // Fixed-width right column (450–470px) guarantees the 3D building scales up in Fullscreen while Portrait Phone NEVER stretches!
+  const mainGridCls = fullscreen
+    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_455px] xl:grid-cols-[minmax(0,1fr)_475px] gap-4 items-stretch flex-1"
+    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_455px] 2xl:grid-cols-[minmax(0,1fr)_470px] gap-3.5 items-stretch";
+
   const stageHeight = fullscreen
-    ? "h-[48dvh] min-h-[320px] max-h-[540px]"
+    ? "h-[52dvh] min-h-[340px] max-h-[600px]"
     : compact
-      ? "h-[330px] sm:h-[370px]"
-      : "h-[350px] sm:h-[400px]";
+      ? "h-[330px] sm:h-[380px]"
+      : "h-[350px] sm:h-[410px]";
 
   return (
     <section
@@ -300,12 +376,12 @@ export function ProjectLifecycleTimelapse({
         borderColor: isLight ? "#e2e8f0" : "#27272a",
       }}
     >
-      {/* ZONE 1: Single Clean Header & Playback Controls */}
+      {/* ZONE 1: Ultra-Simple Header Bar (Only 4 Clear Controls) */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight">
             <Sparkles className="h-4 w-4 shrink-0" style={{ color: "#0284c7" }} />
-            <span>QCT-HQ-01 Live Project Film</span>
+            <span>How a Full Project Runs on Quadillar</span>
           </div>
           <span
             className="rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-mono"
@@ -315,17 +391,44 @@ export function ProjectLifecycleTimelapse({
               color: isLight ? "#334155" : "#d4d4d8",
             }}
           >
-            Day {String(stamp.day).padStart(3, "0")}/540 • M{stamp.month} ({stamp.dateLabel}) • {stamp.rlLabel} •{" "}
-            <strong style={{ color: "#0284c7" }}>{stamp.physicalPct}%</strong>
+            Month {stamp.month} of 18 • {beat.levelLabel} •{" "}
+            <strong style={{ color: "#0284c7" }}>{stamp.physicalPct}% Built</strong>
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          {/* Voiceover Narrator Toggle */}
+        {/* 4 Dead-Simple Controls */}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPlaying((p) => !p)}
+            className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer"
+            style={{
+              backgroundColor: isLight ? "#0f172a" : "#ffffff",
+              color: isLight ? "#ffffff" : "#09090b",
+            }}
+          >
+            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+            <span>{playing ? "Pause" : "Play"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={cycleSpeed}
+            title="Change playback speed"
+            className="h-8 px-2.5 rounded-lg text-[11px] font-mono font-semibold cursor-pointer"
+            style={{
+              backgroundColor: isLight ? "#f8fafc" : "#181c24",
+              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              color: isLight ? "#334155" : "#e4e4e7",
+            }}
+          >
+            {speed}x
+          </button>
+
           <button
             type="button"
             onClick={() => setVoiceOn((v) => !v)}
-            title="Toggle Spoken Voiceover Narration"
+            title="Toggle spoken voiceover"
             className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition"
             style={{
               backgroundColor: voiceOn ? "#0284c7" : isLight ? "#f8fafc" : "#181c24",
@@ -334,96 +437,18 @@ export function ProjectLifecycleTimelapse({
             }}
           >
             {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{voiceOn ? "Voice On" : "Voice Off"}</span>
+            <span className="hidden sm:inline">{voiceOn ? "Voice On" : "Voice"}</span>
           </button>
-
-          {/* Auto-Loop Toggle */}
-          <button
-            type="button"
-            onClick={() => setAutoLoop((l) => !l)}
-            title={autoLoop ? "Continuous Auto-Loop On" : "Auto-Loop Off"}
-            className="h-8 px-2 rounded-lg inline-flex items-center gap-1 text-[10px] font-mono cursor-pointer transition"
-            style={{
-              backgroundColor: isLight ? "#f8fafc" : "#181c24",
-              color: autoLoop ? "#0284c7" : "#71717a",
-              border: `1px solid ${autoLoop ? "#0284c755" : isLight ? "#e2e8f0" : "#27272a"}`,
-            }}
-          >
-            <Repeat className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => jumpToChapter(chapter.index - 1)}
-            disabled={chapter.index === 0}
-            aria-label="Previous stage"
-            className="h-8 w-8 rounded-lg inline-flex items-center justify-center disabled:opacity-35 cursor-pointer"
-            style={{
-              backgroundColor: isLight ? "#ffffff" : "#181c24",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-            }}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </button>
-
-          <button
-            type="button"
-            onClick={handleTogglePlay}
-            className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer"
-            style={{
-              backgroundColor: isLight ? "#0f172a" : "#ffffff",
-              color: isLight ? "#ffffff" : "#09090b",
-            }}
-          >
-            {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span>{playing ? "Pause" : progress >= 0.995 ? "Replay" : "Play"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => jumpToChapter(chapter.index + 1)}
-            disabled={chapter.index === CINEMA_CHAPTERS.length - 1}
-            aria-label="Next stage"
-            className="h-8 w-8 rounded-lg inline-flex items-center justify-center disabled:opacity-35 cursor-pointer"
-            style={{
-              backgroundColor: isLight ? "#ffffff" : "#181c24",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-            }}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </button>
-
-          <div
-            className="inline-flex rounded-lg p-0.5 text-[10px] font-mono"
-            style={{
-              backgroundColor: isLight ? "#f8fafc" : "#181c24",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-            }}
-          >
-            {([0.5, 1, 2] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSpeed(s)}
-                className="px-1.5 py-1 rounded cursor-pointer"
-                style={{
-                  backgroundColor: speed === s ? (isLight ? "#0f172a" : "#ffffff") : "transparent",
-                  color: speed === s ? (isLight ? "#ffffff" : "#09090b") : "#71717a",
-                }}
-              >
-                {s}x
-              </button>
-            ))}
-          </div>
 
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono cursor-pointer"
+            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono font-semibold cursor-pointer"
             style={{
-              backgroundColor: isLight ? "#ffffff" : "#181c24",
+              backgroundColor: isLight ? "#f8fafc" : "#181c24",
               border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              color: isLight ? "#334155" : "#e4e4e7",
             }}
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -432,10 +457,10 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      {/* ZONE 2: Balanced Side-by-Side Stage (Left: Unobstructed 3D + Dedicated Dialogue Box | Right: Fixed 3-Device Twin Dock) */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1.22fr_1.04fr] gap-3.5 items-stretch">
-        {/* Left Column: Clean 3D Building Canvas + Dedicated Below-Canvas Subtitle / Dialogue Box */}
-        <div className="flex flex-col gap-2.5">
+      {/* ZONE 2: Wide 3D Stage + Fixed-Width Portrait Phone/Watch/PC Twin Dock */}
+      <div className={mainGridCls}>
+        {/* Left: Clean 3D Building + Live Site Command Toast + Plain-English Dialogue Box */}
+        <div className="flex flex-col gap-2.5 min-w-0">
           <div
             className="relative rounded-xl overflow-hidden flex-1"
             style={{
@@ -443,6 +468,23 @@ export function ProjectLifecycleTimelapse({
               border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
             }}
           >
+            {/* Live Interactive Effect Confirmation Banner on the 3D Site */}
+            {liveEffectBanner && (
+              <div className="pointer-events-none absolute top-3 inset-x-3 z-20 flex justify-center">
+                <div
+                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-mono font-bold shadow-lg"
+                  style={{
+                    backgroundColor: "#0f172a",
+                    color: "#ffffff",
+                    border: "1px solid #38bdf8",
+                  }}
+                >
+                  <Zap className="h-3.5 w-3.5 shrink-0" style={{ color: "#38bdf8" }} />
+                  <span>{liveEffectBanner}</span>
+                </div>
+              </div>
+            )}
+
             {!autoCamera && (
               <button
                 type="button"
@@ -457,14 +499,14 @@ export function ProjectLifecycleTimelapse({
                   border: `1px solid ${isLight ? "#cbd5e1" : "#3f3f46"}`,
                 }}
               >
-                <RotateCcw className="h-3 w-3" /> Resume Camera
+                <RotateCcw className="h-3 w-3" /> Auto Camera
               </button>
             )}
 
             <div ref={mountRef} className={`w-full ${stageHeight}`} />
           </div>
 
-          {/* Dedicated Cinema Narration / Dialogue Box (Never covers the 3D building!) */}
+          {/* Plain-English Story Dialogue Box (Never Covers Building) */}
           <div
             className="rounded-xl p-3 sm:p-3.5 space-y-1.5"
             style={{
@@ -474,19 +516,14 @@ export function ProjectLifecycleTimelapse({
             }}
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span
-                  className="text-[10px] font-mono font-bold uppercase tracking-wide"
-                  style={{ color: toneHex(beat.tone) }}
-                >
-                  {beat.stageBadge}
-                </span>
-                <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                  ({beatIdx + 1} / {CINEMA_STORY_BEATS.length})
-                </span>
-              </div>
+              <span
+                className="text-[10px] font-mono font-bold uppercase tracking-wide"
+                style={{ color: toneHex(beat.tone) }}
+              >
+                {beat.stageBadge} ({beatIdx + 1}/{CINEMA_STORY_BEATS.length})
+              </span>
               <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                {voiceOn ? "Voiceover Active" : "Live Captions • Click Voice On for Audio"}
+                Tip: Tap the Phone or Watch button to control the 3D site live →
               </span>
             </div>
 
@@ -497,9 +534,8 @@ export function ProjectLifecycleTimelapse({
               {beat.plainExplanation}
             </div>
 
-            {/* Live Beat Reading Progress Bar */}
             <div
-              className="h-1 w-full rounded-full overflow-hidden pt-0.5"
+              className="h-1 w-full rounded-full overflow-hidden"
               style={{ backgroundColor: isLight ? "#e2e8f0" : "#27272a" }}
             >
               <div
@@ -510,9 +546,9 @@ export function ProjectLifecycleTimelapse({
           </div>
         </div>
 
-        {/* Right Column: Consistent, Non-Jumping 3-Device Twin Dock (Desktop Top, Phone Left, Watch Right) */}
+        {/* Right: Fixed-Width Stakeholder Screen Twin Dock */}
         <div
-          className="rounded-xl p-3 sm:p-3.5 flex flex-col justify-between gap-2.5"
+          className="rounded-xl p-3 flex flex-col justify-between gap-2.5"
           style={{
             backgroundColor: isLight ? "#f8fafc" : "#141820",
             border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
@@ -521,38 +557,43 @@ export function ProjectLifecycleTimelapse({
           <div className="flex items-center justify-between gap-2">
             <div>
               <div className="text-[10px] font-mono uppercase tracking-wider" style={{ color: "#64748b" }}>
-                Synced Stakeholder Screens • Fixed View
+                Live Screens • Interactive Demo
               </div>
               <div className="text-xs font-semibold">
-                Now Highlighting: <span style={{ color: toneHex(beat.tone) }}>{beat.activeRoleLabel}</span>
+                Active: <span style={{ color: toneHex(beat.tone) }}>{beat.activeRoleLabel}</span>
               </div>
             </div>
             <span
-              className="text-[9px] font-mono px-2 py-0.5 rounded-full"
+              className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full"
               style={{
-                backgroundColor: isLight ? "#ffffff" : "#181c24",
-                border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-                color: "#64748b",
+                backgroundColor: "#e0f2fe",
+                color: "#0369a1",
               }}
             >
-              PC • Phone • Watch
+              Click Phone / Watch
             </span>
           </div>
 
           <StakeholderDeviceStage
             beat={beat}
-            day={stamp.day}
             dateLabel={stamp.dateLabel}
             isLight={isLight}
+            siteEffects={{
+              craneLocked,
+              defectCleared,
+              gateFlagged,
+              droneBoostActive,
+            }}
+            onTriggerAction={handleDeviceAction}
           />
         </div>
       </div>
 
-      {/* ZONE 3: Smooth Scrubber + 7 Clean Chapter Pills + Single-Line Signal Flow */}
+      {/* ZONE 3: Timeline Scrubber + 7 Plain-English Steps + 3-Part "How It Worked" Strip */}
       <div className="space-y-2">
         <div className="flex items-center gap-2.5">
           <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>
-            Day 0
+            Start
           </span>
           <input
             type="range"
@@ -565,24 +606,24 @@ export function ProjectLifecycleTimelapse({
               lastSpokenBeatRef.current = null;
               setProgress(Number(e.target.value));
             }}
-            aria-label="Project lifecycle timeline scrubber"
+            aria-label="Project timeline slider"
             className="flex-1 h-1.5 rounded-lg cursor-pointer accent-sky-600"
           />
           <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>
-            Day 540
+            Handover
           </span>
         </div>
 
         <div className="flex gap-1.5 overflow-x-auto pb-0.5 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
-          {CINEMA_CHAPTERS.map((ch) => {
-            const active = ch.index === chapter.index;
+          {SIMPLE_CHAPTER_BUTTONS.map((ch) => {
+            const active = ch.index === beat.chapterIndex;
             const passed = progress >= ch.tEnd;
             return (
               <button
-                key={ch.code}
+                key={ch.title}
                 type="button"
                 onClick={() => jumpToChapter(ch.index)}
-                className="min-w-[110px] lg:min-w-0 shrink-0 rounded-lg px-2 py-1.5 text-left transition cursor-pointer"
+                className="min-w-[116px] lg:min-w-0 shrink-0 rounded-lg px-2 py-1.5 text-left transition cursor-pointer"
                 style={{
                   backgroundColor: active
                     ? isLight
@@ -605,29 +646,28 @@ export function ProjectLifecycleTimelapse({
                   border: `1px solid ${active ? (isLight ? "#0f172a" : "#f4f4f5") : isLight ? "#e2e8f0" : "#27272a"}`,
                 }}
               >
-                <div className="text-[10px] font-mono font-semibold truncate">{ch.shortLabel}</div>
-                <div className="text-[9px] truncate opacity-75">{ch.cueBadge}</div>
+                <div className="text-[10px] font-mono font-semibold truncate">{ch.title}</div>
+                <div className="text-[9px] truncate opacity-75">{ch.subtitle}</div>
               </button>
             );
           })}
         </div>
 
-        {/* Single-Line Multimodal Ingestion Flow */}
+        {/* Dead-Simple 3-Step Story Strip */}
         <div
-          className="rounded-xl px-3 py-2 flex flex-wrap items-center gap-1.5 text-[11px]"
+          className="rounded-xl px-3 py-2 flex flex-wrap items-center gap-2 text-[11px]"
           style={{
             backgroundColor: isLight ? "#f8fafc" : "#141820",
             border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
           }}
         >
-          <Mic className="h-3.5 w-3.5 shrink-0" style={{ color: "#0284c7" }} />
-          <span className="font-medium">{beat.signalFlow.capture}</span>
+          <span className="font-semibold">1. {beat.signalFlow.caught}</span>
           <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
           <span className="font-semibold" style={{ color: "#0284c7" }}>
-            {beat.signalFlow.aiAction}
+            2. {beat.signalFlow.checked}
           </span>
           <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
-          <span className="font-medium">{beat.signalFlow.screenOutput}</span>
+          <span className="font-semibold">3. {beat.signalFlow.updated}</span>
         </div>
       </div>
     </section>

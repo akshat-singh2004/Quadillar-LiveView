@@ -5,7 +5,16 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
 export type CinemaThemeMode = "light" | "dark";
 
+export interface CinemaSiteOverrides {
+  craneLocked: boolean | null;
+  defectCleared: boolean | null;
+  gateFlagged: boolean | null;
+  droneBoostNonce: number;
+  pulseTarget?: "CRANE" | "L5" | "B1" | "GATE" | "DRONE" | null;
+}
+
 export interface QctHqCinemaEngineHandle {
+  setSiteOverrides: (overrides: CinemaSiteOverrides) => void;
   setProgress: (t: number) => void;
   setTheme: (theme: CinemaThemeMode) => void;
   setAutoCamera: (enabled: boolean) => void;
@@ -66,6 +75,14 @@ export function mountQctHqCinemaEngine(
   let labelsVisible = true;
   let tabHidden = typeof document !== "undefined" ? document.hidden : false;
   let viewportW = width;
+  let userCraneLocked: boolean | null = null;
+  let userDefectCleared: boolean | null = null;
+  let userGateFlagged: boolean | null = null;
+  let droneBoostUntilSec = 0;
+  let lastBoostNonce = 0;
+  let pulseStartSec = -10;
+  let pulseColorHex = 0x0284c7;
+  const pulseOrigin = new THREE.Vector3(0, 12, 0);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(initialTheme === "light" ? 0xf8fafc : 0x111318);
@@ -624,6 +641,18 @@ export function mountQctHqCinemaEngine(
   const lidarFan = new THREE.Mesh(frustumGeo, lidarFanMat);
   sensorLayerGroup.add(lidarFan);
 
+  // Expanding 3D shockwave ring that fires visibly on-site whenever the user clicks Phone or Watch!
+  const actionWaveMat = makeBasicMat({
+    color: 0x0284c7,
+    transparent: true,
+    opacity: 0,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const actionWaveRing = new THREE.Mesh(flatRingGeo, actionWaveMat);
+  actionWaveRing.visible = false;
+  scene.add(actionWaveRing);
+
   const droneOrbitCurve = new THREE.CatmullRomCurve3(
     [
       new THREE.Vector3(-15, 0, -10),
@@ -707,7 +736,7 @@ export function mountQctHqCinemaEngine(
   const evaluateTimeline = (t: number, nowSec: number) => {
     // Spotlight transparency: soften main structure slightly during interior L5 or B1 hold explanation
     const inL5CoreFocus = t >= 0.495 && t <= 0.615;
-    const inB1Focus = t >= 0.135 && t <= 0.195;
+    const inB1Focus = t >= 0.135 && t <= 0.195 && userDefectCleared !== true;
     const targetConcreteOpacity = inL5CoreFocus ? 0.56 : 1.0;
     concreteMat.opacity += (targetConcreteOpacity - concreteMat.opacity) * 0.14;
     concreteMat.depthWrite = concreteMat.opacity > 0.92;
@@ -905,7 +934,7 @@ export function mountQctHqCinemaEngine(
 
     // 9. Highlighted Level 5 Attested Members (pop ONLY when held or newly cleared; blend cleanly at handover)
     const l5Active = smoothstep(0.495, 0.53, t);
-    const remediated = t >= 0.725;
+    const remediated = userDefectCleared !== null ? userDefectCleared : t >= 0.725;
     const handoverClean = t >= 0.89;
     girderC3Mesh.visible = l5Active > 0.02;
     if (girderC3Mesh.visible) {
@@ -974,7 +1003,7 @@ export function mountQctHqCinemaEngine(
     const craneUp = smoothstep(0.20, 0.24, t) * (1 - smoothstep(0.87, 0.91, t));
     let craneMastH = 0;
     craneRoot.visible = craneUp > 0.02;
-    const inWindLockout = t >= 0.345 && t <= 0.425;
+    const inWindLockout = userCraneLocked !== null ? userCraneLocked : (t >= 0.345 && t <= 0.425);
     if (craneRoot.visible) {
       craneMastH = Math.max(14, Math.min(39, (activeWorkY + 12) * craneUp));
       craneMast.scale.set(1.1, craneMastH, 1.1);
@@ -1018,7 +1047,7 @@ export function mountQctHqCinemaEngine(
     const wbVisible = t >= 0.06 && t < 0.93;
     wbDeck.visible = wbVisible;
     wbRebarStack.visible = t >= 0.14 && t < 0.88;
-    const inSteelBreach = t >= 0.615 && t < 0.725;
+    const inSteelBreach = userGateFlagged !== null ? userGateFlagged : (t >= 0.615 && t < 0.725);
     if (inSteelBreach) {
       wbDeckMat.color.setHex(0xf59e0b);
       wbDeckMat.emissive.setHex(0xb45309);
@@ -1171,7 +1200,8 @@ export function mountQctHqCinemaEngine(
       }
     }
 
-    const droneDocked = t < 0.03 || t >= 0.96;
+    const droneBoostActive = nowSec < droneBoostUntilSec;
+    const droneDocked = !droneBoostActive && (t < 0.03 || t >= 0.96);
     if (droneDocked) {
       droneGroup.position.set(21.0, 0.42, 12.0);
       droneGroup.rotation.set(0, 0, 0);
@@ -1182,7 +1212,12 @@ export function mountQctHqCinemaEngine(
       const inL5Inspection = t >= 0.495 && t < 0.615;
       const inAsBuiltPass = t >= 0.875 && t < 0.96;
 
-      if (inL5Inspection) {
+      if (droneBoostActive) {
+        const a = nowSec * 1.45;
+        const focusY = Math.max(4.5, (activeWorkY || (t < 0.12 ? 0 : 18)) + 4.5);
+        dronePos.set(Math.cos(a) * 14.5, focusY + Math.sin(a * 2) * 1.6, Math.sin(a) * 12.5);
+        scanTarget.set(0, Math.max(-4, focusY - 7.5), 0);
+      } else if (inL5Inspection) {
         const a = nowSec * 0.65;
         dronePos.set(6.8 + Math.cos(a) * 6.8, 15.6 + Math.sin(a * 2) * 1.3, 4.2 + Math.sin(a) * 6.2);
         scanTarget.set(6.8, 18.0, 4.2);
@@ -1206,9 +1241,27 @@ export function mountQctHqCinemaEngine(
       lidarFan.lookAt(scanTarget);
       const scanDist = dronePos.distanceTo(scanTarget);
       lidarFan.scale.set(inL5Inspection ? 3.5 : 5.2, inL5Inspection ? 3.5 : 5.2, Math.max(2, scanDist));
-      lidarFanMat.color.setHex(inL5Inspection ? 0xf59e0b : 0x0284c7);
+      lidarFanMat.color.setHex(droneBoostActive ? 0x10b981 : inL5Inspection ? 0xf59e0b : 0x0284c7);
+      lidarFanMat.opacity = droneBoostActive ? 0.28 : (currentTheme === "light" ? 0.12 : 0.16);
+    }
+
+    // Animate expanding 3D site confirmation wave when user clicks a Phone/Watch control
+    const waveAge = nowSec - pulseStartSec;
+    if (waveAge >= 0 && waveAge < 1.6) {
+      const wp = waveAge / 1.6;
+      const rad = 2.0 + wp * 18.0;
+      actionWaveRing.visible = true;
+      actionWaveRing.position.copy(pulseOrigin);
+      actionWaveRing.scale.set(rad, 1, rad);
+      actionWaveMat.color.setHex(pulseColorHex);
+      actionWaveMat.opacity = (1 - wp) * 0.8;
+    } else {
+      actionWaveRing.visible = false;
     }
   };
+
+  const _unusedMarker = null;
+  void _unusedMarker;
 
   const onVisibilityChange = () => {
     tabHidden = document.hidden;
@@ -1332,6 +1385,42 @@ export function mountQctHqCinemaEngine(
   rafId = requestAnimationFrame(renderLoop);
 
   return {
+    setSiteOverrides(ov) {
+      const nowSec = performance.now() * 0.001;
+      const changed =
+        ov.craneLocked !== userCraneLocked ||
+        ov.defectCleared !== userDefectCleared ||
+        ov.gateFlagged !== userGateFlagged ||
+        ov.droneBoostNonce !== lastBoostNonce;
+
+      userCraneLocked = ov.craneLocked;
+      userDefectCleared = ov.defectCleared;
+      userGateFlagged = ov.gateFlagged;
+      if (ov.droneBoostNonce !== lastBoostNonce) {
+        lastBoostNonce = ov.droneBoostNonce;
+        droneBoostUntilSec = nowSec + 7.5;
+      }
+
+      if (changed && ov.pulseTarget) {
+        pulseStartSec = nowSec;
+        if (ov.pulseTarget === "CRANE") {
+          pulseOrigin.set(-14.5, Math.max(16, craneHead.position.y + 1), 9.5);
+          pulseColorHex = ov.craneLocked ? 0xef4444 : 0x10b981;
+        } else if (ov.pulseTarget === "L5") {
+          pulseOrigin.set(2.2, 18.8, 1.5);
+          pulseColorHex = ov.defectCleared ? 0x10b981 : 0xef4444;
+        } else if (ov.pulseTarget === "B1") {
+          pulseOrigin.set(-7.5, 0.4, 5.5);
+          pulseColorHex = ov.defectCleared ? 0x10b981 : 0xf59e0b;
+        } else if (ov.pulseTarget === "GATE") {
+          pulseOrigin.set(-14.0, 1.5, -11.5);
+          pulseColorHex = ov.gateFlagged ? 0xf59e0b : 0x10b981;
+        } else {
+          pulseOrigin.set(0, 12.0, 0);
+          pulseColorHex = 0x10b981;
+        }
+      }
+    },
     setProgress(t) {
       progressT = clamp01(t);
     },

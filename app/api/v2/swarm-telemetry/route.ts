@@ -36,7 +36,7 @@ export async function GET(req: NextRequest) {
   const summary = await getSwarmTelemetrySummary(projectId || undefined);
   return NextResponse.json({
     ok: true,
-    apiVersion: "5.8.1",
+    apiVersion: "5.8.2",
     appMode: isSandbox ? "sandbox" : "production",
     ...summary,
   });

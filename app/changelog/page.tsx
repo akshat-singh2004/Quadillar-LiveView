@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.2",
+    tag: "STABLE • LIVE",
+    title: "Strict Portrait Fullscreen Phone, Interactive Phone/Watch-to-3D Site Controls & Plain-English UX",
+    items: [
+      "Locked the Smartphone mockup to strict portrait geometry (228px) inside a fixed-width right dock so fullscreen mode expands the 3D canvas cleanly without stretching the phone into landscape.",
+      "Wired live Phone and Watch action buttons directly into the Three.js scene (Freeze/Resume Crane TC-01, Approve Floor 5 & Basement B1 fixes turning red holds emerald and unlocking payout, Flag North Gate truck, and Dispatch live Drone LiDAR swoops) with expanding 3D pulse waves.",
+      "Simplified the header to 4 clear controls and rewrote all timeline steps and dialogue captions into zero-jargon plain English.",
+    ],
+  },
+  {
     version: "v5.8.1",
     tag: "STABLE • LIVE",
     title: "Fixed Non-Jumping 3-Device Twin Dock, True-Contrast Phone/Watch Hardware & Voiceover Captions",
