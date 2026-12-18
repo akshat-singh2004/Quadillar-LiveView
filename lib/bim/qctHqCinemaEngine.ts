@@ -46,7 +46,8 @@ const ORBIT_KEYFRAMES: Array<{
   { t: 0.0, angle: 0.72, radius: 38, camY: 24, target: [0, -2.5, 0] },
   { t: 0.08, angle: 1.05, radius: 34, camY: 20, target: [0, -4.0, 0] },
   { t: 0.16, angle: 2.25, radius: 30, camY: 13, target: [-4.5, -1.8, 3.2] }, // B1 Grid A-1 Waterstop
-  { t: 0.25, angle: 1.38, radius: 42, camY: 26, target: [2, 6.0, 0] }, // Plinths & G-L2
+  { t: 0.25, angle: 1.38, radius: 42, camY: 26, target: [2, 6.0, 0] },
+  { t: 0.315, angle: 0.28, radius: 34, camY: 20, target: [12.5, 5.5, -1.0] }, // Plinths & G-L2
   { t: 0.38, angle: 2.28, radius: 46, camY: 34, target: [-4, 17, 3] }, // TC-01 Wind Lockout + 3DCP
   { t: 0.47, angle: 0.92, radius: 42, camY: 27, target: [4, 13, 0] }, // L4 & 3DCP Wing
   { t: 0.56, angle: 0.62, radius: 35, camY: 26, target: [2.2, 17.5, 1.5] }, // Level 5 Dual Holds (C-3 & B-2)
@@ -467,31 +468,45 @@ export function mountQctHqCinemaEngine(
   const coreB2Mesh = new THREE.Mesh(unitBox, coreB2Mat);
   scene.add(coreB2Mesh);
 
-  // --- 4. EAST 3DCP R&D WING + ROBOTIC GANTRY ---
-  const PRINT_LAYERS = 16;
-  const printLayersInst = makeInst(unitBox, printConcreteMat, PRINT_LAYERS, scene, true);
+  const PRINT_COURSES = 18;
+  const PRINT_WALL_SEGMENTS: Array<{ x0: number; z0: number; x1: number; z1: number; opening?: "DOOR" | "WINDOW" }> = [
+    { x0: 11.9, z0: 3.9, x1: 14.9, z1: 3.9 },
+    { x0: 14.9, z0: 3.9, x1: 17.3, z1: 3.9, opening: "DOOR" },
+    { x0: 17.3, z0: 3.9, x1: 21.1, z1: 3.9 },
+    { x0: 21.1, z0: 3.9, x1: 21.1, z1: 0.6 },
+    { x0: 21.1, z0: 0.6, x1: 21.1, z1: -3.6, opening: "WINDOW" },
+    { x0: 21.1, z0: -3.6, x1: 21.1, z1: -6.9 },
+    { x0: 21.1, z0: -6.9, x1: 16.5, z1: -6.9 },
+    { x0: 16.5, z0: -6.9, x1: 11.9, z1: -6.9 },
+    { x0: 11.9, z0: -6.9, x1: 11.9, z1: -3.2 },
+    { x0: 11.9, z0: -3.2, x1: 11.9, z1: 0.2, opening: "WINDOW" },
+    { x0: 11.9, z0: 0.2, x1: 11.9, z1: 3.9 },
+    { x0: 12.1, z0: -1.8, x1: 18.2, z1: -1.8 },
+    { x0: 18.2, z0: -1.8, x1: 20.9, z1: -1.8, opening: "DOOR" },
+  ];
+  const printRoomFloor = new THREE.Mesh(unitBox, darkConcreteMat);
+  printRoomFloor.receiveShadow = true;
+  scene.add(printRoomFloor);
+  const printRoomBench = new THREE.Mesh(unitBox, mepMat);
+  printRoomBench.castShadow = true;
+  scene.add(printRoomBench);
+  const printWallInst = makeInst(unitBox, printConcreteMat, PRINT_COURSES * PRINT_WALL_SEGMENTS.length, scene, true);
+  const wingWindowGlassInst = makeInst(unitBox, glassMat, 2, scene, false);
   const wingRoof = new THREE.Mesh(unitBox, concreteMat);
   wingRoof.castShadow = true;
   scene.add(wingRoof);
-
   const gantryGroup = new THREE.Group();
-  const gRailL = new THREE.Mesh(unitBox, gantryMat);
-  gRailL.scale.set(0.28, 9.2, 0.28);
-  gRailL.position.set(11.1, 4.6, -7.4);
-  const gRailR = new THREE.Mesh(unitBox, gantryMat);
-  gRailR.scale.set(0.28, 9.2, 0.28);
-  gRailR.position.set(21.9, 4.6, -7.4);
-  const gRailFL = new THREE.Mesh(unitBox, gantryMat);
-  gRailFL.scale.set(0.28, 9.2, 0.28);
-  gRailFL.position.set(11.1, 4.6, 4.4);
-  const gRailFR = new THREE.Mesh(unitBox, gantryMat);
-  gRailFR.scale.set(0.28, 9.2, 0.28);
-  gRailFR.position.set(21.9, 4.6, 4.4);
-  const gBridge = new THREE.Mesh(unitBox, gantryMat);
-  gBridge.scale.set(11.2, 0.38, 0.45);
-  const gNozzle = new THREE.Mesh(unitCyl, alertAmberMat);
-  gNozzle.scale.set(0.45, 1.1, 0.45);
-  gantryGroup.add(gRailL, gRailR, gRailFL, gRailFR, gBridge, gNozzle);
+  const gRailL = new THREE.Mesh(unitBox, gantryMat); gRailL.scale.set(0.28, 9.6, 0.28); gRailL.position.set(11.0, 4.8, -7.6);
+  const gRailR = new THREE.Mesh(unitBox, gantryMat); gRailR.scale.set(0.28, 9.6, 0.28); gRailR.position.set(22.0, 4.8, -7.6);
+  const gRailFL = new THREE.Mesh(unitBox, gantryMat); gRailFL.scale.set(0.28, 9.6, 0.28); gRailFL.position.set(11.0, 4.8, 4.6);
+  const gRailFR = new THREE.Mesh(unitBox, gantryMat); gRailFR.scale.set(0.28, 9.6, 0.28); gRailFR.position.set(22.0, 4.8, 4.6);
+  const gSideRailL = new THREE.Mesh(unitBox, gantryMat); gSideRailL.scale.set(0.26, 0.26, 12.4); gSideRailL.position.set(11.0, 9.5, -1.5);
+  const gSideRailR = new THREE.Mesh(unitBox, gantryMat); gSideRailR.scale.set(0.26, 0.26, 12.4); gSideRailR.position.set(22.0, 9.5, -1.5);
+  const gBridge = new THREE.Mesh(unitBox, gantryMat); gBridge.scale.set(11.2, 0.34, 0.42);
+  const gDropTube = new THREE.Mesh(unitCyl, mastMetalMat);
+  const gNozzle = new THREE.Mesh(unitCyl, alertAmberMat); gNozzle.scale.set(0.42, 0.9, 0.42);
+  const gBeadGlow = new THREE.Mesh(unitSphere, alertAmberMat); gBeadGlow.scale.set(0.46, 0.28, 0.46);
+  gantryGroup.add(gRailL, gRailR, gRailFL, gRailFR, gSideRailL, gSideRailR, gBridge, gDropTube, gNozzle, gBeadGlow);
   scene.add(gantryGroup);
 
   // --- 5. WORKING TOWER CRANE TC-01 ---
@@ -978,28 +993,57 @@ export function mountQctHqCinemaEngine(
       }
     }
 
-    // 10. East 3DCP R&D Wing
-    const printProgress = clamp01((t - 0.25) / 0.23);
-    for (let i = 0; i < PRINT_LAYERS; i++) {
-      const lp = clamp01(printProgress * PRINT_LAYERS - i);
-      const y = 0.24 + i * 0.47;
-      setBoxInst(printLayersInst, i, 16.5, y, -1.5, 9.4 * lp, 0.44, 11.0 * lp);
+    const wingFloorP = smoothstep(0.22, 0.25, t);
+    printRoomFloor.visible = wingFloorP > 0.01;
+    printRoomFloor.position.set(16.5, 0.14, -1.5);
+    printRoomFloor.scale.set(9.8 * wingFloorP, 0.28, 11.4 * wingFloorP);
+    const benchP = smoothstep(0.32, 0.36, t);
+    printRoomBench.visible = benchP > 0.01;
+    printRoomBench.position.set(15.2, 0.85, -4.4);
+    printRoomBench.scale.set(3.4 * benchP, 1.1 * benchP, 1.4 * benchP);
+    const printProgress = clamp01((t - 0.245) / 0.235);
+    const totalWallSteps = PRINT_COURSES * PRINT_WALL_SEGMENTS.length;
+    const exactStep = printProgress * totalWallSteps;
+    const courseStepY = 0.41;
+    let nozzleX = 11.9, nozzleY = 0.5, nozzleZ = 3.9, pwIdx = 0;
+    for (let c = 0; c < PRINT_COURSES; c++) {
+      const cy = 0.44 + c * courseStepY;
+      for (let s = 0; s < PRINT_WALL_SEGMENTS.length; s++) {
+        const seg = PRINT_WALL_SEGMENTS[s];
+        const segProg = clamp01(exactStep - (c * PRINT_WALL_SEGMENTS.length + s));
+        const isOpenGap = (seg.opening === "DOOR" && c < 10) || (seg.opening === "WINDOW" && c >= 4 && c < 12);
+        if (segProg <= 0.005 || isOpenGap) {
+          setBoxInst(printWallInst, pwIdx++, 0, -200, 0, 0, 0, 0);
+        } else {
+          const dx = seg.x1 - seg.x0, dz = seg.z1 - seg.z0;
+          const curLen = Math.max(0.05, Math.hypot(dx, dz) * segProg);
+          const curEndX = seg.x0 + dx * segProg, curEndZ = seg.z0 + dz * segProg;
+          const isXRun = Math.abs(dx) >= Math.abs(dz);
+          setBoxInst(printWallInst, pwIdx++, (seg.x0 + curEndX) * 0.5, cy, (seg.z0 + curEndZ) * 0.5, isXRun ? curLen : 0.42, 0.35, isXRun ? 0.42 : curLen);
+          if (segProg > 0.01 && segProg < 0.999) { nozzleX = curEndX; nozzleY = cy; nozzleZ = curEndZ; }
+        }
+      }
     }
-    printLayersInst.instanceMatrix.needsUpdate = true;
-
-    const wingRoofP = smoothstep(0.47, 0.51, t);
+    printWallInst.instanceMatrix.needsUpdate = true;
+    const wingGlassP = smoothstep(0.49, 0.54, t);
+    setBoxInst(wingWindowGlassInst, 0, 21.1, 0.44 + 8 * courseStepY, -1.5, 0.1, 3.2 * wingGlassP, 4.1 * wingGlassP);
+    setBoxInst(wingWindowGlassInst, 1, 11.9, 0.44 + 8 * courseStepY, -1.5, 0.1, 3.2 * wingGlassP, 3.3 * wingGlassP);
+    wingWindowGlassInst.instanceMatrix.needsUpdate = true;
+    const wingRoofP = smoothstep(0.48, 0.525, t);
     wingRoof.visible = wingRoofP > 0.01;
-    wingRoof.position.set(16.5, 7.9, -1.5);
-    wingRoof.scale.set(10.6 * wingRoofP, 0.5, 12.0 * wingRoofP);
-
-    const gantryVisible = t >= 0.23 && t < 0.54;
+    wingRoof.position.set(16.5, 7.95, -1.5);
+    wingRoof.scale.set(10.4 * wingRoofP, 0.46, 11.8 * wingRoofP);
+    const gantryVisible = t >= 0.23 && t < 0.535;
     gantryGroup.visible = gantryVisible;
     if (gantryVisible) {
-      const activeLayerY = 0.9 + printProgress * (PRINT_LAYERS * 0.47);
-      const sweepZ = -1.5 + Math.sin(nowSec * 2.2) * 4.6;
-      const sweepX = 16.5 + Math.cos(nowSec * 3.1) * 4.1;
-      gBridge.position.set(16.5, activeLayerY + 0.7, sweepZ);
-      gNozzle.position.set(sweepX, activeLayerY + 0.1, sweepZ);
+      const bridgeY = 9.35, clampedZ = Math.max(-6.9, Math.min(3.9, nozzleZ)), clampedX = Math.max(11.9, Math.min(21.1, nozzleX));
+      gBridge.position.set(16.5, bridgeY, clampedZ);
+      const dropLen = Math.max(0.8, bridgeY - (nozzleY + 0.65));
+      gDropTube.scale.set(0.22, dropLen, 0.22);
+      gDropTube.position.set(clampedX, bridgeY - dropLen * 0.5, clampedZ);
+      gNozzle.position.set(clampedX, nozzleY + 0.55, clampedZ);
+      gBeadGlow.visible = printProgress > 0.005 && printProgress < 0.995;
+      gBeadGlow.position.set(clampedX, nozzleY + 0.08, clampedZ);
     }
 
     // 11. Working Tower Crane TC-01 (Neutral slate normally; highlights amber/red ONLY during wind lockout!)

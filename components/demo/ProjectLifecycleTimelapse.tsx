@@ -25,7 +25,10 @@ import { getTimelineStamp } from "@/lib/demo/cinemaTimelineData";
 import {
   CINEMA_STORY_BEATS,
   getActiveStoryBeat,
-  getNarratorScriptForBeat,
+  getIngressAudioUrl,
+  getNarratorAudioUrl,
+  getNarratorDisplayLine,
+  HINGLISH_EXTRA_LINES,
   SIMPLE_CHAPTER_BUTTONS,
   VOICE_INGRESS_BY_BEAT,
   type DeviceSiteAction,
@@ -33,6 +36,7 @@ import {
 } from "@/lib/demo/cinemaStoryBeats";
 import {
   CinemaAudioDirector,
+  type NarratorLang,
   type SpeechProgressEvent,
   type SpokenLang,
 } from "@/lib/demo/cinemaAudioDirector";
@@ -49,7 +53,7 @@ interface ProjectLifecycleTimelapseProps {
   onStageChange?: (stageIndex: number, focusElementId: QctHqElementId | null) => void;
 }
 
-const BASE_VISUAL_DURATION_SEC = 105; // Calm visual tempo; speech-gate ensures zero clipped sentences!
+const BASE_VISUAL_DURATION_SEC = 84;
 
 function detectCurrentAppTheme(): CinemaThemeMode {
   if (typeof window === "undefined") return "light";
@@ -114,16 +118,16 @@ export function ProjectLifecycleTimelapse({
   const startFocus = SIMPLE_CHAPTER_BUTTONS[initialStage]?.tFocus ?? 0.005;
   const [progress, setProgress] = useState<number>(initialStage === 0 ? 0.005 : startFocus);
   const [playing, setPlaying] = useState<boolean>(autoPlay);
-  const [tempo, setTempo] = useState<0.85 | 1 | 1.2>(0.85);
+  const [tempo, setTempo] = useState<0.9 | 1 | 1.15>(1);
+  const [narratorLang, setNarratorLang] = useState<NarratorLang>("en");
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
 
-  // Audio Director & Live Word-by-Word Transcript
   const [narratorEnabled, setNarratorEnabled] = useState<boolean>(true);
   const [volumeLevel, setVolumeLevel] = useState<0 | 0.5 | 1>(1);
+  const [autoplayBlocked, setAutoplayBlocked] = useState<boolean>(false);
   const [liveTranscript, setLiveTranscript] = useState<SpeechProgressEvent | null>(null);
 
-  // Hands-Free Auto-Tap + Voice Ingress + Quadmax Live Demo State
   const [autoTapTarget, setAutoTapTarget] = useState<"PHONE" | "WATCH" | "QUADMAX" | null>(null);
   const [ingressLang, setIngressLang] = useState<SpokenLang>("hinglish");
   const [ingressRecording, setIngressRecording] = useState<boolean>(false);
@@ -141,7 +145,6 @@ export function ProjectLifecycleTimelapse({
     answerText: "",
   });
 
-  // Live 3D Site Effects
   const [craneLocked, setCraneLocked] = useState<boolean | null>(null);
   const [defectCleared, setDefectCleared] = useState<boolean | null>(null);
   const [gateFlagged, setGateFlagged] = useState<boolean | null>(null);
@@ -175,16 +178,16 @@ export function ProjectLifecycleTimelapse({
   const showToast = useCallback(
     (msg: string) => {
       setLiveEffectBanner(msg);
-      scheduleTimer(() => setLiveEffectBanner(null), 5200);
+      scheduleTimer(() => setLiveEffectBanner(null), 5000);
     },
     [scheduleTimer]
   );
 
-  // Initialize Glitch-Free Audio Director once
   useEffect(() => {
     const dir = new CinemaAudioDirector();
     dir.setVolume(volumeLevel);
     dir.setMuted(!narratorEnabled || volumeLevel === 0);
+    dir.setAutoplayBlockedListener((blocked) => setAutoplayBlocked(blocked));
     audioRef.current = dir;
     return () => {
       dir.dispose();
@@ -197,6 +200,10 @@ export function ProjectLifecycleTimelapse({
     audioRef.current?.setVolume(volumeLevel);
     audioRef.current?.setMuted(!narratorEnabled || volumeLevel === 0);
   }, [narratorEnabled, volumeLevel]);
+
+  useEffect(() => {
+    audioRef.current?.setPlaybackRate(tempo);
+  }, [tempo]);
 
   useEffect(() => {
     const onVis = () => {
@@ -217,7 +224,6 @@ export function ProjectLifecycleTimelapse({
     [clearScheduledTimers]
   );
 
-  // Auto-sync Light/Dark theme
   useEffect(() => {
     if (theme !== "auto") {
       setResolvedTheme(theme);
@@ -231,7 +237,6 @@ export function ProjectLifecycleTimelapse({
     return () => obs.disconnect();
   }, [theme]);
 
-  // Native Fullscreen exit sync
   useEffect(() => {
     const onFsChange = () => {
       if (!document.fullscreenElement) setFullscreen(false);
@@ -241,6 +246,7 @@ export function ProjectLifecycleTimelapse({
   }, []);
 
   const toggleFullscreen = useCallback(async () => {
+    audioRef.current?.unlockFromUserGesture();
     if (!fullscreen) {
       setFullscreen(true);
       try {
@@ -262,7 +268,6 @@ export function ProjectLifecycleTimelapse({
     }
   }, [fullscreen]);
 
-  // Mount 60fps Three.js Cinema Engine
   useEffect(() => {
     if (!mountRef.current) return;
     const startTheme = theme === "auto" ? detectCurrentAppTheme() : theme;
@@ -307,13 +312,12 @@ export function ProjectLifecycleTimelapse({
     }
   }, [progress, beat.chapterIndex, droneBoostNonce, onStageChange]);
 
-  // Helper: speak one step and resolve ONLY when completely finished (zero mid-sentence cutoffs!)
-  const speakStep = useCallback(
+  const playStudioStep = useCallback(
     (
       token: number,
       opts: {
+        audioUrl: string;
         displayText: string;
-        spokenText?: string;
         language: SpokenLang;
         source: SpeechProgressEvent["source"];
         rate?: number;
@@ -325,13 +329,13 @@ export function ProjectLifecycleTimelapse({
           resolve(false);
           return;
         }
-        audioRef.current.speak({
+        audioRef.current.playClip({
+          audioUrl: opts.audioUrl,
           displayText: opts.displayText,
-          spokenText: opts.spokenText,
           language: opts.language,
           source: opts.source,
           rate: opts.rate ?? tempo,
-          onProgress: (ev) => {
+          onProgress: (ev: SpeechProgressEvent) => {
             if (token !== sequenceTokenRef.current) return;
             setLiveTranscript(ev);
             opts.onWord?.(ev);
@@ -350,7 +354,6 @@ export function ProjectLifecycleTimelapse({
     [scheduleTimer]
   );
 
-  // Execute backend multilingual parser + apply real 3D effect
   const applyParsedVoiceIngress = useCallback(
     async (spokenText: string, lang: SpokenLang, beatId: string) => {
       audioRef.current?.playCue("ingress_done");
@@ -416,9 +419,9 @@ export function ProjectLifecycleTimelapse({
     [droneBoostNonce, showToast]
   );
 
-  // Full Choreographed Hands-Free Beat Runner (Narrates -> Auto-Taps Phone/Watch/Quadmax -> Fires 3D Impact -> Breath Pause -> Next Beat!)
   const runBeatChoreography = useCallback(
-    async (targetBeat: StoryDialogueBeat) => {
+    async (targetBeat: StoryDialogueBeat, langOverride?: NarratorLang) => {
+      const activeLang = langOverride ?? narratorLang;
       const token = ++sequenceTokenRef.current;
       beatBusyRef.current = true;
       setAutoTapTarget(null);
@@ -426,37 +429,30 @@ export function ProjectLifecycleTimelapse({
       setIngressRealMic(false);
       setQuadmaxState({ phase: "IDLE", questionText: "", answerText: "" });
 
-      // 1. Calm Indian-accent narrator introduces the beat completely (ZERO cutoffs!)
-      const ok1 = await speakStep(token, {
-        displayText: getNarratorScriptForBeat(targetBeat),
-        language: "en",
+      const ok1 = await playStudioStep(token, {
+        audioUrl: getNarratorAudioUrl(targetBeat.id, activeLang),
+        displayText: getNarratorDisplayLine(targetBeat, activeLang),
+        language: activeLang,
         source: "NARRATOR",
-        rate: tempo,
       });
       if (!ok1) return;
 
-      // 2A. VOICE INGRESS #1 (Hinglish) & #2 (Pure Hindi if OS supports hi-IN, else crisp Indian English)
       const ingressSpec = VOICE_INGRESS_BY_BEAT[targetBeat.id];
       if (ingressSpec) {
-        const chosenLang: SpokenLang =
-          ingressSpec.defaultLang === "hi" && !audioRef.current?.hasHindiVoice()
-            ? "en"
-            : ingressSpec.defaultLang;
-
+        const chosenLang: SpokenLang = ingressSpec.defaultLang;
         setIngressLang(chosenLang);
         setIngressLiveText("");
         setAutoTapTarget("PHONE");
-        if (!(await waitMs(token, 550))) return;
+        if (!(await waitMs(token, 420))) return;
 
-        // Animated tap on Record Voice Note + real spoken multilingual dictation!
         setIngressRecording(true);
         audioRef.current?.playCue("mic_start");
         const dictationText = ingressSpec.samples[chosenLang];
-        const okDict = await speakStep(token, {
+        const okDict = await playStudioStep(token, {
+          audioUrl: getIngressAudioUrl(targetBeat.id, chosenLang),
           displayText: dictationText,
           language: chosenLang,
           source: "INGRESS",
-          rate: chosenLang === "hi" ? Math.max(0.84, tempo) : tempo,
           onWord: (ev) => setIngressLiveText(ev.words.slice(0, ev.activeWordIndex + 1).join(" ")),
         });
         if (!okDict) return;
@@ -466,22 +462,27 @@ export function ProjectLifecycleTimelapse({
         await applyParsedVoiceIngress(dictationText, chosenLang, targetBeat.id);
         if (token !== sequenceTokenRef.current) return;
 
-        if (!(await waitMs(token, 450))) return;
-        await speakStep(token, {
-          displayText: ingressSpec.afterImpactNarration,
-          language: "en",
+        if (!(await waitMs(token, 350))) return;
+        const afterKey = targetBeat.id === "beat-09-steel-audit" ? "gate-after" : "b1-after";
+        const afterText =
+          activeLang === "hinglish"
+            ? HINGLISH_EXTRA_LINES[afterKey]
+            : ingressSpec.afterImpactNarration;
+
+        await playStudioStep(token, {
+          audioUrl: `/audio/cinema/${activeLang}/${afterKey}.mp3`,
+          displayText: afterText,
+          language: activeLang,
           source: "NARRATOR",
-          rate: tempo,
         });
-        if (!(await waitMs(token, 650))) return;
+        if (!(await waitMs(token, 450))) return;
         beatBusyRef.current = false;
         return;
       }
 
-      // 2B. STEP 6 (Wind Stop): Auto-demonstrate Owner Watch Crane Control live in 3D!
       if (targetBeat.id === "beat-06-wind-lock") {
         setAutoTapTarget("WATCH");
-        if (!(await waitMs(token, 500))) return;
+        if (!(await waitMs(token, 400))) return;
         setCraneLocked(true);
         audioRef.current?.playCue("alert");
         engineRef.current?.setSiteOverrides({
@@ -493,16 +494,15 @@ export function ProjectLifecycleTimelapse({
           pulseTarget: "CRANE",
         });
         showToast("Watch Command → Tower Crane TC-01 locked & safety ring fired in 3D!");
-        if (!(await waitMs(token, 1200))) return;
+        if (!(await waitMs(token, 950))) return;
         setAutoTapTarget(null);
         beatBusyRef.current = false;
         return;
       }
 
-      // 2C. STEP 8 (Floor 5 Holds): Auto-demonstrate QA Phone "Approve Fix in 3D" -> Building turns green & PC switches to SAFE TO PAY!
       if (targetBeat.id === "beat-08-l5-holds") {
         setAutoTapTarget("PHONE");
-        if (!(await waitMs(token, 550))) return;
+        if (!(await waitMs(token, 450))) return;
         setDefectCleared(true);
         audioRef.current?.playCue("ingress_done");
         engineRef.current?.setSiteOverrides({
@@ -514,24 +514,26 @@ export function ProjectLifecycleTimelapse({
           pulseTarget: "L5",
         });
         showToast("Phone Command → Floor 5 turned GREEN & Office PC unlocked to SAFE TO PAY ✓");
-        if (!(await waitMs(token, 1600))) return;
+        if (!(await waitMs(token, 1300))) return;
         setAutoTapTarget(null);
         beatBusyRef.current = false;
         return;
       }
 
-      // 2D. STEP 10 (LIVE QUADMAX AI BRIEFING): Owner asks live -> Quadmax speaks grounded reply & highlights 3D!
       if (targetBeat.quadmaxSpotlight) {
         const qm = targetBeat.quadmaxSpotlight;
+        const qText = activeLang === "hinglish" ? HINGLISH_EXTRA_LINES["quadmax-q"] : qm.ownerQuestion;
+        const aText = activeLang === "hinglish" ? HINGLISH_EXTRA_LINES["quadmax-a"] : qm.quadmaxReply;
+
         setAutoTapTarget("QUADMAX");
         audioRef.current?.playCue("quadmax");
         setQuadmaxState({ phase: "ASKING", questionText: "", answerText: "" });
 
-        const okQ = await speakStep(token, {
-          displayText: qm.ownerQuestion,
-          language: "en",
+        const okQ = await playStudioStep(token, {
+          audioUrl: `/audio/cinema/${activeLang}/quadmax-q.mp3`,
+          displayText: qText,
+          language: activeLang,
           source: "QUADMAX_Q",
-          rate: tempo,
           onWord: (ev) =>
             setQuadmaxState((prev) => ({
               ...prev,
@@ -541,9 +543,8 @@ export function ProjectLifecycleTimelapse({
         });
         if (!okQ) return;
 
-        if (!(await waitMs(token, 450))) return;
+        if (!(await waitMs(token, 350))) return;
 
-        // Fire 3D Quadmax highlight pulse across Floor 5 & North Gate!
         engineRef.current?.setSiteOverrides({
           craneLocked: null,
           defectCleared: false,
@@ -555,11 +556,11 @@ export function ProjectLifecycleTimelapse({
         showToast("Quadmax AI → Highlighting ₹2.45L Floor 5 holds & ₹72.8K North Gate steel gap in 3D!");
 
         setQuadmaxState((prev) => ({ ...prev, phase: "ANSWERING", answerText: "" }));
-        const okA = await speakStep(token, {
-          displayText: qm.quadmaxReply,
-          language: "en",
+        const okA = await playStudioStep(token, {
+          audioUrl: `/audio/cinema/${activeLang}/quadmax-a.mp3`,
+          displayText: aText,
+          language: activeLang,
           source: "QUADMAX_A",
-          rate: tempo,
           onWord: (ev) =>
             setQuadmaxState((prev) => ({
               ...prev,
@@ -571,19 +572,17 @@ export function ProjectLifecycleTimelapse({
 
         setQuadmaxState((prev) => ({ ...prev, phase: "DONE" }));
         setAutoTapTarget(null);
-        if (!(await waitMs(token, 850))) return;
+        if (!(await waitMs(token, 650))) return;
         beatBusyRef.current = false;
         return;
       }
 
-      // Standard beat: clean 650ms breath before next beat
-      if (!(await waitMs(token, 650))) return;
+      if (!(await waitMs(token, 400))) return;
       beatBusyRef.current = false;
     },
-    [speakStep, tempo, waitMs, applyParsedVoiceIngress, droneBoostNonce, showToast]
+    [narratorLang, playStudioStep, waitMs, applyParsedVoiceIngress, droneBoostNonce, showToast]
   );
 
-  // Trigger beat choreography once whenever playback enters a new beat
   useEffect(() => {
     if (!playing) return;
     if (lastStartedBeatRef.current === beat.id) return;
@@ -591,8 +590,6 @@ export function ProjectLifecycleTimelapse({
     void runBeatChoreography(beat);
   }, [playing, beat, runBeatChoreography]);
 
-  // Speech-Gated 60fps Playback Loop:
-  // Smoothly animates 3D construction through the current beat and HOLDS gracefully at beat.tEnd until voice finishes (ZERO CUTOFFS!)
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
@@ -606,7 +603,6 @@ export function ProjectLifecycleTimelapse({
           const curBeat = getActiveStoryBeat(prev);
           const next = prev + (dtSec * tempo) / BASE_VISUAL_DURATION_SEC;
 
-          // If voice/demo for current beat is still active, hold smoothly inside current beat so it NEVER cuts off!
           const ceiling = curBeat.tEnd - 0.0012;
           if (beatBusyRef.current && next >= ceiling) {
             return Math.min(prev, ceiling);
@@ -626,9 +622,30 @@ export function ProjectLifecycleTimelapse({
     return () => cancelAnimationFrame(rafId);
   }, [playing, tempo]);
 
-  // Manual user click on Phone "Record Voice Note" or "Or Try Your Real Mic"
+  const stopEverythingCleanly = useCallback(() => {
+    sequenceTokenRef.current++;
+    beatBusyRef.current = false;
+    clearScheduledTimers();
+    audioRef.current?.stop();
+    setIngressRecording(false);
+    setIngressRealMic(false);
+    setAutoTapTarget(null);
+  }, [clearScheduledTimers]);
+
+  const handleSwitchNarratorLang = (nextLang: NarratorLang) => {
+    audioRef.current?.unlockFromUserGesture();
+    if (nextLang === narratorLang) return;
+    setNarratorLang(nextLang);
+    if (playing) {
+      stopEverythingCleanly();
+      lastStartedBeatRef.current = beat.id;
+      void runBeatChoreography(beat, nextLang);
+    }
+  };
+
   const handleManualVoiceIngress = useCallback(
     (useRealMic: boolean) => {
+      audioRef.current?.unlockFromUserGesture();
       const spec = VOICE_INGRESS_BY_BEAT[beat.id];
       if (!spec || !audioRef.current) return;
 
@@ -638,27 +655,23 @@ export function ProjectLifecycleTimelapse({
       setParsedIngressSummary(null);
       setAutoTapTarget("PHONE");
 
-      const chosenLang =
-        ingressLang === "hi" && !useRealMic && !audioRef.current.hasHindiVoice()
-          ? "en"
-          : ingressLang;
-      const sampleText = spec.samples[chosenLang];
+      const sampleText = spec.samples[ingressLang];
 
       const runDictation = async () => {
         setIngressRealMic(false);
         audioRef.current?.playCue("mic_start");
         setIngressLiveText("");
-        const ok = await speakStep(token, {
+        const ok = await playStudioStep(token, {
+          audioUrl: getIngressAudioUrl(beat.id, ingressLang),
           displayText: sampleText,
-          language: chosenLang,
+          language: ingressLang,
           source: "INGRESS",
-          rate: tempo,
           onWord: (ev) => setIngressLiveText(ev.words.slice(0, ev.activeWordIndex + 1).join(" ")),
         });
         if (!ok) return;
         setIngressRecording(false);
         setAutoTapTarget(null);
-        await applyParsedVoiceIngress(sampleText, chosenLang, beat.id);
+        await applyParsedVoiceIngress(sampleText, ingressLang, beat.id);
         if (token === sequenceTokenRef.current) beatBusyRef.current = false;
       };
 
@@ -675,6 +688,7 @@ export function ProjectLifecycleTimelapse({
               words,
               activeWordIndex: Math.max(0, words.length - 1),
               speaking: true,
+              progress01: 0.5,
               source: "INGRESS",
               language: ingressLang,
             });
@@ -697,12 +711,12 @@ export function ProjectLifecycleTimelapse({
         void runDictation();
       }
     },
-    [beat.id, ingressLang, speakStep, tempo, applyParsedVoiceIngress]
+    [beat.id, ingressLang, playStudioStep, applyParsedVoiceIngress]
   );
 
-  // Manual user click on any Phone / Watch site button
   const handleManualDeviceAction = useCallback(
     (_source: "PHONE" | "WATCH", action: DeviceSiteAction) => {
+      audioRef.current?.unlockFromUserGesture();
       let nextCrane = craneLocked;
       let nextDefect = defectCleared;
       let nextGate = gateFlagged;
@@ -754,18 +768,9 @@ export function ProjectLifecycleTimelapse({
     [craneLocked, defectCleared, gateFlagged, b1VoiceHold, droneBoostNonce, beat.id, scheduleTimer, showToast]
   );
 
-  const stopEverythingCleanly = useCallback(() => {
-    sequenceTokenRef.current++;
-    beatBusyRef.current = false;
-    clearScheduledTimers();
-    audioRef.current?.stop();
-    setIngressRecording(false);
-    setIngressRealMic(false);
-    setAutoTapTarget(null);
-  }, [clearScheduledTimers]);
-
   const jumpToChapter = useCallback(
     (idx: number) => {
+      audioRef.current?.unlockFromUserGesture();
       const clamped = Math.max(0, Math.min(SIMPLE_CHAPTER_BUTTONS.length - 1, idx));
       const target = SIMPLE_CHAPTER_BUTTONS[clamped];
       stopEverythingCleanly();
@@ -779,6 +784,7 @@ export function ProjectLifecycleTimelapse({
   );
 
   const handleTogglePlay = () => {
+    audioRef.current?.unlockFromUserGesture();
     if (playing) {
       stopEverythingCleanly();
       setPlaying(false);
@@ -789,10 +795,12 @@ export function ProjectLifecycleTimelapse({
   };
 
   const cycleTempo = () => {
-    setTempo((prev) => (prev === 0.85 ? 1 : prev === 1 ? 1.2 : 0.85));
+    audioRef.current?.unlockFromUserGesture();
+    setTempo((prev) => (prev === 1 ? 1.15 : prev === 1.15 ? 0.9 : 1));
   };
 
   const cycleVolume = () => {
+    audioRef.current?.unlockFromUserGesture();
     setVolumeLevel((prev) => {
       const next = prev === 1 ? 0.5 : prev === 0.5 ? 0 : 1;
       setNarratorEnabled(next > 0);
@@ -843,12 +851,21 @@ export function ProjectLifecycleTimelapse({
   const displayedTranscriptWords =
     liveTranscript?.words && liveTranscript.words.length > 0
       ? liveTranscript.words
-      : getNarratorScriptForBeat(beat).split(/\s+/);
+      : getNarratorDisplayLine(beat, narratorLang).split(/\s+/);
   const displayedActiveWord = liveTranscript?.activeWordIndex ?? -1;
 
   return (
     <section
       ref={sectionRef}
+      onClickCapture={() => {
+        if (autoplayBlocked) {
+          audioRef.current?.unlockFromUserGesture();
+          setAutoplayBlocked(false);
+          stopEverythingCleanly();
+          lastStartedBeatRef.current = beat.id;
+          if (playing) void runBeatChoreography(beat);
+        }
+      }}
       className={wrapperCls}
       style={{
         backgroundColor: isLight ? "#ffffff" : "#0d1016",
@@ -856,7 +873,6 @@ export function ProjectLifecycleTimelapse({
         borderColor: isLight ? "#e2e8f0" : "#27272a",
       }}
     >
-      {/* ZONE 1: Clean Header Bar + Calm Audio Controls */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight">
@@ -877,6 +893,37 @@ export function ProjectLifecycleTimelapse({
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            className="inline-flex rounded-lg p-0.5 text-[10px] font-mono font-semibold"
+            style={{
+              backgroundColor: isLight ? "#f1f5f9" : "#181c24",
+              border: `1px solid ${isLight ? "#cbd5e1" : "#27272a"}`,
+            }}
+          >
+            {(
+              [
+                { id: "en", label: "English" },
+                { id: "hinglish", label: "Hinglish" },
+              ] as const
+            ).map((opt) => {
+              const active = narratorLang === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => handleSwitchNarratorLang(opt.id)}
+                  className="px-2 py-1 rounded-md cursor-pointer transition"
+                  style={{
+                    backgroundColor: active ? "#0284c7" : "transparent",
+                    color: active ? "#ffffff" : isLight ? "#475569" : "#a1a1aa",
+                  }}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
           <button
             type="button"
             onClick={handleTogglePlay}
@@ -893,7 +940,7 @@ export function ProjectLifecycleTimelapse({
           <button
             type="button"
             onClick={cycleTempo}
-            title="Change voice & playback speed"
+            title="Change playback speed"
             className="h-8 px-2.5 rounded-lg text-[11px] font-mono font-semibold cursor-pointer"
             style={{
               backgroundColor: isLight ? "#f8fafc" : "#181c24",
@@ -901,23 +948,52 @@ export function ProjectLifecycleTimelapse({
               color: isLight ? "#334155" : "#e4e4e7",
             }}
           >
-            {tempo === 0.85 ? "Calm" : `${tempo}x`}
+            {tempo}x
           </button>
 
           <button
             type="button"
             onClick={() => {
+              audioRef.current?.unlockFromUserGesture();
+              if (autoplayBlocked) {
+                setAutoplayBlocked(false);
+                stopEverythingCleanly();
+                lastStartedBeatRef.current = beat.id;
+                if (playing) void runBeatChoreography(beat);
+                return;
+              }
               const next = !narratorEnabled;
               setNarratorEnabled(next);
               if (next && volumeLevel === 0) setVolumeLevel(1);
               if (!next) audioRef.current?.stop();
             }}
-            title="Toggle Narrator Audio"
-            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition"
+            title="Toggle Studio Narrator Audio"
+            className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition ${
+              autoplayBlocked ? "animate-pulse" : ""
+            }`}
             style={{
-              backgroundColor: narratorEnabled && volumeLevel > 0 ? "#0284c7" : isLight ? "#f8fafc" : "#181c24",
-              color: narratorEnabled && volumeLevel > 0 ? "#ffffff" : isLight ? "#334155" : "#e4e4e7",
-              border: `1px solid ${narratorEnabled && volumeLevel > 0 ? "#0284c7" : isLight ? "#e2e8f0" : "#27272a"}`,
+              backgroundColor: autoplayBlocked
+                ? "#d97706"
+                : narratorEnabled && volumeLevel > 0
+                  ? "#0284c7"
+                  : isLight
+                    ? "#f8fafc"
+                    : "#181c24",
+              color:
+                autoplayBlocked || (narratorEnabled && volumeLevel > 0)
+                  ? "#ffffff"
+                  : isLight
+                    ? "#334155"
+                    : "#e4e4e7",
+              border: `1px solid ${
+                autoplayBlocked
+                  ? "#d97706"
+                  : narratorEnabled && volumeLevel > 0
+                    ? "#0284c7"
+                    : isLight
+                      ? "#e2e8f0"
+                      : "#27272a"
+              }`,
             }}
           >
             {!narratorEnabled || volumeLevel === 0 ? (
@@ -928,7 +1004,11 @@ export function ProjectLifecycleTimelapse({
               <Volume2 className="h-3.5 w-3.5" />
             )}
             <span className="hidden sm:inline">
-              {narratorEnabled && volumeLevel > 0 ? "Audio On" : "Muted"}
+              {autoplayBlocked
+                ? "Tap for Sound"
+                : narratorEnabled && volumeLevel > 0
+                  ? "Audio On"
+                  : "Muted"}
             </span>
           </button>
 
@@ -963,9 +1043,7 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      {/* ZONE 2: Wide 3D Stage + Fixed-Width Portrait Phone/Watch/PC Twin Dock */}
       <div className={mainGridCls}>
-        {/* Left: Clean 3D Building + Live Word-by-Word Narrator & Voice Ingress Transcription Box */}
         <div className="flex flex-col gap-2.5 min-w-0">
           <div
             className="relative rounded-xl overflow-hidden flex-1"
@@ -1011,7 +1089,6 @@ export function ProjectLifecycleTimelapse({
             <div ref={mountRef} className={`w-full ${stageHeight}`} />
           </div>
 
-          {/* Live Synchronized Word-by-Word Transcription Box */}
           <div
             className="rounded-xl p-3 sm:p-3.5 space-y-2"
             style={{
@@ -1037,7 +1114,7 @@ export function ProjectLifecycleTimelapse({
                 {liveTranscript?.source === "INGRESS" ? (
                   <>
                     <Mic className="h-3 w-3" />
-                    LIVE VOICE DICTATION ({liveTranscript.language.toUpperCase()})
+                    LIVE FIELD VOICE ({liveTranscript.language.toUpperCase()})
                   </>
                 ) : liveTranscript?.source === "QUADMAX_Q" ? (
                   <>
@@ -1060,6 +1137,7 @@ export function ProjectLifecycleTimelapse({
                 <button
                   type="button"
                   onClick={() => {
+                    audioRef.current?.unlockFromUserGesture();
                     stopEverythingCleanly();
                     lastStartedBeatRef.current = beat.id;
                     void runBeatChoreography(beat);
@@ -1070,7 +1148,7 @@ export function ProjectLifecycleTimelapse({
                   Replay Step
                 </button>
                 <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                  {liveTranscript?.speaking ? "● Speaking Live" : "Synced Captions"}
+                  {liveTranscript?.speaking ? "● Studio Voice Live" : "Synced Captions"}
                 </span>
               </div>
             </div>
@@ -1121,7 +1199,6 @@ export function ProjectLifecycleTimelapse({
           </div>
         </div>
 
-        {/* Right: Fixed-Width Stakeholder Screen Twin Dock */}
         <div
           className="rounded-xl p-3 flex flex-col gap-2.5"
           style={{
@@ -1161,7 +1238,6 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      {/* ZONE 3: Timeline Scrubber + 7 Clean Steps + 3-Part Story Strip */}
       <div className="space-y-2">
         <div className="flex items-center gap-2.5">
           <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>

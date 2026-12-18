@@ -1,94 +1,71 @@
 "use client";
 
 export type SpokenLang = "en" | "hi" | "hinglish";
+export type NarratorLang = "en" | "hinglish";
 
 export interface SpeechProgressEvent {
   text: string;
   words: string[];
   activeWordIndex: number;
   speaking: boolean;
+  progress01: number;
   source: "NARRATOR" | "INGRESS" | "QUADMAX_Q" | "QUADMAX_A";
   language: SpokenLang;
 }
 
-export function sanitizeForSpeech(raw: string): string {
-  return raw
-    .replace(/→|->|=>/g, " to ")
-    .replace(/[•·✓✔●]/g, ", ")
-    .replace(/₹\s*([0-9.,]+)\s*Cr\b/gi, "$1 crore rupees")
-    .replace(/₹\s*([0-9.,]+)\s*L\b/gi, "$1 lakh rupees")
-    .replace(/₹\s*([0-9.,]+)\s*K\b/gi, "$1 thousand rupees")
-    .replace(/₹\s*([0-9,]+)/g, "$1 rupees")
-    .replace(/\bm³\b/g, " cubic meters")
-    .replace(/\bm\/s\b/gi, " meters per second")
-    .replace(/\bkm\/s\b/gi, " kilometers per second")
-    .replace(/(\d+)\s*mm\b/gi, "$1 millimeters")
-    .replace(/(\d+)\s*kg\b/gi, "$1 kilograms")
-    .replace(/\bTC-01\b/g, "T C 0 1")
-    .replace(/\bWB-0608\b/g, "W B 0 6 0 8")
-    .replace(/\bRA-BILL-06\b/gi, "R A Bill 0 6")
-    .replace(/\bRA Bill 06\b/gi, "R A Bill 0 6")
-    .replace(/\bQCT-HQ-01\b/g, "Q C T H Q 0 1")
-    .replace(/\b3DCP\b/g, "3D printed")
-    .replace(/\bB1\b/g, "B 1")
-    .replace(/\bB2\b/g, "B 2")
-    .replace(/\bA-1\b/g, "A 1")
-    .replace(/\bC-3\b/g, "C 3")
-    .replace(/\bL5\b/g, "Floor 5")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
 export class CinemaAudioDirector {
   private generation = 0;
-  private settleTimer: ReturnType<typeof setTimeout> | null = null;
-  private watchdogTimer: ReturnType<typeof setTimeout> | null = null;
-  private fallbackTicker: ReturnType<typeof setInterval> | null = null;
-  private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+  private activeAudio: HTMLAudioElement | null = null;
+  private rafId = 0;
   private audioCtx: AudioContext | null = null;
   private activeRecognition: { stop: () => void } | null = null;
-  private cachedVoices: SpeechSynthesisVoice[] = [];
-  private voicesBound = false;
 
   private muted = false;
-  private volume = 0.92;
+  private volume = 0.95;
   private speaking = false;
+  private autoplayBlocked = false;
+  private onAutoplayBlockedCb?: (blocked: boolean) => void;
 
-  constructor() {
-    this.bindVoices();
-  }
-
-  private bindVoices() {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    const load = () => {
-      const list = window.speechSynthesis.getVoices();
-      if (list && list.length > 0) this.cachedVoices = list;
-    };
-    load();
-    if (!this.voicesBound) {
-      this.voicesBound = true;
-      window.speechSynthesis.addEventListener?.("voiceschanged", load);
-    }
-  }
-
-  hasHindiVoice(): boolean {
-    this.bindVoices();
-    return this.cachedVoices.some(
-      (v) => v.lang.toLowerCase().startsWith("hi") || /hindi|swara|madhur/i.test(v.name)
-    );
+  setAutoplayBlockedListener(cb: (blocked: boolean) => void) {
+    this.onAutoplayBlockedCb = cb;
   }
 
   setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
+    if (this.activeAudio) this.activeAudio.volume = this.muted ? 0 : this.volume;
   }
 
   setMuted(muted: boolean) {
     this.muted = muted;
-    if (muted) this.cancelSpeechOnly();
+    if (this.activeAudio) {
+      this.activeAudio.muted = muted;
+      this.activeAudio.volume = muted ? 0 : this.volume;
+    }
+  }
+
+  setPlaybackRate(rate: number) {
+    if (this.activeAudio) this.activeAudio.playbackRate = Math.max(0.75, Math.min(1.5, rate));
   }
 
   isSpeaking(): boolean {
     return this.speaking;
+  }
+
+  isAutoplayBlocked(): boolean {
+    return this.autoplayBlocked;
+  }
+
+  unlockFromUserGesture() {
+    this.getAudioCtx();
+    if (this.activeAudio && this.autoplayBlocked && !this.muted) {
+      this.activeAudio
+        .play()
+        .then(() => {
+          this.autoplayBlocked = false;
+          this.onAutoplayBlockedCb?.(false);
+        })
+        .catch(() => {});
+    }
   }
 
   private getAudioCtx(): AudioContext | null {
@@ -100,9 +77,7 @@ export class CinemaAudioDirector {
           (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (Ctor) this.audioCtx = new Ctor();
       }
-      if (this.audioCtx && this.audioCtx.state === "suspended") {
-        void this.audioCtx.resume();
-      }
+      if (this.audioCtx && this.audioCtx.state === "suspended") void this.audioCtx.resume();
       return this.audioCtx;
     } catch {
       return null;
@@ -113,135 +88,71 @@ export class CinemaAudioDirector {
     if (this.muted || this.volume <= 0.02) return;
     const ctx = this.getAudioCtx();
     if (!ctx) return;
-
     const now = ctx.currentTime;
-    const playTone = (freq: number, startOffset: number, dur: number, gainPeak: number) => {
+    const tone = (freq: number, offset: number, dur: number, peak: number) => {
       try {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(freq, now + startOffset);
-        gain.gain.setValueAtTime(0.0001, now + startOffset);
-        gain.gain.exponentialRampToValueAtTime(gainPeak * this.volume, now + startOffset + 0.015);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + startOffset + dur);
+        osc.frequency.setValueAtTime(freq, now + offset);
+        gain.gain.setValueAtTime(0.0001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(peak * this.volume, now + offset + 0.014);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
         osc.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now + startOffset);
-        osc.stop(now + startOffset + dur + 0.02);
-      } catch {
-        // Ignore audio context edge errors
-      }
+        osc.start(now + offset);
+        osc.stop(now + offset + dur + 0.02);
+      } catch {}
     };
-
     if (kind === "mic_start") {
-      playTone(620, 0, 0.09, 0.08);
-      playTone(840, 0.09, 0.11, 0.08);
+      tone(620, 0, 0.08, 0.07);
+      tone(840, 0.08, 0.1, 0.07);
     } else if (kind === "ingress_done") {
-      playTone(587.33, 0, 0.09, 0.09);
-      playTone(880, 0.09, 0.16, 0.1);
+      tone(587.33, 0, 0.08, 0.08);
+      tone(880, 0.08, 0.14, 0.09);
     } else if (kind === "quadmax") {
-      playTone(523.25, 0, 0.08, 0.08);
-      playTone(659.25, 0.08, 0.08, 0.08);
-      playTone(783.99, 0.16, 0.14, 0.09);
+      tone(523.25, 0, 0.07, 0.07);
+      tone(659.25, 0.07, 0.07, 0.07);
+      tone(783.99, 0.14, 0.12, 0.08);
     } else {
-      playTone(440, 0, 0.11, 0.08);
-      playTone(349.23, 0.11, 0.14, 0.08);
+      tone(440, 0, 0.1, 0.07);
+      tone(349.23, 0.1, 0.13, 0.07);
     }
   }
 
-  private pickVoice(lang: SpokenLang, source: SpeechProgressEvent["source"]): SpeechSynthesisVoice | null {
-    this.bindVoices();
-    const voices = this.cachedVoices;
-    if (!voices || voices.length === 0) return null;
-
-    if (lang === "hi") {
-      return (
-        voices.find((v) => /swara|madhur|hemant|kalpana/i.test(v.name) && v.lang.toLowerCase().startsWith("hi")) ||
-        voices.find((v) => v.lang.toLowerCase().startsWith("hi")) ||
-        voices.find((v) => /hindi/i.test(v.name)) ||
-        voices.find((v) => v.lang.toLowerCase() === "en-in") ||
-        voices[0]
-      );
-    }
-
-    // Prioritize natural Indian English voices so tempo & cadence feel grounded in India
-    const preferFemale = source === "QUADMAX_A";
-    const enInVoices = voices.filter(
-      (v) => v.lang.toLowerCase() === "en-in" || /india/i.test(v.name)
-    );
-    if (enInVoices.length > 0) {
-      if (preferFemale) {
-        return (
-          enInVoices.find((v) => /neerja|heera|veena|google/i.test(v.name)) ||
-          enInVoices[0]
-        );
-      }
-      return (
-        enInVoices.find((v) => /prabhat|ravi|rishi|neerja|heera|google/i.test(v.name)) ||
-        enInVoices[0]
-      );
-    }
-
-    return (
-      voices.find((v) => v.lang.toLowerCase().startsWith("en-us") && /natural|google|aria|guy/i.test(v.name)) ||
-      voices.find((v) => v.lang.toLowerCase().startsWith("en")) ||
-      voices[0]
-    );
-  }
-
-  private clearTimers() {
-    if (this.settleTimer) {
-      clearTimeout(this.settleTimer);
-      this.settleTimer = null;
-    }
-    if (this.watchdogTimer) {
-      clearTimeout(this.watchdogTimer);
-      this.watchdogTimer = null;
-    }
-    if (this.fallbackTicker) {
-      clearInterval(this.fallbackTicker);
-      this.fallbackTicker = null;
-    }
-    if (this.keepAliveTimer) {
-      clearInterval(this.keepAliveTimer);
-      this.keepAliveTimer = null;
-    }
-  }
-
-  private cancelSpeechOnly() {
+  private clearActive() {
     this.speaking = false;
-    this.clearTimers();
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
+    if (this.activeAudio) {
       try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // Ignore
-      }
+        this.activeAudio.pause();
+        this.activeAudio.onended = null;
+        this.activeAudio.onerror = null;
+        this.activeAudio.src = "";
+      } catch {}
+      this.activeAudio = null;
     }
   }
 
   stop() {
     this.generation++;
-    this.cancelSpeechOnly();
+    this.clearActive();
     this.stopLiveMic();
   }
 
-  /**
-   * Speaks cleanly with Indian-accent voice priority, calm tempo, and live word-by-word captions.
-   * Never cuts itself off prematurely; runs calibrated visual captions when muted.
-   */
-  speak(opts: {
+  playClip(opts: {
+    audioUrl: string;
     displayText: string;
-    spokenText?: string;
     language: SpokenLang;
     source: SpeechProgressEvent["source"];
     rate?: number;
-    pitch?: number;
     onProgress: (ev: SpeechProgressEvent) => void;
     onDone?: () => void;
   }) {
     const cleanDisplay = opts.displayText.trim();
-    const speechBody = sanitizeForSpeech(opts.spokenText || cleanDisplay);
     const words = cleanDisplay.split(/\s+/).filter(Boolean);
     if (words.length === 0) {
       opts.onDone?.();
@@ -249,175 +160,123 @@ export class CinemaAudioDirector {
     }
 
     const gen = ++this.generation;
-    this.cancelSpeechOnly();
+    this.clearActive();
+    const rate = opts.rate ?? 1.0;
 
-    const rate = opts.rate ?? 0.88;
-    const msPerWord = Math.max(210, Math.round(355 / rate));
+    const weights = words.map((w) => Math.max(2, w.length + 1));
+    const totalW = weights.reduce((a, b) => a + b, 0);
+    const cumThresholds: number[] = [];
+    let acc = 0;
+    for (const w of weights) {
+      acc += w;
+      cumThresholds.push(acc / totalW);
+    }
+    const indexForProgress = (p: number) => {
+      for (let i = 0; i < cumThresholds.length; i++) if (p <= cumThresholds[i]) return i;
+      return words.length - 1;
+    };
 
-    const runSilentTranscriptPass = () => {
-      let idx = 0;
+    const runTimedCaptions = () => {
+      const estDurationMs = Math.max(2400, Math.round((words.length * 320) / rate));
+      const t0 = performance.now();
       this.speaking = true;
-      opts.onProgress({
-        text: cleanDisplay,
-        words,
-        activeWordIndex: 0,
-        speaking: true,
-        source: opts.source,
-        language: opts.language,
-      });
-      this.fallbackTicker = setInterval(() => {
-        if (gen !== this.generation) {
-          this.clearTimers();
-          return;
-        }
-        idx++;
-        if (idx >= words.length) {
-          this.speaking = false;
-          this.clearTimers();
-          opts.onProgress({
-            text: cleanDisplay,
-            words,
-            activeWordIndex: words.length - 1,
-            speaking: false,
-            source: opts.source,
-            language: opts.language,
-          });
-          opts.onDone?.();
-          return;
-        }
+      const step = () => {
+        if (gen !== this.generation) return;
+        const p = Math.min(1, (performance.now() - t0) / estDurationMs);
         opts.onProgress({
           text: cleanDisplay,
           words,
-          activeWordIndex: idx,
-          speaking: true,
+          activeWordIndex: indexForProgress(p),
+          speaking: p < 1,
+          progress01: p,
           source: opts.source,
           language: opts.language,
         });
-      }, msPerWord);
+        if (p >= 1) {
+          this.speaking = false;
+          opts.onDone?.();
+          return;
+        }
+        this.rafId = requestAnimationFrame(step);
+      };
+      this.rafId = requestAnimationFrame(step);
     };
 
-    const canSpeak =
-      !this.muted &&
-      this.volume > 0.02 &&
-      typeof window !== "undefined" &&
-      "speechSynthesis" in window;
-
-    if (!canSpeak) {
-      runSilentTranscriptPass();
+    if (typeof window === "undefined" || this.muted || this.volume <= 0.02) {
+      runTimedCaptions();
       return;
     }
 
+    const audio = new Audio(opts.audioUrl);
+    audio.preload = "auto";
+    audio.volume = this.volume;
+    audio.muted = this.muted;
+    audio.playbackRate = rate;
+    (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+    this.activeAudio = audio;
     this.speaking = true;
 
-    this.settleTimer = setTimeout(() => {
-      if (gen !== this.generation) return;
-
-      try {
-        const utter = new SpeechSynthesisUtterance(speechBody);
-        utter.lang = opts.language === "hi" ? "hi-IN" : "en-IN";
-        utter.rate = rate;
-        utter.pitch = opts.pitch ?? 1.0;
-        utter.volume = this.volume;
-        const voice = this.pickVoice(opts.language, opts.source);
-        if (voice) {
-          utter.voice = voice;
-          utter.lang = voice.lang;
-        }
-
-        let started = false;
-        let finished = false;
-        let currentIdx = 0;
-
-        const finishOnce = () => {
-          if (finished || gen !== this.generation) return;
-          finished = true;
-          this.speaking = false;
-          this.clearTimers();
-          opts.onProgress({
-            text: cleanDisplay,
-            words,
-            activeWordIndex: words.length - 1,
-            speaking: false,
-            source: opts.source,
-            language: opts.language,
-          });
-          opts.onDone?.();
-        };
-
-        utter.onstart = () => {
-          if (gen !== this.generation) return;
-          started = true;
-          this.speaking = true;
-          if (this.watchdogTimer) {
-            clearTimeout(this.watchdogTimer);
-            this.watchdogTimer = null;
-          }
-
-          opts.onProgress({
-            text: cleanDisplay,
-            words,
-            activeWordIndex: 0,
-            speaking: true,
-            source: opts.source,
-            language: opts.language,
-          });
-
-          // Smooth word-march ticker synced to calm rate across all OS voices (including hi-IN & Hinglish)
-          this.fallbackTicker = setInterval(() => {
-            if (gen !== this.generation || finished) return;
-            if (currentIdx < words.length - 1) {
-              currentIdx++;
-              opts.onProgress({
-                text: cleanDisplay,
-                words,
-                activeWordIndex: currentIdx,
-                speaking: true,
-                source: opts.source,
-                language: opts.language,
-              });
-            }
-          }, msPerWord);
-
-          // Chrome/Edge long-utterance keepalive
-          this.keepAliveTimer = setInterval(() => {
-            if (gen !== this.generation || !this.speaking) return;
-            try {
-              if (window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
-                window.speechSynthesis.pause();
-                window.speechSynthesis.resume();
-              }
-            } catch {
-              // Ignore
-            }
-          }, 9500);
-        };
-
-        utter.onend = finishOnce;
-        utter.onerror = (ev) => {
-          // Ignore intentional cancellations from a newer generation
-          if (gen !== this.generation) return;
-          if (ev.error === "interrupted" || ev.error === "canceled") return;
-          finishOnce();
-        };
-
-        window.speechSynthesis.speak(utter);
-
-        // Generous 2200ms watchdog: ONLY falls back if browser truly blocked autoplay and speechSynthesis isn't speaking
-        this.watchdogTimer = setTimeout(() => {
-          if (
-            gen === this.generation &&
-            !started &&
-            !finished &&
-            !window.speechSynthesis.speaking
-          ) {
-            this.cancelSpeechOnly();
-            runSilentTranscriptPass();
-          }
-        }, 2200);
-      } catch {
-        runSilentTranscriptPass();
+    let finished = false;
+    const finishOnce = () => {
+      if (finished || gen !== this.generation) return;
+      finished = true;
+      this.speaking = false;
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = 0;
       }
-    }, 60);
+      opts.onProgress({
+        text: cleanDisplay,
+        words,
+        activeWordIndex: words.length - 1,
+        speaking: false,
+        progress01: 1,
+        source: opts.source,
+        language: opts.language,
+      });
+      opts.onDone?.();
+    };
+
+    const syncLoop = () => {
+      if (finished || gen !== this.generation) return;
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+      const p = dur > 0 ? Math.min(1, audio.currentTime / dur) : 0;
+      opts.onProgress({
+        text: cleanDisplay,
+        words,
+        activeWordIndex: indexForProgress(p),
+        speaking: !audio.paused && !audio.ended,
+        progress01: p,
+        source: opts.source,
+        language: opts.language,
+      });
+      this.rafId = requestAnimationFrame(syncLoop);
+    };
+
+    audio.onended = finishOnce;
+    audio.onerror = () => {
+      if (gen !== this.generation) return;
+      this.clearActive();
+      runTimedCaptions();
+    };
+
+    audio
+      .play()
+      .then(() => {
+        if (gen !== this.generation) {
+          audio.pause();
+          return;
+        }
+        this.autoplayBlocked = false;
+        this.onAutoplayBlockedCb?.(false);
+        this.rafId = requestAnimationFrame(syncLoop);
+      })
+      .catch(() => {
+        if (gen !== this.generation) return;
+        this.autoplayBlocked = true;
+        this.onAutoplayBlockedCb?.(true);
+        runTimedCaptions();
+      });
   }
 
   startLiveMic(opts: {
@@ -430,14 +289,9 @@ export class CinemaAudioDirector {
     const SpeechRec =
       (window as unknown as { SpeechRecognition?: new () => unknown }).SpeechRecognition ||
       (window as unknown as { webkitSpeechRecognition?: new () => unknown }).webkitSpeechRecognition;
-    if (!SpeechRec) {
-      opts.onError("Mic API unavailable");
-      return false;
-    }
-
+    if (!SpeechRec) return false;
     this.stop();
     this.playCue("mic_start");
-
     try {
       const rec = new SpeechRec() as {
         lang: string;
@@ -454,10 +308,8 @@ export class CinemaAudioDirector {
       rec.interimResults = true;
       rec.continuous = false;
       rec.maxAlternatives = 1;
-
       let latest = "";
       let resolved = false;
-
       rec.onresult = (ev) => {
         let combined = "";
         let isFinal = false;
@@ -473,7 +325,6 @@ export class CinemaAudioDirector {
           opts.onFinal(latest);
         }
       };
-
       rec.onerror = (ev) => {
         this.activeRecognition = null;
         if (!resolved) {
@@ -481,7 +332,6 @@ export class CinemaAudioDirector {
           opts.onError(ev.error || "Mic stopped");
         }
       };
-
       rec.onend = () => {
         this.activeRecognition = null;
         if (!resolved) {
@@ -490,12 +340,10 @@ export class CinemaAudioDirector {
           else opts.onError("No speech detected");
         }
       };
-
       this.activeRecognition = rec;
       rec.start();
       return true;
     } catch {
-      opts.onError("Mic start error");
       return false;
     }
   }
@@ -504,9 +352,7 @@ export class CinemaAudioDirector {
     if (this.activeRecognition) {
       try {
         this.activeRecognition.stop();
-      } catch {
-        // Ignore
-      }
+      } catch {}
       this.activeRecognition = null;
     }
   }
@@ -516,9 +362,7 @@ export class CinemaAudioDirector {
     if (this.audioCtx) {
       try {
         void this.audioCtx.close();
-      } catch {
-        // Ignore
-      }
+      } catch {}
       this.audioCtx = null;
     }
   }

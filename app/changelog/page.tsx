@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.6",
+    tag: "STABLE • LIVE",
+    title: "Expressive Studio Neural Voices (EN & Hinglish Same Speaker) + Hollow 3DCP Printed Room",
+    items: [
+      "Added pre-rendered neural MP3 voice tracks with a consistent expressive male speaker across EN and Hinglish toggles, plus authentic field ingress and Quadmax AI voices.",
+      "Upgraded East 3DCP wing into an 18-course hollow concrete room with doorway, windows, interior partition, and path-tracing extruder nozzle.",
+    ],
+  },
+  {
     version: "v5.8.5",
     tag: "STABLE • LIVE",
     title: "Speech-Paced Indian Voice Director, Self-Demonstrating Hinglish/Hindi Ingress & Live Quadmax AI Glimpse",

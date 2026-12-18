@@ -1049,3 +1049,55 @@ export function getActiveStoryBeat(tRaw: number): StoryDialogueBeat {
 export function getNarratorScriptForBeat(beat: StoryDialogueBeat): string {
   return beat.narratorLine;
 }
+
+
+export const HINGLISH_NARRATOR_LINES: Record<string, string> = {
+  "beat-01-plan":
+    "Khudai shuru hone se pehle hi, Quadillar aapka 3D plan, approved drawings, aur ₹128.4 Cr ka budget lock kar deta hai — taaki baad mein koi extra bill na aa sake.",
+  "beat-02-excavate":
+    "Excavation 7.2 meters deep pahunch chuki hai aur foundation steel tie ho raha hai. Edge sensors aur drone exact mitti measure karte hain, zero overbilling ke saath.",
+  "beat-03-b1-halt":
+    "Ab dekhiye hamara pehla live voice example. Basement B1 mein site engineer ko ek shifted waterproof seal dikhti hai. Dekhiye, phone mic tap karke woh Hinglish mein bolte hain — aur site par pour turant ruk jaata hai.",
+  "beat-04-plinths":
+    "Repair ultrasound test pass hote hi hold apne aap green ho jaata hai. 22 ground beams ek-ek karke set hoti hain, aur Tower Crane upar aati hai.",
+  "beat-05-superstructure":
+    "Ab main tower floor by floor upar ja raha hai — steel rebar, moulds, aur concrete pour ke saath. Aur right side mein dekhiye, hamara 3D printer nozzle ek poora hollow concrete room wall by wall print kar raha hai, darwaaze aur khidkiyon ke saath.",
+  "beat-06-wind-lock":
+    "Achanak tez hawa 16.4 m/s par pahunch gayi! Crane ka top sensor lifting turant lock kar deta hai aur Owner ki Watch par alert bhejta hai. Dekhiye, Watch tap karte hi 3D site par crane control ho jaati hai.",
+  "beat-07-l4-climb":
+    "Hawa safe hote hi crane phir se chaalu ho jaati hai, 3D-printed room ki chhat lag jaati hai, aur Floor 5 ka wide overhang deck pour hota hai.",
+  "beat-08-l5-holds":
+    "Yahan Quadillar aapka paisa bachata hai. Drone Floor 5 beam mein hollow concrete pakadta hai aur lab test weak core wall flag karta hai — turant ₹2.45L freeze ho jaate hain. Ab dekhiye, Quality Engineer phone par Approve Fix tap karte hain, Floor 5 green hota hai, aur Office PC par payment unlock ho jaati hai.",
+  "beat-09-steel-audit":
+    "Ab dekhiye doosra live voice example, North Gate par. Ek steel truck 560 kg kam wazan ke saath aaya hai. Dekhiye, supervisor mic tap karke Hindi mein report karte hain — 3D gate alarm bajta hai aur ₹72,800 apne aap kat jaate hain.",
+  "beat-09b-quadmax":
+    "Aur jab bhi aapko bina spreadsheets khole project ka exact status chahiye, bas aawaaz se Quadmax AI ko bulaiye.",
+  "beat-10-release":
+    "Repairs pass hote hi aur penalty adjust hote hi, Owner apni Watch se ek tap mein RA-BILL-06 release karte hain — aur upar ke floors aur glass facade taiyaar ho jaate hain.",
+  "beat-11-handover":
+    "Aakhir mein crane aur temporary sensors hat jaate hain, drone final As-Built scan poora karta hai, aur taiyaar headquarters aapko 18 mahine ke complete proof vault aur living 3D twin ke saath handover hota hai.",
+};
+
+export const HINGLISH_EXTRA_LINES = {
+  "b1-after":
+    "Dekha aapne? Quadillar ne Hinglish voice note seconds mein samajh liya, 3D mein Basement B1 lock kar diya, aur future leakage pehle hi rok di.",
+  "gate-after":
+    "Bilkul instant — 3D North Gate alarm chala aur Billing PC par ₹72,800 ki penalty apne aap lag gayi, zero material leakage.",
+  "quadmax-q":
+    "Quadmax, abhi RA-BILL-06 kyun ruka hua hai, aur North Gate par steel ka kitna deviation hai?",
+  "quadmax-a":
+    "Project QCT-HQ-01 abhi 68% complete hai aur schedule se 2 din aage hai. ₹3.42 Cr ke RA-BILL-06 par Floor 5 ke do quality holds mein ₹2.45L ruke hain, aur North Gate par 560 kg kam steel ki wajah se Clause 42 ke tahat ₹72,800 ki katouti lagi hai. Aaj kul ₹3,17,800 surakshit hain.",
+};
+
+export function getNarratorAudioUrl(beatId: string, lang: "en" | "hinglish"): string {
+  return `/audio/cinema/${lang}/${beatId}.mp3`;
+}
+
+export function getNarratorDisplayLine(beat: StoryDialogueBeat, lang: "en" | "hinglish"): string {
+  return lang === "hinglish" && HINGLISH_NARRATOR_LINES[beat.id] ? HINGLISH_NARRATOR_LINES[beat.id] : beat.narratorLine;
+}
+
+export function getIngressAudioUrl(beatId: string, lang: "en" | "hi" | "hinglish"): string {
+  const prefix = beatId === "beat-09-steel-audit" ? "gate" : "b1";
+  return `/audio/cinema/ingress/${prefix}-${lang}.mp3`;
+}
