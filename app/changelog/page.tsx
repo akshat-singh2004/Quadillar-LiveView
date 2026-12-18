@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.6",
+    tag: "STABLE • LIVE",
+    title: "Site CCTV Frustums, Sensor Lifecycle Clusters & Autonomous LiDAR Drone",
+    items: [
+      "Added 4 perimeter CCTV poles with dynamic tilting frustums, 2 climbing edge cams, 4 pit settlement prisms, embedded ASTM C1074 slab maturity probes, IS 13311 NDT/UPV nodes, North Gate ANPR arch + 4 load-cells, TC-01 mast anemometer wind-lockout ring, and an autonomous spline-orbiting LiDAR inspection drone to the 540-day QCT-HQ-01 demo cinema.",
+      "Added Field Rig 3D visibility toggle and synced hardware install/active/alert/removal strip across /sandbox, /deck (Slide 09), and /site/digital-twin.",
+    ],
+  },
+  {
     version: "v5.7.5",
     tag: "STABLE • LIVE",
     title: "540-Day Micro-Construction 3D Cinema, Role-Scoped Multi-Device Views & Multimodal Ingestion",

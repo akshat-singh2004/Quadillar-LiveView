@@ -928,3 +928,140 @@ export function getTimelineStamp(tRaw: number) {
     chapter,
   };
 }
+
+
+export type HardwareLifecycleStatus =
+  | "STANDBY"
+  | "ACTIVE"
+  | "ALERT"
+  | "CLEARED"
+  | "REMOVED";
+
+export interface HardwareNodeLifecycle {
+  id: string;
+  label: string;
+  detail: string;
+  status: HardwareLifecycleStatus;
+}
+
+export function getHardwareLifecycleStates(tRaw: number): HardwareNodeLifecycle[] {
+  const t = Math.max(0, Math.min(1, tRaw));
+
+  const cctvStatus: HardwareLifecycleStatus =
+    t < 0.015 ? "STANDBY" : t < 0.92 ? "ACTIVE" : "REMOVED";
+
+  const prismStatus: HardwareLifecycleStatus =
+    t < 0.02 ? "STANDBY" : t < 0.30 ? "ACTIVE" : "REMOVED";
+
+  const maturityStatus: HardwareLifecycleStatus =
+    t < 0.12 ? "STANDBY" : t >= 0.87 ? "REMOVED" : "ACTIVE";
+
+  let ndtStatus: HardwareLifecycleStatus = "STANDBY";
+  let ndtDetail = "Awaiting B1/L5 pour";
+  if (t >= 0.155 && t < 0.195) {
+    ndtStatus = "ALERT";
+    ndtDetail = "B1 A-1 waterstop hold";
+  } else if (t >= 0.49 && t < 0.735) {
+    ndtStatus = "ALERT";
+    ndtDetail = "C-3 & B-2 UPV hold";
+  } else if ((t >= 0.195 && t < 0.23) || (t >= 0.735 && t < 0.76)) {
+    ndtStatus = "CLEARED";
+    ndtDetail = "UPV pass verified";
+  } else if (t >= 0.76) {
+    ndtStatus = "REMOVED";
+    ndtDetail = "Archived to vault";
+  } else if (t >= 0.14) {
+    ndtStatus = "ACTIVE";
+    ndtDetail = "Monitoring cures";
+  }
+
+  let wbStatus: HardwareLifecycleStatus = "STANDBY";
+  let wbDetail = "Gate idle";
+  if (t >= 0.61 && t < 0.735) {
+    wbStatus = "ALERT";
+    wbDetail = "WB-0608 (-2.84%)";
+  } else if (t >= 0.735 && t < 0.92) {
+    wbStatus = "CLEARED";
+    wbDetail = "Cl.42 reconciled";
+  } else if (t >= 0.92) {
+    wbStatus = "REMOVED";
+    wbDetail = "Gate decommissioned";
+  } else if (t >= 0.06) {
+    wbStatus = "ACTIVE";
+    wbDetail = "ANPR + 4 load-cells";
+  }
+
+  let windStatus: HardwareLifecycleStatus = "STANDBY";
+  let windDetail = "Mounts w/ TC-01";
+  if (t >= 0.345 && t <= 0.415) {
+    windStatus = "ALERT";
+    windDetail = "16.4 m/s lockout";
+  } else if (t >= 0.91) {
+    windStatus = "REMOVED";
+    windDetail = "Crane dismantled";
+  } else if (t >= 0.20) {
+    windStatus = "ACTIVE";
+    windDetail = "IS 875 (<15 m/s)";
+  }
+
+  let droneStatus: HardwareLifecycleStatus = "STANDBY";
+  let droneDetail = "On East dock pad";
+  if (t >= 0.96) {
+    droneStatus = "REMOVED";
+    droneDetail = "Docked post-handover";
+  } else if (t >= 0.88) {
+    droneStatus = "ACTIVE";
+    droneDetail = "As-Built LiDAR sweep";
+  } else if (t >= 0.49 && t < 0.62) {
+    droneStatus = "ALERT";
+    droneDetail = "Scanning C-3 soffit";
+  } else if (t >= 0.03) {
+    droneStatus = "ACTIVE";
+    droneDetail = "Orbiting active RL";
+  }
+
+  return [
+    {
+      id: "cctv",
+      label: "CCTV & AI Cams",
+      detail: cctvStatus === "REMOVED" ? "Dismantled M17" : cctvStatus === "ACTIVE" ? "4 poles + 2 edge" : "Pre-mobilization",
+      status: cctvStatus,
+    },
+    {
+      id: "prisms",
+      label: "Pit Prisms",
+      detail: prismStatus === "REMOVED" ? "Cleared post-plinth" : prismStatus === "ACTIVE" ? "4 rim monitors" : "Pre-excavation",
+      status: prismStatus,
+    },
+    {
+      id: "maturity",
+      label: "ASTM C1074",
+      detail: maturityStatus === "REMOVED" ? "Muted post-cure" : maturityStatus === "ACTIVE" ? "Slab curing probes" : "Awaiting pours",
+      status: maturityStatus,
+    },
+    {
+      id: "ndt",
+      label: "NDT / UPV",
+      detail: ndtDetail,
+      status: ndtStatus,
+    },
+    {
+      id: "wb",
+      label: "ANPR / Load-Cell",
+      detail: wbDetail,
+      status: wbStatus,
+    },
+    {
+      id: "wind",
+      label: "TC-01 Wind",
+      detail: windDetail,
+      status: windStatus,
+    },
+    {
+      id: "drone",
+      label: "LiDAR Drone",
+      detail: droneDetail,
+      status: droneStatus,
+    },
+  ];
+}

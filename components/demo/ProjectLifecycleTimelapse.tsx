@@ -8,6 +8,8 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Eye,
+  EyeOff,
   Mic,
   Monitor,
   Pause,
@@ -27,6 +29,7 @@ import {
 } from "@/lib/bim/qctHqCinemaEngine";
 import {
   CINEMA_CHAPTERS,
+  getHardwareLifecycleStates,
   getTimelineStamp,
   STAKEHOLDER_ROLES,
   type DeviceFrameMode,
@@ -93,11 +96,13 @@ export function ProjectLifecycleTimelapse({
   const [playing, setPlaying] = useState<boolean>(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
+  const [sensorsVisible, setSensorsVisible] = useState<boolean>(true);
   const [role, setRole] = useState<StakeholderRoleId>("OWNER");
   const [deviceMode, setDeviceMode] = useState<DeviceFrameMode>("AUTO");
   const [watchActionAck, setWatchActionAck] = useState<string | null>(null);
 
   const stamp = useMemo(() => getTimelineStamp(progress), [progress]);
+  const hardwareStates = useMemo(() => getHardwareLifecycleStates(progress), [progress]);
   const chapter = stamp.chapter;
   const scopedView = chapter.stakeholderViews[role];
   const activeDevice: "DESKTOP" | "PHONE" | "WATCH" =
@@ -123,6 +128,10 @@ export function ProjectLifecycleTimelapse({
   useEffect(() => {
     engineRef.current?.setTheme(theme);
   }, [theme]);
+
+  useEffect(() => {
+    engineRef.current?.setSensorsVisible(sensorsVisible);
+  }, [sensorsVisible]);
 
   useEffect(() => {
     engineRef.current?.setProgress(progress);
@@ -297,6 +306,22 @@ export function ProjectLifecycleTimelapse({
             </div>
 
             <div className="pointer-events-auto flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSensorsVisible((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-md border backdrop-blur-md px-2 py-1 text-[10px] font-mono cursor-pointer transition ${
+                  sensorsVisible
+                    ? isLight
+                      ? "border-sky-300 bg-sky-50/90 text-sky-800 hover:bg-sky-100"
+                      : "border-sky-500/50 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
+                    : isLight
+                      ? "border-zinc-300 bg-white/90 text-zinc-500 hover:bg-zinc-100"
+                      : "border-zinc-700 bg-zinc-950/90 text-zinc-400 hover:bg-zinc-800"
+                }`}
+              >
+                {sensorsVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                Field Rig
+              </button>
               <span
                 className={`rounded-md border backdrop-blur-md px-2 py-1 text-[10px] font-mono font-semibold ${badgeToneClass(
                   chapter.cueKind,
@@ -646,6 +671,52 @@ export function ProjectLifecycleTimelapse({
           <div className={isLight ? "text-zinc-800 font-medium" : "text-zinc-100 font-medium"}>
             {chapter.multimodalIngestion.aiSynthesis}
           </div>
+        </div>
+      </div>
+
+      {/* Live On-Site Cameras, Sensors & Drone Lifecycle Strip */}
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+          <span>On-Site Cameras, Sensors & Drone Lifecycle</span>
+          <span>{sensorsVisible ? "Visible in 3D" : "Hidden in 3D"}</span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
+          {hardwareStates.map((hw) => {
+            const dotCls =
+              hw.status === "ALERT"
+                ? "bg-red-500"
+                : hw.status === "ACTIVE"
+                  ? "bg-sky-500"
+                  : hw.status === "CLEARED"
+                    ? "bg-emerald-500"
+                    : hw.status === "REMOVED"
+                      ? "bg-zinc-500/60"
+                      : "bg-zinc-400/40";
+            const borderCls =
+              hw.status === "ALERT"
+                ? isLight
+                  ? "border-red-200 bg-red-50/70"
+                  : "border-red-500/40 bg-red-500/10"
+                : hw.status === "REMOVED"
+                  ? isLight
+                    ? "border-zinc-200/70 bg-zinc-50/60 opacity-70"
+                    : "border-zinc-800/60 bg-zinc-950/40 opacity-65"
+                  : isLight
+                    ? "border-zinc-200 bg-white"
+                    : "border-zinc-800 bg-zinc-950/70";
+            return (
+              <div
+                key={hw.id}
+                className={`rounded-lg border px-2 py-1.5 text-[10px] ${borderCls}`}
+              >
+                <div className="flex items-center gap-1.5 font-mono font-semibold truncate">
+                  <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${dotCls}`} />
+                  <span className="truncate">{hw.label}</span>
+                </div>
+                <div className="text-[9px] text-zinc-500 truncate mt-0.5">{hw.detail}</div>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>
