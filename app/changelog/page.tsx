@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.7",
+    tag: "STABLE • LIVE",
+    title: "Focus-and-Dock Multi-Window Broadcast Stage, Escalation Flowcharts & 3D World Callouts",
+    items: [
+      "Added Focus-and-Dock multi-window layout pairing 1 large Spotlight module (with Core Requirement and role-scoped Web/Phone/Watch views) alongside 2 interlocked Companion Windows and automatic off-stage decluttering.",
+      "Added 5-step Escalation & Verification Flowcharts per lifecycle chapter and 60fps 3D-projected floating world callout labels tracking the drone, anemometer, NCR holds, and North Gate weighbridge.",
+    ],
+  },
+  {
     version: "v5.7.6",
     tag: "STABLE • LIVE",
     title: "Site CCTV Frustums, Sensor Lifecycle Clusters & Autonomous LiDAR Drone",

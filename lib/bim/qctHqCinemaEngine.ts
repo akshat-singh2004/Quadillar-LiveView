@@ -11,6 +11,7 @@ export interface QctHqCinemaEngineHandle {
   setTheme: (theme: CinemaThemeMode) => void;
   setAutoCamera: (enabled: boolean) => void;
   setSensorsVisible: (enabled: boolean) => void;
+  setLabelsVisible: (enabled: boolean) => void;
   resetCamera: () => void;
   dispose: () => void;
 }
@@ -36,6 +37,7 @@ export function mountQctHqCinemaEngine(
   let progressT = 0.56;
   let autoCamera = true;
   let sensorsVisible = true;
+  let labelsVisible = true;
   let tabHidden = typeof document !== "undefined" ? document.hidden : false;
 
   const scene = new THREE.Scene();
@@ -53,7 +55,46 @@ export function mountQctHqCinemaEngine(
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = initialTheme === "light" ? 1.03 : 1.06;
   container.innerHTML = "";
+  if (getComputedStyle(container).position === "static") {
+    container.style.position = "relative";
+  }
   container.appendChild(renderer.domElement);
+
+  // Zero-allocation 3D-projected world callout layer (updated directly via transform3d at 60fps)
+  const calloutLayer = document.createElement("div");
+  calloutLayer.style.cssText =
+    "position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:6;";
+  container.appendChild(calloutLayer);
+
+  interface WorldCalloutNode {
+    el: HTMLDivElement;
+    dot: HTMLSpanElement;
+    text: HTMLSpanElement;
+    lastText: string;
+    lastTone: string;
+  }
+
+  const createCalloutNode = (): WorldCalloutNode => {
+    const el = document.createElement("div");
+    el.style.cssText =
+      "position:absolute;top:0;left:0;display:none;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;line-height:1.2;white-space:nowrap;backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,0.35);box-shadow:0 4px 12px rgba(0,0,0,0.16);will-change:transform;";
+    const dot = document.createElement("span");
+    dot.style.cssText = "width:6px;height:6px;border-radius:9999px;flex-shrink:0;";
+    const text = document.createElement("span");
+    el.appendChild(dot);
+    el.appendChild(text);
+    calloutLayer.appendChild(el);
+    return { el, dot, text, lastText: "", lastTone: "" };
+  };
+
+  const calloutNodes: WorldCalloutNode[] = [
+    createCalloutNode(), // 0: Substructure / Excavation / B1 A-1
+    createCalloutNode(), // 1: TC-01 Crane / Wind Anemometer
+    createCalloutNode(), // 2: Level 5 Hold (Core B-2 / Grid C-3)
+    createCalloutNode(), // 3: North Gate ANPR / Weighbridge
+    createCalloutNode(), // 4: Autonomous LiDAR Drone (live tracking)
+  ];
+  const projVec = new THREE.Vector3();
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -579,6 +620,11 @@ export function mountQctHqCinemaEngine(
     craneMat.color.setHex(isLight ? 0xd97706 : 0xeab308);
     frustumMat.opacity = isLight ? 0.075 : 0.11;
     lidarFanMat.opacity = isLight ? 0.14 : 0.2;
+    for (const node of calloutNodes) {
+      node.el.style.background = isLight ? "rgba(255,255,255,0.88)" : "rgba(9,9,11,0.86)";
+      node.el.style.color = isLight ? "#0f172a" : "#f4f4f5";
+      node.lastTone = "";
+    }
   };
   applyTheme(initialTheme);
 
@@ -1136,8 +1182,137 @@ export function mountQctHqCinemaEngine(
       controls.target.lerp(desiredCamTarget, 0.065);
     }
 
+    // Subtle foreground glass fade during L5 interior hold inspection (t: 0.49..0.62)
+    const inL5CoreFocus = progressT >= 0.49 && progressT <= 0.62;
+    glassMat.opacity = inL5CoreFocus ? 0.11 : currentTheme === "light" ? 0.24 : 0.28;
+
     controls.update();
     renderer.render(scene, camera);
+
+    // Project active 3D world callouts into screen space
+    if (!labelsVisible) {
+      calloutLayer.style.display = "none";
+    } else {
+      calloutLayer.style.display = "block";
+      const cw = renderer.domElement.clientWidth || width;
+      const ch = renderer.domElement.clientHeight || height;
+
+      const placeCallout = (
+        idx: number,
+        active: boolean,
+        wx: number,
+        wy: number,
+        wz: number,
+        label: string,
+        tone: "info" | "warn" | "hold" | "ok"
+      ) => {
+        const node = calloutNodes[idx];
+        if (!active) {
+          node.el.style.display = "none";
+          return;
+        }
+        projVec.set(wx, wy, wz).project(camera);
+        if (projVec.z > 1 || projVec.x < -0.92 || projVec.x > 0.92 || projVec.y < -0.88 || projVec.y > 0.85) {
+          node.el.style.display = "none";
+          return;
+        }
+        const sx = Math.round((projVec.x * 0.5 + 0.5) * cw);
+        const sy = Math.round((-projVec.y * 0.5 + 0.5) * ch);
+        node.el.style.display = "inline-flex";
+        node.el.style.transform = `translate3d(${sx}px,${sy}px,0) translate(-50%,-100%)`;
+        if (node.lastText !== label) {
+          node.text.textContent = label;
+          node.lastText = label;
+        }
+        if (node.lastTone !== tone) {
+          node.lastTone = tone;
+          const dotColor =
+            tone === "hold" ? "#ef4444" : tone === "warn" ? "#f59e0b" : tone === "ok" ? "#10b981" : "#0ea5e9";
+          node.dot.style.background = dotColor;
+          node.el.style.borderColor =
+            tone === "hold"
+              ? "rgba(239,68,68,0.55)"
+              : tone === "warn"
+                ? "rgba(245,158,11,0.55)"
+                : tone === "ok"
+                  ? "rgba(16,185,129,0.5)"
+                  : "rgba(14,165,233,0.45)";
+        }
+      };
+
+      // 0: Substructure / Excavation / B1 A-1
+      if (progressT < 0.09) {
+        placeCallout(0, true, 0, -4.5, 0, "Excavation -7.20m • 36 Piles", "info");
+      } else if (progressT >= 0.145 && progressT < 0.24) {
+        const inB1Halt = progressT < 0.195;
+        placeCallout(
+          0,
+          true,
+          -7.5,
+          0.6,
+          5.5,
+          inB1Halt ? "NCR-003 • B1 A-1 Waterstop Hold" : "NCR-003 Cleared • UPV 4.42 km/s",
+          inB1Halt ? "warn" : "ok"
+        );
+      } else {
+        placeCallout(0, false, 0, 0, 0, "", "info");
+      }
+
+      // 1: TC-01 Crane & Anemometer
+      const showCraneTag = craneRoot.visible && progressT >= 0.23 && progressT < 0.88;
+      const inWind = progressT >= 0.345 && progressT <= 0.415;
+      placeCallout(
+        1,
+        showCraneTag && (inWind || progressT < 0.49),
+        -14.5,
+        craneHead.position.y + 3.4,
+        9.5,
+        inWind ? "TC-01 WIND LOCK • 16.4 m/s" : "TC-01 Anemometer • IS 875 OK",
+        inWind ? "hold" : "info"
+      );
+
+      // 2: Level 5 Structural Holds (Grid C-3 & Core Wall B-2)
+      const showL5Tag = progressT >= 0.50 && progressT < 0.80;
+      const l5Cleared = progressT >= 0.735;
+      placeCallout(
+        2,
+        showL5Tag,
+        l5Cleared ? 2.2 : 6.8,
+        l5Cleared ? 20.5 : 19.6,
+        l5Cleared ? 0 : 4.2,
+        l5Cleared ? "L5 Holds Cleared • RA-06 Released" : "NCR-001 C-3 & NCR-002 B-2 • ₹2.45L Hold",
+        l5Cleared ? "ok" : "hold"
+      );
+
+      // 3: North Gate Weighbridge & ANPR
+      const showWbTag = progressT >= 0.61 && progressT < 0.77;
+      const wbCleared = progressT >= 0.735;
+      placeCallout(
+        3,
+        showWbTag,
+        -14.0,
+        5.8,
+        -11.5,
+        wbCleared ? "WB-0608 • Cl.42 Reconciled" : "WB-0608 • -2.84% Steel (₹72.8K Cl.42)",
+        wbCleared ? "ok" : "warn"
+      );
+
+      // 4: Live Autonomous LiDAR Drone (tracks real 3D flight position)
+      const droneFlying = sensorsVisible && progressT >= 0.04 && progressT < 0.95;
+      placeCallout(
+        4,
+        droneFlying,
+        droneGroup.position.x,
+        droneGroup.position.y + 1.4,
+        droneGroup.position.z,
+        progressT >= 0.88
+          ? "Drone • Final As-Built LiDAR"
+          : progressT >= 0.49 && progressT < 0.62
+            ? "Drone • Scanning C-3 Soffit"
+            : "Autonomous LiDAR Drone",
+        progressT >= 0.49 && progressT < 0.62 ? "warn" : "info"
+      );
+    }
   };
   rafId = requestAnimationFrame(renderLoop);
 
@@ -1155,6 +1330,9 @@ export function mountQctHqCinemaEngine(
       sensorsVisible = enabled;
       sensorLayerGroup.visible = enabled;
     },
+    setLabelsVisible(enabled) {
+      labelsVisible = enabled;
+    },
     resetCamera() {
       autoCamera = true;
     },
@@ -1167,6 +1345,7 @@ export function mountQctHqCinemaEngine(
       controls.dispose();
       for (const g of disposablesGeo) g.dispose();
       for (const m of disposablesMat) m.dispose();
+      calloutLayer.remove();
       renderer.dispose();
     },
   };

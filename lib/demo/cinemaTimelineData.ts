@@ -1065,3 +1065,313 @@ export function getHardwareLifecycleStates(tRaw: number): HardwareNodeLifecycle[
     },
   ];
 }
+
+
+export interface CompanionWindowSpec {
+  id: string;
+  moduleTitle: string;
+  routeLabel: string;
+  href: string;
+  badge: string;
+  tone: "ok" | "warn" | "hold" | "neutral";
+  coreRequirement: string;
+  stakeholdersHelped: string[];
+  liveFigure: string;
+  interlockReason: string;
+}
+
+export interface EscalationFlowStep {
+  code: string;
+  label: string;
+  detail: string;
+  tone: "source" | "alert" | "lock" | "action" | "clear";
+}
+
+export interface ChapterBroadcastSpec {
+  spotlightModule: string;
+  coreRequirement: string;
+  stakeholdersHelped: string[];
+  companions: CompanionWindowSpec[];
+  retiredModules: string[];
+  escalationFlow: EscalationFlowStep[];
+}
+
+export const CHAPTER_BROADCAST_SPECS: ChapterBroadcastSpec[] = [
+  {
+    spotlightModule: "Project Readiness & BIM Federation Gate",
+    coreRequirement: "Lock frozen GFC drawings, federated IFC4 geometry, BOQ rates, and P6 schedule before excavation starts so downstream billing never drifts.",
+    stakeholdersHelped: ["Owner", "SEOR / QA", "QS / Finance", "Lender"],
+    companions: [
+      {
+        id: "ch1-clashes",
+        moduleTitle: "BIM Clash & IDS Gate",
+        routeLabel: "/engineering/clashes",
+        href: "/engineering/clashes",
+        badge: "0 CLASHES",
+        tone: "ok",
+        coreRequirement: "Resolve structural-vs-MEP spatial conflicts in 3D before rebar is cut on site.",
+        stakeholdersHelped: ["SEOR / QA", "Site Eng"],
+        liveFigure: "IFC4 LOD400 • 9/9 Gates",
+        interlockReason: "Prevents rework & variation claims during RCC execution.",
+      },
+      {
+        id: "ch1-boq",
+        moduleTitle: "IS 1200 Master BOQ",
+        routeLabel: "/finance/measurement-book",
+        href: "/finance/measurement-book",
+        badge: "₹128.4 Cr",
+        tone: "neutral",
+        coreRequirement: "Bind every physical quantity and rate directly to measurable structural elements.",
+        stakeholdersHelped: ["QS / Finance", "Owner", "Lender"],
+        liveFigure: "Rev03 Locked • 0% Drift",
+        interlockReason: "Establishes the cost ceiling for all future RA Bills.",
+      },
+    ],
+    retiredModules: ["NCR Liens", "Clause 42 Steel", "Handover Punch-List"],
+    escalationFlow: [
+      { code: "01", label: "Drone + Survey", detail: "Grid A-D & -7.2m pit scan", tone: "source" },
+      { code: "02", label: "IFC4 & GFC R3", detail: "SHA-256 baseline sealed", tone: "action" },
+      { code: "03", label: "IS 6403 & Clash", detail: "0 clashes • SBC verified", tone: "action" },
+      { code: "04", label: "BOQ & P6 Lock", detail: "₹128.4 Cr baseline set", tone: "lock" },
+      { code: "05", label: "Excavation Cleared", detail: "9/9 gates ready to pour", tone: "clear" },
+    ],
+  },
+  {
+    spotlightModule: "Substructure NCR & Offline Field Capture",
+    coreRequirement: "Catch waterproofing and foundation errors before concrete buries them permanently—even from zero-signal basements.",
+    stakeholdersHelped: ["Site Eng", "SEOR / QA", "Owner"],
+    companions: [
+      {
+        id: "ch2-ndt",
+        moduleTitle: "IS 13311 NDT Ledger",
+        routeLabel: "/site/ndt",
+        href: "/site/ndt",
+        badge: "UPV 4.42 km/s",
+        tone: "ok",
+        coreRequirement: "Verify concrete density and joint integrity quantitatively before closing holds.",
+        stakeholdersHelped: ["SEOR / QA", "Lender"],
+        liveFigure: "Grid A-1 PASS • ₹0 Lien",
+        interlockReason: "Confirms B1 waterstop pour density before plinth clearance.",
+      },
+      {
+        id: "ch2-vault",
+        moduleTitle: "Offline PWA Outbox",
+        routeLabel: "/site/dpr",
+        href: "/site/dpr",
+        badge: "168h OFFLINE",
+        tone: "neutral",
+        coreRequirement: "Deduplicate geotagged voice/video logs automatically once site phones reconnect.",
+        stakeholdersHelped: ["Site Eng", "Owner"],
+        liveFigure: "SHA-256 2d7b4f9a…",
+        interlockReason: "Zero lost basement records in cellular dead zones.",
+      },
+    ],
+    retiredModules: ["Tower Crane Wind", "Curtain-Wall Glazing", "BSA-63 Closeout"],
+    escalationFlow: [
+      { code: "01", label: "Hinglish Voice+Clip", detail: "B1 A-1 18mm shift logged", tone: "source" },
+      { code: "02", label: "NCR-003 Pinned", detail: "Pour card auto-held", tone: "alert" },
+      { code: "03", label: "IS 12200 Weld", detail: "Lap aligned & geotagged", tone: "action" },
+      { code: "04", label: "UPV 4.42 km/s", detail: "SEOR verified closure", tone: "action" },
+      { code: "05", label: "Plinth Unlocked", detail: "₹0 lien • 22 plinths set", tone: "clear" },
+    ],
+  },
+  {
+    spotlightModule: "Site Physics, IS 875 Wind & PTW Interlock",
+    coreRequirement: "Enforce deterministic safety and concrete curing thresholds automatically so crews never lift in high wind or strip green concrete.",
+    stakeholdersHelped: ["Site Eng", "Owner", "SEOR / QA", "Lender"],
+    companions: [
+      {
+        id: "ch3-ptw",
+        moduleTitle: "Permit to Work (PTW)",
+        routeLabel: "/safety/ptw",
+        href: "/safety/ptw",
+        badge: "LIFT LOCKED",
+        tone: "warn",
+        coreRequirement: "Suspend high-risk lifting and confined-space permits the instant sensor thresholds breach.",
+        stakeholdersHelped: ["Site Eng", "Owner"],
+        liveFigure: "TC-01 @ 16.4 m/s Gust",
+        interlockReason: "Hard-linked to mast anemometer telemetry.",
+      },
+      {
+        id: "ch3-eot",
+        moduleTitle: "Hindrance & Clause 2/5",
+        routeLabel: "/commercial/hindrance-eot",
+        href: "/commercial/hindrance-eot",
+        badge: "SIGNED LOG",
+        tone: "neutral",
+        coreRequirement: "Record hardware-verified weather downtime to eliminate inflated delay claims.",
+        stakeholdersHelped: ["QS / Finance", "Owner", "Lender"],
+        liveFigure: "+2d Schedule Float",
+        interlockReason: "Converts live wind stoppages into auditable EOT evidence.",
+      },
+    ],
+    retiredModules: ["Pit Settlement Prisms", "Clause 42 Steel", "Handover Snags"],
+    escalationFlow: [
+      { code: "01", label: "TC-01 Anemometer", detail: "Gust hits 16.4 m/s", tone: "source" },
+      { code: "02", label: "IS 875 Breach", detail: "Exceeds 15.0 m/s limit", tone: "alert" },
+      { code: "03", label: "PTW Auto-Lock", detail: "Crane jib paused safely", tone: "lock" },
+      { code: "04", label: "Watch/Phone Alert", detail: "Crew shifts to L3 strip", tone: "action" },
+      { code: "05", label: "Clause 2/5 Logged", detail: "Zero incident • +2d ahead", tone: "clear" },
+    ],
+  },
+  {
+    spotlightModule: "NCR Quality Liens & 3D Defect Pinning",
+    coreRequirement: "Tie every structural defect directly to its IFC4 GlobalId and withhold exact rupees on the active RA Bill until SEOR remediation passes.",
+    stakeholdersHelped: ["SEOR / QA", "Owner", "QS / Finance", "Site Eng"],
+    companions: [
+      {
+        id: "ch4-ndt",
+        moduleTitle: "IS 13311 NDT & Cube Lab",
+        routeLabel: "/site/ndt",
+        href: "/site/ndt",
+        badge: "37.56 MPa FAIL",
+        tone: "hold",
+        coreRequirement: "Flag sub-target 28-day cubes and low UPV velocity before concrete is accepted.",
+        stakeholdersHelped: ["SEOR / QA", "Site Eng"],
+        liveFigure: "B-2 UPV 3.28 km/s",
+        interlockReason: "Triggers NCR-HQ-2026-002 automatically on Core Wall B-2.",
+      },
+      {
+        id: "ch4-escrow",
+        moduleTitle: "RA-BILL-06 Escrow Gate",
+        routeLabel: "/finance/ra-bills",
+        href: "/finance/ra-bills",
+        badge: "₹2,45,000 HELD",
+        tone: "hold",
+        coreRequirement: "Block contractor payout release on the server while structural NCRs remain open.",
+        stakeholdersHelped: ["Owner", "QS / Finance", "Lender"],
+        liveFigure: "HTTP 409 Server-Gated",
+        interlockReason: "Freezes ₹1.45L (C-3) + ₹1.00L (B-2) on ₹3.42 Cr gross bill.",
+      },
+    ],
+    retiredModules: ["Excavation Pit", "3DCP Gantry", "Handover Twin"],
+    escalationFlow: [
+      { code: "01", label: "Drone + Cube Lab", detail: "C-3 scan & B-2 37.56 MPa", tone: "source" },
+      { code: "02", label: "IS 456 / 13311 Fail", detail: "UPV 3.28 km/s on B-2", tone: "alert" },
+      { code: "03", label: "IFC4 NCR Pins", detail: "NCR-001 & NCR-002 opened", tone: "lock" },
+      { code: "04", label: "₹2.45L Frozen", detail: "RA-BILL-06 server-gated", tone: "lock" },
+      { code: "05", label: "SEOR Remediation", detail: "Epoxy grout & core gate", tone: "action" },
+    ],
+  },
+  {
+    spotlightModule: "CPWD Clause 42 Material Reconciliation",
+    coreRequirement: "Catch steel and cement shortages at the gate by matching digital weighbridge tickets against theoretical IS 2502 Rebar BBS tonnage.",
+    stakeholdersHelped: ["QS / Finance", "Owner", "Site Eng", "Lender"],
+    companions: [
+      {
+        id: "ch5-gate",
+        moduleTitle: "North Gate Weighbridge",
+        routeLabel: "/site/gate-inward",
+        href: "/site/gate-inward",
+        badge: "-560 KG TMT",
+        tone: "hold",
+        coreRequirement: "Capture ANPR snapshots and tamper-evident digital weight slips on every inward truck.",
+        stakeholdersHelped: ["Site Eng", "QS / Finance"],
+        liveFigure: "WB-HQ-2026-0608 (-2.84%)",
+        interlockReason: "Primary load-cell evidence proving ±2% steel breach.",
+      },
+      {
+        id: "ch5-tally",
+        moduleTitle: "e-MB & TallyPrime XML",
+        routeLabel: "/finance/measurement-book",
+        href: "/finance/measurement-book",
+        badge: "₹72,800 Cl.42",
+        tone: "warn",
+        coreRequirement: "Compute 2x penal recovery and post balanced tax/deduction lines directly to accounting.",
+        stakeholdersHelped: ["QS / Finance", "Owner", "Lender"],
+        liveFigure: "₹3.18L Total Protected",
+        interlockReason: "Eliminates manual billing leakage on RA-BILL-06.",
+      },
+    ],
+    retiredModules: ["B1 Waterstop", "TC-01 Wind Stop", "As-Built Handover"],
+    escalationFlow: [
+      { code: "01", label: "ANPR + Load-Cell", detail: "WB-0608 weighed at gate", tone: "source" },
+      { code: "02", label: "BBS Comparison", detail: "-560 kg (-2.84%) deficit", tone: "alert" },
+      { code: "03", label: "Clause 42 Breach", detail: "Exceeds ±2.0% steel cap", tone: "lock" },
+      { code: "04", label: "2x Penal Recovery", detail: "₹72,800 auto-computed", tone: "action" },
+      { code: "05", label: "RA-06 & Tally XML", detail: "Deducted before payout", tone: "clear" },
+    ],
+  },
+  {
+    spotlightModule: "Certified RA-BILL-06 Release & L6–L8 Pour",
+    coreRequirement: "Unlock contractor payments and next-floor pours the moment verified remediation proof clears—with zero spreadsheet lag.",
+    stakeholdersHelped: ["Owner", "QS / Finance", "Site Eng", "Lender"],
+    companions: [
+      {
+        id: "ch6-qa",
+        moduleTitle: "Quality Governance Hub",
+        routeLabel: "/quality/governance-hub",
+        href: "/quality/governance-hub",
+        badge: "0 OPEN NCRS",
+        tone: "ok",
+        coreRequirement: "Archive confirmatory UPV, epoxy grout, and core adequacy proof against each IFC element.",
+        stakeholdersHelped: ["SEOR / QA", "Owner"],
+        liveFigure: "C-3 & B-2 Verified Green",
+        interlockReason: "Lifts the ₹2,45,000 server escrow hold automatically.",
+      },
+      {
+        id: "ch6-gate",
+        moduleTitle: "Commercial Escrow Gate",
+        routeLabel: "/system/commercial-gates",
+        href: "/system/commercial-gates",
+        badge: "5/5 GREEN",
+        tone: "ok",
+        coreRequirement: "Confirm all quality, material, and statutory gates pass before one-tap executive release.",
+        stakeholdersHelped: ["Owner", "Lender", "QS / Finance"],
+        liveFigure: "₹3.42 Cr Certified Pack",
+        interlockReason: "Authorizes balanced PDF, e-MB XLSX & TallyPrime XML.",
+      },
+    ],
+    retiredModules: ["Excavation Pit", "3DCP Gantry", "B1 Substructure"],
+    escalationFlow: [
+      { code: "01", label: "Remediation Proof", detail: "Grout + core tests pass", tone: "source" },
+      { code: "02", label: "SEOR Sign-Off", detail: "NCR-001 & 002 closed", tone: "action" },
+      { code: "03", label: "Cl.42 Settled", detail: "₹72,800 posted cleanly", tone: "action" },
+      { code: "04", label: "One-Tap Release", detail: "Owner approves on watch", tone: "clear" },
+      { code: "05", label: "L6–L8 Unlocked", detail: "Tally XML & pours live", tone: "clear" },
+    ],
+  },
+  {
+    spotlightModule: "BSA Section 63 Audit Vault & Twin Handover",
+    coreRequirement: "Deliver both the finished physical building and an audit-ready digital twin containing every test, drawing, and rupee spent over 540 days.",
+    stakeholdersHelped: ["Owner", "Lender", "SEOR / QA", "QS / Finance"],
+    companions: [
+      {
+        id: "ch7-lidar",
+        moduleTitle: "LiDAR Scan-vs-BIM",
+        routeLabel: "/quality/scan-vs-bim",
+        href: "/quality/scan-vs-bim",
+        badge: "AS-BUILT OK",
+        tone: "ok",
+        coreRequirement: "Verify completed geometry against LOD400 IFC4 tolerances before final acceptance.",
+        stakeholdersHelped: ["SEOR / QA", "Owner"],
+        liveFigure: "Final Drone Pass Complete",
+        interlockReason: "Certifies physical campus matches digital twin.",
+      },
+      {
+        id: "ch7-handover",
+        moduleTitle: "As-Built Operations Twin",
+        routeLabel: "/handover/as-built",
+        href: "/handover/as-built",
+        badge: "100% SEALED",
+        tone: "ok",
+        coreRequirement: "Transition construction records into a clickable facility-management twin for the owner.",
+        stakeholdersHelped: ["Owner", "Lender", "Site Eng"],
+        liveFigure: "BSA-63 ZIP • 0 Snags",
+        interlockReason: "Every slab & warranty remains searchable post-handover.",
+      },
+    ],
+    retiredModules: ["Temporary CCTV Poles", "TC-01 Crane & Anemometer", "Formwork Cycles"],
+    escalationFlow: [
+      { code: "01", label: "Final Drone Sweep", detail: "Exterior LiDAR as-built", tone: "source" },
+      { code: "02", label: "Rig Decommissioned", detail: "Crane & temp probes out", tone: "action" },
+      { code: "03", label: "0 Snags & 0 Drift", detail: "₹128.4 Cr account closed", tone: "action" },
+      { code: "04", label: "SHA-256 + TSA Seal", detail: "Full 540-day chain hashed", tone: "lock" },
+      { code: "05", label: "Twin Handed Over", detail: "BSA-63 ZIP ready (<500ms)", tone: "clear" },
+    ],
+  },
+];
+
+export function getChapterBroadcastSpec(chapterIndex: number): ChapterBroadcastSpec {
+  return CHAPTER_BROADCAST_SPECS[chapterIndex] || CHAPTER_BROADCAST_SPECS[0];
+}

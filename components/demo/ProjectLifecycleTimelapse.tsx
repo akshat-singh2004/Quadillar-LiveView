@@ -10,6 +10,8 @@ import {
   ChevronRight,
   Eye,
   EyeOff,
+  GitBranch,
+  Layers,
   Mic,
   Monitor,
   Pause,
@@ -19,6 +21,7 @@ import {
   ShieldAlert,
   Smartphone,
   Sparkles,
+  Tag,
   Video,
   Watch,
 } from "lucide-react";
@@ -29,10 +32,13 @@ import {
 } from "@/lib/bim/qctHqCinemaEngine";
 import {
   CINEMA_CHAPTERS,
+  getChapterBroadcastSpec,
   getHardwareLifecycleStates,
   getTimelineStamp,
   STAKEHOLDER_ROLES,
+  type CompanionWindowSpec,
   type DeviceFrameMode,
+  type EscalationFlowStep,
   type StakeholderRoleId,
 } from "@/lib/demo/cinemaTimelineData";
 
@@ -43,20 +49,20 @@ interface ProjectLifecycleTimelapseProps {
   onStageChange?: (stageIndex: number, focusElementId: QctHqElementId | null) => void;
 }
 
-const BASE_LOOP_DURATION_SEC = 58; // ~1 minute full Day 0 -> Day 540 playback at 1x
+const BASE_LOOP_DURATION_SEC = 58;
 
 function badgeToneClass(kind: string, isLight: boolean): string {
-  if (kind === "ACTIVE_HALT" || kind === "BILLING_LOCK") {
+  if (kind === "ACTIVE_HALT" || kind === "BILLING_LOCK" || kind === "hold") {
     return isLight
       ? "border-red-200 bg-red-50 text-red-700"
       : "border-red-500/40 bg-red-500/15 text-red-300";
   }
-  if (kind === "HALT_CLEARED" || kind === "HANDOVER") {
+  if (kind === "HALT_CLEARED" || kind === "HANDOVER" || kind === "ok") {
     return isLight
       ? "border-emerald-200 bg-emerald-50 text-emerald-700"
       : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
   }
-  if (kind === "LIVE_HSE") {
+  if (kind === "LIVE_HSE" || kind === "warn") {
     return isLight
       ? "border-amber-200 bg-amber-50 text-amber-800"
       : "border-amber-500/40 bg-amber-500/15 text-amber-300";
@@ -79,6 +85,21 @@ function valueToneClass(tone: "ok" | "warn" | "hold" | "neutral" | undefined, is
   }
 }
 
+function flowStepClass(tone: EscalationFlowStep["tone"], isLight: boolean): string {
+  switch (tone) {
+    case "alert":
+      return isLight ? "border-amber-200 bg-amber-50/80" : "border-amber-500/40 bg-amber-500/10";
+    case "lock":
+      return isLight ? "border-red-200 bg-red-50/80" : "border-red-500/40 bg-red-500/10";
+    case "clear":
+      return isLight ? "border-emerald-200 bg-emerald-50/80" : "border-emerald-500/40 bg-emerald-500/10";
+    case "source":
+      return isLight ? "border-sky-200 bg-sky-50/80" : "border-sky-500/40 bg-sky-500/10";
+    default:
+      return isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/70";
+  }
+}
+
 export function ProjectLifecycleTimelapse({
   theme = "dark",
   compact = false,
@@ -97,16 +118,24 @@ export function ProjectLifecycleTimelapse({
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
   const [sensorsVisible, setSensorsVisible] = useState<boolean>(true);
+  const [labelsVisible, setLabelsVisible] = useState<boolean>(true);
   const [role, setRole] = useState<StakeholderRoleId>("OWNER");
   const [deviceMode, setDeviceMode] = useState<DeviceFrameMode>("AUTO");
   const [watchActionAck, setWatchActionAck] = useState<string | null>(null);
+  const [promotedCompanionId, setPromotedCompanionId] = useState<string | null>(null);
 
   const stamp = useMemo(() => getTimelineStamp(progress), [progress]);
   const hardwareStates = useMemo(() => getHardwareLifecycleStates(progress), [progress]);
   const chapter = stamp.chapter;
+  const broadcast = useMemo(() => getChapterBroadcastSpec(chapter.index), [chapter.index]);
   const scopedView = chapter.stakeholderViews[role];
   const activeDevice: "DESKTOP" | "PHONE" | "WATCH" =
     deviceMode === "AUTO" ? chapter.suggestedDevice : deviceMode;
+
+  const promotedCompanion: CompanionWindowSpec | null = useMemo(
+    () => broadcast.companions.find((c) => c.id === promotedCompanionId) || null,
+    [broadcast.companions, promotedCompanionId]
+  );
 
   // Mount 60fps Three.js Cinema Engine
   useEffect(() => {
@@ -117,6 +146,8 @@ export function ProjectLifecycleTimelapse({
       () => setAutoCamera(false)
     );
     handle.setProgress(progress);
+    handle.setSensorsVisible(sensorsVisible);
+    handle.setLabelsVisible(labelsVisible);
     engineRef.current = handle;
     return () => {
       handle.dispose();
@@ -134,10 +165,15 @@ export function ProjectLifecycleTimelapse({
   }, [sensorsVisible]);
 
   useEffect(() => {
+    engineRef.current?.setLabelsVisible(labelsVisible);
+  }, [labelsVisible]);
+
+  useEffect(() => {
     engineRef.current?.setProgress(progress);
     if (chapter.index !== lastChapterRef.current) {
       lastChapterRef.current = chapter.index;
       setWatchActionAck(null);
+      setPromotedCompanionId(null);
       onStageChange?.(chapter.index, chapter.focusElementId);
     }
   }, [progress, chapter.index, chapter.focusElementId, onStageChange]);
@@ -171,6 +207,7 @@ export function ProjectLifecycleTimelapse({
     setPlaying(false);
     setProgress(target.tFocus);
     setWatchActionAck(null);
+    setPromotedCompanionId(null);
     engineRef.current?.setAutoCamera(true);
     setAutoCamera(true);
   }, []);
@@ -205,7 +242,7 @@ export function ProjectLifecycleTimelapse({
             <span>Interactive 540-Day Demo Cinema • QCT-HQ-01</span>
           </div>
           <h2 className={`${compact ? "text-base" : "text-lg"} font-semibold tracking-tight`}>
-            From Day 0 Excavation to BSA-63 Handover — Scoped Per Stakeholder
+            From Day 0 Excavation to BSA-63 Handover — Focus-and-Dock Live Stage
           </h2>
         </div>
 
@@ -277,15 +314,15 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      {/* Main Split: Live 60fps 3D Micro-Construction Canvas + Role-Scoped Multi-Device Window */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1.28fr_0.92fr] gap-4">
-        {/* Left: Live 3D Cinema Viewport */}
+      {/* Main Split: Live 60fps 3D Micro-Construction Canvas + Large Spotlight Window */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1.26fr_0.94fr] gap-4">
+        {/* Left: Live 3D Cinema Viewport with Floating World Callouts */}
         <div
           className={`relative rounded-xl border overflow-hidden flex flex-col ${
             isLight ? "border-zinc-200 bg-[#f8fafc]" : "border-zinc-800 bg-[#0b0d10]"
           }`}
         >
-          {/* Floating Timestamp & Telemetry HUD */}
+          {/* Floating Timestamp & Viewport Controls HUD */}
           <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-2">
             <div
               className={`rounded-lg border backdrop-blur-md px-3 py-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-mono ${
@@ -305,7 +342,7 @@ export function ProjectLifecycleTimelapse({
               <span className="text-sky-500 font-semibold">{stamp.physicalPct}%</span>
             </div>
 
-            <div className="pointer-events-auto flex items-center gap-1.5">
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setSensorsVisible((v) => !v)}
@@ -321,6 +358,22 @@ export function ProjectLifecycleTimelapse({
               >
                 {sensorsVisible ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                 Field Rig
+              </button>
+              <button
+                type="button"
+                onClick={() => setLabelsVisible((v) => !v)}
+                className={`inline-flex items-center gap-1 rounded-md border backdrop-blur-md px-2 py-1 text-[10px] font-mono cursor-pointer transition ${
+                  labelsVisible
+                    ? isLight
+                      ? "border-zinc-300 bg-white/90 text-zinc-800 hover:bg-zinc-100"
+                      : "border-zinc-600 bg-zinc-900/90 text-zinc-200 hover:bg-zinc-800"
+                    : isLight
+                      ? "border-zinc-200 bg-white/75 text-zinc-400"
+                      : "border-zinc-800 bg-zinc-950/80 text-zinc-500"
+                }`}
+              >
+                <Tag className="h-3 w-3" />
+                Labels
               </button>
               <span
                 className={`rounded-md border backdrop-blur-md px-2 py-1 text-[10px] font-mono font-semibold ${badgeToneClass(
@@ -349,7 +402,7 @@ export function ProjectLifecycleTimelapse({
           {/* 3D WebGL Canvas */}
           <div
             ref={mountRef}
-            className={`w-full ${compact ? "h-[330px] sm:h-[380px]" : "h-[360px] sm:h-[430px]"}`}
+            className={`w-full ${compact ? "h-[330px] sm:h-[380px]" : "h-[360px] sm:h-[440px]"}`}
           />
 
           {/* Bottom Live Micro-Activity Caption */}
@@ -370,79 +423,153 @@ export function ProjectLifecycleTimelapse({
           </div>
         </div>
 
-        {/* Right: Role-Scoped Stakeholder Screen (Desktop / Phone / Smartwatch) */}
+        {/* Right: Large Spotlight Window (Role-Scoped Web / Phone / Watch OR Promoted Companion) */}
         <div className={`${subCardCls} p-3.5 sm:p-4 flex flex-col justify-between gap-3`}>
-          {/* Stakeholder Scope Tabs + Device Toggle */}
-          <div className="space-y-2.5">
+          {/* Spotlight Meta: Core Requirement + Helped Stakeholders */}
+          <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                Stakeholder Screen Scope
-              </span>
-              <div
-                className={`inline-flex items-center rounded-lg border p-0.5 text-[10px] font-mono ${
-                  isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900"
-                }`}
-              >
-                {(
-                  [
-                    { id: "AUTO", label: "Auto", icon: Sparkles },
-                    { id: "DESKTOP", label: "Web", icon: Monitor },
-                    { id: "PHONE", label: "Phone", icon: Smartphone },
-                    { id: "WATCH", label: "Watch", icon: Watch },
-                  ] as const
-                ).map((d) => {
-                  const Icon = d.icon;
-                  const active = deviceMode === d.id;
+              <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-sky-500 font-semibold">
+                <Layers className="h-3.5 w-3.5" />
+                <span>
+                  {promotedCompanion ? "Promoted Companion Spotlight" : `Spotlight • ${broadcast.spotlightModule}`}
+                </span>
+              </div>
+              {promotedCompanion ? (
+                <button
+                  type="button"
+                  onClick={() => setPromotedCompanionId(null)}
+                  className={`text-[10px] font-mono px-2 py-0.5 rounded border cursor-pointer transition ${
+                    isLight
+                      ? "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
+                      : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+                  }`}
+                >
+                  Return to Primary
+                </button>
+              ) : (
+                <div
+                  className={`inline-flex items-center rounded-lg border p-0.5 text-[10px] font-mono ${
+                    isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900"
+                  }`}
+                >
+                  {(
+                    [
+                      { id: "AUTO", label: "Auto", icon: Sparkles },
+                      { id: "DESKTOP", label: "Web", icon: Monitor },
+                      { id: "PHONE", label: "Phone", icon: Smartphone },
+                      { id: "WATCH", label: "Watch", icon: Watch },
+                    ] as const
+                  ).map((d) => {
+                    const Icon = d.icon;
+                    const active = deviceMode === d.id;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setDeviceMode(d.id)}
+                        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded cursor-pointer transition ${
+                          active
+                            ? isLight
+                              ? "bg-zinc-900 text-white"
+                              : "bg-zinc-100 text-zinc-950"
+                            : "text-zinc-500 hover:text-zinc-300"
+                        }`}
+                      >
+                        <Icon className="h-3 w-3" />
+                        <span className="hidden sm:inline">{d.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Core Requirement Callout */}
+            <div
+              className={`rounded-lg border px-2.5 py-2 text-[11px] leading-snug ${
+                isLight ? "border-zinc-200 bg-white text-zinc-700" : "border-zinc-800 bg-zinc-900/70 text-zinc-300"
+              }`}
+            >
+              <span className="font-mono text-[10px] uppercase text-zinc-500 mr-1.5">Why Here:</span>
+              {promotedCompanion ? promotedCompanion.coreRequirement : broadcast.coreRequirement}
+            </div>
+
+            {/* Stakeholder Filter Pills */}
+            {!promotedCompanion && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                {STAKEHOLDER_ROLES.map((r) => {
+                  const active = role === r.id;
                   return (
                     <button
-                      key={d.id}
+                      key={r.id}
                       type="button"
-                      onClick={() => setDeviceMode(d.id)}
-                      className={`inline-flex items-center gap-1 px-2 py-1 rounded cursor-pointer transition ${
+                      onClick={() => setRole(r.id)}
+                      className={`rounded-md border px-2 py-0.5 text-[10px] font-mono cursor-pointer transition ${
                         active
                           ? isLight
-                            ? "bg-zinc-900 text-white"
-                            : "bg-zinc-100 text-zinc-950"
-                          : "text-zinc-500 hover:text-zinc-300"
+                            ? "border-zinc-900 bg-zinc-900 text-white"
+                            : "border-zinc-200 bg-zinc-100 text-zinc-950"
+                          : isLight
+                            ? "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
+                            : "border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-600"
                       }`}
                     >
-                      <Icon className="h-3 w-3" />
-                      <span className="hidden sm:inline">{d.label}</span>
+                      {r.shortLabel}
                     </button>
                   );
                 })}
               </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {STAKEHOLDER_ROLES.map((r) => {
-                const active = role === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => setRole(r.id)}
-                    className={`rounded-md border px-2 py-1 text-[10px] font-mono cursor-pointer transition ${
-                      active
-                        ? isLight
-                          ? "border-zinc-900 bg-zinc-900 text-white"
-                          : "border-zinc-200 bg-zinc-100 text-zinc-950"
-                        : isLight
-                          ? "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
-                          : "border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-600"
-                    }`}
-                  >
-                    {r.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
+            )}
           </div>
 
-          {/* Dynamic Device Frame: Desktop | Phone | Smartwatch */}
-          <div className="flex-1 flex items-center justify-center py-1">
-            {activeDevice === "WATCH" ? (
-              /* Smartwatch Action Frame */
+          {/* Dynamic Spotlight Body */}
+          <div className="flex-1 flex items-center justify-center py-0.5">
+            {promotedCompanion ? (
+              <div
+                className={`w-full rounded-xl border p-4 space-y-3 ${
+                  isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/75"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-sm font-semibold">{promotedCompanion.moduleTitle}</div>
+                  <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded border ${badgeToneClass(
+                      promotedCompanion.tone,
+                      isLight
+                    )}`}
+                  >
+                    {promotedCompanion.badge}
+                  </span>
+                </div>
+                <div className="text-[11px] font-mono text-zinc-500">
+                  {promotedCompanion.routeLabel} • {promotedCompanion.liveFigure}
+                </div>
+                <p className={`text-xs leading-relaxed ${isLight ? "text-zinc-700" : "text-zinc-300"}`}>
+                  <span className="font-semibold text-sky-500">Interlock: </span>
+                  {promotedCompanion.interlockReason}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {promotedCompanion.stakeholdersHelped.map((st) => (
+                    <span
+                      key={st}
+                      className={`text-[10px] font-mono px-2 py-0.5 rounded border ${
+                        isLight ? "border-zinc-200 bg-slate-50 text-zinc-700" : "border-zinc-800 bg-zinc-950 text-zinc-300"
+                      }`}
+                    >
+                      Helps: {st}
+                    </span>
+                  ))}
+                </div>
+                <Link
+                  href={promotedCompanion.href}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                    isLight ? "bg-zinc-900 text-white hover:bg-zinc-800" : "bg-zinc-100 text-zinc-950 hover:bg-white"
+                  }`}
+                >
+                  Open Live Module <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            ) : activeDevice === "WATCH" ? (
               <div className="w-full max-w-[260px] rounded-[2rem] border-4 border-zinc-700 bg-zinc-950 text-zinc-100 p-4 shadow-xl space-y-2.5">
                 <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
                   <span>LIVEVIEW WATCH</span>
@@ -469,17 +596,16 @@ export function ProjectLifecycleTimelapse({
                 )}
               </div>
             ) : activeDevice === "PHONE" ? (
-              /* Mobile Field / Executive Phone Frame */
               <div
-                className={`w-full max-w-[320px] rounded-[1.75rem] border-2 p-3.5 shadow-lg space-y-2.5 ${
+                className={`w-full max-w-[320px] rounded-[1.75rem] border-2 p-3.5 shadow-lg space-y-2 ${
                   isLight
                     ? "border-zinc-800 bg-white text-zinc-900"
                     : "border-zinc-700 bg-zinc-950 text-zinc-100"
                 }`}
               >
                 <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
-                  <span>{scopedView.scopeTag}</span>
-                  <span className="text-sky-500">PWA • 168h Offline</span>
+                  <span className="truncate">{scopedView.scopeTag}</span>
+                  <span className="text-sky-500 shrink-0">PWA • Offline</span>
                 </div>
                 <div className="text-xs font-semibold leading-snug">{scopedView.headline}</div>
                 <div
@@ -493,7 +619,7 @@ export function ProjectLifecycleTimelapse({
                   {scopedView.metrics.slice(0, 2).map((m) => (
                     <div
                       key={m.label}
-                      className={`flex items-center justify-between text-[11px] rounded-md border px-2.5 py-1.5 ${
+                      className={`flex items-center justify-between text-[11px] rounded-md border px-2.5 py-1 ${
                         isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/60"
                       }`}
                     >
@@ -512,7 +638,6 @@ export function ProjectLifecycleTimelapse({
                 </Link>
               </div>
             ) : (
-              /* Scoped Desktop Module Window */
               <div
                 className={`w-full rounded-xl border overflow-hidden ${
                   isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/70"
@@ -541,7 +666,7 @@ export function ProjectLifecycleTimelapse({
                   </span>
                 </div>
 
-                <div className="p-3.5 space-y-2.5">
+                <div className="p-3.5 space-y-2">
                   <div className="text-xs sm:text-sm font-semibold leading-snug">
                     {scopedView.headline}
                   </div>
@@ -576,6 +701,124 @@ export function ProjectLifecycleTimelapse({
               </div>
             )}
           </div>
+        </div>
+      </div>
+
+      {/* Focus-and-Dock Bottom Companion Windows + Retired Modules Indicator */}
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-[1fr_1fr_0.55fr] gap-2.5">
+        {broadcast.companions.map((comp) => {
+          const isPromoted = promotedCompanionId === comp.id;
+          return (
+            <div
+              key={comp.id}
+              className={`rounded-xl border p-3 flex flex-col justify-between gap-2 transition ${
+                isPromoted
+                  ? isLight
+                    ? "border-zinc-900 bg-zinc-50"
+                    : "border-sky-500/60 bg-sky-500/10"
+                  : isLight
+                    ? "border-zinc-200 bg-slate-50/80"
+                    : "border-zinc-800 bg-zinc-950/75"
+              }`}
+            >
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="text-xs font-semibold truncate">{comp.moduleTitle}</div>
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${badgeToneClass(
+                      comp.tone,
+                      isLight
+                    )}`}
+                  >
+                    {comp.badge}
+                  </span>
+                </div>
+                <div className="text-[11px] text-zinc-500 leading-snug">
+                  {comp.interlockReason}
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-1 text-[10px] font-mono">
+                <span className="text-zinc-500 truncate">{comp.liveFigure}</span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setPromotedCompanionId(isPromoted ? null : comp.id)}
+                    className={`px-2 py-0.5 rounded border cursor-pointer transition ${
+                      isLight
+                        ? "border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-100"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+                    }`}
+                  >
+                    {isPromoted ? "Focused" : "Spotlight"}
+                  </button>
+                  <Link
+                    href={comp.href}
+                    className="inline-flex items-center gap-0.5 text-sky-500 hover:underline"
+                  >
+                    Open <ArrowRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+
+        {/* Auto-Hidden / Off-Stage Windows Pill */}
+        <div
+          className={`rounded-xl border border-dashed p-3 flex flex-col justify-between gap-1.5 ${
+            isLight
+              ? "border-zinc-300 bg-zinc-50/60 text-zinc-500"
+              : "border-zinc-800 bg-zinc-950/40 text-zinc-500"
+          }`}
+        >
+          <div className="text-[10px] font-mono uppercase tracking-wider">Off-Stage Now</div>
+          <div className="flex flex-wrap gap-1">
+            {broadcast.retiredModules.map((rm) => (
+              <span
+                key={rm}
+                className={`text-[10px] px-1.5 py-0.5 rounded border ${
+                  isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/60"
+                }`}
+              >
+                {rm}
+              </span>
+            ))}
+          </div>
+          <div className="text-[9px] font-mono opacity-75">
+            Pulls in automatically when needed
+          </div>
+        </div>
+      </div>
+
+      {/* Inline 5-Node Escalation & Data-Flow Flowchart */}
+      <div className={`${subCardCls} p-3 space-y-2`}>
+        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+          <span className="inline-flex items-center gap-1.5">
+            <GitBranch className="h-3 w-3 text-sky-500" />
+            Live Escalation & Verification Flowchart
+          </span>
+          <span>Stage {chapter.code} / 07</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+          {broadcast.escalationFlow.map((step, i) => (
+            <div key={step.code} className="relative flex items-stretch">
+              <div
+                className={`flex-1 rounded-lg border px-2.5 py-2 space-y-0.5 ${flowStepClass(
+                  step.tone,
+                  isLight
+                )}`}
+              >
+                <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                  <span>STEP {step.code}</span>
+                  {i < broadcast.escalationFlow.length - 1 && (
+                    <ArrowRight className="h-3 w-3 opacity-60 hidden lg:inline" />
+                  )}
+                </div>
+                <div className="text-[11px] font-semibold leading-tight">{step.label}</div>
+                <div className="text-[10px] text-zinc-500 leading-tight">{step.detail}</div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -634,7 +877,7 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      {/* Multimodal Site Ingestion Strip (Audio + Video + IoT Data -> Quadmax AI) */}
+      {/* Multimodal Site Ingestion Strip */}
       <div className={`${subCardCls} p-3 grid grid-cols-1 md:grid-cols-4 gap-2.5 text-[11px]`}>
         <div className="space-y-0.5">
           <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-zinc-500">
