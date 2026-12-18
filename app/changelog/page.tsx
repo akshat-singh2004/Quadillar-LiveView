@@ -16,6 +16,14 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.9.1",
+    tag: "STABLE • LIVE",
+    title: "Canonical Production Schema Binding for All 8 Reconciliation Grid Shards",
+    items: [
+      "Mapped live Reconciliation Grid sweeps to canonical Production Supabase tables (quality_ncr_register, running_account_bills, material_weighbridge_inward, bar_bending_schedules, biometric_turnstile_events, daily_labor_muster_rolls, site_weather_telemetry, digital_permits_to_work) with automatic fallback resolution.",
+    ],
+  },
+  {
     version: "v5.9.0",
     tag: "STABLE • LIVE",
     title: "Autonomous Sharded Cross-Tally Agent Grid, Corruption Quarantine Firewall & Synapse Dispatch Fix",
