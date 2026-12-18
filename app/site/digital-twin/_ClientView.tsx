@@ -149,7 +149,7 @@ export default function DigitalTwinBimPage() {
 
   // Mount pure Three.js engine in canonical Sandbox / QCT-HQ-01 mode
   useEffect(() => {
-    if (!isCanonicalSandbox || !mountRef.current) return;
+    if (!isCanonicalSandbox || showTimelapse || !mountRef.current) return;
     const handle = mountQctHqThreeTwin(
       mountRef.current,
       {
@@ -194,7 +194,7 @@ export default function DigitalTwinBimPage() {
       handle.dispose();
       engineRef.current = null;
     };
-  }, [isCanonicalSandbox]);
+  }, [isCanonicalSandbox, showTimelapse]);
 
   useEffect(() => {
     engineRef.current?.setTheme(theme);
@@ -501,7 +501,15 @@ export default function DigitalTwinBimPage() {
         </div>
       </header>
 
-      {/* Main 3-Column Spatial Workspace */}
+      {/* Main 3-Column Spatial Workspace or Full 540-Day Cinema Time-Lapse */}
+      {showTimelapse ? (
+        <div className="flex-1 p-4 sm:p-5">
+          <ProjectLifecycleTimelapse
+            theme={isDark ? "dark" : "light"}
+            initialStage={3}
+          />
+        </div>
+      ) : (
       <div className="flex-1 grid grid-cols-1 lg:grid-cols-[270px_1fr_390px] min-h-[640px]">
         {/* Left Control & Attested Element Index */}
         <aside
@@ -804,19 +812,6 @@ export default function DigitalTwinBimPage() {
           )}
         </aside>
       </div>
-      {showTimelapse && (
-        <div
-          className={`border-t p-4 ${
-            isDark ? "border-zinc-800/80 bg-zinc-950/95" : "border-zinc-200 bg-slate-50/95"
-          }`}
-        >
-          <ProjectLifecycleTimelapse
-            theme={isDark ? "dark" : "light"}
-            compact
-            initialStage={3}
-            onStageChange={handleTimelapseStageChange}
-          />
-        </div>
       )}
     </div>
   );

@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.5",
+    tag: "STABLE • LIVE",
+    title: "540-Day Micro-Construction 3D Cinema, Role-Scoped Multi-Device Views & Multimodal Ingestion",
+    items: [
+      "Built continuous 60fps Three.js InstancedMesh construction cinema engine (shoring piles, excavation, raft rebar, sequential plinth beams, floor-by-floor rebar->mould->pour->strip cycles, 3DCP robotic gantry printing, animated TC-01 crane with IS 875 wind-lockout freeze, glazing & rooftop MEP).",
+      "Added live Day/Date/RL timestamp HUD, 5 RBAC stakeholder scope views (Owner, Site Engineer, SEOR/QA, QS/Finance, Lender), Desktop/Phone/Smartwatch interactive device frames, and Audio+Video+IoT multimodal ingestion strip for the QCT-HQ-01 demo.",
+    ],
+  },
+  {
     version: "v5.7.4",
     tag: "STABLE • LIVE",
     title: "Occlusion-Free 3D Camera Cutaway & 7-Stage Project Lifecycle Time-Lapse",

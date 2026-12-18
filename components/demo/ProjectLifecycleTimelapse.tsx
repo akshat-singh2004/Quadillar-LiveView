@@ -1,304 +1,37 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  Camera,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Mic,
+  Monitor,
   Pause,
   Play,
+  Radio,
+  RotateCcw,
   ShieldAlert,
+  Smartphone,
   Sparkles,
+  Video,
+  Watch,
 } from "lucide-react";
 import type { QctHqElementId } from "@/lib/bim/qctHqTwinManifest";
-
-export interface LifecycleStageSpec {
-  index: number;
-  code: string;
-  monthLabel: string;
-  phaseTitle: string;
-  shortLabel: string;
-  cueKind: "PLAN" | "HALT_CLEARED" | "LIVE_HSE" | "ACTIVE_HALT" | "BILLING_LOCK" | "HANDOVER";
-  cueBadge: string;
-  physicalProgressPct: number;
-  scheduleTag: string;
-  headline: string;
-  systemStory: string;
-  focusElementId: QctHqElementId | null;
-  activeModuleWindow: {
-    routeLabel: string;
-    windowTitle: string;
-    primaryHref: string;
-    primaryCta: string;
-    secondaryHref: string;
-    secondaryCta: string;
-    attestationLevel: string;
-    ledgerRows: Array<{ label: string; value: string; tone?: "ok" | "warn" | "hold" | "neutral" }>;
-  };
-  elevationLevelsLit: number; // 0 = grid only, 1 = B2-B1, 2 = G-L4, 3 = L5, 4 = L6, 5 = Full G+8
-  showWing3dcp: boolean;
-  showCrane: boolean;
-  showWeighbridgeAlert: boolean;
-  showActiveNcrPins: boolean;
-  showClearedPins: boolean;
-}
-
-export const QCT_HQ_LIFECYCLE_STAGES: LifecycleStageSpec[] = [
-  {
-    index: 0,
-    code: "01",
-    monthLabel: "Day 0 • Month 1",
-    phaseTitle: "Pre-Construction Planning & Spatial Baseline",
-    shortLabel: "01 Plan",
-    cueKind: "PLAN",
-    cueBadge: "BASELINE LOCKED",
-    physicalProgressPct: 5,
-    scheduleTag: "Baseline T0",
-    headline: "Frozen GFC drawings, IFC4 LOD400 federation, clash checks, and IS 1200 BOQ sealed before excavation.",
-    systemStory:
-      "Quadillar begins with 2D spatial layout, Revit/IFC4 federation, automated clash review, and 1:1 VR sign-off. The canonical IFC4 file, GFC Rev R3 drawings, ₹128.4 Cr BOQ, and Primavera P6 .XER schedule are SHA-256 hashed to form the hash-anchored L0–L1 project baseline.",
-    focusElementId: null,
-    activeModuleWindow: {
-      routeLabel: "/console • /engineering/clashes",
-      windowTitle: "Project Readiness & BIM Federation Gate (9/9)",
-      primaryHref: "/console",
-      primaryCta: "Open Project Console",
-      secondaryHref: "/engineering/clashes",
-      secondaryCta: "View BIM Clash Gate",
-      attestationLevel: "L0 Asset Hash + L1 Engineering Baseline",
-      ledgerRows: [
-        { label: "Canonical Model", value: "QCT_HQ_Federated_LOD400_Arch_Str_MEP.ifc", tone: "ok" },
-        { label: "Frozen GFC Set", value: "STR-L05-R3.pdf & MEP-R2.pdf (6 Sheets)", tone: "ok" },
-        { label: "Master BOQ & Schedule", value: "₹128.4 Cr IS 1200 BOQ • P6 .XER Rev02", tone: "neutral" },
-        { label: "Escrow Disbursement Gate", value: "Armed — Zero Unverified Payments", tone: "ok" },
-      ],
-    },
-    elevationLevelsLit: 0,
-    showWing3dcp: false,
-    showCrane: false,
-    showWeighbridgeAlert: false,
-    showActiveNcrPins: false,
-    showClearedPins: false,
-  },
-  {
-    index: 1,
-    code: "02",
-    monthLabel: "Month 3",
-    phaseTitle: "Substructure B2–B1 & First Quality Halt Cleared",
-    shortLabel: "02 Substructure",
-    cueKind: "HALT_CLEARED",
-    cueBadge: "HALT → CLEARED",
-    physicalProgressPct: 22,
-    scheduleTag: "On Track",
-    headline: "NCR-HQ-2026-003 caught an 18mm PVC waterstop lap shift at Basement B1 Grid A-1 before pour closure.",
-    systemStory:
-      "Site inspection flagged the waterstop displacement prior to concreting. LiveView logged NCR-HQ-2026-003 directly on the B1 IFC GlobalId, halted pour sign-off until re-welded per IS 12200, and released the ₹0 lien once confirmatory UPV hit 4.42 km/s with geotagged proof.",
-    focusElementId: "B1-JOINT-A1",
-    activeModuleWindow: {
-      routeLabel: "/quality/ncr • /site/ndt",
-      windowTitle: "NCR-HQ-2026-003 — Verified Closed",
-      primaryHref: "/site/digital-twin?focus=B1-JOINT-A1",
-      primaryCta: "Inspect Grid A-1 in 3D",
-      secondaryHref: "/quality/ncr",
-      secondaryCta: "Open NCR Register",
-      attestationLevel: "L2 Field Verification + L4 SHA-256 Sign-Off",
-      ledgerRows: [
-        { label: "Element & Datum", value: "Basement B1 Joint • Grid A-1 (-3.60m RL)", tone: "neutral" },
-        { label: "Defect Caught", value: "18mm PVC Waterstop Shift (Re-welded IS 12200)", tone: "warn" },
-        { label: "Confirmatory UPV", value: "4.42 km/s (PASS)", tone: "ok" },
-        { label: "Withholding Lien", value: "₹0 (Released • SHA-256 2d7b4f9a…)", tone: "ok" },
-      ],
-    },
-    elevationLevelsLit: 1,
-    showWing3dcp: false,
-    showCrane: false,
-    showWeighbridgeAlert: false,
-    showActiveNcrPins: false,
-    showClearedPins: true,
-  },
-  {
-    index: 2,
-    code: "03",
-    monthLabel: "Month 8",
-    phaseTitle: "Superstructure G–L4, 3DCP R&D Wing & Crane HSE",
-    shortLabel: "03 Superstructure",
-    cueKind: "LIVE_HSE",
-    cueBadge: "PHYSICS INTERLOCK",
-    physicalProgressPct: 52,
-    scheduleTag: "+2d Ahead",
-    headline: "Ground through Level 4 and the 3DCP R&D Wing rise under live IS 875 wind lockouts and offline field sync.",
-    systemStory:
-      "Site engineers log Hinglish WhatsApp updates and offline PWA DPRs even from dead-zone basements with idempotent SHA-256 deduplication. Tower Crane TC-01 stays interlocked to the IS 875 15.0 m/s wind limit and Basement B2 confined-space O₂/LEL Permit-to-Work gates.",
-    focusElementId: "TC-01",
-    activeModuleWindow: {
-      routeLabel: "/safety/ptw • /site/wind-stability",
-      windowTitle: "Site Physics, PTW & 3DCP R&D Wing Telemetry",
-      primaryHref: "/site/wind-stability",
-      primaryCta: "Open Wind Stability",
-      secondaryHref: "/safety/ptw",
-      secondaryCta: "Open PTW Interlocks",
-      attestationLevel: "L2 Live Hardware Probes & Offline Outbox",
-      ledgerRows: [
-        { label: "Tower Crane TC-01", value: "IS 875 Automatic Lockout @ 15.0 m/s", tone: "ok" },
-        { label: "3DCP R&D Wing", value: "East Bay Print Gantry + 4× 360° Captures", tone: "neutral" },
-        { label: "Field Capture Mode", value: "Offline PWA (72h–168h) + Signed WhatsApp", tone: "ok" },
-        { label: "CPM Schedule Delta", value: "+2 Days Ahead of P6 Master Baseline", tone: "ok" },
-      ],
-    },
-    elevationLevelsLit: 2,
-    showWing3dcp: true,
-    showCrane: true,
-    showWeighbridgeAlert: false,
-    showActiveNcrPins: false,
-    showClearedPins: true,
-  },
-  {
-    index: 3,
-    code: "04",
-    monthLabel: "Month 12 • Live State",
-    phaseTitle: "Level 5 Cantilever Pour & Dual Quality Holds",
-    shortLabel: "04 L5 Holds",
-    cueKind: "ACTIVE_HALT",
-    cueBadge: "2 ACTIVE HOLDS",
-    physicalProgressPct: 68,
-    scheduleTag: "Payout Held",
-    headline: "Two structural holds on Level 5 (+18.60m RL) immediately freeze ₹2,45,000 in RA-BILL-06 escrow.",
-    systemStory:
-      "After deshuttering PC-HQ-2026-021 (62.0 m³ M50), NCR-HQ-2026-001 flagged localized soffit honeycombing on Grid C-3 Girder (₹1,45,000 lien). Simultaneously, NCR-HQ-2026-002 caught Core Shear Wall Grid B-2 failing 28-day M40 cube strength (37.56 MPa) and UPV (3.28 km/s), locking another ₹1,00,000.",
-    focusElementId: "CORE-SW-B2",
-    activeModuleWindow: {
-      routeLabel: "/quality/ncr • /site/digital-twin",
-      windowTitle: "Active NCR Quality Liens Blocking RA-BILL-06",
-      primaryHref: "/site/digital-twin?focus=CORE-SW-B2",
-      primaryCta: "Inspect Core B-2 in 3D",
-      secondaryHref: "/quality/ncr",
-      secondaryCta: "Open NCR Liens",
-      attestationLevel: "L2 NDT/Cube Gate → L3 Escrow Lien Lock",
-      ledgerRows: [
-        { label: "NCR-HQ-2026-001", value: "Grid C-3 Girder Honeycombing • ₹1,45,000 Hold", tone: "hold" },
-        { label: "NCR-HQ-2026-002", value: "Core Wall B-2 (37.56 MPa / 3.28 km/s) • ₹1,00,000", tone: "hold" },
-        { label: "Total Quality Lien", value: "₹2,45,000 Enforced Escrow Hold", tone: "hold" },
-        { label: "3D Spatial Binding", value: "Pinned to IFC4 GlobalIds & BCF 3.0", tone: "neutral" },
-      ],
-    },
-    elevationLevelsLit: 3,
-    showWing3dcp: true,
-    showCrane: true,
-    showWeighbridgeAlert: false,
-    showActiveNcrPins: true,
-    showClearedPins: true,
-  },
-  {
-    index: 4,
-    code: "05",
-    monthLabel: "Month 12 • Live State",
-    phaseTitle: "Weighbridge Steel Shortage & Clause 42 Lock",
-    shortLabel: "05 Cl.42 Audit",
-    cueKind: "BILLING_LOCK",
-    cueBadge: "BILLING LOCKED",
-    physicalProgressPct: 68,
-    scheduleTag: "Audit Flagged",
-    headline: "North Gate Weighbridge WB-HQ-2026-0608 detects -560 kg (-2.84%) Fe550D steel deficit against IS 2502 BBS.",
-    systemStory:
-      "Because -2.84% exceeds the CPWD Clause 42 ±2.0% steel tolerance, the deterministic reconciliation engine flags ₹72,800 in 2× penal recovery automatically. Combined with the ₹2,45,000 NCR liens, RA-BILL-06 (₹3.42 Cr gross) stays server-locked until cleared.",
-    focusElementId: "WB-HQ-2026-0608",
-    activeModuleWindow: {
-      routeLabel: "/materials/reconciliation • /finance/measurement-book",
-      windowTitle: "CPWD Clause 42 Reconciliation & RA-BILL-06 Gate",
-      primaryHref: "/materials/reconciliation",
-      primaryCta: "Open Clause 42 Audit",
-      secondaryHref: "/finance/measurement-book",
-      secondaryCta: "Open e-MB & Exports",
-      attestationLevel: "L1 BBS Tonnage → L3 Billing Parity",
-      ledgerRows: [
-        { label: "Weighbridge Ticket", value: "WB-HQ-2026-0608 (Fe550D CRS TMT Steel)", tone: "warn" },
-        { label: "Recorded Variance", value: "-560 kg (-2.84%) vs ±2.0% Clause 42 Limit", tone: "hold" },
-        { label: "2× Penal Recovery", value: "₹72,800 Auto-Deducted on RA-BILL-06", tone: "hold" },
-        { label: "Gross RA-BILL-06", value: "₹3.42 Cr (PDF • e-MB XLSX • TallyPrime XML)", tone: "neutral" },
-      ],
-    },
-    elevationLevelsLit: 3,
-    showWing3dcp: true,
-    showCrane: true,
-    showWeighbridgeAlert: true,
-    showActiveNcrPins: true,
-    showClearedPins: true,
-  },
-  {
-    index: 5,
-    code: "06",
-    monthLabel: "Month 13 • Projected",
-    phaseTitle: "Hold Remediation & Zero-Drift Payout Release",
-    shortLabel: "06 Release",
-    cueKind: "HALT_CLEARED",
-    cueBadge: "LIENS CLEARED",
-    physicalProgressPct: 79,
-    scheduleTag: "Safe-to-Pay",
-    headline: "SEOR remediation proof & Clause 42 adjustment unlock RA-BILL-06 with balanced TallyPrime XML.",
-    systemStory:
-      "Once non-shrink epoxy grout + confirmatory UPV on Grid C-3 and core adequacy on Grid B-2 pass QA/Admin sign-off, both holds flip green, ₹2,45,000 liens drop to ₹0, the ₹72,800 Clause 42 recovery posts cleanly, and the server payout gate authorizes disbursement.",
-    focusElementId: "L5-INNOVATION-DECK",
-    activeModuleWindow: {
-      routeLabel: "/finance/ra-bills • /system/commercial-gates",
-      windowTitle: "Certified RA-BILL-06 Release & Accounting Sync",
-      primaryHref: "/finance/ra-bills",
-      primaryCta: "Open RA Bills",
-      secondaryHref: "/system/commercial-gates",
-      secondaryCta: "View Escrow Gate",
-      attestationLevel: "L3 Zero-Drift e-MB → Verified Release",
-      ledgerRows: [
-        { label: "Open NCR Liens", value: "0 Open (₹0 Withheld)", tone: "ok" },
-        { label: "Clause 42 Settlement", value: "₹72,800 Recovery Posted to Ledger", tone: "ok" },
-        { label: "Statutory Pack", value: "e-MB.xlsx + GST/TDS/BOCW + TallyPrime.xml", tone: "ok" },
-        { label: "Next Structure Stage", value: "Level 6 Superstructure Cleared to Pour", tone: "neutral" },
-      ],
-    },
-    elevationLevelsLit: 4,
-    showWing3dcp: true,
-    showCrane: true,
-    showWeighbridgeAlert: false,
-    showActiveNcrPins: false,
-    showClearedPins: true,
-  },
-  {
-    index: 6,
-    code: "07",
-    monthLabel: "Month 18 • Handover",
-    phaseTitle: "G+8 Topping-Out, As-Built Twin & BSA-63 Handover",
-    shortLabel: "07 Handover",
-    cueKind: "HANDOVER",
-    cueBadge: "HANDED OVER",
-    physicalProgressPct: 100,
-    scheduleTag: "100% Attested",
-    headline: "Complete G+8 + 2B + 3DCP HQ handed over with LiDAR as-built verification and audit-ready BSA-63 ZIP.",
-    systemStory:
-      "Tower crane dismantled, curtain wall & interiors completed, LiDAR scan reconciled against LOD400 BIM, and every event from Day 0 planning to final RA Bill sealed into one SHA-256 hash-chained BSA Section 63 Dossier (.zip) for the owner, lender, and operations team.",
-    focusElementId: null,
-    activeModuleWindow: {
-      routeLabel: "/closeout/audit-vault • /handover/as-built",
-      windowTitle: "BSA Section 63 Arbitration Dossier & Digital Twin Handover",
-      primaryHref: "/closeout/audit-vault",
-      primaryCta: "Open BSA-63 Vault",
-      secondaryHref: "/handover/as-built",
-      secondaryCta: "Open As-Built Handover",
-      attestationLevel: "L0–L4 Complete Cryptographic Chain",
-      ledgerRows: [
-        { label: "Completed Asset", value: "G+8 + 2B Campus + 3DCP R&D Wing (100%)", tone: "ok" },
-        { label: "Hash Chain Integrity", value: "SHA-256 + RFC 3161 TSA Verified", tone: "ok" },
-        { label: "Handover Bundle", value: "QCT-HQ-01-BSA63-Arbitration-Dossier.zip", tone: "ok" },
-        { label: "Client Operations Twin", value: "Live As-Built Model & Maintenance Ledger", tone: "ok" },
-      ],
-    },
-    elevationLevelsLit: 5,
-    showWing3dcp: true,
-    showCrane: false,
-    showWeighbridgeAlert: false,
-    showActiveNcrPins: false,
-    showClearedPins: true,
-  },
-];
+import {
+  mountQctHqCinemaEngine,
+  type QctHqCinemaEngineHandle,
+} from "@/lib/bim/qctHqCinemaEngine";
+import {
+  CINEMA_CHAPTERS,
+  getTimelineStamp,
+  STAKEHOLDER_ROLES,
+  type DeviceFrameMode,
+  type StakeholderRoleId,
+} from "@/lib/demo/cinemaTimelineData";
 
 interface ProjectLifecycleTimelapseProps {
   theme?: "dark" | "light";
@@ -307,37 +40,37 @@ interface ProjectLifecycleTimelapseProps {
   onStageChange?: (stageIndex: number, focusElementId: QctHqElementId | null) => void;
 }
 
-function cueBadgeClass(kind: LifecycleStageSpec["cueKind"], isLight: boolean): string {
-  switch (kind) {
-    case "ACTIVE_HALT":
-    case "BILLING_LOCK":
-      return isLight
-        ? "border-red-200 bg-red-50 text-red-700"
-        : "border-red-500/40 bg-red-500/15 text-red-300";
-    case "HALT_CLEARED":
-    case "HANDOVER":
-      return isLight
-        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-        : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
-    case "LIVE_HSE":
-      return isLight
-        ? "border-amber-200 bg-amber-50 text-amber-800"
-        : "border-amber-500/40 bg-amber-500/15 text-amber-300";
-    default:
-      return isLight
-        ? "border-sky-200 bg-sky-50 text-sky-700"
-        : "border-sky-500/40 bg-sky-500/15 text-sky-300";
+const BASE_LOOP_DURATION_SEC = 58; // ~1 minute full Day 0 -> Day 540 playback at 1x
+
+function badgeToneClass(kind: string, isLight: boolean): string {
+  if (kind === "ACTIVE_HALT" || kind === "BILLING_LOCK") {
+    return isLight
+      ? "border-red-200 bg-red-50 text-red-700"
+      : "border-red-500/40 bg-red-500/15 text-red-300";
   }
+  if (kind === "HALT_CLEARED" || kind === "HANDOVER") {
+    return isLight
+      ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+      : "border-emerald-500/40 bg-emerald-500/15 text-emerald-300";
+  }
+  if (kind === "LIVE_HSE") {
+    return isLight
+      ? "border-amber-200 bg-amber-50 text-amber-800"
+      : "border-amber-500/40 bg-amber-500/15 text-amber-300";
+  }
+  return isLight
+    ? "border-sky-200 bg-sky-50 text-sky-700"
+    : "border-sky-500/40 bg-sky-500/15 text-sky-300";
 }
 
-function rowToneClass(tone: "ok" | "warn" | "hold" | "neutral" | undefined, isLight: boolean): string {
+function valueToneClass(tone: "ok" | "warn" | "hold" | "neutral" | undefined, isLight: boolean): string {
   switch (tone) {
     case "hold":
-      return isLight ? "text-red-700 font-medium" : "text-red-300 font-medium";
+      return isLight ? "text-red-700 font-semibold" : "text-red-300 font-semibold";
     case "warn":
-      return isLight ? "text-amber-700 font-medium" : "text-amber-300 font-medium";
+      return isLight ? "text-amber-700 font-semibold" : "text-amber-300 font-semibold";
     case "ok":
-      return isLight ? "text-emerald-700 font-medium" : "text-emerald-300 font-medium";
+      return isLight ? "text-emerald-700 font-semibold" : "text-emerald-300 font-semibold";
     default:
       return isLight ? "text-zinc-800" : "text-zinc-200";
   }
@@ -350,73 +83,131 @@ export function ProjectLifecycleTimelapse({
   onStageChange,
 }: ProjectLifecycleTimelapseProps) {
   const isLight = theme === "light";
-  const [stageIdx, setStageIdx] = useState<number>(initialStage);
+  const initialChapter = CINEMA_CHAPTERS[initialStage] || CINEMA_CHAPTERS[0];
+
+  const mountRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<QctHqCinemaEngineHandle | null>(null);
+  const lastChapterRef = useRef<number>(initialChapter.index);
+
+  const [progress, setProgress] = useState<number>(initialChapter.tFocus);
   const [playing, setPlaying] = useState<boolean>(false);
+  const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
+  const [autoCamera, setAutoCamera] = useState<boolean>(true);
+  const [role, setRole] = useState<StakeholderRoleId>("OWNER");
+  const [deviceMode, setDeviceMode] = useState<DeviceFrameMode>("AUTO");
+  const [watchActionAck, setWatchActionAck] = useState<string | null>(null);
 
-  const stage = QCT_HQ_LIFECYCLE_STAGES[stageIdx] || QCT_HQ_LIFECYCLE_STAGES[0];
+  const stamp = useMemo(() => getTimelineStamp(progress), [progress]);
+  const chapter = stamp.chapter;
+  const scopedView = chapter.stakeholderViews[role];
+  const activeDevice: "DESKTOP" | "PHONE" | "WATCH" =
+    deviceMode === "AUTO" ? chapter.suggestedDevice : deviceMode;
 
-  const selectStage = (next: number, stopPlay = false) => {
-    const clamped = Math.max(0, Math.min(QCT_HQ_LIFECYCLE_STAGES.length - 1, next));
-    if (stopPlay) setPlaying(false);
-    setStageIdx(clamped);
-    const target = QCT_HQ_LIFECYCLE_STAGES[clamped];
-    onStageChange?.(clamped, target.focusElementId);
-  };
+  // Mount 60fps Three.js Cinema Engine
+  useEffect(() => {
+    if (!mountRef.current) return;
+    const handle = mountQctHqCinemaEngine(
+      mountRef.current,
+      theme,
+      () => setAutoCamera(false)
+    );
+    handle.setProgress(progress);
+    engineRef.current = handle;
+    return () => {
+      handle.dispose();
+      engineRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
+    engineRef.current?.setTheme(theme);
+  }, [theme]);
+
+  useEffect(() => {
+    engineRef.current?.setProgress(progress);
+    if (chapter.index !== lastChapterRef.current) {
+      lastChapterRef.current = chapter.index;
+      setWatchActionAck(null);
+      onStageChange?.(chapter.index, chapter.focusElementId);
+    }
+  }, [progress, chapter.index, chapter.focusElementId, onStageChange]);
+
+  // Smooth 60fps playback loop
+  useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(() => {
-      setStageIdx((prev) => {
-        const next = prev + 1;
-        if (next >= QCT_HQ_LIFECYCLE_STAGES.length) {
+    let rafId = 0;
+    let lastTs = performance.now();
+
+    const tick = (now: number) => {
+      const dtSec = Math.min(0.1, (now - lastTs) / 1000);
+      lastTs = now;
+      setProgress((prev) => {
+        const next = prev + (dtSec * speed) / BASE_LOOP_DURATION_SEC;
+        if (next >= 1) {
           setPlaying(false);
-          return prev;
+          return 1;
         }
-        onStageChange?.(next, QCT_HQ_LIFECYCLE_STAGES[next].focusElementId);
         return next;
       });
-    }, 3400);
-    return () => clearInterval(timer);
-  }, [playing, onStageChange]);
+      rafId = requestAnimationFrame(tick);
+    };
+    rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [playing, speed]);
+
+  const jumpToChapter = useCallback((idx: number) => {
+    const clamped = Math.max(0, Math.min(CINEMA_CHAPTERS.length - 1, idx));
+    const target = CINEMA_CHAPTERS[clamped];
+    setPlaying(false);
+    setProgress(target.tFocus);
+    setWatchActionAck(null);
+    engineRef.current?.setAutoCamera(true);
+    setAutoCamera(true);
+  }, []);
 
   const handleTogglePlay = () => {
-    if (!playing && stageIdx >= QCT_HQ_LIFECYCLE_STAGES.length - 1) {
-      selectStage(0, false);
-      setPlaying(true);
-      return;
+    if (!playing && progress >= 0.995) {
+      setProgress(0);
     }
     setPlaying((p) => !p);
   };
 
-  const containerCls = isLight
+  const handleResumeAutoCam = () => {
+    setAutoCamera(true);
+    engineRef.current?.resetCamera();
+  };
+
+  const cardCls = isLight
     ? "rounded-2xl border border-zinc-200 bg-white text-zinc-900 shadow-sm"
-    : "rounded-2xl border border-zinc-800 bg-zinc-900/60 text-zinc-100";
+    : "rounded-2xl border border-zinc-800 bg-zinc-900/70 text-zinc-100";
 
   const subCardCls = isLight
     ? "rounded-xl border border-zinc-200 bg-slate-50/90"
-    : "rounded-xl border border-zinc-800 bg-zinc-950/80";
+    : "rounded-xl border border-zinc-800 bg-zinc-950/85";
 
   return (
-    <section className={`${containerCls} ${compact ? "p-4 space-y-4" : "p-5 sm:p-6 space-y-5"}`}>
-      {/* Header Row */}
+    <section className={`${cardCls} ${compact ? "p-3.5 sm:p-4 space-y-3.5" : "p-4 sm:p-6 space-y-4"}`}>
+      {/* Top Broadcast Header */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-500">
             <Sparkles className="h-3.5 w-3.5 text-sky-500" />
-            <span>End-to-End Project Time-Lapse • QCT-HQ-01</span>
+            <span>Interactive 540-Day Demo Cinema • QCT-HQ-01</span>
           </div>
           <h2 className={`${compact ? "text-base" : "text-lg"} font-semibold tracking-tight`}>
-            From Day 0 Spatial Planning to BSA-63 Handover
+            From Day 0 Excavation to BSA-63 Handover — Scoped Per Stakeholder
           </h2>
         </div>
 
-        <div className="flex items-center gap-2">
+        {/* Playback Controls */}
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => selectStage(stageIdx - 1, true)}
-            disabled={stageIdx === 0}
-            aria-label="Previous stage"
-            className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-35 transition cursor-pointer ${
+            onClick={() => jumpToChapter(chapter.index - 1)}
+            disabled={chapter.index === 0}
+            aria-label="Previous chapter"
+            className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-35 cursor-pointer transition ${
               isLight
                 ? "border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-700"
                 : "border-zinc-700 bg-zinc-950 hover:bg-zinc-800 text-zinc-200"
@@ -424,24 +215,26 @@ export function ProjectLifecycleTimelapse({
           >
             <ChevronLeft className="h-4 w-4" />
           </button>
+
           <button
             type="button"
             onClick={handleTogglePlay}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-mono font-medium transition cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-mono font-semibold cursor-pointer transition ${
               isLight
                 ? "bg-zinc-900 text-white hover:bg-zinc-800"
                 : "bg-zinc-100 text-zinc-950 hover:bg-white"
             }`}
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            {playing ? "Pause" : stageIdx === QCT_HQ_LIFECYCLE_STAGES.length - 1 ? "Replay" : "Play Time-Lapse"}
+            {playing ? "Pause" : progress >= 0.995 ? "Replay Film" : "Play Film"}
           </button>
+
           <button
             type="button"
-            onClick={() => selectStage(stageIdx + 1, true)}
-            disabled={stageIdx === QCT_HQ_LIFECYCLE_STAGES.length - 1}
-            aria-label="Next stage"
-            className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-35 transition cursor-pointer ${
+            onClick={() => jumpToChapter(chapter.index + 1)}
+            disabled={chapter.index === CINEMA_CHAPTERS.length - 1}
+            aria-label="Next chapter"
+            className={`h-8 w-8 rounded-lg border inline-flex items-center justify-center disabled:opacity-35 cursor-pointer transition ${
               isLight
                 ? "border-zinc-300 bg-white hover:bg-zinc-100 text-zinc-700"
                 : "border-zinc-700 bg-zinc-950 hover:bg-zinc-800 text-zinc-200"
@@ -449,37 +242,349 @@ export function ProjectLifecycleTimelapse({
           >
             <ChevronRight className="h-4 w-4" />
           </button>
+
+          <div
+            className={`inline-flex rounded-lg border p-0.5 text-[10px] font-mono ${
+              isLight ? "border-zinc-300 bg-zinc-50" : "border-zinc-700 bg-zinc-950"
+            }`}
+          >
+            {([0.5, 1, 2] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setSpeed(s)}
+                className={`px-1.5 py-1 rounded cursor-pointer transition ${
+                  speed === s
+                    ? isLight
+                      ? "bg-zinc-900 text-white"
+                      : "bg-zinc-200 text-zinc-950"
+                    : "text-zinc-500 hover:text-zinc-300"
+                }`}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      {/* Scrubbable Timeline Slider + Stage Cue Pills */}
-      <div className="space-y-2.5">
+      {/* Main Split: Live 60fps 3D Micro-Construction Canvas + Role-Scoped Multi-Device Window */}
+      <div className="grid grid-cols-1 xl:grid-cols-[1.28fr_0.92fr] gap-4">
+        {/* Left: Live 3D Cinema Viewport */}
+        <div
+          className={`relative rounded-xl border overflow-hidden flex flex-col ${
+            isLight ? "border-zinc-200 bg-[#f8fafc]" : "border-zinc-800 bg-[#0b0d10]"
+          }`}
+        >
+          {/* Floating Timestamp & Telemetry HUD */}
+          <div className="pointer-events-none absolute top-2.5 left-2.5 right-2.5 z-10 flex flex-wrap items-center justify-between gap-2">
+            <div
+              className={`rounded-lg border backdrop-blur-md px-3 py-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-mono ${
+                isLight
+                  ? "border-zinc-200/90 bg-white/88 text-zinc-800"
+                  : "border-zinc-700/80 bg-zinc-950/85 text-zinc-100"
+              }`}
+            >
+              <span className="font-semibold">
+                DAY {String(stamp.day).padStart(3, "0")} / 540
+              </span>
+              <span className="opacity-40">•</span>
+              <span>M{stamp.month} ({stamp.dateLabel})</span>
+              <span className="opacity-40">•</span>
+              <span>{stamp.rlLabel}</span>
+              <span className="opacity-40">•</span>
+              <span className="text-sky-500 font-semibold">{stamp.physicalPct}%</span>
+            </div>
+
+            <div className="pointer-events-auto flex items-center gap-1.5">
+              <span
+                className={`rounded-md border backdrop-blur-md px-2 py-1 text-[10px] font-mono font-semibold ${badgeToneClass(
+                  chapter.cueKind,
+                  isLight
+                )}`}
+              >
+                {chapter.cueBadge}
+              </span>
+              {!autoCamera && (
+                <button
+                  type="button"
+                  onClick={handleResumeAutoCam}
+                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[10px] font-mono cursor-pointer transition ${
+                    isLight
+                      ? "border-zinc-300 bg-white/90 text-zinc-800 hover:bg-zinc-100"
+                      : "border-zinc-700 bg-zinc-950/90 text-zinc-200 hover:bg-zinc-800"
+                  }`}
+                >
+                  <RotateCcw className="h-3 w-3" /> Auto-Cam
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* 3D WebGL Canvas */}
+          <div
+            ref={mountRef}
+            className={`w-full ${compact ? "h-[330px] sm:h-[380px]" : "h-[360px] sm:h-[430px]"}`}
+          />
+
+          {/* Bottom Live Micro-Activity Caption */}
+          <div
+            className={`border-t px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] ${
+              isLight
+                ? "border-zinc-200 bg-white/95 text-zinc-700"
+                : "border-zinc-800 bg-zinc-950/95 text-zinc-300"
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Camera className="h-3.5 w-3.5 text-sky-500 shrink-0" />
+              <span className="truncate font-medium">{chapter.microActivity}</span>
+            </div>
+            <span className="text-[10px] font-mono text-zinc-500 shrink-0">
+              Drag to orbit anytime
+            </span>
+          </div>
+        </div>
+
+        {/* Right: Role-Scoped Stakeholder Screen (Desktop / Phone / Smartwatch) */}
+        <div className={`${subCardCls} p-3.5 sm:p-4 flex flex-col justify-between gap-3`}>
+          {/* Stakeholder Scope Tabs + Device Toggle */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                Stakeholder Screen Scope
+              </span>
+              <div
+                className={`inline-flex items-center rounded-lg border p-0.5 text-[10px] font-mono ${
+                  isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900"
+                }`}
+              >
+                {(
+                  [
+                    { id: "AUTO", label: "Auto", icon: Sparkles },
+                    { id: "DESKTOP", label: "Web", icon: Monitor },
+                    { id: "PHONE", label: "Phone", icon: Smartphone },
+                    { id: "WATCH", label: "Watch", icon: Watch },
+                  ] as const
+                ).map((d) => {
+                  const Icon = d.icon;
+                  const active = deviceMode === d.id;
+                  return (
+                    <button
+                      key={d.id}
+                      type="button"
+                      onClick={() => setDeviceMode(d.id)}
+                      className={`inline-flex items-center gap-1 px-2 py-1 rounded cursor-pointer transition ${
+                        active
+                          ? isLight
+                            ? "bg-zinc-900 text-white"
+                            : "bg-zinc-100 text-zinc-950"
+                          : "text-zinc-500 hover:text-zinc-300"
+                      }`}
+                    >
+                      <Icon className="h-3 w-3" />
+                      <span className="hidden sm:inline">{d.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              {STAKEHOLDER_ROLES.map((r) => {
+                const active = role === r.id;
+                return (
+                  <button
+                    key={r.id}
+                    type="button"
+                    onClick={() => setRole(r.id)}
+                    className={`rounded-md border px-2 py-1 text-[10px] font-mono cursor-pointer transition ${
+                      active
+                        ? isLight
+                          ? "border-zinc-900 bg-zinc-900 text-white"
+                          : "border-zinc-200 bg-zinc-100 text-zinc-950"
+                        : isLight
+                          ? "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-400"
+                          : "border-zinc-800 bg-zinc-900/70 text-zinc-400 hover:border-zinc-600"
+                    }`}
+                  >
+                    {r.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Dynamic Device Frame: Desktop | Phone | Smartwatch */}
+          <div className="flex-1 flex items-center justify-center py-1">
+            {activeDevice === "WATCH" ? (
+              /* Smartwatch Action Frame */
+              <div className="w-full max-w-[260px] rounded-[2rem] border-4 border-zinc-700 bg-zinc-950 text-zinc-100 p-4 shadow-xl space-y-2.5">
+                <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400">
+                  <span>LIVEVIEW WATCH</span>
+                  <span>{stamp.dateLabel.slice(0, 6)}</span>
+                </div>
+                <div className="space-y-1">
+                  <div className="text-xs font-semibold text-white">{scopedView.watchTitle}</div>
+                  <div className={`text-sm font-mono ${valueToneClass(scopedView.tone, false)}`}>
+                    {scopedView.watchMetric}
+                  </div>
+                  <p className="text-[11px] text-zinc-400 leading-snug">{scopedView.aiSummary}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWatchActionAck(`${scopedView.watchAction} logged at Day ${stamp.day}`)}
+                  className="w-full rounded-full bg-zinc-100 hover:bg-white text-zinc-950 py-1.5 text-[11px] font-mono font-semibold cursor-pointer transition"
+                >
+                  {watchActionAck ? "✓ Logged on Wrist" : scopedView.watchAction}
+                </button>
+                {watchActionAck && (
+                  <div className="text-[10px] font-mono text-emerald-400 text-center">
+                    {watchActionAck}
+                  </div>
+                )}
+              </div>
+            ) : activeDevice === "PHONE" ? (
+              /* Mobile Field / Executive Phone Frame */
+              <div
+                className={`w-full max-w-[320px] rounded-[1.75rem] border-2 p-3.5 shadow-lg space-y-2.5 ${
+                  isLight
+                    ? "border-zinc-800 bg-white text-zinc-900"
+                    : "border-zinc-700 bg-zinc-950 text-zinc-100"
+                }`}
+              >
+                <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
+                  <span>{scopedView.scopeTag}</span>
+                  <span className="text-sky-500">PWA • 168h Offline</span>
+                </div>
+                <div className="text-xs font-semibold leading-snug">{scopedView.headline}</div>
+                <div
+                  className={`rounded-lg border p-2 text-[11px] leading-relaxed ${
+                    isLight ? "border-zinc-200 bg-slate-50 text-zinc-700" : "border-zinc-800 bg-zinc-900 text-zinc-300"
+                  }`}
+                >
+                  {scopedView.phonePrompt}
+                </div>
+                <div className="space-y-1.5">
+                  {scopedView.metrics.slice(0, 2).map((m) => (
+                    <div
+                      key={m.label}
+                      className={`flex items-center justify-between text-[11px] rounded-md border px-2.5 py-1.5 ${
+                        isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/60"
+                      }`}
+                    >
+                      <span className="text-zinc-500">{m.label}</span>
+                      <span className={`font-mono ${valueToneClass(m.tone, isLight)}`}>{m.value}</span>
+                    </div>
+                  ))}
+                </div>
+                <Link
+                  href={scopedView.primaryActionHref}
+                  className={`w-full inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-[11px] font-medium transition ${
+                    isLight ? "bg-zinc-900 text-white hover:bg-zinc-800" : "bg-zinc-100 text-zinc-950 hover:bg-white"
+                  }`}
+                >
+                  {scopedView.primaryActionLabel} <ArrowRight className="h-3 w-3" />
+                </Link>
+              </div>
+            ) : (
+              /* Scoped Desktop Module Window */
+              <div
+                className={`w-full rounded-xl border overflow-hidden ${
+                  isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/70"
+                }`}
+              >
+                <div
+                  className={`px-3.5 py-2 border-b flex items-center justify-between gap-2 ${
+                    isLight ? "border-zinc-200 bg-slate-50" : "border-zinc-800 bg-zinc-950/80"
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5 text-[10px] font-mono text-zinc-500 truncate">
+                    {scopedView.tone === "hold" ? (
+                      <ShieldAlert className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+                    )}
+                    <span className="truncate">{scopedView.scopeTag}</span>
+                  </div>
+                  <span
+                    className={`text-[10px] font-mono px-1.5 py-0.5 rounded border shrink-0 ${badgeToneClass(
+                      chapter.cueKind,
+                      isLight
+                    )}`}
+                  >
+                    {scopedView.statusPill}
+                  </span>
+                </div>
+
+                <div className="p-3.5 space-y-2.5">
+                  <div className="text-xs sm:text-sm font-semibold leading-snug">
+                    {scopedView.headline}
+                  </div>
+                  <div className="space-y-1.5">
+                    {scopedView.metrics.map((m) => (
+                      <div
+                        key={m.label}
+                        className={`rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] ${
+                          isLight ? "border-zinc-200 bg-slate-50/70" : "border-zinc-800/80 bg-zinc-950/60"
+                        }`}
+                      >
+                        <span className="text-zinc-500">{m.label}</span>
+                        <span className={`font-mono ${valueToneClass(m.tone, isLight)}`}>{m.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <p className={`text-[11px] leading-relaxed ${isLight ? "text-zinc-600" : "text-zinc-400"}`}>
+                    <span className="font-semibold text-sky-500">Quadmax AI: </span>
+                    {scopedView.aiSummary}
+                  </p>
+                  <Link
+                    href={scopedView.primaryActionHref}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                      isLight
+                        ? "bg-zinc-900 text-white hover:bg-zinc-800"
+                        : "bg-zinc-100 text-zinc-950 hover:bg-white"
+                    }`}
+                  >
+                    {scopedView.primaryActionLabel} <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Continuous Video Scrubber + 7 Chapter Cue Jumpers */}
+      <div className="space-y-2">
         <div className="flex items-center gap-3">
-          <span className="text-[11px] font-mono text-zinc-500 shrink-0">Month 1</span>
+          <span className="text-[10px] font-mono text-zinc-500 shrink-0">Day 0</span>
           <input
             type="range"
             min={0}
-            max={QCT_HQ_LIFECYCLE_STAGES.length - 1}
-            step={1}
-            value={stageIdx}
-            onChange={(e) => selectStage(Number(e.target.value), true)}
-            aria-label="Project lifecycle time-lapse slider"
+            max={1}
+            step={0.001}
+            value={progress}
+            onChange={(e) => {
+              setPlaying(false);
+              setProgress(Number(e.target.value));
+            }}
+            aria-label="Continuous 540-day construction time-lapse scrubber"
             className={`flex-1 h-1.5 rounded-lg cursor-pointer ${
               isLight ? "accent-zinc-900" : "accent-zinc-100"
             }`}
           />
-          <span className="text-[11px] font-mono text-zinc-500 shrink-0">Month 18</span>
+          <span className="text-[10px] font-mono text-zinc-500 shrink-0">Day 540</span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5">
-          {QCT_HQ_LIFECYCLE_STAGES.map((st) => {
-            const active = st.index === stageIdx;
-            const passed = st.index < stageIdx;
+          {CINEMA_CHAPTERS.map((ch) => {
+            const active = ch.index === chapter.index;
+            const passed = progress >= ch.tEnd;
             return (
               <button
-                key={st.code}
+                key={ch.code}
                 type="button"
-                onClick={() => selectStage(st.index, true)}
+                onClick={() => jumpToChapter(ch.index)}
                 className={`rounded-lg border px-2 py-1.5 text-left transition cursor-pointer ${
                   active
                     ? isLight
@@ -487,16 +592,16 @@ export function ProjectLifecycleTimelapse({
                       : "border-zinc-200 bg-zinc-100 text-zinc-950"
                     : passed
                       ? isLight
-                        ? "border-zinc-300 bg-zinc-100 text-zinc-700 hover:border-zinc-400"
-                        : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500"
+                        ? "border-zinc-300 bg-zinc-100 text-zinc-700"
+                        : "border-zinc-700 bg-zinc-900 text-zinc-300"
                       : isLight
-                        ? "border-zinc-200 bg-white text-zinc-500 hover:border-zinc-300"
-                        : "border-zinc-800 bg-zinc-950/60 text-zinc-500 hover:border-zinc-700"
+                        ? "border-zinc-200 bg-white text-zinc-500"
+                        : "border-zinc-800 bg-zinc-950/60 text-zinc-500"
                 }`}
               >
-                <div className="text-[10px] font-mono font-semibold truncate">{st.shortLabel}</div>
+                <div className="text-[10px] font-mono font-semibold truncate">{ch.shortLabel}</div>
                 <div className={`text-[9px] truncate ${active ? "opacity-80" : "opacity-65"}`}>
-                  {st.cueBadge}
+                  {ch.cueBadge}
                 </div>
               </button>
             );
@@ -504,214 +609,42 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      {/* Main Split: Left Elevation & Narrative | Right Synced LiveView Module Window */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1.15fr] gap-4">
-        {/* Left: Stage Progress, Architectural Section Graphic & Story */}
-        <div className={`${subCardCls} p-4 flex flex-col justify-between gap-4`}>
-          <div className="space-y-2.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[11px] font-mono text-zinc-500">
-                STAGE {stage.code} / 07 • {stage.monthLabel}
-              </span>
-              <span className={`text-[10px] font-mono px-2 py-0.5 rounded border ${cueBadgeClass(stage.cueKind, isLight)}`}>
-                {stage.cueBadge}
-              </span>
-            </div>
-
-            <h3 className="text-base font-semibold tracking-tight">{stage.phaseTitle}</h3>
-            <p className={`text-xs font-medium leading-relaxed ${isLight ? "text-zinc-800" : "text-zinc-200"}`}>
-              {stage.headline}
-            </p>
-            <p className={`text-xs leading-relaxed ${isLight ? "text-zinc-600" : "text-zinc-400"}`}>
-              {stage.systemStory}
-            </p>
+      {/* Multimodal Site Ingestion Strip (Audio + Video + IoT Data -> Quadmax AI) */}
+      <div className={`${subCardCls} p-3 grid grid-cols-1 md:grid-cols-4 gap-2.5 text-[11px]`}>
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-zinc-500">
+            <Mic className="h-3 w-3 text-sky-500" /> Field Audio
           </div>
-
-          {/* Minimalist Interactive Architectural Section Diagram */}
-          <div
-            className={`rounded-lg border p-3 space-y-2 ${
-              isLight ? "border-zinc-200 bg-white" : "border-zinc-800/80 bg-zinc-900/60"
-            }`}
-          >
-            <div className="flex items-center justify-between text-[10px] font-mono text-zinc-500">
-              <span>QCT-HQ-01 ELEVATION STATE</span>
-              <span>
-                {stage.physicalProgressPct}% COMPLETE • {stage.scheduleTag}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-[1fr_auto_1fr] items-end gap-2 pt-1 min-h-[112px]">
-              {/* Site West: Weighbridge + Crane */}
-              <div className="flex flex-col items-end justify-end gap-1.5 h-full">
-                {stage.showCrane && (
-                  <div className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-sky-500/40 bg-sky-500/10 text-sky-400">
-                    TC-01 • 15 m/s
-                  </div>
-                )}
-                <div
-                  className={`text-[9px] font-mono px-1.5 py-0.5 rounded border ${
-                    stage.showWeighbridgeAlert
-                      ? "border-amber-500/60 bg-amber-500/15 text-amber-400"
-                      : isLight
-                        ? "border-zinc-200 bg-zinc-50 text-zinc-500"
-                        : "border-zinc-800 bg-zinc-950 text-zinc-500"
-                  }`}
-                >
-                  {stage.showWeighbridgeAlert ? "WB-0608 (-2.84%)" : "North Gate WB"}
-                </div>
-              </div>
-
-              {/* Center Tower Section (L8 down to B2) */}
-              <div className="w-36 sm:w-44 space-y-1">
-                {/* L6–L8 */}
-                <div
-                  className={`h-6 rounded border text-[9px] font-mono flex items-center justify-center transition-all ${
-                    stage.elevationLevelsLit >= 5
-                      ? isLight
-                        ? "border-zinc-800 bg-zinc-800 text-white"
-                        : "border-zinc-300 bg-zinc-200 text-zinc-950"
-                      : stage.elevationLevelsLit >= 4
-                        ? "border-sky-500/50 bg-sky-500/15 text-sky-400"
-                        : "border-dashed border-zinc-600/50 text-zinc-500"
-                  }`}
-                >
-                  L6–L8 Crown {stage.elevationLevelsLit >= 5 ? "✓" : ""}
-                </div>
-
-                {/* L5 Cantilever */}
-                <div
-                  className={`h-6 -mx-2 rounded border text-[9px] font-mono flex items-center justify-between px-2 transition-all ${
-                    stage.showActiveNcrPins
-                      ? "border-red-500/70 bg-red-500/20 text-red-400"
-                      : stage.elevationLevelsLit >= 3
-                        ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-400"
-                        : "border-dashed border-zinc-600/40 text-zinc-500"
-                  }`}
-                >
-                  <span>L5 +18.6m</span>
-                  <span>{stage.showActiveNcrPins ? "2 HOLDS" : stage.elevationLevelsLit >= 3 ? "CLEARED" : "PLAN"}</span>
-                </div>
-
-                {/* G–L4 */}
-                <div
-                  className={`h-8 rounded border text-[9px] font-mono flex items-center justify-center transition-all ${
-                    stage.elevationLevelsLit >= 2
-                      ? isLight
-                        ? "border-zinc-400 bg-zinc-200 text-zinc-800"
-                        : "border-zinc-600 bg-zinc-800 text-zinc-200"
-                      : "border-dashed border-zinc-600/40 text-zinc-500"
-                  }`}
-                >
-                  G–L4 Frame & Core
-                </div>
-
-                {/* B1–B2 Substructure */}
-                <div
-                  className={`h-5 rounded border text-[9px] font-mono flex items-center justify-between px-2 transition-all ${
-                    stage.elevationLevelsLit >= 1
-                      ? "border-emerald-500/45 bg-emerald-500/10 text-emerald-400"
-                      : "border-dashed border-zinc-600/40 text-zinc-500"
-                  }`}
-                >
-                  <span>B1–B2 Raft</span>
-                  <span>{stage.showClearedPins ? "A-1 ✓" : "T0"}</span>
-                </div>
-              </div>
-
-              {/* Site East: 3DCP R&D Wing */}
-              <div className="flex flex-col items-start justify-end h-full">
-                <div
-                  className={`text-[9px] font-mono px-2 py-2 rounded border transition-all ${
-                    stage.showWing3dcp
-                      ? isLight
-                        ? "border-zinc-400 bg-zinc-100 text-zinc-800"
-                        : "border-zinc-600 bg-zinc-800/80 text-zinc-200"
-                      : "border-dashed border-zinc-600/40 text-zinc-500"
-                  }`}
-                >
-                  3DCP R&D Wing
-                </div>
-              </div>
-            </div>
+          <div className={isLight ? "text-zinc-700" : "text-zinc-300"}>
+            {chapter.multimodalIngestion.audioInput}
           </div>
         </div>
-
-        {/* Right: Synced LiveView Module Window Flipper */}
-        <div className={`${subCardCls} overflow-hidden flex flex-col justify-between`}>
-          <div>
-            {/* Window Title Bar */}
-            <div
-              className={`px-4 py-2.5 border-b flex flex-wrap items-center justify-between gap-2 ${
-                isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/90"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                {stage.cueKind === "ACTIVE_HALT" || stage.cueKind === "BILLING_LOCK" ? (
-                  <ShieldAlert className="h-3.5 w-3.5 text-red-500" />
-                ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
-                )}
-                <span className="text-[11px] font-mono text-zinc-500">
-                  {stage.activeModuleWindow.routeLabel}
-                </span>
-              </div>
-              <span className="text-[10px] font-mono text-zinc-500">
-                {stage.activeModuleWindow.attestationLevel}
-              </span>
-            </div>
-
-            {/* Window Body */}
-            <div className="p-4 space-y-3">
-              <div className="text-sm font-semibold tracking-tight">
-                {stage.activeModuleWindow.windowTitle}
-              </div>
-
-              <div className="space-y-2">
-                {stage.activeModuleWindow.ledgerRows.map((row) => (
-                  <div
-                    key={row.label}
-                    className={`rounded-lg border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
-                      isLight
-                        ? "border-zinc-200 bg-white"
-                        : "border-zinc-800/80 bg-zinc-900/50"
-                    }`}
-                  >
-                    <span className="text-zinc-500 text-[11px]">{row.label}</span>
-                    <span className={`text-[11px] font-mono ${rowToneClass(row.tone, isLight)}`}>
-                      {row.value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-zinc-500">
+            <Video className="h-3 w-3 text-sky-500" /> Site Video & Drone
           </div>
-
-          {/* Direct Action Links into Live Windows */}
-          <div
-            className={`px-4 py-3 border-t flex flex-wrap items-center gap-2 ${
-              isLight ? "border-zinc-200 bg-white" : "border-zinc-800 bg-zinc-900/50"
-            }`}
-          >
-            <Link
-              href={stage.activeModuleWindow.primaryHref}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                isLight
-                  ? "bg-zinc-900 text-white hover:bg-zinc-800"
-                  : "bg-zinc-100 text-zinc-950 hover:bg-white"
-              }`}
-            >
-              {stage.activeModuleWindow.primaryCta} <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href={stage.activeModuleWindow.secondaryHref}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition ${
-                isLight
-                  ? "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
-                  : "border-zinc-700 text-zinc-200 hover:bg-zinc-800"
-              }`}
-            >
-              {stage.activeModuleWindow.secondaryCta}
-            </Link>
+          <div className={isLight ? "text-zinc-700" : "text-zinc-300"}>
+            {chapter.multimodalIngestion.videoInput}
+          </div>
+        </div>
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-zinc-500">
+            <Radio className="h-3 w-3 text-sky-500" /> IoT & Lab Telemetry
+          </div>
+          <div className={isLight ? "text-zinc-700" : "text-zinc-300"}>
+            {chapter.multimodalIngestion.sensorData}
+          </div>
+        </div>
+        <div
+          className={`space-y-0.5 md:border-l md:pl-2.5 ${
+            isLight ? "border-zinc-200" : "border-zinc-800"
+          }`}
+        >
+          <div className="flex items-center gap-1.5 text-[10px] font-mono uppercase text-sky-500 font-semibold">
+            <Sparkles className="h-3 w-3" /> Quadmax AI Synthesis
+          </div>
+          <div className={isLight ? "text-zinc-800 font-medium" : "text-zinc-100 font-medium"}>
+            {chapter.multimodalIngestion.aiSynthesis}
           </div>
         </div>
       </div>
