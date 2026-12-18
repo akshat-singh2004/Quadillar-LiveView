@@ -26,6 +26,7 @@ import {
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 import { QuadmaxQuickLauncher } from "@/components/quadmax/QuadmaxQuickLauncher";
+import { ProjectLifecycleTimelapse } from "@/components/demo/ProjectLifecycleTimelapse";
 import { isSandboxMode, resetSandboxLocalState } from "@/lib/sandbox/mode";
 import {
   SANDBOX_NCR_RECORDS,
@@ -379,6 +380,8 @@ export default function SandboxHubPage() {
 
         {/* Module Groups */}
         <div className="space-y-8">
+          <ProjectLifecycleTimelapse theme="dark" />
+
           {SANDBOX_MODULES.map((section) => {
             const visible =
               roleFilter === "ALL"

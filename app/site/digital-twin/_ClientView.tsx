@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { ProjectLifecycleTimelapse } from "@/components/demo/ProjectLifecycleTimelapse";
 import { isSandboxMode } from "@/lib/sandbox/mode";
 import { useActiveProject } from "@/context/ProjectContext";
 import {
@@ -97,6 +98,7 @@ export default function DigitalTwinBimPage() {
   const [hoveredId, setHoveredId] = useState<QctHqElementId | null>(null);
   const [xrayFacade, setXrayFacade] = useState(true);
   const [blockersOnly, setBlockersOnly] = useState(false);
+  const [showTimelapse, setShowTimelapse] = useState(false);
   const [visibleDisciplines, setVisibleDisciplines] = useState<Record<QctHqDiscipline, boolean>>({
     STRUCTURAL: true,
     ARCHITECTURE: true,
@@ -231,6 +233,32 @@ export default function DigitalTwinBimPage() {
       feedbackSent: null,
     });
     engineRef.current?.focusElement(id);
+  }, []);
+
+  const handleTimelapseStageChange = useCallback(
+    (stageIndex: number, focusElId: QctHqElementId | null) => {
+      engineRef.current?.setConstructionStage(stageIndex);
+      if (focusElId) {
+        setSelectedId(focusElId);
+        engineRef.current?.focusElement(focusElId);
+      } else {
+        setSelectedId(null);
+        engineRef.current?.resetView();
+      }
+    },
+    []
+  );
+
+  const handleToggleTimelapse = useCallback(() => {
+    setShowTimelapse((prev) => {
+      const next = !prev;
+      if (!next) {
+        engineRef.current?.setConstructionStage(null);
+      } else {
+        engineRef.current?.setConstructionStage(3);
+      }
+      return next;
+    });
   }, []);
 
   const handleToggleDiscipline = useCallback((disc: QctHqDiscipline) => {
@@ -433,6 +461,21 @@ export default function DigitalTwinBimPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleToggleTimelapse}
+            className={`text-xs px-3 py-1.5 rounded-md border font-medium transition ${
+              showTimelapse
+                ? isDark
+                  ? "border-sky-500/60 bg-sky-500/15 text-sky-200"
+                  : "border-zinc-900 bg-zinc-900 text-white"
+                : isDark
+                  ? "border-zinc-700 bg-zinc-900 text-zinc-200 hover:bg-zinc-800"
+                  : "border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100"
+            }`}
+          >
+            {showTimelapse ? "Exit Time-Lapse" : "Project Time-Lapse"}
+          </button>
           <button
             type="button"
             onClick={() => void handleDownloadIfc()}
@@ -761,6 +804,20 @@ export default function DigitalTwinBimPage() {
           )}
         </aside>
       </div>
+      {showTimelapse && (
+        <div
+          className={`border-t p-4 ${
+            isDark ? "border-zinc-800/80 bg-zinc-950/95" : "border-zinc-200 bg-slate-50/95"
+          }`}
+        >
+          <ProjectLifecycleTimelapse
+            theme={isDark ? "dark" : "light"}
+            compact
+            initialStage={3}
+            onStageChange={handleTimelapseStageChange}
+          />
+        </div>
+      )}
     </div>
   );
 }

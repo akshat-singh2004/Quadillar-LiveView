@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.4",
+    tag: "STABLE • LIVE",
+    title: "Occlusion-Free 3D Camera Cutaway & 7-Stage Project Lifecycle Time-Lapse",
+    items: [
+      "Added 10-angle unobstructed camera routing and dynamic line-of-sight wall cutaway translucency to the QCT-HQ-01 Three.js Digital Twin so interior core and basement elements are never blocked.",
+      "Shipped the interactive 7-stage Start-to-Handover Project Time-Lapse slider across /sandbox, /deck (Slide 09), and /site/digital-twin, syncing 3D construction progression with live module halt windows.",
+    ],
+  },
+  {
     version: "v5.7.3",
     tag: "STABLE • LIVE",
     title: "Quadmax-to-3D Spatial Ergonomics & Deep-Link Camera Focus",
