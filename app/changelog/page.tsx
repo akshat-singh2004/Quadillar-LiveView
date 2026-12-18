@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.7.3",
+    tag: "STABLE • LIVE",
+    title: "Quadmax-to-3D Spatial Ergonomics & Deep-Link Camera Focus",
+    items: [
+      "Wired global Quadmax (Ctrl+J) to fly the 3D Digital Twin camera directly to referenced QCT-HQ-01 elements when on /site/digital-twin, and attach one-click Inspect in 3D Twin (?focus=) deep-links from other routes.",
+      "Cleared spatial focus payloads on off-topic boundary declines so non-operational prompts never trigger spatial navigation.",
+    ],
+  },
+  {
     version: "v5.7.2",
     tag: "STABLE • LIVE",
     title: "Adaptive Light/Dark 3D Studio & Silent Backend Quadmax Routing",

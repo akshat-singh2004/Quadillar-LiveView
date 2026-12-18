@@ -166,7 +166,29 @@ export default function DigitalTwinBimPage() {
       detectAppTheme()
     );
     engineRef.current = handle;
+
+    // Focus element from ?focus=<ELEMENT_ID> deep-link if valid
+    const urlFocus = new URLSearchParams(window.location.search).get("focus");
+    if (urlFocus && QCT_HQ_ATTESTED_ELEMENTS.some((el) => el.id === urlFocus)) {
+      const validId = urlFocus as QctHqElementId;
+      setSelectedId(validId);
+      handle.focusElement(validId);
+    }
+
+    // Listen for silent spatial-focus events emitted by the global Quadmax drawer
+    const onSpatialFocus = (ev: Event) => {
+      const detail = (ev as CustomEvent<{ focusIds?: string[] }>).detail;
+      const match = (detail?.focusIds || []).find((id) =>
+        QCT_HQ_ATTESTED_ELEMENTS.some((el) => el.id === id)
+      ) as QctHqElementId | undefined;
+      if (!match) return;
+      setSelectedId(match);
+      handle.focusElement(match);
+    };
+    window.addEventListener("quadmax:spatial-focus", onSpatialFocus);
+
     return () => {
+      window.removeEventListener("quadmax:spatial-focus", onSpatialFocus);
       handle.dispose();
       engineRef.current = null;
     };

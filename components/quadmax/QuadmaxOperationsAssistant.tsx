@@ -65,6 +65,20 @@ interface SpeechRecognitionInstance {
   onend: (() => void) | null;
 }
 
+
+function inferCanonicalSpatialFocus(prompt: string, answer: string): string[] {
+  const hay = `${prompt} ${answer}`;
+  const ids: string[] = [];
+  if (/NCR-HQ-2026-001|Grid\s*C-3|Cantilever\s*Transfer\s*Girder|honeycomb/i.test(hay)) ids.push("GRID-C3-GIRDER");
+  if (/NCR-HQ-2026-002|Grid\s*B-2|Core\s*Shear\s*Wall|37\.56|3\.28\s*km\/s/i.test(hay)) ids.push("CORE-SW-B2");
+  if (/WB-HQ-2026-0608|weighbridge|-?560\s*kg|-?2\.84%|clause\s*42|tmt\s*steel/i.test(hay)) ids.push("WB-HQ-2026-0608");
+  if (/NCR-HQ-2026-003|Grid\s*A-1|waterstop|Basement\s*B1/i.test(hay)) ids.push("B1-JOINT-A1");
+  if (/TC-01|tower\s*crane|15\s*m\/s|wind\s*lockout|IS\s*875/i.test(hay)) ids.push("TC-01");
+  if (/3DCP|R&D\s*Wing|Print\s*Gantry/i.test(hay)) ids.push("WING-3DCP-RD");
+  if (/RA[\s-]*BILL[\s-#]*0?6|Level\s*5|Innovation\s*Deck/i.test(hay)) ids.push("L5-INNOVATION-DECK");
+  return ids;
+}
+
 export default function QuadmaxOperationsAssistant({ initialOpen = false }: { initialOpen?: boolean }) {
   const router = useRouter();
   const { setTheme, toggleFullscreen } = useUiTheme();
@@ -170,6 +184,33 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
       if (res.themeAction) setTheme(res.themeAction);
       if (res.fullscreenAction) void toggleFullscreen();
       if (res.navigateTo) router.push(res.navigateTo);
+
+      // Silent 3D Digital Twin spatial focus bridge (canonical QCT-HQ-01 / Sandbox only)
+      const allowCanonicalFocus = isSandboxMode() || activeProjectId === "QCT-HQ-01";
+      const focusIds = allowCanonicalFocus
+        ? (res.spatialFocusIds && res.spatialFocusIds.length > 0
+            ? res.spatialFocusIds
+            : inferCanonicalSpatialFocus(prompt, res.answer || ""))
+        : [];
+      if (focusIds.length > 0 && typeof window !== "undefined") {
+        window.dispatchEvent(
+          new CustomEvent("quadmax:spatial-focus", {
+            detail: { focusIds },
+          })
+        );
+        const onTwinRoute = window.location.pathname.startsWith("/site/digital-twin");
+        const existingLinks = res.links || [];
+        const hasTwinLink = existingLinks.some((lk) => lk.href.startsWith("/site/digital-twin"));
+        if (!onTwinRoute && !hasTwinLink) {
+          res.links = [
+            ...existingLinks,
+            {
+              label: "Inspect in 3D Twin",
+              href: `/site/digital-twin?focus=${encodeURIComponent(focusIds[0])}`,
+            },
+          ];
+        }
+      }
 
       const finalEntry: ConversationEntry = {
         id: entryId,

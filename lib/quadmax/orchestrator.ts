@@ -30,6 +30,7 @@ export interface QuadmaxExecutionResult {
   latencyMs: number;
   metrics?: Array<{ label: string; value: string; tone?: "nominal" | "warn" | "critical" }>;
   navigateTo?: string;
+  spatialFocusIds?: string[];
   themeAction?: "light" | "dark";
   fullscreenAction?: boolean;
   hitlDraft?: HitlDraftPayload;
@@ -119,7 +120,7 @@ async function tryCloudStreamingChat(
   contextSummary: string,
   activeProjectId: string,
   options?: QuadmaxExecutionOptions
-): Promise<{ text: string; model: string; ttftMs: number } | null> {
+): Promise<{ text: string; model: string; ttftMs: number; spatialFocusIds: string[] } | null> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return null;
   const started = performance.now();
   const controller = new AbortController();
@@ -145,6 +146,7 @@ async function tryCloudStreamingChat(
     let fullText = "";
     let model = "gemini-fast";
     let ttftMs = 0;
+    let spatialFocusIds: string[] = [];
 
     while (true) {
       const { value, done } = await reader.read();
@@ -163,8 +165,16 @@ async function tryCloudStreamingChat(
             model?: string;
             done?: boolean;
             error?: string;
+            spatialFocusIds?: string[];
+            meta?: { spatialFocusIds?: string[] };
           };
           if (evt.model) model = evt.model;
+          if (Array.isArray(evt.meta?.spatialFocusIds)) {
+            spatialFocusIds = evt.meta.spatialFocusIds.map(String);
+          }
+          if (evt.done && Array.isArray(evt.spatialFocusIds)) {
+            spatialFocusIds = evt.spatialFocusIds.map(String);
+          }
           if (evt.error && !fullText) return null;
           if (evt.delta) {
             if (!ttftMs) ttftMs = Math.max(1, Math.round(performance.now() - started));
@@ -183,7 +193,7 @@ async function tryCloudStreamingChat(
 
     const cleaned = fullText.trim();
     if (!cleaned) return null;
-    return { text: cleaned, model, ttftMs: ttftMs || Math.max(1, Math.round(performance.now() - started)) };
+    return { text: cleaned, model, ttftMs: ttftMs || Math.max(1, Math.round(performance.now() - started)), spatialFocusIds };
   } catch {
     return null;
   } finally {
@@ -601,6 +611,8 @@ export async function executeQuadmaxCommand(
         { label: "First Token", value: `${cloudReply.ttftMs}ms`, tone: "nominal" },
         { label: "Scope", value: "Quadillar Bounded", tone: "nominal" },
       ],
+      spatialFocusIds: cloudReply.spatialFocusIds,
+      links: (isSandboxMode() || activeProjectId === "QCT-HQ-01") && cloudReply.spatialFocusIds.length > 0 ? [{ label: "Inspect in 3D Twin", href: `/site/digital-twin?focus=${encodeURIComponent(cloudReply.spatialFocusIds[0])}` }] : [],
     };
   }
 

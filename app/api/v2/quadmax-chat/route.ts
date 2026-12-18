@@ -461,7 +461,7 @@ export async function POST(req: NextRequest) {
               runId,
               agentId: dispatch.primary.id,
               agentName: dispatch.primary.name,
-              spatialFocusIds: dispatch.spatialFocusIds,
+              spatialFocusIds: declined ? [] : dispatch.spatialFocusIds,
               model: winner.model,
               ttftMs,
               latencyMs: totalMs,
