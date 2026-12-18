@@ -105,6 +105,9 @@ export function mountQctHqCinemaEngine(
   if (getComputedStyle(container).position === "static") {
     container.style.position = "relative";
   }
+  container.style.overflow = "hidden";
+  renderer.domElement.style.cssText =
+    "position:absolute;inset:0;width:100%;height:100%;display:block;";
   container.appendChild(renderer.domElement);
 
   // Zero-re-render 3D-projected floating callouts (1-2 crisp callouts max, never cluttered)
@@ -148,7 +151,7 @@ export function mountQctHqCinemaEngine(
     camera.updateProjectionMatrix();
     const maxDpr = w < 640 ? 1.5 : w < 1024 ? 1.75 : 2;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    renderer.setSize(w, h);
+    renderer.setSize(w, h, false);
   };
   applyResponsiveOptics(width, height);
 

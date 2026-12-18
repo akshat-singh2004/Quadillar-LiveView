@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  Eye,
+  EyeOff,
   Maximize2,
   Mic,
   Minimize2,
@@ -122,6 +124,7 @@ export function ProjectLifecycleTimelapse({
   const [narratorLang, setNarratorLang] = useState<NarratorLang>("en");
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
+  const [showCaptions, setShowCaptions] = useState<boolean>(true);
 
   const [narratorEnabled, setNarratorEnabled] = useState<boolean>(true);
   const [volumeLevel, setVolumeLevel] = useState<0 | 0.5 | 1>(1);
@@ -827,6 +830,9 @@ export function ProjectLifecycleTimelapse({
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
         jumpToChapter(beat.chapterIndex + 1);
+      } else if (e.key.toLowerCase() === "c") {
+        e.preventDefault();
+        setShowCaptions((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -835,18 +841,18 @@ export function ProjectLifecycleTimelapse({
   }, [fullscreen, toggleFullscreen, jumpToChapter, beat.chapterIndex, playing]);
 
   const wrapperCls = fullscreen
-    ? "fixed inset-0 z-50 overflow-y-auto p-3 sm:p-5 flex flex-col justify-between gap-3"
+    ? "fixed inset-0 z-50 overflow-y-auto lg:h-[100dvh] lg:overflow-hidden p-3 sm:p-5 flex flex-col gap-3"
     : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
 
   const mainGridCls = fullscreen
-    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_470px] xl:grid-cols-[minmax(0,1fr)_490px] gap-4 items-stretch flex-1"
+    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_470px] xl:grid-cols-[minmax(0,1fr)_490px] gap-4 items-stretch flex-1 min-h-0"
     : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_464px] 2xl:grid-cols-[minmax(0,1fr)_480px] gap-3.5 items-stretch";
 
-  const stageHeight = fullscreen
-    ? "h-[52dvh] min-h-[340px] max-h-[600px]"
+  const stageMinHeight = fullscreen
+    ? "min-h-[320px] lg:min-h-0"
     : compact
-      ? "h-[350px] sm:h-[410px]"
-      : "h-[370px] sm:h-[440px]";
+      ? "min-h-[380px] sm:min-h-[430px]"
+      : "min-h-[400px] sm:min-h-[460px]";
 
   const displayedTranscriptWords =
     liveTranscript?.words && liveTranscript.words.length > 0
@@ -1028,6 +1034,22 @@ export function ProjectLifecycleTimelapse({
 
           <button
             type="button"
+            onClick={() => setShowCaptions((v) => !v)}
+            title={showCaptions ? "Hide Transcription (Expands 3D View)" : "Show Transcription"}
+            aria-label={showCaptions ? "Hide Captions" : "Show Captions"}
+            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono font-semibold cursor-pointer transition"
+            style={{
+              backgroundColor: showCaptions ? (isLight ? "#f8fafc" : "#181c24") : "#0f172a",
+              border: `1px solid ${showCaptions ? (isLight ? "#e2e8f0" : "#27272a") : "#0284c7"}`,
+              color: showCaptions ? (isLight ? "#334155" : "#e4e4e7") : "#ffffff",
+            }}
+          >
+            {showCaptions ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{showCaptions ? "Hide Text" : "Show Text"}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
             className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono font-semibold cursor-pointer"
@@ -1044,9 +1066,9 @@ export function ProjectLifecycleTimelapse({
       </div>
 
       <div className={mainGridCls}>
-        <div className="flex flex-col gap-2.5 min-w-0">
+        <div className="flex flex-col gap-2.5 min-w-0 min-h-0">
           <div
-            className="relative rounded-xl overflow-hidden flex-1"
+            className={`relative rounded-xl overflow-hidden flex-1 ${stageMinHeight}`}
             style={{
               backgroundColor: isLight ? "#f8fafc" : "#111318",
               border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
@@ -1086,11 +1108,23 @@ export function ProjectLifecycleTimelapse({
               </button>
             )}
 
-            <div ref={mountRef} className={`w-full ${stageHeight}`} />
+            <div ref={mountRef} className="absolute inset-0 w-full h-full" />
+            {!showCaptions && (
+              <div
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1"
+                style={{ backgroundColor: isLight ? "rgba(226,232,240,0.8)" : "rgba(39,39,42,0.8)" }}
+              >
+                <div
+                  className="h-full transition-all duration-150"
+                  style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
+                />
+              </div>
+            )}
           </div>
 
+          {showCaptions && (
           <div
-            className="rounded-xl p-3 sm:p-3.5 space-y-2"
+            className="rounded-xl p-3 sm:p-3.5 space-y-2 shrink-0"
             style={{
               backgroundColor: isLight ? "#f8fafc" : "#141820",
               border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
@@ -1150,6 +1184,14 @@ export function ProjectLifecycleTimelapse({
                 <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
                   {liveTranscript?.speaking ? "● Studio Voice Live" : "Synced Captions"}
                 </span>
+                <button
+                  type="button"
+                  onClick={() => setShowCaptions(false)}
+                  className="text-[10px] font-mono underline cursor-pointer"
+                  style={{ color: "#64748b" }}
+                >
+                  Hide
+                </button>
               </div>
             </div>
 
@@ -1197,6 +1239,7 @@ export function ProjectLifecycleTimelapse({
               />
             </div>
           </div>
+          )}
         </div>
 
         <div

@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.7",
+    tag: "STABLE • LIVE",
+    title: "Dynamic Full-Bleed 3D Stage & Hide/Show Transcription Toggle",
+    items: [
+      "Eliminated the blank gap above the transcription box by pinning the Three.js WebGL canvas to 100% of its flexible container so it automatically expands and shrinks with caption height and window geometry.",
+      "Added a Hide/Show Text toggle in the cinema header (plus an inline Hide control and 'C' fullscreen shortcut) that seamlessly expands the 3D construction viewport into the reclaimed space.",
+    ],
+  },
+  {
     version: "v5.8.6",
     tag: "STABLE • LIVE",
     title: "Expressive Studio Neural Voices (EN & Hinglish Same Speaker) + Hollow 3DCP Printed Room",
