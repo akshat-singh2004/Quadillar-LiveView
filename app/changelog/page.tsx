@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.3",
+    tag: "STABLE • LIVE",
+    title: "Guided Auto-Pause Interactive Checkpoints, Tall Portrait Phone & Zero-Gap Fullscreen Layout",
+    items: [
+      "Added 3 definitive Guided Interactive Checkpoints (Basement Leak, Crane Wind Stop, Floor 5 Hold) that auto-pause the 540-day film, prompt directly above the Phone/Watch with a glowing target button, trigger the live 3D site reaction on tap, and auto-resume cleanly.",
+      "Removed fullscreen vertical dead space between the Office PC card and devices, placed a clear interactive hint directly above the Phone & Watch, and upgraded the Smartphone to true tall portrait proportions.",
+    ],
+  },
+  {
     version: "v5.8.2",
     tag: "STABLE • LIVE",
     title: "Strict Portrait Fullscreen Phone, Interactive Phone/Watch-to-3D Site Controls & Plain-English UX",

@@ -26,7 +26,10 @@ import {
   SIMPLE_CHAPTER_BUTTONS,
   type DeviceSiteAction,
 } from "@/lib/demo/cinemaStoryBeats";
-import { StakeholderDeviceStage } from "@/components/demo/StakeholderDeviceStage";
+import {
+  StakeholderDeviceStage,
+  type GuidedCheckpointPrompt,
+} from "@/components/demo/StakeholderDeviceStage";
 
 interface ProjectLifecycleTimelapseProps {
   theme?: "auto" | "dark" | "light";
@@ -37,6 +40,30 @@ interface ProjectLifecycleTimelapseProps {
 }
 
 const BASE_LOOP_DURATION_SEC = 68;
+
+const GUIDED_CHECKPOINTS: Array<GuidedCheckpointPrompt & { triggerT: number }> = [
+  {
+    beatId: "beat-03-b1-halt",
+    triggerT: 0.145,
+    targetDevice: "PHONE",
+    headline: "TRY IT LIVE (1 of 3) • BASEMENT LEAK",
+    instruction: "Tap 'Approve Fix in 3D' on the Site Phone below to clear the Basement B1 hold and watch the 3D site turn green.",
+  },
+  {
+    beatId: "beat-06-wind-lock",
+    triggerT: 0.372,
+    targetDevice: "WATCH",
+    headline: "TRY IT LIVE (2 of 3) • CRANE WIND STOP",
+    instruction: "Tap the Owner Watch button below to unlock or freeze Tower Crane TC-01 directly on the 3D site.",
+  },
+  {
+    beatId: "beat-08-l5-holds",
+    triggerT: 0.545,
+    targetDevice: "PHONE",
+    headline: "TRY IT LIVE (3 of 3) • FLOOR 5 HOLD",
+    instruction: "Tap 'Approve Fix in 3D' on the Phone below to fix Floor 5 in 3D and switch the Office PC from PAYOUT LOCKED to SAFE TO PAY.",
+  },
+];
 
 function detectCurrentAppTheme(): CinemaThemeMode {
   if (typeof window === "undefined") return "light";
@@ -89,6 +116,8 @@ export function ProjectLifecycleTimelapse({
   const lastSpokenBeatRef = useRef<string | null>(null);
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const droneTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const resumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const triggeredCheckpointsRef = useRef<Set<string>>(new Set());
 
   const [resolvedTheme, setResolvedTheme] = useState<CinemaThemeMode>(
     theme === "dark" ? "dark" : "light"
@@ -103,13 +132,15 @@ export function ProjectLifecycleTimelapse({
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
 
-  // Interactive Phone/Watch -> 3D Site Control State
+  // Interactive Phone/Watch -> 3D Site Control + Guided Checkpoint Pause State
   const [craneLocked, setCraneLocked] = useState<boolean | null>(null);
   const [defectCleared, setDefectCleared] = useState<boolean | null>(null);
   const [gateFlagged, setGateFlagged] = useState<boolean | null>(null);
   const [droneBoostNonce, setDroneBoostNonce] = useState<number>(0);
   const [droneBoostActive, setDroneBoostActive] = useState<boolean>(false);
   const [liveEffectBanner, setLiveEffectBanner] = useState<string | null>(null);
+  const [activeCheckpoint, setActiveCheckpoint] = useState<GuidedCheckpointPrompt | null>(null);
+  const [resumingAfterAction, setResumingAfterAction] = useState<boolean>(false);
 
   const stamp = useMemo(() => getTimelineStamp(progress), [progress]);
   const beat = useMemo(() => getActiveStoryBeat(progress), [progress]);
@@ -144,27 +175,30 @@ export function ProjectLifecycleTimelapse({
   }, []);
 
   useEffect(() => {
-    if (!voiceOn || !playing) {
+    if (!voiceOn || (!playing && !activeCheckpoint)) {
       stopSpeech();
       lastSpokenBeatRef.current = null;
       return;
     }
-    if (lastSpokenBeatRef.current === beat.id) return;
-    lastSpokenBeatRef.current = beat.id;
+    const speakKey = activeCheckpoint ? `cp-${activeCheckpoint.beatId}` : beat.id;
+    if (lastSpokenBeatRef.current === speakKey) return;
+    lastSpokenBeatRef.current = speakKey;
 
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(beat.nowHappening);
+      const text = activeCheckpoint ? activeCheckpoint.instruction : beat.nowHappening;
+      const utter = new SpeechSynthesisUtterance(text);
       utter.lang = "en-IN";
-      utter.rate = speed === 2 ? 1.25 : speed === 0.5 ? 0.92 : 1.05;
+      utter.rate = speed === 2 ? 1.2 : speed === 0.5 ? 0.92 : 1.04;
       window.speechSynthesis.speak(utter);
     }
-  }, [voiceOn, playing, beat.id, beat.nowHappening, speed, stopSpeech]);
+  }, [voiceOn, playing, activeCheckpoint, beat.id, beat.nowHappening, speed, stopSpeech]);
 
   useEffect(() => () => {
     stopSpeech();
     if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
     if (droneTimerRef.current) clearTimeout(droneTimerRef.current);
+    if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
   }, [stopSpeech]);
 
   // Native Fullscreen exit sync
@@ -224,7 +258,6 @@ export function ProjectLifecycleTimelapse({
     engineRef.current?.setProgress(progress);
     if (beat.chapterIndex !== lastChapterRef.current) {
       lastChapterRef.current = beat.chapterIndex;
-      // Clear manual overrides cleanly when moving into a new chapter so each story beat plays naturally
       setCraneLocked(null);
       setDefectCleared(null);
       setGateFlagged(null);
@@ -239,7 +272,7 @@ export function ProjectLifecycleTimelapse({
     }
   }, [progress, beat.chapterIndex, droneBoostNonce, onStageChange]);
 
-  // Smooth 60fps continuous auto-looping playback
+  // Smooth 60fps playback with 3 Guided Auto-Pause Checkpoints (pauses cleanly so viewer can tap Phone/Watch!)
   useEffect(() => {
     if (!playing) return;
     let rafId = 0;
@@ -251,7 +284,31 @@ export function ProjectLifecycleTimelapse({
       if (!document.hidden) {
         setProgress((prev) => {
           const next = prev + (dtSec * speed) / BASE_LOOP_DURATION_SEC;
-          return next >= 1 ? 0.002 : next;
+
+          // Check if playback just crossed one of the 3 definitive Guided Checkpoints
+          for (const cp of GUIDED_CHECKPOINTS) {
+            if (
+              prev < cp.triggerT &&
+              next >= cp.triggerT &&
+              !triggeredCheckpointsRef.current.has(cp.beatId)
+            ) {
+              triggeredCheckpointsRef.current.add(cp.beatId);
+              setPlaying(false);
+              setActiveCheckpoint({
+                beatId: cp.beatId,
+                targetDevice: cp.targetDevice,
+                headline: cp.headline,
+                instruction: cp.instruction,
+              });
+              return cp.triggerT;
+            }
+          }
+
+          if (next >= 1) {
+            triggeredCheckpointsRef.current.clear();
+            return 0.002;
+          }
+          return next;
         });
       }
       rafId = requestAnimationFrame(tick);
@@ -259,6 +316,12 @@ export function ProjectLifecycleTimelapse({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [playing, speed]);
+
+  const handleSkipCheckpoint = useCallback(() => {
+    setActiveCheckpoint(null);
+    setResumingAfterAction(false);
+    setPlaying(true);
+  }, []);
 
   // Handle Live Phone / Watch -> 3D Construction Site Commands!
   const handleDeviceAction = useCallback(
@@ -308,24 +371,44 @@ export function ProjectLifecycleTimelapse({
       setLiveEffectBanner(msg);
       if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current);
       bannerTimerRef.current = setTimeout(() => setLiveEffectBanner(null), 5000);
+
+      // If we were paused on a Guided Checkpoint, celebrate the live 3D change for 2.4s then auto-resume!
+      if (activeCheckpoint) {
+        setActiveCheckpoint(null);
+        setResumingAfterAction(true);
+        if (resumeTimerRef.current) clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = setTimeout(() => {
+          setResumingAfterAction(false);
+          setPlaying(true);
+        }, 2400);
+      }
     },
-    [craneLocked, defectCleared, gateFlagged, droneBoostNonce, beat.id]
+    [craneLocked, defectCleared, gateFlagged, droneBoostNonce, beat.id, activeCheckpoint]
   );
 
   const jumpToChapter = useCallback((idx: number) => {
     const clamped = Math.max(0, Math.min(SIMPLE_CHAPTER_BUTTONS.length - 1, idx));
     const target = SIMPLE_CHAPTER_BUTTONS[clamped];
     lastSpokenBeatRef.current = null;
+    setActiveCheckpoint(null);
+    setResumingAfterAction(false);
     setProgress(target.tFocus);
     engineRef.current?.setAutoCamera(true);
     setAutoCamera(true);
   }, []);
 
+  const handleTogglePlay = () => {
+    if (activeCheckpoint) {
+      handleSkipCheckpoint();
+      return;
+    }
+    setPlaying((p) => !p);
+  };
+
   const cycleSpeed = () => {
     setSpeed((prev) => (prev === 1 ? 2 : prev === 2 ? 0.5 : 1));
   };
 
-  // Keyboard shortcuts (Escape always exits fullscreen cleanly)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && fullscreen) {
@@ -338,7 +421,11 @@ export function ProjectLifecycleTimelapse({
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === " ") {
         e.preventDefault();
-        setPlaying((p) => !p);
+        if (activeCheckpoint) {
+          handleSkipCheckpoint();
+        } else {
+          setPlaying((p) => !p);
+        }
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         jumpToChapter(beat.chapterIndex - 1);
@@ -349,22 +436,21 @@ export function ProjectLifecycleTimelapse({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [fullscreen, toggleFullscreen, jumpToChapter, beat.chapterIndex]);
+  }, [fullscreen, toggleFullscreen, jumpToChapter, beat.chapterIndex, activeCheckpoint, handleSkipCheckpoint]);
 
   const wrapperCls = fullscreen
     ? "fixed inset-0 z-50 overflow-y-auto p-3 sm:p-5 flex flex-col justify-between gap-3"
     : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
 
-  // Fixed-width right column (450–470px) guarantees the 3D building scales up in Fullscreen while Portrait Phone NEVER stretches!
   const mainGridCls = fullscreen
-    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_455px] xl:grid-cols-[minmax(0,1fr)_475px] gap-4 items-stretch flex-1"
-    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_455px] 2xl:grid-cols-[minmax(0,1fr)_470px] gap-3.5 items-stretch";
+    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_465px] xl:grid-cols-[minmax(0,1fr)_485px] gap-4 items-stretch flex-1"
+    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_460px] 2xl:grid-cols-[minmax(0,1fr)_475px] gap-3.5 items-stretch";
 
   const stageHeight = fullscreen
-    ? "h-[52dvh] min-h-[340px] max-h-[600px]"
+    ? "h-[54dvh] min-h-[360px] max-h-[620px]"
     : compact
-      ? "h-[330px] sm:h-[380px]"
-      : "h-[350px] sm:h-[410px]";
+      ? "h-[360px] sm:h-[420px]"
+      : "h-[380px] sm:h-[450px]";
 
   return (
     <section
@@ -376,7 +462,7 @@ export function ProjectLifecycleTimelapse({
         borderColor: isLight ? "#e2e8f0" : "#27272a",
       }}
     >
-      {/* ZONE 1: Ultra-Simple Header Bar (Only 4 Clear Controls) */}
+      {/* ZONE 1: Clean 4-Control Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight">
@@ -396,11 +482,10 @@ export function ProjectLifecycleTimelapse({
           </span>
         </div>
 
-        {/* 4 Dead-Simple Controls */}
         <div className="flex items-center gap-1.5">
           <button
             type="button"
-            onClick={() => setPlaying((p) => !p)}
+            onClick={handleTogglePlay}
             className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer"
             style={{
               backgroundColor: isLight ? "#0f172a" : "#ffffff",
@@ -408,7 +493,7 @@ export function ProjectLifecycleTimelapse({
             }}
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-            <span>{playing ? "Pause" : "Play"}</span>
+            <span>{playing ? "Pause" : activeCheckpoint ? "Resume" : "Play"}</span>
           </button>
 
           <button
@@ -523,14 +608,21 @@ export function ProjectLifecycleTimelapse({
                 {beat.stageBadge} ({beatIdx + 1}/{CINEMA_STORY_BEATS.length})
               </span>
               <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                Tip: Tap the Phone or Watch button to control the 3D site live →
+                {activeCheckpoint
+                  ? "Paused for interactive demo →"
+                  : voiceOn
+                    ? "Voiceover speaking"
+                    : "Drag 3D building to inspect anytime"}
               </span>
             </div>
 
             <div className="text-xs sm:text-sm font-semibold leading-snug">
               {beat.nowHappening}
             </div>
-            <div className="text-[11px] sm:text-xs leading-relaxed" style={{ color: isLight ? "#475569" : "#a1a1aa" }}>
+            <div
+              className="text-[11px] sm:text-xs leading-relaxed"
+              style={{ color: isLight ? "#475569" : "#a1a1aa" }}
+            >
               {beat.plainExplanation}
             </div>
 
@@ -546,50 +638,34 @@ export function ProjectLifecycleTimelapse({
           </div>
         </div>
 
-        {/* Right: Fixed-Width Stakeholder Screen Twin Dock */}
+        {/* Right: Fixed-Width Stakeholder Screen Twin Dock (Zero Vertical Dead Space) */}
         <div
-          className="rounded-xl p-3 flex flex-col justify-between gap-2.5"
+          className="rounded-xl p-3 flex flex-col gap-2.5"
           style={{
             backgroundColor: isLight ? "#f8fafc" : "#141820",
             border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
           }}
         >
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <div className="text-[10px] font-mono uppercase tracking-wider" style={{ color: "#64748b" }}>
-                Live Screens • Interactive Demo
-              </div>
-              <div className="text-xs font-semibold">
-                Active: <span style={{ color: toneHex(beat.tone) }}>{beat.activeRoleLabel}</span>
-              </div>
-            </div>
-            <span
-              className="text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full"
-              style={{
-                backgroundColor: "#e0f2fe",
-                color: "#0369a1",
-              }}
-            >
-              Click Phone / Watch
-            </span>
-          </div>
-
           <StakeholderDeviceStage
             beat={beat}
             dateLabel={stamp.dateLabel}
             isLight={isLight}
+            fullscreen={fullscreen}
             siteEffects={{
               craneLocked,
               defectCleared,
               gateFlagged,
               droneBoostActive,
             }}
+            activeCheckpoint={activeCheckpoint}
+            resumingAfterAction={resumingAfterAction}
+            onSkipCheckpoint={handleSkipCheckpoint}
             onTriggerAction={handleDeviceAction}
           />
         </div>
       </div>
 
-      {/* ZONE 3: Timeline Scrubber + 7 Plain-English Steps + 3-Part "How It Worked" Strip */}
+      {/* ZONE 3: Timeline Scrubber + 7 Plain-English Steps + 3-Part Story Strip */}
       <div className="space-y-2">
         <div className="flex items-center gap-2.5">
           <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>
@@ -603,6 +679,7 @@ export function ProjectLifecycleTimelapse({
             value={progress}
             onChange={(e) => {
               setPlaying(false);
+              setActiveCheckpoint(null);
               lastSpokenBeatRef.current = null;
               setProgress(Number(e.target.value));
             }}
