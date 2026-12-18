@@ -10,6 +10,7 @@ import {
   Minimize2,
   Pause,
   Play,
+  Radio,
   RotateCcw,
   Sparkles,
   Volume1,
@@ -1464,6 +1465,52 @@ export function ProjectLifecycleTimelapse({
           </span>
           <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
           <span className="font-semibold">3. {beat.signalFlow.updated}</span>
+        </div>
+
+        {/* ACTIVE_SITE_SENSORS: Installed Site Sensor Kit Strip (highlights the exact physical hardware feeding the live 3D Twin) */}
+        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+          <span className="inline-flex items-center gap-1 font-bold uppercase mr-1" style={{ color: "#64748b" }}>
+            <Radio className="h-3 w-3" style={{ color: "#0284c7" }} />
+            Site Sensors:
+          </span>
+          {(
+            [
+              { label: "4 AI CCTV Masts", on: progress >= 0.04 && progress < 0.93, hot: beat.id === "beat-02-excavate" },
+              { label: "LiDAR Drone", on: progress >= 0.02, hot: beat.id === "beat-01-plan" || beat.id === "beat-08-l5-holds" || beat.id === "beat-11-handover" },
+              { label: "4 Pit Inclinometers", on: progress >= 0.06 && progress < 0.32, hot: beat.id === "beat-02-excavate" || beat.id === "beat-03-b1-halt" },
+              { label: "12 LoRaWAN Curing Probes", on: progress >= 0.14 && progress < 0.87, hot: beat.id === "beat-05-superstructure" || beat.id === "beat-07-l4-climb" },
+              { label: "Crane Wind Anemometer", on: progress >= 0.225 && progress < 0.855, hot: beat.id === "beat-06-wind-lock" },
+              { label: "9 NDT Ultrasonic Nodes", on: progress >= 0.18 && progress < 0.90, hot: beat.id === "beat-04-plinths" || beat.id === "beat-08-l5-holds" },
+              { label: "4 Weighbridge Load Cells + ANPR", on: progress >= 0.08 && progress < 0.93, hot: beat.id === "beat-09-steel-audit" || beat.id === "beat-09b-quadmax" },
+            ] as const
+          ).map((s) => (
+            <span
+              key={s.label}
+              className="rounded-full px-2 py-0.5 transition-all"
+              style={{
+                backgroundColor: s.hot
+                  ? "#0284c7"
+                  : s.on
+                    ? isLight
+                      ? "#f1f5f9"
+                      : "#1e2430"
+                    : "transparent",
+                color: s.hot
+                  ? "#ffffff"
+                  : s.on
+                    ? isLight
+                      ? "#334155"
+                      : "#cbd5e1"
+                    : isLight
+                      ? "#94a3b8"
+                      : "#52525b",
+                border: `1px solid ${s.hot ? "#0284c7" : s.on ? (isLight ? "#cbd5e1" : "#334155") : (isLight ? "#e2e8f0" : "#27272a")}`,
+              }}
+            >
+              {s.hot ? "● " : s.on ? "✓ " : "○ "}
+              {s.label}
+            </span>
+          ))}
         </div>
       </div>
     </section>

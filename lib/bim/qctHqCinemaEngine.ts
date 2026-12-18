@@ -563,9 +563,52 @@ export function mountQctHqCinemaEngine(
   wbRebarStack.scale.set(5.2, 0.9, 1.8);
   scene.add(wbRebarStack);
 
-  // --- 7. CURTAIN-WALL GLAZING & ROOFTOP MEP ---
+  // --- 7. CURTAIN-WALL GLAZING, LIFTS, STAIRS, COLOR-CODED MEP, ALIMAK HOIST & SAFETY NETS ---
   const glazingInst = makeInst(unitBox, glassMat, 36, scene, false);
   const mepInst = makeInst(unitBox, mepMat, 6, scene, true);
+
+  const hvacBlueMat = makeMat({ color: 0x0284c7, roughness: 0.42, metalness: 0.35 });
+  const fireRedMat = makeMat({ color: 0xdc2626, roughness: 0.45, metalness: 0.25 });
+  const elecYellowMat = makeMat({ color: 0xd97706, roughness: 0.45, metalness: 0.3 });
+  const solarNavyMat = makeMat({ color: 0x1e3a8a, roughness: 0.25, metalness: 0.55 });
+  const liftShaftMat = makeMat({ color: 0x94a3b8, roughness: 0.35, metalness: 0.4, transparent: true, opacity: 0.34, depthWrite: false });
+  const liftCarMat = makeMat({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.25 });
+  const safetyNetMat = makeMat({ color: 0x16a34a, roughness: 0.75, transparent: true, opacity: 0.52, depthWrite: false });
+  const hoistCageMat = makeMat({ color: 0xf97316, roughness: 0.45, metalness: 0.28 });
+
+  // Twin Lift Shafts + 2 Moving Elevator Cars + Rooftop Lift Machine Room (LMR)
+  const liftShaftL = new THREE.Mesh(unitBox, liftShaftMat);
+  const liftShaftR = new THREE.Mesh(unitBox, liftShaftMat);
+  const liftCar1 = new THREE.Mesh(unitBox, liftCarMat);
+  const liftCar2 = new THREE.Mesh(unitBox, liftCarMat);
+  const liftLmr = new THREE.Mesh(unitBox, concreteMat);
+  liftLmr.castShadow = true;
+  scene.add(liftShaftL, liftShaftR, liftCar1, liftCar2, liftLmr);
+
+  // Dog-Leg Concrete Staircases + Mid-Landings inside East Core Bay (9 floors x 3 elements)
+  const stairInst = makeInst(unitBox, darkConcreteMat, 30, scene, true);
+
+  // Color-Coded Vertical MEP Risers + Rooftop Plant + Solar PV
+  const hvacInst = makeInst(unitBox, hvacBlueMat, 6, scene, true);
+  const fireInst = makeInst(unitBox, fireRedMat, 4, scene, true);
+  const elecInst = makeInst(unitBox, elecYellowMat, 4, scene, true);
+  const solarInst = makeInst(unitBox, solarNavyMat, 8, scene, false);
+
+  // Exterior Alimak Passenger / Material Hoist on West Facade (takes over fit-out after crane dismantles)
+  const alimakMast = new THREE.Mesh(unitBox, mastMetalMat);
+  const alimakCage = new THREE.Mesh(unitBox, hoistCageMat);
+  alimakCage.castShadow = true;
+  scene.add(alimakMast, alimakCage);
+
+  // Active Floor-Edge Perimeter Safety Guardrails / Catch Nets
+  const safetyNetInst = makeInst(unitBox, safetyNetMat, 16, scene, false);
+
+  // Smooth crane kinematics & wind-pause state trackers
+  let smoothCraneAngle = -0.35;
+  let smoothTrolleyDist = 11;
+  let smoothCableLen = 6;
+  let smoothCraneMastH = 16;
+  let frozenStructT: number | null = null;
 
   // --- 8. LIFECYCLE-MANAGED SITE CAMERAS, SENSORS & LIDAR DRONE ---
   const sensorLayerGroup = new THREE.Group();
@@ -852,7 +895,25 @@ export function mountQctHqCinemaEngine(
     }
     plinthInst.instanceMatrix.needsUpdate = true;
 
-    // 8. Floor-by-Floor 4-Step Micro-Cycle (Rebar -> Slim Formwork -> Concrete Pour -> Strip)
+    // 8. Floor-by-Floor 4-Step Micro-Cycle (Pauses cleanly during Crane Wind Lockout!)
+    const autoWindWindow = t >= 0.345 && t <= 0.425;
+    const inWindLockout = userCraneLocked !== null ? userCraneLocked : autoWindWindow;
+
+    // Monotonic structural clock: freezes smoothly across the wind stop (0.345..0.425) and catches up cleanly by Floor 5 (0.56)
+    let remappedStructT = t;
+    if (t > 0.345 && t <= 0.425) {
+      remappedStructT = 0.345;
+    } else if (t > 0.425 && t <= 0.56) {
+      remappedStructT = 0.345 + ((t - 0.425) / (0.56 - 0.425)) * (0.56 - 0.345);
+    }
+    if (userCraneLocked === true) {
+      if (frozenStructT === null) frozenStructT = remappedStructT;
+      remappedStructT = frozenStructT;
+    } else {
+      frozenStructT = null;
+    }
+    const structT = remappedStructT;
+
     let cIdx = 0;
     let crIdx = 0;
     let fwIdx = 0;
@@ -860,6 +921,7 @@ export function mountQctHqCinemaEngine(
     let matNodeIdx = 0;
     let matHaloIdx = 0;
     let activeWorkY = 0;
+    let highestBuiltY = 4.2;
     let activeWorkX = 0;
     let activeWorkZ = 0;
     let hasActiveLift = false;
@@ -867,7 +929,8 @@ export function mountQctHqCinemaEngine(
     for (let fl = 0; fl < FLOOR_LEVELS.length; fl++) {
       const lvl = FLOOR_LEVELS[fl];
       const dur = lvl.t1 - lvl.t0;
-      const u = clamp01((t - lvl.t0) / dur);
+      const u = clamp01((structT - lvl.t0) / dur);
+      if (u > 0.08 && lvl.yTop > highestBuiltY) highestBuiltY = lvl.yTop;
       const h = lvl.yTop - lvl.yBot;
 
       const rebarRise = smoothstep(0.0, 0.34, u);
@@ -1050,13 +1113,14 @@ export function mountQctHqCinemaEngine(
       gBeadGlow.position.set(clampedX, nozzleY + 0.08, clampedZ);
     }
 
-    // 11. Working Tower Crane TC-01 (Neutral slate normally; highlights amber/red ONLY during wind lockout!)
-    const craneUp = smoothstep(0.20, 0.24, t) * (1 - smoothstep(0.87, 0.91, t));
+    // 11. Working Tower Crane TC-01 (Shown ONLY while structural hoisting is required: 0.225..0.855, with smooth damped kinematics!)
+    const craneUp = smoothstep(0.225, 0.255, t) * (1 - smoothstep(0.815, 0.855, t));
     let craneMastH = 0;
     craneRoot.visible = craneUp > 0.02;
-    const inWindLockout = userCraneLocked !== null ? userCraneLocked : (t >= 0.345 && t <= 0.425);
     if (craneRoot.visible) {
-      craneMastH = Math.max(14, Math.min(39, (activeWorkY + 12) * craneUp));
+      const targetMastH = Math.max(16, Math.min(39, (highestBuiltY + 10.5) * craneUp));
+      smoothCraneMastH += (targetMastH - smoothCraneMastH) * 0.08;
+      craneMastH = smoothCraneMastH;
       craneMast.scale.set(1.1, craneMastH, 1.1);
       craneMast.position.set(0, craneMastH * 0.5, 0);
       craneHead.position.set(0, craneMastH, 0);
@@ -1068,31 +1132,122 @@ export function mountQctHqCinemaEngine(
       windBeacon.visible = inWindLockout;
       if (inWindLockout) {
         windBeaconMat.emissiveIntensity = 0.7 + Math.sin(nowSec * 9) * 0.4;
-        craneHead.rotation.y = -0.35;
-        craneTrolley.position.set(8, -0.6, 0);
-        hoistCable.scale.set(0.08, 3.0, 0.08);
-        hoistCable.position.set(0, -1.5, 0);
+        smoothCraneAngle += (-0.35 - smoothCraneAngle) * 0.06;
+        smoothTrolleyDist += (8.0 - smoothTrolleyDist) * 0.06;
+        smoothCableLen += (3.0 - smoothCableLen) * 0.08;
+        craneHead.rotation.y = smoothCraneAngle;
+        craneTrolley.position.set(smoothTrolleyDist, -0.6, 0);
+        hoistCable.scale.set(0.08, smoothCableLen, 0.08);
+        hoistCable.position.set(0, -smoothCableLen * 0.5, 0);
         hoistLoad.visible = false;
       } else {
         const targetAngle = hasActiveLift
-          ? Math.atan2(-(activeWorkZ - 9.5), activeWorkX - -14.5)
-          : -0.4 + Math.sin(nowSec * 0.35) * 0.45;
-        craneHead.rotation.y = targetAngle + Math.sin(nowSec * 0.7) * 0.16;
-        const dist = hasActiveLift
-          ? Math.max(7, Math.min(24, Math.hypot(activeWorkX + 14.5, activeWorkZ - 9.5)))
-          : 14;
-        craneTrolley.position.set(dist, -0.6, 0);
+          ? Math.atan2(-(activeWorkZ - 9.5), activeWorkX - -14.5) + Math.sin(nowSec * 0.55) * 0.12
+          : -0.4 + Math.sin(nowSec * 0.32) * 0.38;
+        smoothCraneAngle += (targetAngle - smoothCraneAngle) * 0.05;
+        craneHead.rotation.y = smoothCraneAngle;
 
-        const cableLen = Math.max(
-          3,
-          (craneMastH - Math.max(2, activeWorkY + 2)) * (0.65 + 0.35 * Math.sin(nowSec * 1.4))
+        const targetDist = hasActiveLift
+          ? Math.max(7.5, Math.min(23.5, Math.hypot(activeWorkX + 14.5, activeWorkZ - 9.5)))
+          : 13.5;
+        smoothTrolleyDist += (targetDist - smoothTrolleyDist) * 0.05;
+        craneTrolley.position.set(smoothTrolleyDist, -0.6, 0);
+
+        const targetCable = Math.max(
+          3.2,
+          (craneMastH - Math.max(3, highestBuiltY + 1.5)) * (0.62 + 0.28 * Math.sin(nowSec * 1.2))
         );
-        hoistCable.scale.set(0.08, cableLen, 0.08);
-        hoistCable.position.set(0, -cableLen * 0.5, 0);
-        hoistLoad.visible = hasActiveLift;
-        hoistLoad.position.set(0, -cableLen - 0.35, 0);
+        smoothCableLen += (targetCable - smoothCableLen) * 0.07;
+        hoistCable.scale.set(0.08, smoothCableLen, 0.08);
+        hoistCable.position.set(0, -smoothCableLen * 0.5, 0);
+        hoistLoad.visible = hasActiveLift && craneUp > 0.7;
+        hoistLoad.position.set(0, -smoothCableLen - 0.35, 0);
       }
     }
+
+    // 11B. Exterior Alimak Passenger / Material Hoist (West Facade: active 0.40..0.90, takes over fit-out after crane dismantles)
+    const hoistUp = smoothstep(0.38, 0.43, t) * (1 - smoothstep(0.87, 0.915, t));
+    alimakMast.visible = hoistUp > 0.02;
+    alimakCage.visible = hoistUp > 0.25;
+    if (alimakMast.visible) {
+      const hoistH = Math.max(6, Math.min(31.5, highestBuiltY) * hoistUp);
+      alimakMast.scale.set(0.45, hoistH, 0.45);
+      alimakMast.position.set(-9.65, hoistH * 0.5, 1.8);
+      if (alimakCage.visible) {
+        const cageTravel = Math.max(1.5, hoistH - 2.6);
+        const cageY = 1.4 + (0.5 + 0.5 * Math.sin(nowSec * 0.75)) * cageTravel;
+        alimakCage.scale.set(1.35, 2.2, 1.85);
+        alimakCage.position.set(-10.45, cageY, 1.8);
+      }
+    }
+
+    // 11C. Twin Lift Shafts, Moving Elevator Cars & Rooftop Lift Machine Room (LMR)
+    const shaftTop = Math.max(0.1, Math.min(32.0, highestBuiltY));
+    const showShafts = structT >= 0.19;
+    liftShaftL.visible = showShafts;
+    liftShaftR.visible = showShafts;
+    if (showShafts) {
+      liftShaftL.scale.set(1.8, shaftTop, 1.8);
+      liftShaftL.position.set(-1.9, shaftTop * 0.5, -0.8);
+      liftShaftR.scale.set(1.8, shaftTop, 1.8);
+      liftShaftR.position.set(0.3, shaftTop * 0.5, -0.8);
+    }
+    const showLiftCars = t >= 0.72 && shaftTop >= 18;
+    liftCar1.visible = showLiftCars;
+    liftCar2.visible = showLiftCars;
+    if (showLiftCars) {
+      const maxCarY = shaftTop - 2.2;
+      const car1Y = 1.6 + (0.5 + 0.5 * Math.sin(nowSec * 0.65)) * maxCarY;
+      const car2Y = 1.6 + (0.5 + 0.5 * Math.cos(nowSec * 0.52 + 1.1)) * maxCarY;
+      liftCar1.scale.set(1.45, 2.1, 1.45);
+      liftCar1.position.set(-1.9, car1Y, -0.8);
+      liftCar2.scale.set(1.45, 2.1, 1.45);
+      liftCar2.position.set(0.3, car2Y, -0.8);
+    }
+    const lmrP = smoothstep(0.79, 0.85, t);
+    liftLmr.visible = lmrP > 0.01;
+    if (liftLmr.visible) {
+      const lmrH = 3.1 * lmrP;
+      liftLmr.scale.set(5.2, lmrH, 4.4);
+      liftLmr.position.set(-0.8, 32.0 + lmrH * 0.5, -0.8);
+    }
+
+    // 11D. Dog-Leg Concrete Staircases + Mid-Landings inside East Core Bay
+    let stIdx = 0;
+    for (let fl = 0; fl < FLOOR_LEVELS.length; fl++) {
+      const lvl = FLOOR_LEVELS[fl];
+      if (lvl.yBot < 0) continue;
+      const uSt = smoothstep(0.45, 0.85, clamp01((structT - lvl.t0) / (lvl.t1 - lvl.t0)));
+      const fH = lvl.yTop - lvl.yBot;
+      if (uSt <= 0.01 || stIdx + 3 > 30) {
+        for (let k = 0; k < 3 && stIdx < 30; k++) setBoxInst(stairInst, stIdx++, 0, -200, 0, 0, 0, 0);
+      } else {
+        // Lower flight, mid-landing, upper flight
+        setBoxInst(stairInst, stIdx++, 2.55, lvl.yBot + fH * 0.28 * uSt, -1.55, 1.05, 0.24, 1.9 * uSt);
+        setBoxInst(stairInst, stIdx++, 3.15, lvl.yBot + fH * 0.5 * uSt, -0.35, 2.2 * uSt, 0.24, 1.1);
+        setBoxInst(stairInst, stIdx++, 3.65, lvl.yBot + fH * 0.74 * uSt, -1.55, 1.05, 0.24, 1.9 * uSt);
+      }
+    }
+    while (stIdx < 30) setBoxInst(stairInst, stIdx++, 0, -200, 0, 0, 0, 0);
+    stairInst.instanceMatrix.needsUpdate = true;
+
+    // 11E. Floor-Edge Perimeter Safety Guardrails / Catch Nets on Active Structural Floors
+    let snIdx = 0;
+    const safetyFloors = [4.2, 7.8, 11.1, 14.4, 18.6, 22.6, 26.6, 30.6];
+    for (let f = 0; f < safetyFloors.length && snIdx + 4 <= 16; f++) {
+      const ySlab = safetyFloors[f];
+      const fGlazeStart = 0.72 + (f / 9) * 0.18;
+      const showNet = highestBuiltY >= ySlab - 0.2 && highestBuiltY <= ySlab + 8.5 && t < fGlazeStart + 0.01 && t < 0.89;
+      if (showNet) {
+        const yRail = ySlab + 0.65;
+        setBoxInst(safetyNetInst, snIdx++, 0, yRail, -6.28, 17.6, 1.15, 0.08);
+        setBoxInst(safetyNetInst, snIdx++, 0, yRail, 6.28, 17.6, 1.15, 0.08);
+        setBoxInst(safetyNetInst, snIdx++, -8.92, yRail, 0, 0.08, 1.15, 12.4);
+        setBoxInst(safetyNetInst, snIdx++, 8.92, yRail, 0, 0.08, 1.15, 12.4);
+      }
+    }
+    while (snIdx < 16) setBoxInst(safetyNetInst, snIdx++, 0, -200, 0, 0, 0, 0);
+    safetyNetInst.instanceMatrix.needsUpdate = true;
 
     // 12. North Gate Weighbridge (Neutral light stone normally; glows amber ONLY during steel breach!)
     const wbVisible = t >= 0.06 && t < 0.93;
@@ -1109,7 +1264,7 @@ export function mountQctHqCinemaEngine(
       wbDeckMat.emissiveIntensity = 0;
     }
 
-    // 13. Curtain-Wall Glazing
+    // 13. Curtain-Wall Glazing (Smooth bottom-anchored floor-by-floor installation — zero mid-air popping!)
     let gIdx = 0;
     const facadeFloors = [0, 4.2, 7.8, 11.1, 14.4, 18.6, 22.6, 26.6, 30.6];
     for (let f = 0; f < facadeFloors.length; f++) {
@@ -1117,28 +1272,94 @@ export function mountQctHqCinemaEngine(
       const gp = smoothstep(fStart, fStart + 0.035, t);
       const yBot = facadeFloors[f];
       const fH = f === 0 ? 4.1 : f === 8 ? 1.4 : 3.6;
-      const yMid = yBot + fH * 0.5;
-      setBoxInst(glazingInst, gIdx++, 0, yMid, -6.25, 17.8 * gp, fH * gp, 0.12);
-      setBoxInst(glazingInst, gIdx++, 0, yMid, 6.25, 17.8 * gp, fH * gp, 0.12);
-      setBoxInst(glazingInst, gIdx++, -8.9, yMid, 0, 0.12, fH * gp, 12.4 * gp);
-      setBoxInst(glazingInst, gIdx++, 8.9, yMid, 0, 0.12, fH * gp, 12.4 * gp);
+      const curH = fH * gp;
+      const yMid = yBot + curH * 0.5;
+      if (gp <= 0.005) {
+        for (let s = 0; s < 4; s++) setBoxInst(glazingInst, gIdx++, 0, -200, 0, 0, 0, 0);
+      } else {
+        setBoxInst(glazingInst, gIdx++, 0, yMid, -6.25, 17.8, curH, 0.12);
+        setBoxInst(glazingInst, gIdx++, 0, yMid, 6.25, 17.8, curH, 0.12);
+        setBoxInst(glazingInst, gIdx++, -8.9, yMid, 0, 0.12, curH, 12.4);
+        setBoxInst(glazingInst, gIdx++, 8.9, yMid, 0, 0.12, curH, 12.4);
+      }
     }
     glazingInst.instanceMatrix.needsUpdate = true;
 
-    // 14. Rooftop MEP
-    const mepP = smoothstep(0.86, 0.94, t);
+    // 14. Color-Coded Vertical MEP Risers, Rooftop HVAC / Fire / Electrical Plant & Solar PV Array
+    const riserP = smoothstep(0.66, 0.84, t);
+    const riserH = Math.max(0.05, Math.min(31.8, highestBuiltY) * riserP);
+    const mepP = smoothstep(0.83, 0.92, t);
+
+    // Blue HVAC riser + 2 rooftop chiller/AHU skids + supply headers
+    if (riserP > 0.01) {
+      setBoxInst(hvacInst, 0, -3.5, riserH * 0.5, -2.5, 0.55, riserH, 0.55);
+      setBoxInst(hvacInst, 1, -3.5, riserH * 0.5, -1.6, 0.35, riserH, 0.35);
+    } else {
+      setBoxInst(hvacInst, 0, 0, -200, 0, 0, 0, 0);
+      setBoxInst(hvacInst, 1, 0, -200, 0, 0, 0, 0);
+    }
+    setBoxInst(hvacInst, 2, -5.2, 32.0 + 0.85 * mepP, -2.6, 3.4 * mepP, 1.7 * mepP, 2.0 * mepP);
+    setBoxInst(hvacInst, 3, -5.2, 32.0 + 0.85 * mepP, 1.8, 3.4 * mepP, 1.7 * mepP, 2.0 * mepP);
+    setBoxInst(hvacInst, 4, -3.5, 32.35, -0.4, 0.55 * mepP, 0.55 * mepP, 4.8 * mepP);
+    setBoxInst(hvacInst, 5, 14.8, 8.2 + 0.55 * mepP, -3.4, 2.2 * mepP, 1.1 * mepP, 1.6 * mepP);
+    hvacInst.instanceMatrix.needsUpdate = true;
+
+    // Red Firefighting wet riser + rooftop overhead fire tank
+    if (riserP > 0.01) {
+      setBoxInst(fireInst, 0, 4.5, riserH * 0.5, -2.5, 0.28, riserH, 0.28);
+      setBoxInst(fireInst, 1, 4.5, riserH * 0.5, 2.1, 0.24, riserH, 0.24);
+    } else {
+      setBoxInst(fireInst, 0, 0, -200, 0, 0, 0, 0);
+      setBoxInst(fireInst, 1, 0, -200, 0, 0, 0, 0);
+    }
+    setBoxInst(fireInst, 2, 5.2, 32.0 + 1.05 * mepP, -2.5, 2.8 * mepP, 2.1 * mepP, 2.4 * mepP);
+    setBoxInst(fireInst, 3, 5.2, 32.0 + 0.45 * mepP, 0.2, 0.35 * mepP, 0.35 * mepP, 3.4 * mepP);
+    fireInst.instanceMatrix.needsUpdate = true;
+
+    // Yellow Electrical busduct riser + West utility DG/Substation pad
+    if (riserP > 0.01) {
+      setBoxInst(elecInst, 0, -3.5, riserH * 0.5, 2.2, 0.32, riserH, 0.32);
+    } else {
+      setBoxInst(elecInst, 0, 0, -200, 0, 0, 0, 0);
+    }
+    const dgP = smoothstep(0.76, 0.86, t);
+    setBoxInst(elecInst, 1, -13.6, 0.9 * dgP, 3.6, 3.4 * dgP, 1.8 * dgP, 2.0 * dgP);
+    setBoxInst(elecInst, 2, -13.6, 0.75 * dgP, 6.4, 2.2 * dgP, 1.5 * dgP, 1.8 * dgP);
+    setBoxInst(elecInst, 3, -5.2, 32.0 + 0.55 * mepP, 4.1, 2.0 * mepP, 1.1 * mepP, 1.4 * mepP);
+    elecInst.instanceMatrix.needsUpdate = true;
+
+    // Rooftop Solar PV Array (Main Tower East deck + 3DCP Wing roof)
+    const solarP = smoothstep(0.86, 0.94, t);
+    const solarSpots: Array<[number, number, number, number, number]> = [
+      [3.2, 32.45, 2.8, 3.8, 1.5],
+      [3.2, 32.45, 4.7, 3.8, 1.5],
+      [7.4, 32.45, 2.8, 3.2, 1.5],
+      [7.4, 32.45, 4.7, 3.2, 1.5],
+      [15.2, 8.45, 1.2, 3.6, 1.8],
+      [19.2, 8.45, 1.2, 2.6, 1.8],
+      [18.8, 8.45, -3.4, 3.2, 2.2],
+      [18.8, 8.45, -5.8, 3.2, 1.6],
+    ];
+    for (let i = 0; i < solarSpots.length; i++) {
+      const [sx, sy, sz, w, d] = solarSpots[i];
+      setBoxInst(solarInst, i, sx, sy, sz, w * solarP, 0.16 * solarP, d * solarP);
+    }
+    solarInst.instanceMatrix.needsUpdate = true;
+
+    // Keep base MEP plinths cleanly anchored
     const mepCoords: Array<[number, number, number, number]> = [
-      [-4.5, -2.5, 3.2, 1.8],
-      [-4.5, 1.8, 3.2, 1.8],
-      [3.5, -2.2, 4.4, 2.2],
-      [3.5, 2.2, 4.4, 2.2],
-      [-1.2, -0.8, 5.2, 4.6],
-      [16.5, -1.5, 6.0, 4.0],
+      [-5.2, -2.6, 3.6, 2.2],
+      [-5.2, 1.8, 3.6, 2.2],
+      [5.2, -2.5, 3.0, 2.6],
+      [0, -200, 0, 0],
+      [0, -200, 0, 0],
+      [14.8, -3.4, 2.4, 1.8],
     ];
     for (let i = 0; i < mepCoords.length; i++) {
       const [mx, mz, sx, sz] = mepCoords[i];
-      const my = i === 5 ? 8.6 : 32.6;
-      setBoxInst(mepInst, i, mx, my, mz, sx * mepP, 1.2 * mepP, sz * mepP);
+      const my = i === 5 ? 8.22 : 32.08;
+      if (sx === 0) setBoxInst(mepInst, i, 0, -200, 0, 0, 0, 0);
+      else setBoxInst(mepInst, i, mx, my, mz, sx * mepP, 0.25 * mepP, sz * mepP);
     }
     mepInst.instanceMatrix.needsUpdate = true;
 

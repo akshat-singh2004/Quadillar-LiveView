@@ -106,7 +106,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "info",
     nowHappening: "Before digging starts, drawings, 3D plans, and the ₹128.4 Cr budget are locked in.",
     plainExplanation: "Everyone works off one approved plan from Day 1, so surprise extra bills cannot sneak in later.",
-    narratorLine: "Before digging even begins, Quadillar locks the 3D plan, approved drawings, and the 128.4 crore rupee budget so everyone works from one truth.",
+    narratorLine: "Before digging even starts, Quadillar locks the 3D plan, approved drawings, and the 128.4 crore rupee budget — so everyone works off one single truth.",
     signalFlow: {
       caught: "Drone scans plot & surveyor confirms depth",
       checked: "Quadmax AI checks drawings & locks budget",
@@ -180,7 +180,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "info",
     nowHappening: "The foundation pit reaches 7.2m deep and steel rods are tied before pouring the base slab.",
     plainExplanation: "Cameras and edge sensors watch the pit walls while the drone measures exact soil dug out.",
-    narratorLine: "Excavation reaches 7.2 meters deep and steel rods are tied for the base slab. Edge sensors and our drone confirm the exact earthwork quantity.",
+    narratorLine: "Excavation hits 7.2 meters deep and steel rods tie in for the base slab. Edge sensors and our drone verify the exact soil dug out, with zero overbilling.",
     signalFlow: {
       caught: "Edge sensors + drone measure pit depth",
       checked: "Quadmax AI matches dug volume to budget",
@@ -254,7 +254,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "warn",
     nowHappening: "Watch how an engineer underground taps the Phone mic and dictates a defect in Hinglish—pausing the pour in 3D immediately.",
     plainExplanation: "Even with zero mobile signal underground, one spoken Hinglish note stops a future basement leak before concrete covers it.",
-    narratorLine: "Now watch our first live voice example. An engineer in Basement B 1 sees a shifted waterproof seal. Watch as I tap the phone mic button and dictate it in Hinglish to pause the pour on site.",
+    narratorLine: "Now watch our first live voice example. Underground in Basement B1, an engineer spots a shifted waterproof seal. Watch as we tap the phone mic and dictate it in Hinglish — pausing the pour on site immediately.",
     signalFlow: {
       caught: "Site Engineer dictates in Hinglish on Phone",
       checked: "Quadmax AI parses Grid A-1 & locks pour",
@@ -328,7 +328,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "ok",
     nowHappening: "The basement seal passes inspection, 22 ground beams drop into place sequentially, and the Tower Crane rises.",
     plainExplanation: "Once the repair photo and strength test pass, the hold turns green automatically with zero delay.",
-    narratorLine: "The repair passes ultrasound inspection cleanly. The basement turns green, 22 ground beams lock in one by one, and the tower crane goes up.",
+    narratorLine: "Once the repair passes ultrasound inspection, the hold clears automatically. Twenty-two ground beams drop into place one by one, and the tower crane rises.",
     signalFlow: {
       caught: "Repair photo + ultrasound check pass (4.42)",
       checked: "Quadmax AI closes hold & unlocks beams",
@@ -402,7 +402,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "info",
     nowHappening: "Each floor repeats steel rods, moulds, concrete pour, and stripping while the side wing 3D-prints wall by wall.",
     plainExplanation: "Embedded concrete sensors tell the crew the exact hour moulds are safe to remove, keeping the site 2 days ahead.",
-    narratorLine: "Now the tower climbs floor by floor with steel reinforcement, moulds, and concrete pours, while our side wing 3D prints layer by layer. Embedded curing sensors keep the schedule two days ahead.",
+    narratorLine: "Now watch the tower climb floor by floor — steel rebar, moulds, and concrete pours — while on the right, our robotic 3D printer extrudes a hollow concrete room wall by wall, doorway and windows included.",
     signalFlow: {
       caught: "Concrete sensors measure curing strength live",
       checked: "Quadmax AI confirms floor is strong enough",
@@ -476,7 +476,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "hold",
     nowHappening: "Wind gusts hit 16.4 m/s! The top wind sensor freezes Tower Crane TC-01 and buzzes the Owner's Watch.",
     plainExplanation: "Heavy lifting locks automatically above 15 m/s so accidents cannot happen—and the Owner can control or confirm it straight from their wrist.",
-    narratorLine: "Suddenly, wind gusts hit 16.4 meters per second. The crane's top sensor locks lifting automatically and alerts the Owner's Watch. Watch as we tap the Watch right here to control the crane on site.",
+    narratorLine: "Suddenly, wind gusts spike to 16.4 meters per second! The crane's top sensor automatically freezes lifting and buzzes the Owner's Watch. Watch as we tap the wrist screen to lock the crane live in 3D.",
     signalFlow: {
       caught: "Crane wind sensor detects 16.4 m/s gust",
       checked: "Quadmax AI locks crane permit automatically",
@@ -550,7 +550,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "info",
     nowHappening: "Wind drops back to safe levels, the crane resumes hoisting, and the wide Floor 5 overhang deck is poured.",
     plainExplanation: "The side 3D-printed wing completes its roof while the main tower crosses the halfway mark.",
-    narratorLine: "As wind drops back to safe levels, the crane resumes hoisting and crews pour the wide Floor 5 deck, crossing 64 percent completion.",
+    narratorLine: "Wind drops back to safe levels, the crane resumes hoisting, the 3D-printed room gets its roof, and crews pour the wide Floor 5 overhang deck.",
     signalFlow: {
       caught: "Wind drops to 9.2 m/s (safe) & Floor 5 poured",
       checked: "Quadmax AI re-opens crane & schedules lab tests",
@@ -624,7 +624,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "hold",
     nowHappening: "The drone spots hollow concrete on the Floor 5 beam and lab tests flag a weak core wall—₹2,45,000 freezes automatically.",
     plainExplanation: "Both weak spots glow red on the 3D building and the Owner's payment button locks until repairs are approved.",
-    narratorLine: "Now our inspection drone spots hollow concrete on Floor 5 while lab tests flag a weak core wall. Immediately, 2.45 lakh rupees freeze on R A Bill 0 6 until repairs pass. Watch as the Quality Engineer taps Approve Fix on the phone to turn Floor 5 green and unlock payout.",
+    narratorLine: "Here is where Quadillar protects your money. Our drone spots hollow concrete on the Floor 5 beam while lab tests flag a weak core wall — instantly freezing 2.45 lakh rupees. Now watch the Quality Engineer tap Approve Fix on the phone to turn Floor 5 green and unlock payout.",
     signalFlow: {
       caught: "Drone 4K camera + concrete lab spot 2 defects",
       checked: "Quadmax AI pins defects & freezes ₹2,45,000",
@@ -698,7 +698,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "warn",
     nowHappening: "At North Gate, a steel truck arrives 560 kg short. Watch the supervisor report it in Hindi—firing the 3D alarm and cutting ₹72,800.",
     plainExplanation: "Gate cameras, weight sensors, and vernacular voice intake catch steel shortages on arrival before they vanish into monthly bills.",
-    narratorLine: "Here is our second live voice example at the North Gate. A steel truck arrives 560 kilograms underweight. Watch as we tap the phone mic and log it in Hindi to fire the 3D gate alarm and deduct 72,800 rupees automatically.",
+    narratorLine: "Now watch our second live voice example at the North Gate. A steel truck arrives 560 kilograms underweight. Watch as the supervisor taps the mic and reports it in Hindi — triggering the 3D gate alarm and deducting 72,800 rupees automatically.",
     signalFlow: {
       caught: "Gate Supervisor reports -560 kg shortage in Hindi",
       checked: "Quadmax AI calculates ₹72,800 Clause 42 penalty",
@@ -772,7 +772,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "info",
     nowHappening: "At any moment, the Owner pulls up Quadmax AI by voice to check exact deviations, frozen money, and project status.",
     plainExplanation: "No searching through 40 spreadsheets—Quadmax answers directly from verified site sensors, lab results, and the 3D model.",
-    narratorLine: "Now watch how the Owner pulls up Quadmax A I directly from their screen to ask about project status and deviations.",
+    narratorLine: "And whenever you want answers without digging through spreadsheets, just pull up Quadmax AI by voice.",
     signalFlow: {
       caught: "Owner asks Quadmax about RA-BILL-06 & steel gap",
       checked: "Quadmax reads live 3D Twin, NDT & Gate ledger",
@@ -782,9 +782,9 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     activeRoleLabel: "Quadmax AI • Live Project Q&A",
     defaultRole: "OWNER",
     quadmaxSpotlight: {
-      ownerQuestion: "Quadmax, what is blocking R A Bill 0 6 right now and what is the steel deviation at North Gate?",
+      ownerQuestion: "Quadmax, what is blocking R A Bill 06 right now, and what is the steel deviation at the North Gate?",
       quadmaxReply:
-        "Project Q C T H Q 0 1 is 68 percent complete and 2 days ahead of schedule. R A Bill 0 6 for 3.42 crore rupees is protected by two Floor 5 quality holds worth 2.45 lakh rupees, plus a 560 kilogram steel shortage at North Gate deducting 72,800 rupees under Clause 42. Total money protected today is 3 lakh 17 thousand 800 rupees.",
+        "Project QCT HQ 01 is 68 percent complete and 2 days ahead of schedule. R A Bill 06 for 3.42 crore rupees is protected by two Floor 5 quality holds worth 2.45 lakh rupees, plus a 560 kilogram steel shortage at North Gate deducting 72,800 rupees under Clause 42. Total money protected today is 3 lakh, 17 thousand, 800 rupees.",
       bullets: [
         { label: "Floor 5 Holds", value: "₹2,45,000 Locked (C-3 & B-2)", tone: "hold" },
         { label: "Steel Deviation", value: "-560 kg (-2.84% • ₹72,800 Cut)", tone: "warn" },
@@ -856,7 +856,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "ok",
     nowHappening: "Repairs pass lab checks, the building turns green, the Owner taps once on their watch to pay, and glass walls go up.",
     plainExplanation: "With every defect fixed and the steel deduction posted, paying a ₹3.42 Cr bill takes 5 seconds with zero math mistakes.",
-    narratorLine: "Once repairs pass lab tests, Floor 5 turns green, the 72,800 rupee steel penalty settles cleanly, the Owner releases R A Bill 0 6 from their watch, and the top floors and glass facade rise.",
+    narratorLine: "Once repairs pass and deductions settle, the Owner approves R A Bill 06 in one tap from their watch — and the top floors and glass facade rise smoothly.",
     signalFlow: {
       caught: "Repair test passes & deduction posted cleanly",
       checked: "Quadmax AI unlocks bill & tax export",
@@ -930,7 +930,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "ok",
     nowHappening: "The crane and temporary sensors come down, the drone finishes its final scan, and the finished HQ is handed over.",
     plainExplanation: "The Owner and Bank receive the finished building plus a permanent 3D history of every beam, test, and rupee spent over 18 months.",
-    narratorLine: "Finally, the crane and temporary site sensors are removed, the drone completes its final As Built scan, and the finished headquarters is handed over with a complete 18 month proof vault and living 3D twin.",
+    narratorLine: "Finally, the crane and temporary sensors come down, the drone finishes its final As-Built scan, and the finished headquarters hands over with a permanent 18-month proof vault and living 3D twin.",
     signalFlow: {
       caught: "Final drone scan done & site cleared",
       checked: "Quadmax AI packs 18-month proof folder",
@@ -1020,7 +1020,7 @@ export const VOICE_INGRESS_BY_BEAT: Record<string, VoiceIngressConfig> = {
       hinglish: "Basement B 1 Grid A 1 ka waterproof seal 18 millimeter shift ho gaya hai. Concrete pour turant hold karo aur re-weld schedule karo.",
     },
     afterImpactNarration:
-      "Done. Quadillar understood the Hinglish voice note immediately, locked the Basement B 1 pour in 3D, and prevented a future leak.",
+      "Done! Quadillar understood the Hinglish voice note in seconds, locked Basement B1 in 3D, and stopped a future leak before concrete buried it.",
     impactSummary: "Basement B1 locked in 3D • Pour Card paused • Future leak stopped",
   },
   "beat-09-steel-audit": {
@@ -1033,7 +1033,7 @@ export const VOICE_INGRESS_BY_BEAT: Record<string, VoiceIngressConfig> = {
       hinglish: "North Gate truck W B 0 6 0 8 me 560 kilo sariya kam nikla hai. Entry hold karo aur R A Bill 0 6 se 72,800 rupaye penalty kato.",
     },
     afterImpactNarration:
-      "Instantly, the 3D North Gate alarm fired and 72,800 rupees were deducted automatically on the Billing PC.",
+      "Just like that, the North Gate alarm fired in 3D and 72,800 rupees were cut straight from the bill — zero material leakage.",
     impactSummary: "North Gate ANPR triggered in 3D • ₹72,800 deducted on Billing PC",
   },
 };

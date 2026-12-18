@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.8.9",
+    tag: "STABLE • LIVE",
+    title: "1:1 Audio-Caption Parity, Wind-Paused Erection, Lifts/Stairs/MEP/Hoist & Site Sensor Strip",
+    items: [
+      "Synced all 12 English beat captions and Quadmax dialogue lines 1:1 with the studio neural MP3 scripts.",
+      "Paused structural erection smoothly during Crane TC-01 wind lockouts, fixed crane mast height jumps with damped braking, and restricted crane visibility strictly to structural hoisting (handing fit-out to an exterior Alimak hoist).",
+      "Added twin lift shafts with moving cars and rooftop LMR, dog-leg staircases, color-coded MEP risers/plant (HVAC, Firefighting, Electrical, Solar PV), perimeter safety nets, bottom-anchored glazing, and an active Site Sensors strip.",
+    ],
+  },
+  {
     version: "v5.8.8",
     tag: "STABLE • LIVE",
     title: "Silky Audio-Paced 60fps Cinema Engine, Delta-Time Camera & Zero-Flicker Transitions",
