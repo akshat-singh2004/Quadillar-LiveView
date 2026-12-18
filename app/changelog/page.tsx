@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.9.0",
+    tag: "STABLE • LIVE",
+    title: "Autonomous Sharded Cross-Tally Agent Grid, Corruption Quarantine Firewall & Synapse Dispatch Fix",
+    items: [
+      "Built deterministic sharded Reconciliation Grid (250 rows/page, 5,000-row shard safety cap) with a pre-math Corruption Firewall that quarantines NaN, negative, duplicate, or out-of-bounds site records before aggregation.",
+      "Wired 4 cross-agent quorum tallies (Steel Clause 42, Quality-to-Payout Conflict, Biometric vs DPR Labor, Wind Safety Interlock), fixed CouncilSynapse acknowledged=false dispatch, upgraded SynapseDaemon to multi-batch fault-isolated drains, and hooked into shift-closeout cron.",
+    ],
+  },
+  {
     version: "v5.8.9",
     tag: "STABLE • LIVE",
     title: "1:1 Audio-Caption Parity, Wind-Paused Erection, Lifts/Stairs/MEP/Hoist & Site Sensor Strip",
