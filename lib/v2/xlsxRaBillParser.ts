@@ -16,15 +16,21 @@ function round3(n: number): number {
   return Math.round((Number.isFinite(n) ? n : 0) * 1000) / 1000;
 }
 
+const RE_AMP = new RegExp("&" + "amp;", "g");
+const RE_LT = new RegExp("&" + "lt;", "g");
+const RE_GT = new RegExp("&" + "gt;", "g");
+const RE_QUOT = new RegExp("&" + "quot;", "g");
+const RE_APOS = new RegExp("&" + "apos;", "g");
+
 function decodeXmlEntities(s: string): string {
   return s
     .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
     .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, '"')
-    .replace(/'/g, "'");
+    .replace(RE_LT, "<")
+    .replace(RE_GT, ">")
+    .replace(RE_QUOT, '"')
+    .replace(RE_APOS, "'")
+    .replace(RE_AMP, "&");
 }
 
 function unzipEntries(buf: Buffer): Map<string, Buffer> {

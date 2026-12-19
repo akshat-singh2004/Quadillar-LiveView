@@ -45,7 +45,7 @@ export function UnifiedHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-13 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-md px-3 sm:px-5 flex items-center justify-between gap-2 select-none">
+    <header className="sticky top-0 z-30 h-13 border-b border-zinc-800/80 bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-md [transform:translateZ(0)] px-3 sm:px-5 flex items-center justify-between gap-2 select-none">
       {/* Left: Sidebar Toggle + Project Switcher + Sandbox Pill */}
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <button

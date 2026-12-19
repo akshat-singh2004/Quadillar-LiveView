@@ -46,6 +46,12 @@ const verifyExports = (bill, expectedRows) => {
   if (expectedRows >= 15 && !pdf.includes("BOQ-15")) {
     throw new Error(`[FAIL] ${bill.raBillNumber} PDF truncated BOQ-15`);
   }
+  if (expectedRows >= 15 && !pdf.includes("SEOR-REL-2026-09")) {
+    throw new Error(`[FAIL] ${bill.raBillNumber} PDF truncated SEOR-REL-2026-09`);
+  }
+  if (bill.entries.some((e) => e.description.includes("&" + "amp;"))) {
+    throw new Error(`[FAIL] ${bill.raBillNumber} left undecoded XML entity in BOQ description`);
+  }
   const xlsx = exporters.buildRaBillXlsx(bill, meta);
   if (xlsx.length < 1500) {
     throw new Error(`[FAIL] ${bill.raBillNumber} XLSX unexpectedly small (${xlsx.length} bytes)`);

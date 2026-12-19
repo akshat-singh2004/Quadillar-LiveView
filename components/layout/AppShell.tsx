@@ -103,7 +103,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen w-full bg-[#09090B] text-zinc-100 overflow-x-hidden antialiased">
+    <div className="flex min-h-screen w-full bg-[#09090B] text-zinc-100 overflow-x-clip antialiased">
       <Sidebar />
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <UnifiedHeader />

@@ -43,7 +43,9 @@ body {
 
 button,
 a {
-  transition: all 0.2s ease-out;
+  transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, opacity 150ms ease-out;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 button:hover,
@@ -721,4 +723,25 @@ html.ql-theme-light body,
   -webkit-backdrop-filter: none !important;
   animation-duration: 0.01ms !important;
   transition-duration: 0.01ms !important;
+}
+
+
+/* v5.9.4 Mobile Touch 60fps Compositor Guard */
+@media (max-width: 1024px) and (pointer: coarse) {
+  html, body {
+    overscroll-behavior-y: contain;
+  }
+  .backdrop-blur,
+  .backdrop-blur-sm,
+  .backdrop-blur-md,
+  .backdrop-blur-lg,
+  .backdrop-blur-xl,
+  .apple-glass {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .ql-logo-draw .ql-pillar,
+  .radar-pulse {
+    animation: none !important;
+  }
 }

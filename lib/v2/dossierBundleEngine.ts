@@ -137,7 +137,7 @@ export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
   const certLines = [
     "CERTIFICATE UNDER SECTION 63 OF THE BHARATIYA SAKSHYA ADHINIYAM, 2023 (BSA-63)",
     "==============================================================================",
-    `Platform          : Quadillar LiveView Governance OS (v4.5.0)`,
+    `Platform          : Quadillar LiveView Governance OS (v5.9.4)`,
     `Project ID        : ${snapshot.projectId}`,
     `Generated At UTC  : ${defense.evaluatedAtIso}`,
     `Ledger Entries    : ${snapshot.entryCount}`,

@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.9.4",
+    tag: "STABLE • LIVE",
+    title: "Mobile 60fps Scroll Polish & Statutory Export Hygiene",
+    items: [
+      "Eliminated mobile scroll choppiness by removing stacked backdrop-blur passes on touch chrome, replacing global transition:all with targeted color/opacity transitions, and fixing sticky-scroll overflow-x-clip in AppShell.",
+      "Polished statutory BSA-63 exports: synced Section 63 certificate version header, word-wrapped full SEOR audit findings in PDF certificates, and fixed XML entity decoding for BOQ descriptions.",
+    ],
+  },
+  {
     version: "v5.9.3",
     tag: "STABLE • LIVE",
     title: "Complete V2 Statutory Exporters (Multi-Page PDF, XLSX, Balanced Tally XML & BSA-63 ZIP)",

@@ -124,8 +124,20 @@ export function buildRaBillPdf(bill: RaBillCascadeResult, meta: LedgerExportMeta
 
   if (Array.isArray(bill.auditFlags) && bill.auditFlags.length > 0) {
     lines.push("GOVERNANCE & AUDIT FINDINGS");
-    for (const fl of bill.auditFlags.slice(0, 6)) {
-      lines.push(`  [${fl.severity.toUpperCase()}] ${fl.code}: ${fl.message.slice(0, 66)}`);
+    for (const fl of bill.auditFlags.slice(0, 8)) {
+      const full = `  [${fl.severity.toUpperCase()}] ${fl.code}: ${fl.message}`;
+      const words = full.split(/\s+/);
+      let cur = "  ";
+      for (const w of words) {
+        if (!w) continue;
+        if (cur.length + w.length + 1 > 76 && cur.trim().length > 0) {
+          lines.push(cur);
+          cur = "      " + w;
+        } else {
+          cur += (cur.trim().length === 0 ? "" : " ") + w;
+        }
+      }
+      if (cur.trim().length > 0) lines.push(cur);
     }
   }
 
