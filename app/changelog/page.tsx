@@ -16,6 +16,16 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.9.3",
+    tag: "STABLE • LIVE",
+    title: "Complete V2 Statutory Exporters (Multi-Page PDF, XLSX, Balanced Tally XML & BSA-63 ZIP)",
+    items: [
+      "Upgraded PDF exporter to multi-page PDF 1.4 with all BOQ rows (fixing 14-row cutoff), all Tier-1 V2 commercial/deduction lines, and clean signed SEOR release formatting.",
+      "Updated Excel (.xlsx) summary and Tally Prime XML journal entries so every V2 head (Extra Items, Secured Advance, Mobilisation Interest, Material/Weighbridge/Ad-hoc recoveries, SEOR releases) reconciles with Dr === Cr = 0.00 drift.",
+      "Fixed BSA-63 Dossier (.zip) download route and added Tally XML export directly on the /finance/ra-bills importer card.",
+    ],
+  },
+  {
     version: "v5.9.2",
     tag: "STABLE • LIVE",
     title: "Tier-1 RA Bill Parity Engine & Zero-Friction Excel (.xlsx) Importer",

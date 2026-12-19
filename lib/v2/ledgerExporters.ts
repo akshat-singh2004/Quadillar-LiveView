@@ -37,12 +37,37 @@ function round2(n: number): number {
   return Math.round((Number.isFinite(n) ? n : 0) * 100) / 100;
 }
 
+function fmtSignedCredit(val: number): string {
+  const v = round2(val);
+  if (v < 0) return `-INR ${Math.abs(v).toFixed(2)}`;
+  if (v > 0) return `+INR ${v.toFixed(2)}`;
+  return "INR 0.00";
+}
+
+function fmtDeduction(val: number, releaseTag = "Release"): string {
+  const v = round2(val);
+  if (v < 0) return `+INR ${Math.abs(v).toFixed(2)} (${releaseTag})`;
+  return `-INR ${v.toFixed(2)}`;
+}
+
 // ---------------------------------------------------------------------------
-// 1. Binary PDF 1.4 — BSA-63 Certified RA Bill & Commercial Waterfall
+// 1. Binary PDF 1.4 — Multi-Page BSA-63 Certified RA Bill & Commercial Waterfall
 // ---------------------------------------------------------------------------
 export function buildRaBillPdf(bill: RaBillCascadeResult, meta: LedgerExportMeta): Buffer {
   const s = bill.summary;
   const d = s.deductions;
+
+  const approvedEi = round2(s.approvedExtraItemsInr ?? 0);
+  const excludedEi = round2(s.excludedExtraItemsInr ?? 0);
+  const securedAdv = round2(s.securedAdvanceNetInr ?? 0);
+  const grossCredit = round2(s.grossCreditBeforeRecoveriesInr ?? s.grossBillWithGstInr + securedAdv);
+
+  const mobInt = round2(d.mobilizationInterestInr ?? 0);
+  const matPenal = round2(d.materialPenalRecoveryInr ?? 0);
+  const wbDebit = round2(d.weighbridgeDebitNoteInr ?? 0);
+  const adhocRec = round2(d.adhocPaymentRecoveryInr ?? 0);
+  const statHold = round2(d.statutoryHoldNetInr ?? 0);
+  const ncrHold = round2(d.ncrEscrowHoldInr ?? 0);
 
   const lines: string[] = [
     "QUADILLAR LIVEVIEW - STATUTORY RA BILL & BSA-63 CERTIFICATE",
@@ -52,40 +77,59 @@ export function buildRaBillPdf(bill: RaBillCascadeResult, meta: LedgerExportMeta
     `Certified By Role : ${meta.recordedByRole}   | Timestamp: ${meta.recordedAt}`,
     `Payment Gate      : ${s.paymentGateStatus}`,
     "----------------------------------------------------------------------------",
-    "IS 1200 MEASUREMENT BOOK (e-MB) LINES",
+    `IS 1200 MEASUREMENT BOOK (e-MB) LINES (${bill.entries.length} Items)`,
     "BOQ Code     | Cumul Qty | Prev Qty  | Curr Qty  | Rate (INR) | Curr Amt (INR)",
     "----------------------------------------------------------------------------",
   ];
 
-  for (const e of bill.entries.slice(0, 14)) {
+  for (const e of bill.entries) {
     const col1 = e.boqCode.slice(0, 12).padEnd(12, " ");
     const col2 = String(e.netCumulativeQty).padStart(9, " ");
     const col3 = String(e.previousQty).padStart(9, " ");
     const col4 = String(e.currentBillQty).padStart(9, " ");
-    const col5 = String(e.rateInr).padStart(10, " ");
-    const col6 = String(e.currentAmountInr).padStart(14, " ");
+    const rateVal = e.effectiveRateInr ?? e.rateInr;
+    const col5 = String(rateVal).padStart(10, " ");
+    const col6 = String(e.currentAmountInr.toFixed(2)).padStart(14, " ");
     lines.push(`${col1} | ${col2} | ${col3} | ${col4} | ${col5} | ${col6}`);
   }
 
   lines.push(
     "----------------------------------------------------------------------------",
-    "CPWD COMMERCIAL CASCADE & STATUTORY DEDUCTIONS (INR)",
-    `  Current Measured Work Done         : INR ${s.grossWorkDoneInr.toFixed(2)}`,
+    "COMMERCIAL CASCADE & STATUTORY DEDUCTIONS (INR)",
+    `  Current Measured BOQ Work Done     : INR ${s.grossWorkDoneInr.toFixed(2)}`,
+    `  Approved Extra Items (Sanctioned)  : INR ${approvedEi.toFixed(2)}${excludedEi > 0 ? ` (Excluded: INR ${excludedEi.toFixed(2)})` : ""}`,
     `  CPWD 10CA/10CC Escalation Added    : INR ${s.escalationAddedInr.toFixed(2)}`,
-    `  Gross Bill Before Tax              : INR ${s.grossBillBeforeTaxInr.toFixed(2)}`,
+    `  Gross Taxable Value Before GST     : INR ${s.grossBillBeforeTaxInr.toFixed(2)}`,
     `  GST (${s.gstPct}%)                           : INR ${s.gstInr.toFixed(2)}`,
     `  Gross Bill With GST                : INR ${s.grossBillWithGstInr.toFixed(2)}`,
-    "  --- Deductions & Active Interlocks ---",
-    `  Security Deposit Retention         : -INR ${d.securityDepositRetentionInr.toFixed(2)}`,
-    `  Income Tax TDS (Sec 194C)          : -INR ${d.incomeTaxTdsInr.toFixed(2)}`,
-    `  GST TDS (Sec 51)                   : -INR ${d.gstTdsInr.toFixed(2)}`,
-    `  BOCW Labour Cess                   : -INR ${d.labourCessInr.toFixed(2)}`,
-    `  Mobilization Advance Recovery      : -INR ${d.mobilizationAdvanceRecoveryInr.toFixed(2)}`,
-    `  NCR / Clause 42 Escrow Lien Hold   : -INR ${d.ncrEscrowHoldInr.toFixed(2)}`,
-    `  TOTAL DEDUCTIONS & HOLDS           : -INR ${d.totalDeductionsInr.toFixed(2)}`,
+    `  Secured Advance (Form 26A Non-GST) : ${fmtSignedCredit(securedAdv)}`,
+    `  Total Gross Credit Before Ded.     : INR ${grossCredit.toFixed(2)}`,
+    "  --- Deductions, Recoveries & Interlocks ---",
+    `  Security Deposit Retention         : ${fmtDeduction(d.securityDepositRetentionInr)}`,
+    `  Income Tax TDS (Sec 393(1) / 194C) : ${fmtDeduction(d.incomeTaxTdsInr)}`,
+    `  GST TDS (Sec 51)                   : ${fmtDeduction(d.gstTdsInr)}`,
+    `  BOCW Labour Cess                   : ${fmtDeduction(d.labourCessInr)}`,
+    `  Mobilization Advance Recovery      : ${fmtDeduction(d.mobilizationAdvanceRecoveryInr)}`,
+    `  Mobilization Advance Interest      : ${fmtDeduction(mobInt)}`,
+    `  Material Wastage Penal Recovery    : ${fmtDeduction(matPenal)}`,
+    `  Weighbridge Short-Delivery Debit   : ${fmtDeduction(wbDebit)}`,
+    `  Interim Ad-hoc Payment Recovery    : ${fmtDeduction(adhocRec)}`,
+    `  Statutory Compliance Hold / Rel.   : ${fmtDeduction(statHold, "Released")}`,
+    `  NCR Escrow Lien Hold / SEOR Rel.   : ${fmtDeduction(ncrHold, "SEOR Release")}`,
+    `  TOTAL DEDUCTIONS & HOLDS           : ${fmtDeduction(d.totalDeductionsInr)}`,
     "============================================================================",
     `  NET CERTIFIED RTGS PAYABLE         : INR ${s.netPayableRtgsInr.toFixed(2)}`,
-    "============================================================================",
+    "============================================================================"
+  );
+
+  if (Array.isArray(bill.auditFlags) && bill.auditFlags.length > 0) {
+    lines.push("GOVERNANCE & AUDIT FINDINGS");
+    for (const fl of bill.auditFlags.slice(0, 6)) {
+      lines.push(`  [${fl.severity.toUpperCase()}] ${fl.code}: ${fl.message.slice(0, 66)}`);
+    }
+  }
+
+  lines.push(
     "BHARATIYA SAKSHYA ADHINIYAM 2023 (BSA-63) CRYPTOGRAPHIC SEAL",
     `  Bill Payload SHA-256 : ${bill.certificateSha256}`,
     `  Parent Chain SHA-256 : ${meta.prevChainSha256}`,
@@ -93,22 +137,46 @@ export function buildRaBillPdf(bill: RaBillCascadeResult, meta: LedgerExportMeta
     `  Interlock Latency    : ${meta.interlockSummary?.causalityGateLatencyMs ?? 0} ms | Holds: ${(meta.interlockSummary?.linkedHoldIds || []).join(", ") || "NONE"}`
   );
 
-  const streamOps = [
-    "BT",
-    "/F1 9 Tf",
-    "36 800 Td",
-    "13 TL",
-    ...lines.map((ln, idx) => (idx === 0 ? `(${pdfSafe(ln)}) Tj` : `T* (${pdfSafe(ln)}) Tj`)),
-    "ET",
-  ].join("\n");
+  // Automatic multi-page PDF 1.4 pagination (62 lines per A4 page @ 8pt Courier / 12pt leading)
+  const LINES_PER_PAGE = 62;
+  const pages: string[][] = [];
+  for (let i = 0; i < lines.length; i += LINES_PER_PAGE) {
+    pages.push(lines.slice(i, i + LINES_PER_PAGE));
+  }
 
-  const streamBuf = Buffer.from(streamOps, "latin1");
+  const pageObjNums: number[] = [];
+  const pageAndStreamObjects: string[] = [];
+  pages.forEach((pageLines, idx) => {
+    const pageObjNum = 4 + idx * 2;
+    const streamObjNum = 5 + idx * 2;
+    pageObjNums.push(pageObjNum);
+
+    const footerLines =
+      pages.length > 1
+        ? [...pageLines, "", `--- Page ${idx + 1} of ${pages.length} | ${bill.raBillNumber} | BSA-63 Chain ${meta.chainSha256.slice(0, 16)} ---`]
+        : pageLines;
+
+    const streamOps = [
+      "BT",
+      "/F1 8 Tf",
+      "34 808 Td",
+      "12 TL",
+      ...footerLines.map((ln, lIdx) => (lIdx === 0 ? `(${pdfSafe(ln)}) Tj` : `T* (${pdfSafe(ln)}) Tj`)),
+      "ET",
+    ].join("\n");
+    const streamBuf = Buffer.from(streamOps, "latin1");
+
+    pageAndStreamObjects.push(
+      `${pageObjNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${streamObjNum} 0 R >>\nendobj\n`,
+      `${streamObjNum} 0 obj\n<< /Length ${streamBuf.length} >>\nstream\n${streamOps}\nendstream\nendobj\n`
+    );
+  });
+
   const objects = [
     "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n",
-    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n",
-    `5 0 obj\n<< /Length ${streamBuf.length} >>\nstream\n${streamOps}\nendstream\nendobj\n`,
+    `2 0 obj\n<< /Type /Pages /Kids [${pageObjNums.map((n) => `${n} 0 R`).join(" ")}] /Count ${pages.length} >>\nendobj\n`,
+    "3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>\nendobj\n",
+    ...pageAndStreamObjects,
   ];
 
   const chunks: Buffer[] = [Buffer.from("%PDF-1.4\n", "latin1")];
@@ -223,11 +291,22 @@ export function buildRaBillXlsx(bill: RaBillCascadeResult, meta: LedgerExportMet
   const s = bill.summary;
   const d = s.deductions;
 
+  const approvedEi = round2(s.approvedExtraItemsInr ?? 0);
+  const securedAdv = round2(s.securedAdvanceNetInr ?? 0);
+  const grossCredit = round2(s.grossCreditBeforeRecoveriesInr ?? s.grossBillWithGstInr + securedAdv);
+
+  const mobInt = round2(d.mobilizationInterestInr ?? 0);
+  const matPenal = round2(d.materialPenalRecoveryInr ?? 0);
+  const wbDebit = round2(d.weighbridgeDebitNoteInr ?? 0);
+  const adhocRec = round2(d.adhocPaymentRecoveryInr ?? 0);
+  const statHold = round2(d.statutoryHoldNetInr ?? 0);
+  const ncrHold = round2(d.ncrEscrowHoldInr ?? 0);
+
   const rows: Array<Array<string | number>> = [
     ["Quadillar LiveView — Certified IS 1200 e-MB & RA Bill", bill.raBillNumber, meta.projectId, meta.recordedAt],
     ["BSA-63 Chain SHA-256", meta.chainSha256, "Payment Gate", s.paymentGateStatus],
     [],
-    ["BOQ Code", "Description", "Unit", "Nos", "L(m)", "B(m)", "D(m)", "Deduct", "Cumul Qty", "Prev Qty", "Curr Qty", "Rate (INR)", "Curr Amt (INR)"],
+    ["BOQ Code", "Description", "Unit", "Nos", "L(m)", "B(m)", "D(m)", "Deduct", "Cumul Qty", "Prev Qty", "Curr Qty", "Eff Rate (INR)", "Curr Amt (INR)"],
     ...bill.entries.map((e) => [
       e.boqCode,
       e.description,
@@ -240,21 +319,31 @@ export function buildRaBillXlsx(bill: RaBillCascadeResult, meta: LedgerExportMet
       e.netCumulativeQty,
       e.previousQty,
       e.currentBillQty,
-      e.rateInr,
+      e.effectiveRateInr ?? e.rateInr,
       e.currentAmountInr,
     ]),
     [],
     ["SUMMARY LINE", "AMOUNT (INR)"],
-    ["Current Work Done", s.grossWorkDoneInr],
+    ["Current BOQ Work Done", s.grossWorkDoneInr],
+    ["Approved Extra Items (Sanctioned)", approvedEi],
     ["CPWD 10CA/10CC Escalation Added", s.escalationAddedInr],
-    ["GST", s.gstInr],
+    ["Gross Taxable Value Before GST", s.grossBillBeforeTaxInr],
+    [`GST (${s.gstPct}%)`, s.gstInr],
     ["Gross Bill With GST", s.grossBillWithGstInr],
+    ["Secured Advance Movement (Form 26A, Non-GST)", securedAdv],
+    ["Total Gross Credit Before Recoveries", grossCredit],
     ["Security Deposit Retention", -d.securityDepositRetentionInr],
-    ["Income Tax TDS (Sec 194C)", -d.incomeTaxTdsInr],
+    ["Income Tax TDS (Sec 393(1) / 194C)", -d.incomeTaxTdsInr],
     ["GST TDS (Sec 51)", -d.gstTdsInr],
     ["BOCW Labour Cess", -d.labourCessInr],
-    ["Mobilization Advance Recovery", -d.mobilizationAdvanceRecoveryInr],
-    ["NCR / Clause 42 Escrow Lien Hold", -d.ncrEscrowHoldInr],
+    ["Mobilization Advance Principal Recovery", -d.mobilizationAdvanceRecoveryInr],
+    ["Mobilization Advance Simple Interest", -mobInt],
+    ["Material Wastage Penal Recovery", -matPenal],
+    ["Weighbridge Short-Delivery Debit Note", -wbDebit],
+    ["Interim Ad-hoc Payment Recovery", -adhocRec],
+    ["Statutory Compliance Hold / (+Release)", -statHold],
+    ["NCR Escrow Lien Hold / (+SEOR Release)", -ncrHold],
+    ["TOTAL DEDUCTIONS & HOLDS (NET)", -d.totalDeductionsInr],
     ["NET CERTIFIED RTGS PAYABLE", s.netPayableRtgsInr],
   ];
 
@@ -282,7 +371,7 @@ export function buildRaBillXlsx(bill: RaBillCascadeResult, meta: LedgerExportMet
 }
 
 // ---------------------------------------------------------------------------
-// 3. Balanced Tally Prime XML Journal Voucher (Debits === Credits)
+// 3. Balanced Tally Prime XML Journal Voucher (Debits === Credits for V1 & V2)
 // ---------------------------------------------------------------------------
 export function buildRaBillTallyXml(
   bill: RaBillCascadeResult,
@@ -291,8 +380,17 @@ export function buildRaBillTallyXml(
   const s = bill.summary;
   const d = s.deductions;
   const voucherDate = meta.recordedAt.slice(0, 10).replace(/-/g, "");
-  const cgst = round2(s.gstInr / 2);
-  const sgst = round2(s.gstInr - cgst);
+  const cgst = round2(s.cgstInr ?? s.gstInr / 2);
+  const sgst = round2(s.sgstInr ?? s.gstInr - cgst);
+
+  const securedAdv = round2(s.securedAdvanceNetInr ?? 0);
+  const grossCredit = round2(s.grossCreditBeforeRecoveriesInr ?? s.grossBillWithGstInr + securedAdv);
+  const mobInt = round2(d.mobilizationInterestInr ?? 0);
+  const matPenal = round2(d.materialPenalRecoveryInr ?? 0);
+  const wbDebit = round2(d.weighbridgeDebitNoteInr ?? 0);
+  const adhocRec = round2(d.adhocPaymentRecoveryInr ?? 0);
+  const statHold = round2(d.statutoryHoldNetInr ?? 0);
+  const ncrHold = round2(d.ncrEscrowHoldInr ?? 0);
 
   const ledgerEntries: Array<{ ledgerName: string; isDebit: boolean; amount: number }> = [
     { ledgerName: `EPC Work Done Expense - ${meta.projectId}`, isDebit: true, amount: s.grossBillBeforeTaxInr },
@@ -300,7 +398,27 @@ export function buildRaBillTallyXml(
     { ledgerName: "Input SGST Receivable", isDebit: true, amount: sgst },
   ];
 
-  const excessRecovery = round2(Math.max(0, d.totalDeductionsInr - s.grossBillWithGstInr));
+  // Secured Advance (Form 26A): +Paid is Debit (Asset), -Recovered is Credit
+  if (securedAdv > 0) {
+    ledgerEntries.push({ ledgerName: "Secured Advance Paid (Material at Site)", isDebit: true, amount: securedAdv });
+  } else if (securedAdv < 0) {
+    ledgerEntries.push({ ledgerName: "Secured Advance Recovery (Material at Site)", isDebit: false, amount: Math.abs(securedAdv) });
+  }
+
+  // Statutory & NCR Holds: +Hold is Credit (Liability), -Release is Debit (Liability Reversal)
+  if (statHold < 0) {
+    ledgerEntries.push({ ledgerName: "Statutory Compliance Hold Suspense", isDebit: true, amount: Math.abs(statHold) });
+  } else if (statHold > 0) {
+    ledgerEntries.push({ ledgerName: "Statutory Compliance Hold Suspense", isDebit: false, amount: statHold });
+  }
+
+  if (ncrHold < 0) {
+    ledgerEntries.push({ ledgerName: "NCR and Clause 42 Escrow Hold Suspense", isDebit: true, amount: Math.abs(ncrHold) });
+  } else if (ncrHold > 0) {
+    ledgerEntries.push({ ledgerName: "NCR and Clause 42 Escrow Hold Suspense", isDebit: false, amount: ncrHold });
+  }
+
+  const excessRecovery = round2(Math.max(0, d.totalDeductionsInr - grossCredit));
   if (excessRecovery > 0) {
     ledgerEntries.push({
       ledgerName: "Contractor Excess Recovery Receivable",
@@ -315,7 +433,10 @@ export function buildRaBillTallyXml(
     { ledgerName: "GST TDS Payable u/s 51", isDebit: false, amount: d.gstTdsInr },
     { ledgerName: "BOCW Labour Cess Payable", isDebit: false, amount: d.labourCessInr },
     { ledgerName: "Mobilization Advance Recovery", isDebit: false, amount: d.mobilizationAdvanceRecoveryInr },
-    { ledgerName: "NCR and Clause 42 Escrow Hold Suspense", isDebit: false, amount: d.ncrEscrowHoldInr },
+    { ledgerName: "Mobilization Advance Interest Income", isDebit: false, amount: mobInt },
+    { ledgerName: "Material Wastage Penal Recovery", isDebit: false, amount: matPenal },
+    { ledgerName: "Weighbridge Short-Delivery Debit Note", isDebit: false, amount: wbDebit },
+    { ledgerName: "Interim Ad-hoc Payment Adjustment", isDebit: false, amount: adhocRec },
     { ledgerName: `Contractor Sundry Creditor - ${bill.raBillNumber}`, isDebit: false, amount: s.netPayableRtgsInr }
   );
 

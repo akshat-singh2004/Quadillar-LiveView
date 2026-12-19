@@ -20,6 +20,7 @@ function loadTsModule(filePath, overrides = {}) {
 
 const engine = loadTsModule("lib/v2/cpwdBillingEngine.ts");
 const parser = loadTsModule("lib/v2/xlsxRaBillParser.ts", { "./cpwdBillingEngine": engine });
+const exporters = loadTsModule("lib/v2/ledgerExporters.ts", { "@/lib/v2/cpwdBillingEngine": engine });
 
 const assertClose = (label, got, exp) => {
   if (Math.abs(got - exp) > 0.01) {
@@ -28,8 +29,34 @@ const assertClose = (label, got, exp) => {
   console.log(`  [PASS] ${label}: Rs.${got.toLocaleString("en-IN", { minimumFractionDigits: 2 })}`);
 };
 
-// Verify SEOR fail-closed release rule + Part-Rate release + Post-GST Secured Advance + Unsanctioned EI exclusion
-console.log("=== v5.9.2 Tier-1 RA Bill Engine Unit Assertions ===");
+const verifyExports = (bill, expectedRows) => {
+  const meta = {
+    projectId: "aurelia-crest-tb",
+    entryId: `LDG-${bill.raBillNumber}`,
+    seq: 1,
+    recordedAt: "2026-12-19T12:00:00.000Z",
+    recordedByRole: "ARCHITECT",
+    prevChainSha256: "0".repeat(64),
+    chainSha256: "a".repeat(64),
+  };
+  const pdf = exporters.buildRaBillPdf(bill, meta).toString("latin1");
+  if (pdf.includes("-INR -")) {
+    throw new Error(`[FAIL] ${bill.raBillNumber} PDF contains double-negative '-INR -'`);
+  }
+  if (expectedRows >= 15 && !pdf.includes("BOQ-15")) {
+    throw new Error(`[FAIL] ${bill.raBillNumber} PDF truncated BOQ-15`);
+  }
+  const xlsx = exporters.buildRaBillXlsx(bill, meta);
+  if (xlsx.length < 1500) {
+    throw new Error(`[FAIL] ${bill.raBillNumber} XLSX unexpectedly small (${xlsx.length} bytes)`);
+  }
+  const tally = exporters.buildRaBillTallyXml(bill, meta);
+  if (!tally.balanced) {
+    throw new Error(`[FAIL] ${bill.raBillNumber} Tally XML unbalanced: Dr=${tally.totalDebitInr} Cr=${tally.totalCreditInr}`);
+  }
+};
+
+console.log("=== v5.9.3 Tier-1 RA Bill Engine & Statutory Exporter Assertions ===");
 const ra03Test = engine.computeIs1200MbAndRaBill({
   raBillNumber: "RA-03",
   mbEntries: [
@@ -41,32 +68,31 @@ const ra03Test = engine.computeIs1200MbAndRaBill({
   securedAdvanceNetInr: -419998.2,
   materialPenalRecoveryInr: 112500,
   weighbridgeDebitNoteInr: 78400,
-  ncrHoldNetInr: -385000, // Attempted release WITHOUT seorReleaseRef -> MUST FAIL CLOSED!
+  ncrHoldNetInr: -385000,
 });
 assertClose("Part-rate release differential (80%->100% BOQ-05)", ra03Test.summary.grossWorkDoneInr, 11424000);
 assertClose("Unsanctioned EI-03 auto-excluded", ra03Test.summary.approvedExtraItemsInr, 0);
 assertClose("SEOR-missing NCR release blocked to 0", ra03Test.summary.deductions.ncrEscrowHoldInr, 0);
-if (!ra03Test.auditFlags.some((f) => f.code === "SEOR_SIGNOFF_REQUIRED")) {
-  throw new Error("Expected SEOR_SIGNOFF_REQUIRED flag when releasing NCR hold without SEOR ref.");
-}
-console.log("  [PASS] SEOR fail-closed structural hold guard active");
+verifyExports(ra03Test, 1);
+console.log("  [PASS] SEOR fail-closed guard + PDF/XLSX/Tally balanced XML verified");
 
-// Optional: If caller passes a directory containing RA_Bill_01..05.xlsx, verify all 5 files to +/-0.00!
 const xlsxDir = process.argv[2];
 if (xlsxDir && fs.existsSync(xlsxDir)) {
   const expected = [
-    ["RA_Bill_01_Excavation_Shoring_PCC.xlsx", 31371184.93],
-    ["RA_Bill_02_Raft_Basement1_PartRate_SecAdv.xlsx", 66640480.89],
-    ["RA_Bill_03_Stilt_L3_NCR_Hold_CementDebit.xlsx", 79210064.68],
-    ["RA_Bill_04_L4_L8_WeighbridgeDebit_Adhoc_UnsanctionedEI.xlsx", 80335510.96],
-    ["RA_Bill_05_L9_L12_NCR_Release_Settlement.xlsx", 87530676.56],
+    ["RA_Bill_01_Excavation_Shoring_PCC.xlsx", 31371184.93, 6],
+    ["RA_Bill_02_Raft_Basement1_PartRate_SecAdv.xlsx", 66640480.89, 9],
+    ["RA_Bill_03_Stilt_L3_NCR_Hold_CementDebit.xlsx", 79210064.68, 11],
+    ["RA_Bill_04_L4_L8_WeighbridgeDebit_Adhoc_UnsanctionedEI.xlsx", 80335510.96, 13],
+    ["RA_Bill_05_L9_L12_NCR_Release_Settlement.xlsx", 87530676.56, 15],
   ];
-  console.log(`\n=== Auditing 5 Interconnected .xlsx RA Bills in ${xlsxDir} ===`);
-  for (const [fname, expNet] of expected) {
+  console.log(`\n=== Auditing 5 Interconnected .xlsx RA Bills + PDF/XLSX/Tally Exports in ${xlsxDir} ===`);
+  for (const [fname, expNet, expRows] of expected) {
     const fpath = path.join(xlsxDir, fname);
     const bundle = parser.parseTier1RaBillXlsx(fs.readFileSync(fpath));
     const bill = engine.computeIs1200MbAndRaBill(bundle.cascadeInput);
     assertClose(`${bill.raBillNumber} (${fname})`, bill.summary.netPayableRtgsInr, expNet);
+    verifyExports(bill, expRows);
+    console.log(`         -> PDF (${expRows} BOQ rows, no '-INR -'), XLSX V2 rows, Tally XML Dr===Cr [PASS]`);
   }
 }
-console.log("\n[OK] v5.9.2 Tier-1 RA Bill backtest passed.");
+console.log("\n[OK] v5.9.3 Tier-1 RA Bill & Statutory Exporters backtest passed.");

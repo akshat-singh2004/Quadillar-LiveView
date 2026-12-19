@@ -239,10 +239,16 @@ export function XlsxRaBillImporter() {
                   Excel (.xlsx)
                 </a>
                 <a
-                  href={`/api/v2/project-ledger/export?entryId=${encodeURIComponent(persistedId)}&format=bsa63-zip`}
+                  href={`/api/v2/project-ledger/export?entryId=${encodeURIComponent(persistedId)}&format=tally-xml`}
                   className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-zinc-100"
                 >
-                  BSA-63 ZIP
+                  Tally XML
+                </a>
+                <a
+                  href="/api/v2/project-ledger/dossier"
+                  className="px-3 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/30 text-emerald-200 font-semibold"
+                >
+                  BSA-63 Dossier (.zip)
                 </a>
               </div>
             )}
