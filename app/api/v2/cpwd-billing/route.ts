@@ -9,6 +9,7 @@ import {
   type Clause10CcInput,
   type RaBillCascadeInput,
 } from "@/lib/v2/cpwdBillingEngine";
+import { parseTier1RaBillXlsx } from "@/lib/v2/xlsxRaBillParser";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,6 +38,37 @@ export async function POST(req: NextRequest) {
       },
       { status: 403 }
     );
+  }
+
+  const contentType = req.headers.get("content-type") || "";
+  if (contentType.includes("multipart/form-data")) {
+    try {
+      const form = await req.formData();
+      const file = form.get("file");
+      if (!(file instanceof File)) {
+        return NextResponse.json({ ok: false, error: "Upload a valid .xlsx file under form field 'file'." }, { status: 400 });
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        return NextResponse.json({ ok: false, error: "Excel workbook exceeds 15 MB limit." }, { status: 413 });
+      }
+      const buf = Buffer.from(await file.arrayBuffer());
+      const parsedBundle = parseTier1RaBillXlsx(buf);
+      const bill = computeIs1200MbAndRaBill(parsedBundle.cascadeInput);
+      return NextResponse.json({
+        ok: true,
+        projectId: session.projectId,
+        certifiedByRole: session.role,
+        fileName: file.name,
+        metadata: parsedBundle.metadata,
+        cascadeInput: parsedBundle.cascadeInput,
+        bill,
+      });
+    } catch (err) {
+      return NextResponse.json(
+        { ok: false, error: err instanceof Error ? err.message : "Failed to parse Excel RA Bill." },
+        { status: 400 }
+      );
+    }
   }
 
   const parsed = await parseJsonObject(req);
@@ -78,7 +110,7 @@ export async function POST(req: NextRequest) {
     }
 
     return NextResponse.json(
-      { ok: false, error: "Unsupported action. Use 'ESCALATION' or 'RA_BILL'." },
+      { ok: false, error: "Unsupported action. Use 'ESCALATION', 'RA_BILL', or upload multipart .xlsx." },
       { status: 400 }
     );
   } catch (err) {

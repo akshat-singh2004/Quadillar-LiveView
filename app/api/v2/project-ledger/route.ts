@@ -204,17 +204,34 @@ export async function POST(req: NextRequest) {
       const enforcedLienInr = Math.max(requestedNcrHoldInr, autoDetectedLienInr);
       const autoLienApplied = autoDetectedLienInr > 0 && enforcedLienInr >= autoDetectedLienInr;
 
+      const hasSignedNcr = typeof parsed.data.ncrHoldNetInr === "number";
       const calcInput: RaBillCascadeInput = {
         raBillNumber: String(parsed.data.raBillNumber || `RA-BILL-${String(snapshot.entryCount + 1).padStart(2, "0")}`),
         mbEntries: hydratedEntries,
+        extraItems: Array.isArray(parsed.data.extraItems) ? (parsed.data.extraItems as RaBillCascadeInput["extraItems"]) : undefined,
         escalationAddedInr: Number(parsed.data.escalationAddedInr) || 0,
         gstPct: typeof parsed.data.gstPct === "number" ? parsed.data.gstPct : 18,
+        securedAdvanceNetInr: Number(parsed.data.securedAdvanceNetInr) || 0,
         retentionPct: typeof parsed.data.retentionPct === "number" ? parsed.data.retentionPct : 5,
+        retentionCapInr: typeof parsed.data.retentionCapInr === "number" ? parsed.data.retentionCapInr : undefined,
+        previousRetentionCumulativeInr: Number(parsed.data.previousRetentionCumulativeInr) || 0,
         tdsPct: typeof parsed.data.tdsPct === "number" ? parsed.data.tdsPct : 2,
         gstTdsPct: typeof parsed.data.gstTdsPct === "number" ? parsed.data.gstTdsPct : 0,
         labourCessPct: typeof parsed.data.labourCessPct === "number" ? parsed.data.labourCessPct : 1,
         mobilizationRecoveryInr: Number(parsed.data.mobilizationRecoveryInr) || 0,
+        mobilizationInterestInr: Number(parsed.data.mobilizationInterestInr) || 0,
+        materialPenalRecoveryInr: Number(parsed.data.materialPenalRecoveryInr) || 0,
+        weighbridgeDebitNoteInr: Number(parsed.data.weighbridgeDebitNoteInr) || 0,
+        weighbridgeDebitRef: typeof parsed.data.weighbridgeDebitRef === "string" ? parsed.data.weighbridgeDebitRef : undefined,
+        adhocPaymentRecoveryInr: Number(parsed.data.adhocPaymentRecoveryInr) || 0,
+        statutoryHoldNetInr: Number(parsed.data.statutoryHoldNetInr) || 0,
         ncrHoldInr: enforcedLienInr,
+        ncrHoldNetInr: hasSignedNcr
+          ? autoDetectedLienInr > 0 && !parsed.data.seorReleaseRef
+            ? Math.max(Number(parsed.data.ncrHoldNetInr), autoDetectedLienInr)
+            : Number(parsed.data.ncrHoldNetInr)
+          : undefined,
+        seorReleaseRef: typeof parsed.data.seorReleaseRef === "string" ? parsed.data.seorReleaseRef : undefined,
       };
 
       const bill = computeIs1200MbAndRaBill(calcInput);

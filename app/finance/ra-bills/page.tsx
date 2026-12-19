@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowLeft, FileText, Receipt, TrendingUp } from "lucide-react";
+import { XlsxRaBillImporter } from "@/components/finance/XlsxRaBillImporter";
 
 export default function ZeroGhostRaBillsPage() {
   return (
@@ -17,7 +18,7 @@ export default function ZeroGhostRaBillsPage() {
             Running Account (RA) Bills & Escrow Certification
           </h1>
           <p className="text-xs text-zinc-400">
-            No sample invoices or placeholder contractor ledgers. Certify live IS 1200 measurements or CPWD 10CA/10CC escalations directly into BSA-63 hashed RA Bills.
+            Audit existing Tier-1 Excel RA Bills directly or certify live IS 1200 measurements into BSA-63 hashed payment certificates.
           </p>
         </div>
         <Link href="/console" className="min-h-[42px] px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5 shrink-0">
@@ -25,13 +26,15 @@ export default function ZeroGhostRaBillsPage() {
         </Link>
       </div>
 
+      <XlsxRaBillImporter />
+
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Link href="/finance/measurement-book" className="rounded-3xl bg-zinc-900/75 hover:bg-zinc-900 border border-white/10 p-5 space-y-2 transition">
           <div className="text-sm font-semibold text-white flex items-center gap-2">
             <FileText className="w-4 h-4 text-sky-400" /> Open IS 1200 e-MB & RA Bill Certifier
           </div>
           <p className="text-xs text-zinc-400">
-            Measure L × B × D quantities, apply previous bill deductions, GST, Retention, Sec. 194C TDS, BOCW Cess, and NCR escrow withholding liens.
+            Measure L × B × D quantities, apply previous bill deductions, GST, Retention, Sec. 393(1) / 194C TDS, BOCW Cess, and NCR escrow withholding liens.
           </p>
         </Link>
 

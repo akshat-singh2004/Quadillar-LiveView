@@ -16,6 +16,15 @@ import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 
 const SHIPPED_RELEASES = [
   {
+    version: "v5.9.2",
+    tag: "STABLE • LIVE",
+    title: "Tier-1 RA Bill Parity Engine & Zero-Friction Excel (.xlsx) Importer",
+    items: [
+      "Upgraded IS 1200 / CPWA Form 26 billing engine with part-rate differential releases, non-GST Form 26A secured advances, retention caps, mobilization interest, unsanctioned extra-item auto-exclusion, cement/steel wastage penal recovery, weighbridge short-delivery debits, and SEOR-only structural NCR hold releases.",
+      "Added zero-dependency .xlsx RA Bill importer directly on /finance/ra-bills so PMCs, QSs, and LIEs can audit Excel bills on Day 1 without BIM/GFC gating.",
+    ],
+  },
+  {
     version: "v5.9.1",
     tag: "STABLE • LIVE",
     title: "Canonical Production Schema Binding for All 8 Reconciliation Grid Shards",

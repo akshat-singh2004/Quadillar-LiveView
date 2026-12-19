@@ -17,7 +17,7 @@ export interface Clause10CaItemResult extends Clause10CaItemInput {
 
 export interface Clause10CcInput {
   workValueInr: number;
-  effectiveFactor?: number; // Default 0.85 per CPWD GCC Clause 10CC
+  effectiveFactor?: number;
   materialPct: number;
   materialBaseIndex: number;
   materialCurrentIndex: number;
@@ -61,6 +61,10 @@ export interface MbLineInput {
   depthM?: number;
   deductionQty?: number;
   previousBilledQty?: number;
+  previousAmountInr?: number;
+  contractQty?: number;
+  partRatePct?: number; // 0..100 (default 100)
+  measurementMode?: "CUMULATIVE" | "INCREMENTAL";
   rateInr: number;
 }
 
@@ -69,44 +73,98 @@ export interface ComputedMbLine extends MbLineInput {
   netCumulativeQty: number;
   previousQty: number;
   currentBillQty: number;
+  effectiveRateInr: number;
+  boqUtilizationPct: number | null;
+  isBoqOverrun: boolean;
   cumulativeAmountInr: number;
   previousAmountInr: number;
   currentAmountInr: number;
 }
 
+export interface ExtraItemInput {
+  code: string;
+  description: string;
+  unit: string;
+  rateInr: number;
+  previousQty: number;
+  currentQty: number;
+  tsRef?: string;
+  status: "APPROVED" | "REJECTED_NO_TS" | "PENDING_TS" | string;
+}
+
+export interface ComputedExtraItem extends ExtraItemInput {
+  cumulativeQty: number;
+  previousAmountInr: number;
+  currentAmountInr: number;
+  cumulativeAmountInr: number;
+  excludedAmountInr: number;
+}
+
+export interface RaBillAuditFlag {
+  code: string;
+  severity: "info" | "warn" | "critical";
+  message: string;
+  amountInr?: number;
+}
+
 export interface RaBillCascadeInput {
   raBillNumber?: string;
   mbEntries: MbLineInput[];
+  extraItems?: ExtraItemInput[];
   escalationAddedInr?: number;
   gstPct?: number;
+  securedAdvanceNetInr?: number; // Post-GST non-taxable advance (+Pay / -Recovery)
   retentionPct?: number;
+  retentionCapInr?: number;
+  previousRetentionCumulativeInr?: number;
   tdsPct?: number;
   gstTdsPct?: number;
   labourCessPct?: number;
   mobilizationRecoveryInr?: number;
-  ncrHoldInr?: number;
+  mobilizationInterestInr?: number;
+  materialPenalRecoveryInr?: number;
+  weighbridgeDebitNoteInr?: number;
+  weighbridgeDebitRef?: string;
+  adhocPaymentRecoveryInr?: number;
+  statutoryHoldNetInr?: number; // +Hold / -Release
+  ncrHoldInr?: number;          // Legacy V1 positive-only field
+  ncrHoldNetInr?: number;       // V2 signed field (+Hold / -SEOR Release)
+  seorReleaseRef?: string;      // Mandatory reference whenever ncrHoldNetInr < 0
 }
 
 export interface RaBillCascadeResult {
-  engine: "QUADILLAR_IS1200_MB_RABILL_V1";
-  standards: ["IS 1200 (Parts 1-28)", "CPWD GCC Clause 7/8/9", "Income Tax Sec 194C", "BOCW Cess Act"];
+  engine: "QUADILLAR_IS1200_MB_RABILL_V2";
+  standards: string[];
   raBillNumber: string;
   entries: ComputedMbLine[];
+  extraItems: ComputedExtraItem[];
+  auditFlags: RaBillAuditFlag[];
   summary: {
     cumulativeWorkDoneInr: number;
     previousBilledWorkInr: number;
     grossWorkDoneInr: number;
+    approvedExtraItemsInr: number;
+    excludedExtraItemsInr: number;
     escalationAddedInr: number;
     grossBillBeforeTaxInr: number;
     gstPct: number;
+    cgstInr: number;
+    sgstInr: number;
     gstInr: number;
     grossBillWithGstInr: number;
+    securedAdvanceNetInr: number;
+    grossCreditBeforeRecoveriesInr: number;
     deductions: {
       securityDepositRetentionInr: number;
       incomeTaxTdsInr: number;
       gstTdsInr: number;
       labourCessInr: number;
       mobilizationAdvanceRecoveryInr: number;
+      mobilizationInterestInr: number;
+      materialPenalRecoveryInr: number;
+      weighbridgeDebitNoteInr: number;
+      adhocPaymentRecoveryInr: number;
+      statutoryHoldNetInr: number;
       ncrEscrowHoldInr: number;
       totalDeductionsInr: number;
     };
@@ -226,6 +284,8 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
     throw new Error("Provide at least one IS 1200 Measurement Book entry under 'mbEntries[]'.");
   }
 
+  const auditFlags: RaBillAuditFlag[] = [];
+
   const entries: ComputedMbLine[] = rawLines.map((line, idx) => {
     const nos = Math.max(0, Number(line.nos) || 0);
     const L = line.lengthM !== undefined && line.lengthM !== null && Number(line.lengthM) > 0 ? Number(line.lengthM) : 1;
@@ -234,13 +294,49 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
     const ded = Math.max(0, Number(line.deductionQty) || 0);
     const prevQty = round3(Math.max(0, Number(line.previousBilledQty) || 0));
     const rate = Math.max(0, Number(line.rateInr) || 0);
+    const partRatePct =
+      typeof line.partRatePct === "number" && Number.isFinite(line.partRatePct)
+        ? Math.max(0, Math.min(100, line.partRatePct))
+        : 100;
+    const effectiveRateInr = round2(rate * (partRatePct / 100));
+    const mode = line.measurementMode === "INCREMENTAL" ? "INCREMENTAL" : "CUMULATIVE";
 
     const grossQty = round3(nos * L * B * D);
-    const netCumulativeQty = round3(Math.max(0, grossQty - ded));
-    const currentBillQty = round3(Math.max(0, netCumulativeQty - prevQty));
+    const netMeasured = round3(Math.max(0, grossQty - ded));
+    const netCumulativeQty = mode === "INCREMENTAL" ? round3(prevQty + netMeasured) : netMeasured;
+    const currentBillQty = mode === "INCREMENTAL" ? netMeasured : round3(Math.max(0, netCumulativeQty - prevQty));
+
+    const cumulativeAmountInr = round2(netCumulativeQty * effectiveRateInr);
+    const previousAmountInr =
+      typeof line.previousAmountInr === "number" && Number.isFinite(line.previousAmountInr)
+        ? round2(line.previousAmountInr)
+        : round2(prevQty * effectiveRateInr);
+    const currentAmountInr = round2(cumulativeAmountInr - previousAmountInr);
+
+    const contractQty = typeof line.contractQty === "number" && line.contractQty > 0 ? line.contractQty : undefined;
+    const boqUtilizationPct = contractQty ? round2((netCumulativeQty / contractQty) * 100) : null;
+    const isBoqOverrun = Boolean(contractQty && netCumulativeQty > contractQty + 0.001);
+    const boqCode = String(line.boqCode || `BOQ-${idx + 1}`).trim();
+
+    if (isBoqOverrun && contractQty) {
+      auditFlags.push({
+        code: "BOQ_QUANTITY_OVERRUN",
+        severity: "warn",
+        message: `${boqCode} cumulative qty (${netCumulativeQty}) exceeds contract BOQ (${contractQty}) at ${boqUtilizationPct}% — Variation Order required.`,
+      });
+    }
+    if (partRatePct < 100 && netCumulativeQty > 0) {
+      const withheld = round2(netCumulativeQty * rate - cumulativeAmountInr);
+      auditFlags.push({
+        code: "PART_RATE_WITHHELD",
+        severity: "info",
+        message: `${boqCode} billed at ${partRatePct}% part-rate (₹${withheld.toLocaleString("en-IN")} withheld pending test/clearance).`,
+        amountInr: withheld,
+      });
+    }
 
     return {
-      boqCode: String(line.boqCode || `BOQ-${idx + 1}`).trim(),
+      boqCode,
       description: String(line.description || `Measured Item ${idx + 1}`).trim(),
       unit: String(line.unit || "cum").trim(),
       nos,
@@ -249,22 +345,68 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
       depthM: D,
       deductionQty: ded,
       previousBilledQty: prevQty,
+      contractQty,
+      partRatePct,
+      measurementMode: mode,
       rateInr: round2(rate),
+      effectiveRateInr,
       grossQty,
       netCumulativeQty,
       previousQty: prevQty,
       currentBillQty,
-      cumulativeAmountInr: round2(netCumulativeQty * rate),
-      previousAmountInr: round2(prevQty * rate),
-      currentAmountInr: round2(currentBillQty * rate),
+      boqUtilizationPct,
+      isBoqOverrun,
+      cumulativeAmountInr,
+      previousAmountInr,
+      currentAmountInr,
+    };
+  });
+
+  const extraItems: ComputedExtraItem[] = (Array.isArray(input.extraItems) ? input.extraItems : []).map((ei) => {
+    const rate = Math.max(0, Number(ei.rateInr) || 0);
+    const prevQ = Math.max(0, Number(ei.previousQty) || 0);
+    const curQ = Math.max(0, Number(ei.currentQty) || 0);
+    const cumQ = round3(prevQ + curQ);
+    const status = String(ei.status || "PENDING_TS").trim().toUpperCase();
+    const approved = status === "APPROVED";
+    const prevAmt = approved ? round2(prevQ * rate) : 0;
+    const cumAmt = approved ? round2(cumQ * rate) : 0;
+    const curAmt = approved ? round2(cumAmt - prevAmt) : 0;
+    const excludedAmt = approved ? 0 : round2(curQ * rate);
+
+    if (!approved && excludedAmt > 0) {
+      auditFlags.push({
+        code: "UNSANCTIONED_EXTRA_ITEM_EXCLUDED",
+        severity: "warn",
+        message: `Extra Item ${ei.code} (${status}, TS: ${ei.tsRef || "NONE"}) auto-excluded from certified payment (₹${excludedAmt.toLocaleString("en-IN")}).`,
+        amountInr: excludedAmt,
+      });
+    }
+
+    return {
+      code: String(ei.code || "EI").trim(),
+      description: String(ei.description || "Extra Item").trim(),
+      unit: String(ei.unit || "LS").trim(),
+      rateInr: round2(rate),
+      previousQty: prevQ,
+      currentQty: curQ,
+      cumulativeQty: cumQ,
+      tsRef: ei.tsRef,
+      status,
+      previousAmountInr: prevAmt,
+      currentAmountInr: curAmt,
+      cumulativeAmountInr: cumAmt,
+      excludedAmountInr: excludedAmt,
     };
   });
 
   const cumulativeWorkDoneInr = round2(entries.reduce((s, e) => s + e.cumulativeAmountInr, 0));
   const previousBilledWorkInr = round2(entries.reduce((s, e) => s + e.previousAmountInr, 0));
   const grossWorkDoneInr = round2(entries.reduce((s, e) => s + e.currentAmountInr, 0));
+  const approvedExtraItemsInr = round2(extraItems.reduce((s, e) => s + e.currentAmountInr, 0));
+  const excludedExtraItemsInr = round2(extraItems.reduce((s, e) => s + e.excludedAmountInr, 0));
   const escalationAddedInr = round2(Number(input.escalationAddedInr) || 0);
-  const grossBillBeforeTaxInr = round2(Math.max(0, grossWorkDoneInr + escalationAddedInr));
+  const grossBillBeforeTaxInr = round2(Math.max(0, grossWorkDoneInr + approvedExtraItemsInr + escalationAddedInr));
 
   const gstPct = typeof input.gstPct === "number" && Number.isFinite(input.gstPct) ? Math.max(0, input.gstPct) : 18;
   const retentionPct =
@@ -275,15 +417,80 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
   const labourCessPct =
     typeof input.labourCessPct === "number" && Number.isFinite(input.labourCessPct) ? Math.max(0, input.labourCessPct) : 1;
 
-  const gstInr = round2(grossBillBeforeTaxInr * (gstPct / 100));
+  const cgstInr = round2(grossBillBeforeTaxInr * (gstPct / 200));
+  const sgstInr = round2(grossBillBeforeTaxInr * (gstPct / 200));
+  const gstInr = round2(cgstInr + sgstInr);
   const grossBillWithGstInr = round2(grossBillBeforeTaxInr + gstInr);
 
-  const securityDepositRetentionInr = round2(grossBillBeforeTaxInr * (retentionPct / 100));
+  // Post-GST Non-Taxable Secured Advance (Form 26A)
+  const securedAdvanceNetInr = round2(Number(input.securedAdvanceNetInr) || 0);
+  const grossCreditBeforeRecoveriesInr = round2(grossBillWithGstInr + securedAdvanceNetInr);
+
+  const rawRetention = round2(grossBillBeforeTaxInr * (retentionPct / 100));
+  const prevRetCum = round2(Math.max(0, Number(input.previousRetentionCumulativeInr) || 0));
+  const retentionCap = typeof input.retentionCapInr === "number" && input.retentionCapInr > 0 ? input.retentionCapInr : Infinity;
+  const securityDepositRetentionInr = round2(Math.max(0, Math.min(retentionCap - prevRetCum, rawRetention)));
+
   const incomeTaxTdsInr = round2(grossBillBeforeTaxInr * (tdsPct / 100));
   const gstTdsInr = round2(grossBillBeforeTaxInr * (gstTdsPct / 100));
   const labourCessInr = round2(grossBillBeforeTaxInr * (labourCessPct / 100));
   const mobilizationAdvanceRecoveryInr = round2(Math.max(0, Number(input.mobilizationRecoveryInr) || 0));
-  const ncrEscrowHoldInr = round2(Math.max(0, Number(input.ncrHoldInr) || 0));
+  const mobilizationInterestInr = round2(Math.max(0, Number(input.mobilizationInterestInr) || 0));
+  const materialPenalRecoveryInr = round2(Math.max(0, Number(input.materialPenalRecoveryInr) || 0));
+  const weighbridgeDebitNoteInr = round2(Math.max(0, Number(input.weighbridgeDebitNoteInr) || 0));
+  const adhocPaymentRecoveryInr = round2(Math.max(0, Number(input.adhocPaymentRecoveryInr) || 0));
+  const statutoryHoldNetInr = round2(Number(input.statutoryHoldNetInr) || 0);
+
+  let ncrEscrowHoldInr =
+    typeof input.ncrHoldNetInr === "number" && Number.isFinite(input.ncrHoldNetInr)
+      ? round2(input.ncrHoldNetInr)
+      : round2(Math.max(0, Number(input.ncrHoldInr) || 0));
+
+  let missingSeorSignoff = false;
+  if (ncrEscrowHoldInr < 0) {
+    if (!input.seorReleaseRef || !String(input.seorReleaseRef).trim()) {
+      missingSeorSignoff = true;
+      auditFlags.push({
+        code: "SEOR_SIGNOFF_REQUIRED",
+        severity: "critical",
+        message: `Blocked release of ₹${Math.abs(ncrEscrowHoldInr).toLocaleString("en-IN")} structural NCR hold: explicit SEOR / Engineer-in-Charge sign-off reference is mandatory.`,
+        amountInr: Math.abs(ncrEscrowHoldInr),
+      });
+      ncrEscrowHoldInr = 0; // Fail-closed: cannot release structural hold without SEOR reference!
+    } else {
+      auditFlags.push({
+        code: "NCR_HOLD_SEOR_RELEASED",
+        severity: "info",
+        message: `Released ₹${Math.abs(ncrEscrowHoldInr).toLocaleString("en-IN")} structural NCR hold under SEOR authorization (${String(input.seorReleaseRef).trim()}).`,
+        amountInr: Math.abs(ncrEscrowHoldInr),
+      });
+    }
+  } else if (ncrEscrowHoldInr > 0) {
+    auditFlags.push({
+      code: "NCR_HOLD_ACTIVE",
+      severity: "warn",
+      message: `Active Quality NCR rectification lien of ₹${ncrEscrowHoldInr.toLocaleString("en-IN")} deducted from payout.`,
+      amountInr: ncrEscrowHoldInr,
+    });
+  }
+
+  if (materialPenalRecoveryInr > 0) {
+    auditFlags.push({
+      code: "MATERIAL_WASTAGE_PENAL_RECOVERY",
+      severity: "warn",
+      message: `Material theoretical vs. actual excess wastage penal recovery of ₹${materialPenalRecoveryInr.toLocaleString("en-IN")} applied.`,
+      amountInr: materialPenalRecoveryInr,
+    });
+  }
+
+  if (weighbridgeDebitNoteInr > 0) {
+    auditFlags.push({
+      code: "WEIGHBRIDGE_SHORT_DELIVERY_DEBIT",
+      severity: "warn",
+      message: `Gate weighbridge short-delivery PO debit note of ₹${weighbridgeDebitNoteInr.toLocaleString("en-IN")} deducted${input.weighbridgeDebitRef ? ` (${input.weighbridgeDebitRef})` : ""}.`,
+      amountInr: weighbridgeDebitNoteInr,
+    });
+  }
 
   const totalDeductionsInr = round2(
     securityDepositRetentionInr +
@@ -291,42 +498,60 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
       gstTdsInr +
       labourCessInr +
       mobilizationAdvanceRecoveryInr +
+      mobilizationInterestInr +
+      materialPenalRecoveryInr +
+      weighbridgeDebitNoteInr +
+      adhocPaymentRecoveryInr +
+      statutoryHoldNetInr +
       ncrEscrowHoldInr
   );
 
-  const netPayableRtgsInr = round2(Math.max(0, grossBillWithGstInr - totalDeductionsInr));
+  const netPayableRtgsInr = round2(Math.max(0, grossCreditBeforeRecoveriesInr - totalDeductionsInr));
   const paymentGateStatus: "RELEASE_ELIGIBLE" | "PARTIAL_HOLD_NCR" | "BLOCKED_ZERO_NET" =
     netPayableRtgsInr <= 0
       ? "BLOCKED_ZERO_NET"
-      : ncrEscrowHoldInr > 0
+      : ncrEscrowHoldInr > 0 || missingSeorSignoff
       ? "PARTIAL_HOLD_NCR"
       : "RELEASE_ELIGIBLE";
 
   const payload = {
-    engine: "QUADILLAR_IS1200_MB_RABILL_V1" as const,
-    standards: ["IS 1200 (Parts 1-28)", "CPWD GCC Clause 7/8/9", "Income Tax Sec 194C", "BOCW Cess Act"] as [
+    engine: "QUADILLAR_IS1200_MB_RABILL_V2" as const,
+    standards: [
       "IS 1200 (Parts 1-28)",
-      "CPWD GCC Clause 7/8/9",
-      "Income Tax Sec 194C",
-      "BOCW Cess Act",
+      "CPWA Form 26 / Form 26A",
+      "Income Tax Sec 393(1) / ex-194C",
+      "BOCW Labour Cess",
     ],
     raBillNumber: String(input.raBillNumber || "RA-BILL-01").trim(),
     entries,
+    extraItems,
+    auditFlags,
     summary: {
       cumulativeWorkDoneInr,
       previousBilledWorkInr,
       grossWorkDoneInr,
+      approvedExtraItemsInr,
+      excludedExtraItemsInr,
       escalationAddedInr,
       grossBillBeforeTaxInr,
       gstPct,
+      cgstInr,
+      sgstInr,
       gstInr,
       grossBillWithGstInr,
+      securedAdvanceNetInr,
+      grossCreditBeforeRecoveriesInr,
       deductions: {
         securityDepositRetentionInr,
         incomeTaxTdsInr,
         gstTdsInr,
         labourCessInr,
         mobilizationAdvanceRecoveryInr,
+        mobilizationInterestInr,
+        materialPenalRecoveryInr,
+        weighbridgeDebitNoteInr,
+        adhocPaymentRecoveryInr,
+        statutoryHoldNetInr,
         ncrEscrowHoldInr,
         totalDeductionsInr,
       },
