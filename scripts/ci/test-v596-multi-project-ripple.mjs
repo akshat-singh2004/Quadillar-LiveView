@@ -189,4 +189,13 @@ const warRoomPage = fs.readFileSync("app/executive/war-room/page.tsx", "utf8");
 assert.ok(warRoomPage.includes("crossSiteRipples") && warRoomPage.includes("boqOverrunCount"), "War Room must render BOQ drift & cross-site contagion");
 console.log("[PASS] Zero-Ghost Variations & UI Ripple Wiring (/console, /executive/war-room, /contracts/variations)");
 
+// 5. Verify /projects Portfolio Command Strip & /api/portfolio/rollup v2 Bridge (v5.9.7)
+const projectsPage = fs.readFileSync("app/projects/page.tsx", "utf8");
+assert.ok(projectsPage.includes("/api/v2/portfolio-rollup"), "/projects must hydrate live /api/v2/portfolio-rollup");
+assert.ok(projectsPage.includes("averageDefenseScore") && projectsPage.includes("incomingRippleCount"), "/projects must render portfolio defense score & per-site ripple counts");
+
+const legacyRollup = fs.readFileSync("app/api/portfolio/rollup/route.ts", "utf8");
+assert.ok(legacyRollup.includes("requireV1ApiSession") && legacyRollup.includes("loadLivePortfolioRipple"), "/api/portfolio/rollup must preserve v1 guard while bridging v2Portfolio");
+console.log("[PASS] Projects Hub Portfolio Strip & /api/portfolio/rollup v2 Bridge (v5.9.7)");
+
 console.log("\n[ALL PASS] v5.9.6 Multi-Project Ripple & Orchestration CI Gate verified.");

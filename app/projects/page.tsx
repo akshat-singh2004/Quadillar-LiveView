@@ -1,9 +1,14 @@
 "use client";
 
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import type {
+  PortfolioProjectSummary,
+  PortfolioRippleResult,
+} from "@/lib/v2/portfolioRippleEngine";
 import {
+  AlertTriangle,
   ArrowRight,
   BadgeCheck,
   Building2,
@@ -11,6 +16,7 @@ import {
   KeyRound,
   LogOut,
   Plus,
+  RefreshCw,
   ShieldAlert,
   ShieldCheck,
 } from "lucide-react";
@@ -53,6 +59,7 @@ export default function CleanProjectHubPage() {
   const router = useRouter();
   const [account, setAccount] = useState<AccountInfo | null>(null);
   const [projects, setProjects] = useState<ProjectRow[]>([]);
+  const [portfolio, setPortfolio] = useState<PortfolioRippleResult | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,18 +76,36 @@ export default function CleanProjectHubPage() {
   const loadHub = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch("/api/v2/account", { cache: "no-store" });
-      const data = await res.json();
-      if (!res.ok || !data.authenticated) {
+      const [accRes, rollRes] = await Promise.all([
+        fetch("/api/v2/account", { cache: "no-store" }),
+        fetch("/api/v2/portfolio-rollup", { cache: "no-store" }).catch(() => null),
+      ]);
+      const data = await accRes.json();
+      if (!accRes.ok || !data.authenticated) {
         router.replace("/login");
         return;
       }
       setAccount(data.account);
       setProjects(Array.isArray(data.projects) ? data.projects : []);
+
+      if (rollRes && rollRes.ok) {
+        const rollJson = await rollRes.json().catch(() => null);
+        if (rollJson?.ok && rollJson?.totals) {
+          setPortfolio(rollJson as PortfolioRippleResult);
+        }
+      }
     } finally {
       setLoading(false);
     }
   }, [router]);
+
+  const portfolioById = useMemo(() => {
+    const map = new Map<string, PortfolioProjectSummary>();
+    for (const item of portfolio?.projects || []) {
+      map.set(item.projectId, item);
+    }
+    return map;
+  }, [portfolio]);
 
   useEffect(() => {
     void loadHub();
@@ -351,6 +376,117 @@ export default function CleanProjectHubPage() {
           </section>
         )}
 
+        {/* Live Multi-Project Portfolio Command Strip (v5.9.7) */}
+        {!loading && projects.length > 0 && portfolio && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-black/50">
+                Live SHA-256 Portfolio Telemetry • {portfolio.totals.projectCount} Governed Site(s)
+              </div>
+              <button
+                type="button"
+                onClick={() => void loadHub()}
+                disabled={loading}
+                className="px-2.5 py-1 rounded-full bg-white border border-black/[0.08] hover:bg-black/[0.03] text-[11px] font-medium text-black/65 flex items-center gap-1 cursor-pointer"
+              >
+                <RefreshCw className={`w-3 h-3 ${loading ? "animate-spin" : ""}`} /> Sync
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
+              <div className="rounded-2xl bg-white/95 border border-black/[0.07] p-4 shadow-sm">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-black/45">
+                  Certified Spend
+                </div>
+                <div className="text-lg sm:text-xl font-semibold text-[#1D1D1F] mt-1 truncate">
+                  ₹{Math.round(portfolio.totals.totalCertifiedSpendInr).toLocaleString("en-IN")}
+                </div>
+                <div className="text-[11px] text-black/50 mt-0.5 truncate">
+                  Envelope: ₹{Math.round(portfolio.totals.totalContractValueInr).toLocaleString("en-IN")}
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-white/95 border border-black/[0.07] p-4 shadow-sm">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-black/45">
+                  Active Escrow Liens
+                </div>
+                <div
+                  className={`text-lg sm:text-xl font-semibold mt-1 truncate ${
+                    portfolio.totals.totalActiveLiensInr > 0 ? "text-rose-600" : "text-emerald-700"
+                  }`}
+                >
+                  ₹{Math.round(portfolio.totals.totalActiveLiensInr).toLocaleString("en-IN")}
+                </div>
+                <div className="text-[11px] text-black/50 mt-0.5">
+                  {portfolio.totals.totalBoqOverruns} BOQ overrun(s) tracked
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-white/95 border border-black/[0.07] p-4 shadow-sm">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-black/45">
+                  Avg Defense Score
+                </div>
+                <div className="text-lg sm:text-xl font-semibold text-[#1D1D1F] mt-1">
+                  {portfolio.totals.averageDefenseScore} / 100
+                </div>
+                <div className="text-[11px] text-black/50 mt-0.5">
+                  {portfolio.totals.projectsClearedCount} clear • {portfolio.totals.projectsConditionalCount} hold
+                  {portfolio.totals.projectsFrozenCount > 0 ? ` • ${portfolio.totals.projectsFrozenCount} frozen` : ""}
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-white/95 border border-black/[0.07] p-4 shadow-sm">
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-black/45">
+                  Cross-Site Ripples
+                </div>
+                <div
+                  className={`text-lg sm:text-xl font-semibold mt-1 ${
+                    portfolio.totals.criticalRippleCount > 0
+                      ? "text-rose-600"
+                      : portfolio.totals.rippleAlertCount > 0
+                      ? "text-amber-600"
+                      : "text-emerald-700"
+                  }`}
+                >
+                  {portfolio.totals.rippleAlertCount} Alert{portfolio.totals.rippleAlertCount === 1 ? "" : "s"}
+                </div>
+                <div className="text-[11px] text-black/50 mt-0.5">
+                  {portfolio.totals.rippleAlertCount === 0
+                    ? "Zero cross-site contagion"
+                    : `${portfolio.totals.criticalRippleCount} critical contagion`}
+                </div>
+              </div>
+            </div>
+
+            {portfolio.crossProjectRipples.length > 0 && (
+              <div className="rounded-2xl bg-amber-50/90 border border-amber-500/30 p-4 space-y-2">
+                <div className="text-xs font-semibold text-amber-950 flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                  Cross-Site Shared-Contractor & Portfolio Contagion ({portfolio.crossProjectRipples.length})
+                </div>
+                <div className="space-y-1.5">
+                  {portfolio.crossProjectRipples.slice(0, 4).map((r) => (
+                    <div
+                      key={r.rippleId}
+                      className="rounded-xl bg-white/85 border border-amber-500/20 px-3 py-2 text-[11px] flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
+                    >
+                      <div className="text-black/80">
+                        <span className="font-mono font-semibold text-amber-900 mr-1.5">[{r.severity}]</span>
+                        {r.summary}
+                      </div>
+                      {r.exposureInr > 0 && (
+                        <span className="font-mono font-semibold text-rose-700 shrink-0 tabular-nums">
+                          ₹{Math.round(r.exposureInr).toLocaleString("en-IN")}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Project Grid or Honest Zero-Data Empty State */}
         {loading ? (
           <div className="rounded-3xl bg-white/80 border border-black/[0.06] p-12 text-center text-xs text-black/45">
@@ -384,33 +520,77 @@ export default function CleanProjectHubPage() {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-4">
-            {projects.map((p) => (
-              <button
-                key={p.project_id}
-                disabled={busy !== null}
-                onClick={() => void handleOpenProject(p.project_id)}
-                className="text-left rounded-3xl bg-white/95 border border-black/[0.07] hover:border-black/25 p-5 shadow-sm transition cursor-pointer space-y-3"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/[0.05] text-black/65">
-                      {p.scale_tier.replace("_", " ")}
-                    </span>
-                    <h3 className="text-base font-semibold tracking-tight mt-2">{p.project_name}</h3>
+            {projects.map((p) => {
+              const telemetry = portfolioById.get(p.project_id);
+              const badgeTone = !telemetry
+                ? "bg-black/[0.05] text-black/60"
+                : !telemetry.chainValid
+                ? "bg-rose-100 text-rose-800 border border-rose-300"
+                : telemetry.defenseScore >= 95
+                ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                : "bg-amber-50 text-amber-800 border border-amber-200";
+              return (
+                <button
+                  key={p.project_id}
+                  disabled={busy !== null}
+                  onClick={() => void handleOpenProject(p.project_id)}
+                  className="text-left rounded-3xl bg-white/95 border border-black/[0.07] hover:border-black/25 p-5 shadow-sm transition cursor-pointer space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-black/[0.05] text-black/65">
+                          {p.scale_tier.replace("_", " ")}
+                        </span>
+                        {telemetry && (
+                          <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full tabular-nums ${badgeTone}`}>
+                            {!telemetry.chainValid ? "TAMPER FREEZE" : `Defense ${telemetry.defenseScore}/100`}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-semibold tracking-tight mt-2 truncate">{p.project_name}</h3>
+                    </div>
+                    <ArrowRight className="w-4 h-4 text-black/40 mt-1 shrink-0" />
                   </div>
-                  <ArrowRight className="w-4 h-4 text-black/40 mt-1 shrink-0" />
-                </div>
-                <div className="flex items-center justify-between text-xs text-black/55 pt-2 border-t border-black/[0.05]">
-                  <span className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                    {p.myDesignation}
-                  </span>
-                  <span className="font-semibold tabular-nums text-black/80">
-                    ₹{Math.round(p.contract_value_inr || 0).toLocaleString("en-IN")}
-                  </span>
-                </div>
-              </button>
-            ))}
+
+                  {telemetry && (
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] tabular-nums text-black/60">
+                      <span>
+                        Certified:{" "}
+                        <strong className="text-[#1D1D1F]">
+                          ₹{Math.round(telemetry.cumulativeCertifiedWorkInr).toLocaleString("en-IN")}
+                        </strong>
+                      </span>
+                      {telemetry.totalActiveLienInr > 0 && (
+                        <span className="text-rose-700 font-semibold">
+                          Lien: ₹{Math.round(telemetry.totalActiveLienInr).toLocaleString("en-IN")}
+                        </span>
+                      )}
+                      {telemetry.boqOverrunCount > 0 && (
+                        <span className="text-amber-700 font-semibold">
+                          {telemetry.boqOverrunCount} Overrun{telemetry.boqOverrunCount === 1 ? "" : "s"}
+                        </span>
+                      )}
+                      {telemetry.incomingRippleCount > 0 && (
+                        <span className="inline-flex items-center gap-1 text-amber-800 bg-amber-100/80 px-1.5 py-0.5 rounded-md font-semibold">
+                          <AlertTriangle className="w-3 h-3" /> {telemetry.incomingRippleCount} Ripple
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex items-center justify-between text-xs text-black/55 pt-2 border-t border-black/[0.05]">
+                    <span className="flex items-center gap-1.5 truncate">
+                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                      <span className="truncate">{p.myDesignation}</span>
+                    </span>
+                    <span className="font-semibold tabular-nums text-black/80 shrink-0">
+                      ₹{Math.round(p.contract_value_inr || 0).toLocaleString("en-IN")}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         )}
       </main>
