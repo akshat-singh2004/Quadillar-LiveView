@@ -14,7 +14,13 @@ function getServerSupabase() {
 }
 
 export async function GET(req: NextRequest) {
-  const rawId = (req.nextUrl.searchParams.get("id") || "NCR-2026-STR-042").trim();
+  const rawId = (req.nextUrl.searchParams.get("id") || "").trim();
+  if (!rawId) {
+    return NextResponse.json(
+      { ok: false, error: "Artifact id or SHA-256 hash query parameter (?id=...) is required." },
+      { status: 400, headers: { "Cache-Control": "no-store" } }
+    );
+  }
   const projectId = (req.nextUrl.searchParams.get("project_id") || "").trim();
   const supabase = getServerSupabase();
 
@@ -79,7 +85,7 @@ export async function GET(req: NextRequest) {
 
     // Fallback to latest project gate if only a project/default ID was passed
     if (!gateMatch && !ledgerMatch && !fieldMatch) {
-      const targetPid = projectId || VANGUARD_GENOME.projectId;
+      const targetPid = projectId || null;
       const { data: fallbackGate } = await supabase
         .from("ncr_escrow_gates")
         .select("*")
@@ -96,7 +102,7 @@ export async function GET(req: NextRequest) {
       ledgerMatch?.project_id ||
       fieldMatch?.project_id ||
       projectId ||
-      VANGUARD_GENOME.projectId;
+      null;
 
     if (!ledgerMatch) {
       const { data: recentLedger } = await supabase

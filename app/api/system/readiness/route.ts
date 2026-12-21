@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { jsonOk } from "@/lib/server/http";
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import {
   buildRateLimitHeaders,
   checkRateLimit,
@@ -19,6 +20,9 @@ const READINESS_RATE_POLICY = {
 export async function GET(req: NextRequest) {
   const rl = await checkRateLimit(extractClientIp(req), READINESS_RATE_POLICY);
   if (!rl.allowed) return rateLimitExceededResponse(rl);
+
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
 
   const readiness = evaluateCutoverReadiness(process.env);
   return jsonOk(

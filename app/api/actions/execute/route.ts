@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { jsonError, jsonOk, readJsonBody } from "@/lib/server/http";
+import { requireV1ApiSession } from "@/lib/server/v1ApiGuard";
 import { getGovernorState, saveGovernorState } from "@/lib/repositories/governorRepo";
 import { appendGovernorEvent } from "@/lib/repositories/eventLedgerRepo";
 import { getNotificationPrefs } from "@/lib/repositories/notificationRepo";
@@ -41,7 +42,9 @@ const KINETIC_RATE_POLICY = {
   windowSec: 60,
 };
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const __v1Auth = await requireV1ApiSession(req);
+  if (!__v1Auth.ok) return __v1Auth.response;
   return jsonOk({
     ok: true,
     ...getDirectorPinStatus(),
