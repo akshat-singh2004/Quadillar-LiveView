@@ -41,6 +41,12 @@ export interface CommercialDefenseGateResult {
   activeLienCount: number;
   chainValid: boolean;
   headSha256: string;
+  cumulativeCertifiedWorkInr: number;
+  latestCertifiedNetInr: number;
+  approvedExtraItemsInr: number;
+  excludedExtraItemsInr: number;
+  boqOverrunCount: number;
+  auditFlags: RaBillCascadeResult["auditFlags"];
   vectors: CommercialDefenseVector[];
 }
 
@@ -55,6 +61,18 @@ export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): 
   const chainValid = snapshot.chainVerification.valid;
   const hasLiens = snapshot.totalActiveLienInr > 0;
   const hasRaBill = raEntries.length > 0;
+
+  const latestRaPayload = hasRaBill ? (raEntries[raEntries.length - 1].payload as RaBillCascadeResult) : null;
+  const auditFlags: RaBillCascadeResult["auditFlags"] = Array.isArray(latestRaPayload?.auditFlags)
+    ? latestRaPayload.auditFlags
+    : [];
+  const boqOverrunCount = auditFlags.filter((f) => String(f?.code || "") === "BOQ_QUANTITY_OVERRUN").length;
+  const round2 = (n: number) => Math.round((Number.isFinite(n) ? n : 0) * 100) / 100;
+  const cumulativeCertifiedWorkInr = round2(Number(latestRaPayload?.summary?.cumulativeWorkDoneInr) || 0);
+  const latestCertifiedNetInr = round2(Number(latestRaPayload?.summary?.netPayableRtgsInr) || 0);
+  const approvedExtraItemsInr = round2(Number(latestRaPayload?.summary?.approvedExtraItemsInr) || 0);
+  const excludedExtraItemsInr = round2(Number(latestRaPayload?.summary?.excludedExtraItemsInr) || 0);
+  const hasCommercialDrift = boqOverrunCount > 0 || excludedExtraItemsInr > 0;
 
   const vectors: CommercialDefenseVector[] = [
     {
@@ -77,10 +95,12 @@ export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): 
     },
     {
       vector: "BILLING_DRIFT_GUARD",
-      status: "PASS",
-      pointsEarned: 20,
+      status: hasCommercialDrift ? "HOLD_DEDUCTION" : "PASS",
+      pointsEarned: hasCommercialDrift ? 10 : 20,
       maxPoints: 20,
-      detail: `0.00% cumulative BOQ drift enforced across ${Object.keys(snapshot.cumulativeBoqQty).length} tracked BOQ code(s).`,
+      detail: hasCommercialDrift
+        ? `Commercial variance on ${snapshot.latestRaBillNumber || "latest RA"}: ${boqOverrunCount} BOQ overrun(s) (>100% contract qty) & INR ${excludedExtraItemsInr.toLocaleString("en-IN")} unsanctioned extra item(s) pending Technical Sanction.`
+        : `0.00% cumulative BOQ drift enforced across ${Object.keys(snapshot.cumulativeBoqQty).length} tracked BOQ code(s).`,
     },
     {
       vector: "OFFLINE_RESILIENCE_PROOF",
@@ -103,7 +123,7 @@ export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): 
   const defenseScore = vectors.reduce((s, v) => s + v.pointsEarned, 0);
   const releaseDecision: CommercialDefenseGateResult["releaseDecision"] = !chainValid
     ? "HARD_FREEZE_TAMPER_OR_HOLD"
-    : hasLiens
+    : hasLiens || hasCommercialDrift
     ? "CONDITIONAL_RELEASE_WITH_LIEN_DEDUCTION"
     : "CLEAR_FOR_RTGS_RELEASE";
 
@@ -121,6 +141,12 @@ export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): 
     activeLienCount: snapshot.activeLiens.length,
     chainValid,
     headSha256: snapshot.chainVerification.headSha256,
+    cumulativeCertifiedWorkInr,
+    latestCertifiedNetInr,
+    approvedExtraItemsInr,
+    excludedExtraItemsInr,
+    boqOverrunCount,
+    auditFlags,
     vectors,
   };
 }
@@ -137,7 +163,7 @@ export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
   const certLines = [
     "CERTIFICATE UNDER SECTION 63 OF THE BHARATIYA SAKSHYA ADHINIYAM, 2023 (BSA-63)",
     "==============================================================================",
-    `Platform          : Quadillar LiveView Governance OS (v5.9.4)`,
+    `Platform          : Quadillar LiveView Governance OS (v5.9.6)`,
     `Project ID        : ${snapshot.projectId}`,
     `Generated At UTC  : ${defense.evaluatedAtIso}`,
     `Ledger Entries    : ${snapshot.entryCount}`,

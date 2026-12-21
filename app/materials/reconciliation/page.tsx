@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { ProjectArtifactGate } from "@/components/spatial/ProjectArtifactGate";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 
 const HeavyView = dynamic(() => import("./_ClientView"), {
@@ -14,14 +13,6 @@ const HeavyView = dynamic(() => import("./_ClientView"), {
   ),
 });
 
-export default function GatedModulePage() {
-  return (
-    <ProjectArtifactGate
-      requires={["G3_boq"]}
-      title="Material Reconciliation (Clause 42)"
-      subtitle="Theoretical vs. actual site consumption variance derived from BOQ norms"
-    >
-      <HeavyView />
-    </ProjectArtifactGate>
-  );
+export default function MaterialReconciliationPage() {
+  return <HeavyView />;
 }

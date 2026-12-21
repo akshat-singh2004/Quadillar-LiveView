@@ -9,6 +9,7 @@ import IfcIdsAuditCard from "@/components/console/IfcIdsAuditCard";
 import DirectS3BimUploader from "@/components/console/DirectS3BimUploader";
 import {
   Activity,
+  AlertTriangle,
   ArrowLeft,
   ArrowUpRight,
   Building2,
@@ -89,6 +90,36 @@ interface RailStatus {
   detail: string;
 }
 
+interface LedgerDefensePulse {
+  defense: {
+    defenseScore: number;
+    maxScore: number;
+    releaseDecision: string;
+    totalActiveLienInr: number;
+    activeLienCount: number;
+    cumulativeCertifiedWorkInr: number;
+    latestCertifiedNetInr: number;
+    boqOverrunCount: number;
+    excludedExtraItemsInr: number;
+    raBillCount: number;
+    chainValid: boolean;
+  };
+  crossSiteRipples?: Array<{
+    rippleId: string;
+    code: string;
+    severity: "CRITICAL" | "HIGH" | "ADVISORY";
+    sourceProjectName: string;
+    targetProjectName: string;
+    sharedActorName: string;
+    summary: string;
+  }>;
+  portfolioContext?: {
+    projectCount: number;
+    totalActiveLiensInr: number;
+    totalCertifiedSpendInr: number;
+  } | null;
+}
+
 function formatInr(val: number): string {
   return `₹${Math.round(val || 0).toLocaleString("en-IN")}`;
 }
@@ -97,14 +128,16 @@ export default function ProEngineeringCommandCenterPage() {
   const router = useRouter();
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
   const [rails, setRails] = useState<RailStatus[]>([]);
+  const [ledgerPulse, setLedgerPulse] = useState<LedgerDefensePulse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   const loadLiveState = useCallback(async () => {
     setLoading(true);
     try {
-      const [wsRes, railRes] = await Promise.all([
+      const [wsRes, railRes, defRes] = await Promise.all([
         fetch("/api/v2/governance", { cache: "no-store" }),
         fetch("/api/v2/readiness", { cache: "no-store" }),
+        fetch("/api/v2/defense-gate", { cache: "no-store" }).catch(() => null),
       ]);
       if (wsRes.ok) {
         const ws = (await wsRes.json()) as WorkspacePayload;
@@ -120,6 +153,10 @@ export default function ProEngineeringCommandCenterPage() {
       if (railRes.ok) {
         const rj = await railRes.json();
         if (Array.isArray(rj.rails)) setRails(rj.rails);
+      }
+      if (defRes && defRes.ok) {
+        const dj = await defRes.json().catch(() => null);
+        if (dj?.ok && dj?.defense) setLedgerPulse(dj as LedgerDefensePulse);
       }
     } finally {
       setLoading(false);
@@ -180,14 +217,18 @@ export default function ProEngineeringCommandCenterPage() {
       {
         id: "MIDAS",
         name: "MIDAS — Commercial, Escrow & BOQ",
-        metric: formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0),
-        summary:
-          (workspace?.laymanSummary?.moneySafeInEscrowInr || 0) === 0
-            ? "Clean financial ledger — ₹0 allocated in stage escrow so far."
-            : `${formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0)} protected across governed milestone gates.`,
+        metric: ledgerPulse?.defense
+          ? `${ledgerPulse.defense.defenseScore}/100 • ${formatInr(ledgerPulse.defense.cumulativeCertifiedWorkInr || workspace?.laymanSummary?.moneySafeInEscrowInr || 0)}`
+          : formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0),
+        summary: ledgerPulse?.defense
+          ? `${ledgerPulse.defense.raBillCount} sealed RA Bill(s) • Liens: ${formatInr(ledgerPulse.defense.totalActiveLienInr)} • ${ledgerPulse.defense.boqOverrunCount || 0} BOQ overrun(s).`
+          : (workspace?.laymanSummary?.moneySafeInEscrowInr || 0) === 0
+          ? "Clean financial ledger — ₹0 allocated in stage escrow so far."
+          : `${formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0)} protected across governed milestone gates.`,
         links: [
           { label: "RA Bills & Payment Ledger", href: "/finance/ra-bills" },
-          { label: "Statutory Escrow Gates", href: "/system/commercial-gates" },
+          { label: "Executive Defense War Room", href: "/executive/war-room" },
+          { label: "Contract Variations & Overruns", href: "/contracts/variations" },
           { label: "Material Reconciliation (Cl. 42)", href: "/materials/reconciliation" },
           { label: "Price Escalation (10CA/10CC)", href: "/finance/price-escalation" },
           { label: "Executive EVM S-Curve", href: "/executive/evm-scurve" },
@@ -226,7 +267,7 @@ export default function ProEngineeringCommandCenterPage() {
         ],
       },
     ],
-    [metrics, workspace]
+    [metrics, workspace, ledgerPulse]
   );
 
   const handleSignOut = async () => {
@@ -299,6 +340,25 @@ export default function ProEngineeringCommandCenterPage() {
         </div>
       </div>
 
+      {/* Cross-Site Portfolio Contagion Banner (v5.9.6 Multi-Project Ripple) */}
+      {(ledgerPulse?.crossSiteRipples?.length || 0) > 0 && (
+        <div className="rounded-2xl bg-amber-500/15 border border-amber-500/35 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <div className="flex items-start gap-2 text-amber-100">
+            <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+            <div>
+              <span className="font-semibold">Cross-Site Portfolio Contagion Alert ({ledgerPulse?.crossSiteRipples?.length}): </span>
+              <span className="text-amber-200/90">{ledgerPulse?.crossSiteRipples?.[0]?.summary}</span>
+            </div>
+          </div>
+          <Link
+            href="/executive/war-room"
+            className="px-3 py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/35 text-amber-100 font-semibold shrink-0 text-center"
+          >
+            Inspect War Room →
+          </Link>
+        </div>
+      )}
+
       {/* Live Project KPI Strip (100% Real Data — Zero Mock Fallbacks) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-4 space-y-1">
@@ -321,7 +381,9 @@ export default function ProEngineeringCommandCenterPage() {
             {formatInr(workspace?.laymanSummary?.moneySafeInEscrowInr || 0)}
           </div>
           <div className="text-[11px] text-zinc-500 truncate">
-            Contract: {formatInr(workspace?.project?.contract_value_inr || 0)}
+            {ledgerPulse?.defense
+              ? `Certified: ${formatInr(ledgerPulse.defense.cumulativeCertifiedWorkInr)} • Liens: ${formatInr(ledgerPulse.defense.totalActiveLienInr)}`
+              : `Contract: ${formatInr(workspace?.project?.contract_value_inr || 0)}`}
           </div>
         </div>
 

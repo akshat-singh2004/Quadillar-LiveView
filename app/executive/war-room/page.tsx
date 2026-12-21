@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { CommercialDefenseGateResult } from "@/lib/v2/dossierBundleEngine";
 import type { ActiveLienItem, LedgerEntryMetadata } from "@/lib/v2/projectLedger";
+import type { CrossProjectRippleEvent } from "@/lib/v2/portfolioRippleEngine";
 
 interface DefenseGateApiResponse {
   ok: boolean;
@@ -23,6 +24,12 @@ interface DefenseGateApiResponse {
   defense: CommercialDefenseGateResult;
   activeLiens: ActiveLienItem[];
   recentEntries: LedgerEntryMetadata[];
+  crossSiteRipples?: CrossProjectRippleEvent[];
+  portfolioContext?: {
+    projectCount: number;
+    totalActiveLiensInr: number;
+    totalCertifiedSpendInr: number;
+  } | null;
 }
 
 export default function ZeroGhostExecutiveWarRoomPage() {
@@ -160,6 +167,82 @@ export default function ZeroGhostExecutiveWarRoomPage() {
               ))}
             </div>
           </section>
+
+          {/* Commercial Drift, BOQ Overruns & Unsanctioned Extra Items */}
+          {((def.boqOverrunCount || 0) > 0 || (def.excludedExtraItemsInr || 0) > 0 || (def.auditFlags?.length || 0) > 0) && (
+            <section className="rounded-3xl bg-amber-500/10 border border-amber-500/30 p-4 sm:p-6 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-amber-200 flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-amber-400" />
+                  Commercial Drift & Variation Ripples ({def.boqOverrunCount || 0} BOQ Overrun(s) • ₹{(def.excludedExtraItemsInr || 0).toLocaleString("en-IN")} Unsanctioned Extra Items)
+                </h2>
+                <Link
+                  href="/contracts/variations"
+                  className="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 text-[11px] font-semibold text-amber-100"
+                >
+                  Open Variations & Rate Derivation Ledger →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {(def.auditFlags || []).slice(0, 8).map((flag, idx) => (
+                  <div key={`${flag.code}-${idx}`} className="rounded-2xl bg-black/40 border border-amber-500/20 p-3 text-xs space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[10px] text-amber-300">{flag.code}</span>
+                      <span className="text-[10px] uppercase font-semibold text-zinc-400">{flag.severity}</span>
+                    </div>
+                    <p className="text-[11px] text-zinc-200">{flag.message}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Multi-Project Cross-Site Contagion & Portfolio Ripple */}
+          {((data?.crossSiteRipples?.length || 0) > 0 || (data?.portfolioContext && data.portfolioContext.projectCount > 1)) && (
+            <section className="rounded-3xl bg-zinc-900/75 border border-cyan-500/25 p-4 sm:p-6 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold text-white flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-cyan-400" />
+                  Multi-Project Cross-Site Contagion & Portfolio Ripple ({data?.portfolioContext?.projectCount || 1} Active Site(s))
+                </h2>
+                {data?.portfolioContext && (
+                  <div className="text-[11px] font-mono text-zinc-400 tabular-nums">
+                    Portfolio Certified: ₹{data.portfolioContext.totalCertifiedSpendInr.toLocaleString("en-IN")} • Liens: ₹{data.portfolioContext.totalActiveLiensInr.toLocaleString("en-IN")}
+                  </div>
+                )}
+              </div>
+              {(data?.crossSiteRipples?.length || 0) === 0 ? (
+                <p className="text-xs text-emerald-300 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4" /> Zero cross-site contractor contagion or shared-actor integrity alerts across portfolio.
+                </p>
+              ) : (
+                <div className="space-y-2">
+                  {data?.crossSiteRipples?.map((r) => (
+                    <div
+                      key={r.rippleId}
+                      className={`rounded-2xl p-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 border ${
+                        r.severity === "CRITICAL"
+                          ? "bg-rose-500/15 border-rose-500/40"
+                          : r.severity === "HIGH"
+                          ? "bg-amber-500/10 border-amber-500/30"
+                          : "bg-cyan-500/10 border-cyan-500/25"
+                      }`}
+                    >
+                      <div className="space-y-0.5">
+                        <div className="font-mono text-[10px] text-zinc-300">
+                          {r.code} • {r.sharedActorRole}: {r.sharedActorName} ({r.sourceProjectName} → {r.targetProjectName})
+                        </div>
+                        <div className="text-zinc-100">{r.summary}</div>
+                      </div>
+                      <div className="font-mono text-[11px] font-semibold text-white shrink-0 tabular-nums">
+                        {r.exposureInr > 0 ? `₹${r.exposureInr.toLocaleString("en-IN")}` : r.severity}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
 
           {/* Active Liens + Recent Ledger Entries */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
