@@ -196,7 +196,7 @@ export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
             entries: snapshot.entries,
           },
           null,
-          2
+          snapshot.entries.length > 5 ? undefined : 2
         ),
         "utf8"
       ),

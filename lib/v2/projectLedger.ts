@@ -178,6 +178,33 @@ export function verifyLedgerChain(entries: LedgerEntryMetadata[]): ProjectLedger
   return { valid: true, checkedCount: entries.length, headSha256: prev, brokenAtSeq: null };
 }
 
+const LEDGER_PAGE_SIZE = 1000;
+const LEDGER_MAX_PAGES = 50; // Up to 50,000 chained records per project without silent PostgREST truncation
+
+async function fetchAllClaimRows(
+  supabase: ReturnType<typeof getAdminSupabase>,
+  namespace: string,
+  prefix: string
+): Promise<{ data: Array<{ claim_key: string; metadata: unknown }>; error: { message: string } | null }> {
+  const allRows: Array<{ claim_key: string; metadata: unknown }> = [];
+  for (let page = 0; page < LEDGER_MAX_PAGES; page++) {
+    const from = page * LEDGER_PAGE_SIZE;
+    const to = from + LEDGER_PAGE_SIZE - 1;
+    const { data, error } = await supabase
+      .from("v2_document_claims")
+      .select("claim_key, metadata")
+      .eq("namespace", namespace)
+      .ilike("claim_key", prefix)
+      .order("claim_key", { ascending: true })
+      .range(from, to);
+    if (error) return { data: allRows, error };
+    const batch = (data || []) as Array<{ claim_key: string; metadata: unknown }>;
+    allRows.push(...batch);
+    if (batch.length < LEDGER_PAGE_SIZE) break;
+  }
+  return { data: allRows, error: null };
+}
+
 export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
   snapshot: ProjectLedgerSnapshot;
   dbQueryLatencyMs: number;
@@ -188,21 +215,14 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
   const fieldNcrPrefix = `${projectId.toLowerCase()}:field:ncr:%`;
 
   const [{ data: claimRows, error: claimErr }, { data: ncrRows }, { data: fieldNcrRows }] = await Promise.all([
-    supabase
-      .from("v2_document_claims")
-      .select("claim_key, metadata")
-      .eq("namespace", LEDGER_NAMESPACE)
-      .ilike("claim_key", prefix),
+    fetchAllClaimRows(supabase, LEDGER_NAMESPACE, prefix),
     supabase
       .from("ncr_escrow_gates")
       .select("ncr_id, withholding_lien_inr")
       .ilike("project_id", projectId)
-      .eq("gate_status", "LOCKED"),
-    supabase
-      .from("v2_document_claims")
-      .select("claim_key, metadata")
-      .eq("namespace", "v2_field_register")
-      .ilike("claim_key", fieldNcrPrefix),
+      .eq("gate_status", "LOCKED")
+      .range(0, LEDGER_PAGE_SIZE - 1),
+    fetchAllClaimRows(supabase, "v2_field_register", fieldNcrPrefix),
   ]);
 
   if (claimErr) throw new Error(`Ledger query failed: ${claimErr.message}`);

@@ -222,7 +222,9 @@ export function validateDelegationRequest(params: {
   requestedGrants: ProjectCapability[];
   requestedRevokes: ProjectCapability[];
 }): { ok: true } | { ok: false; code: string; error: string } {
-  const { actor, target, requestedGrants, requestedRevokes } = params;
+  const { actor, target } = params;
+  const requestedGrants = Array.isArray(params.requestedGrants) ? params.requestedGrants : [];
+  const requestedRevokes = Array.isArray(params.requestedRevokes) ? params.requestedRevokes : [];
   const targetResolved = resolveMemberEffectiveCapabilities(target);
   const isSelf = actor.member.actor_id === target.actor_id;
 

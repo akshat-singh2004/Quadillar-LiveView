@@ -259,7 +259,8 @@ export function computeSclHindranceEot(input: EotCalculationInput): EotCalculati
   const prolongationCostPerDayInr = round2(Math.max(0, Number(input.prolongationCostPerDayInr) || 0));
   const hindrances = Array.isArray(input.hindrances) ? input.hindrances : [];
 
-  // Day-by-day SCL concurrency resolution map (prevents double counting overlapping events)
+  // Day-by-day SCL concurrency resolution map bounded to actual/contract project horizon
+  const projectHorizonDay = Math.max(originalDurationDays, actualOrForecastDurationDays);
   const dayMap = new Map<number, { emp: number; fm: number; con: number }>();
   let criticalHindranceCount = 0;
   let rawCriticalHindranceDays = 0;
@@ -267,7 +268,8 @@ export function computeSclHindranceEot(input: EotCalculationInput): EotCalculati
   for (const h of hindrances) {
     if (!h || !h.onCriticalPath) continue;
     const s = Math.max(1, Math.floor(Number(h.startDay) || 1));
-    const e = Math.min(s + 3650, Math.max(s, Math.floor(Number(h.endDay) || s)));
+    if (s > projectHorizonDay) continue;
+    const e = Math.min(projectHorizonDay, s + 3650, Math.max(s, Math.floor(Number(h.endDay) || s)));
     const w =
       typeof h.weightageFactor === "number" && Number.isFinite(h.weightageFactor)
         ? Math.min(1, Math.max(0, h.weightageFactor))
@@ -315,15 +317,18 @@ export function computeSclHindranceEot(input: EotCalculationInput): EotCalculati
   concurrentDelayDays = round2(concurrentDelayDays);
   contractorCulpableDays = round2(contractorCulpableDays);
 
-  const justifiedEotDays = round2(employerCompensableDays + forceMajeureExcusableDays + concurrentDelayDays);
-  const revisedContractDurationDays = round2(originalDurationDays + justifiedEotDays);
   const totalSlippageDays = round2(Math.max(0, actualOrForecastDurationDays - originalDurationDays));
+  const rawJustifiedEotDays = round2(employerCompensableDays + forceMajeureExcusableDays + concurrentDelayDays);
+  // SCL Protocol 2nd Ed. / CPWD Cl. 5: retrospective EOT & prolongation cannot exceed actual project slippage
+  const justifiedEotDays = totalSlippageDays > 0 ? round2(Math.min(rawJustifiedEotDays, totalSlippageDays)) : rawJustifiedEotDays;
+  const revisedContractDurationDays = round2(originalDurationDays + justifiedEotDays);
   const netCulpableOverrunDays = round2(Math.max(0, actualOrForecastDurationDays - revisedContractDurationDays));
 
   const uncappedLdInr = round2(netCulpableOverrunDays * contractValueInr * (ldRatePerDayPct / 100));
   const maxLdCapInr = round2(contractValueInr * (maxLdPct / 100));
   const applicableLdInr = round2(Math.min(uncappedLdInr, maxLdCapInr));
-  const prolongationClaimInr = round2(employerCompensableDays * prolongationCostPerDayInr);
+  const compensableProlongationDays = totalSlippageDays > 0 ? round2(Math.min(employerCompensableDays, justifiedEotDays)) : 0;
+  const prolongationClaimInr = round2(compensableProlongationDays * prolongationCostPerDayInr);
   const netCommercialAdjustmentInr = round2(prolongationClaimInr - applicableLdInr);
 
   const gateVerdict: EotCalculationResult["gateVerdict"] =

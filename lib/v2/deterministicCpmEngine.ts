@@ -302,9 +302,9 @@ export function computeDeterministicCpmAndEvm(
     const id = order[i];
     const t = byId.get(id)!;
     const outEdges = succs.get(id) || [];
+    // Cap LF at projectDurationDays so SS/SF outgoing links never push finish beyond project completion
     let finish = projectDurationDays;
     if (outEdges.length > 0) {
-      finish = Number.POSITIVE_INFINITY;
       for (const edge of outEdges) {
         const sLs = ls.get(edge.succId) ?? projectDurationDays;
         const sLf = lf.get(edge.succId) ?? projectDurationDays;
@@ -347,9 +347,19 @@ export function computeDeterministicCpmAndEvm(
     if (outEdges.length > 0) {
       freeFloat = outEdges.reduce((mn, edge) => {
         const sEs = es.get(edge.succId) ?? projectDurationDays;
-        return Math.min(mn, sEs - earlyFinish - edge.lagDays);
+        const sEf = ef.get(edge.succId) ?? projectDurationDays;
+        const gap =
+          edge.type === "SS"
+            ? sEs - earlyStart - edge.lagDays
+            : edge.type === "FF"
+            ? sEf - earlyFinish - edge.lagDays
+            : edge.type === "SF"
+            ? sEf - earlyStart - edge.lagDays
+            : sEs - earlyFinish - edge.lagDays;
+        return Math.min(mn, gap);
       }, Number.POSITIVE_INFINITY);
       if (!Number.isFinite(freeFloat)) freeFloat = 0;
+      freeFloat = Math.min(freeFloat, totalFloat);
     }
 
     const plannedPct =

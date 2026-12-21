@@ -1,4 +1,5 @@
 import type { RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
+import zlib from "node:zlib";
 
 export interface LedgerExportMeta {
   projectId: string;
@@ -240,30 +241,39 @@ export function buildZipStore(entries: Array<{ name: string; content: Buffer }>)
     const nameBuf = Buffer.from(entry.name, "utf8");
     const dataBuf = entry.content;
     const crc = crc32(dataBuf);
+    let method = 0;
+    let payloadBuf = dataBuf;
+    if (dataBuf.length >= 64) {
+      const deflated = zlib.deflateRawSync(dataBuf, { level: 6 });
+      if (deflated.length < dataBuf.length) {
+        method = 8;
+        payloadBuf = deflated;
+      }
+    }
     const lh = Buffer.alloc(30);
     lh.writeUInt32LE(0x04034b50, 0);
     lh.writeUInt16LE(20, 4);
     lh.writeUInt16LE(0x0800, 6);
-    lh.writeUInt16LE(0, 8);
+    lh.writeUInt16LE(method, 8);
     lh.writeUInt32LE(crc, 14);
-    lh.writeUInt32LE(dataBuf.length, 18);
+    lh.writeUInt32LE(payloadBuf.length, 18);
     lh.writeUInt32LE(dataBuf.length, 22);
     lh.writeUInt16LE(nameBuf.length, 26);
-    localParts.push(lh, nameBuf, dataBuf);
+    localParts.push(lh, nameBuf, payloadBuf);
 
     const ch = Buffer.alloc(46);
     ch.writeUInt32LE(0x02014b50, 0);
     ch.writeUInt16LE(20, 4);
     ch.writeUInt16LE(20, 6);
     ch.writeUInt16LE(0x0800, 8);
-    ch.writeUInt16LE(0, 10);
+    ch.writeUInt16LE(method, 10);
     ch.writeUInt32LE(crc, 16);
-    ch.writeUInt32LE(dataBuf.length, 20);
+    ch.writeUInt32LE(payloadBuf.length, 20);
     ch.writeUInt32LE(dataBuf.length, 24);
     ch.writeUInt16LE(nameBuf.length, 28);
     ch.writeUInt32LE(offset, 42);
     centralParts.push(ch, nameBuf);
-    offset += lh.length + nameBuf.length + dataBuf.length;
+    offset += lh.length + nameBuf.length + payloadBuf.length;
   }
   const centralDir = Buffer.concat(centralParts);
   const eocd = Buffer.alloc(22);
