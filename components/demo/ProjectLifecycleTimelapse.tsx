@@ -97,7 +97,7 @@ export function ProjectLifecycleTimelapse({
   theme = "auto",
   compact = false,
   initialStage = 0,
-  autoPlay = true,
+  autoPlay = false,
   onStageChange,
 }: ProjectLifecycleTimelapseProps) {
   const startFocus = SIMPLE_CHAPTER_BUTTONS[initialStage]?.tFocus ?? 0.005;
@@ -116,6 +116,7 @@ export function ProjectLifecycleTimelapse({
 
   const sequenceTokenRef = useRef<number>(0);
   const beatBusyRef = useRef<boolean>(false);
+  const beatCompletedIdRef = useRef<string | null>(null);
   const lastStartedBeatRef = useRef<string | null>(null);
   const lastChapterRef = useRef<number>(initialStage);
   const lastBeatIdRef = useRef<string>(getActiveStoryBeat(initialProgress).id);
@@ -199,6 +200,7 @@ export function ProjectLifecycleTimelapse({
     progressRef.current = clamped;
     beatStartTRef.current = clamped;
     beatPhaseProgressRef.current = 0;
+    beatCompletedIdRef.current = null;
     lastUiSyncMsRef.current = performance.now();
     engineRef.current?.setProgress(clamped);
     setProgress(clamped);
@@ -231,6 +233,7 @@ export function ProjectLifecycleTimelapse({
       if (document.hidden) {
         sequenceTokenRef.current++;
         beatBusyRef.current = false;
+        beatCompletedIdRef.current = null;
         audioRef.current?.stop();
       } else if (playing) {
         lastStartedBeatRef.current = null;
@@ -659,12 +662,14 @@ export function ProjectLifecycleTimelapse({
         setAutoTapTarget(null);
         beatPhaseProgressRef.current = 1;
         if (!(await waitMs(token, 550))) return;
+        beatCompletedIdRef.current = lastStartedBeatRef.current;
         beatBusyRef.current = false;
         return;
       }
 
       beatPhaseProgressRef.current = 1;
       if (!(await waitMs(token, 320))) return;
+      beatCompletedIdRef.current = lastStartedBeatRef.current;
       beatBusyRef.current = false;
     },
     [narratorLang, playStudioStep, waitMs, applyParsedVoiceIngress, droneBoostNonce, showToast]
@@ -674,6 +679,8 @@ export function ProjectLifecycleTimelapse({
     if (!playing) return;
     if (lastStartedBeatRef.current === beat.id) return;
     lastStartedBeatRef.current = beat.id;
+    beatCompletedIdRef.current = null;
+    beatBusyRef.current = true;
     void runBeatChoreography(beat);
   }, [playing, beat, runBeatChoreography]);
 
@@ -699,8 +706,9 @@ export function ProjectLifecycleTimelapse({
           const targetT = beatStartTRef.current + span * Math.min(1, beatPhaseProgressRef.current);
           const alpha = 1 - Math.exp(-5.0 * dtSec);
           next = Math.max(prev, prev + (targetT - prev) * alpha);
-        } else {
+        } else if (beatCompletedIdRef.current === curBeat.id) {
           // Beat finished its speech & breath -> glide cleanly across into the next beat (or loop cleanly)
+          beatCompletedIdRef.current = null;
           const stepIntoNext = Math.min(1, curBeat.tEnd + 0.0005);
           if (curBeat.tEnd >= 1) {
             lastStartedBeatRef.current = null;
@@ -731,6 +739,8 @@ export function ProjectLifecycleTimelapse({
   const stopEverythingCleanly = useCallback(() => {
     sequenceTokenRef.current++;
     beatBusyRef.current = false;
+    beatCompletedIdRef.current = null;
+    lastStartedBeatRef.current = null;
     clearScheduledTimers();
     audioRef.current?.stop();
     setIngressRecording(false);

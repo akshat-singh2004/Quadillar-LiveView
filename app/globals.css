@@ -743,5 +743,7 @@ html.ql-theme-light body,
   .ql-logo-draw .ql-pillar,
   .radar-pulse {
     animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

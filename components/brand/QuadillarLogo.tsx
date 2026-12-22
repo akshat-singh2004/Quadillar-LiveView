@@ -12,6 +12,54 @@ interface QuadillarLogoProps {
   title?: string;
 }
 
+interface IsoPillarProps {
+  cx: number;
+  ty: number;
+  by: number;
+  dx?: number;
+  dy?: number;
+  sw: number;
+  className: string;
+}
+
+function IsoPillar({ cx, ty, by, dx = 5, dy = 2.5, sw, className }: IsoPillarProps) {
+  const topD = `M ${cx} ${ty - dy} L ${cx + dx} ${ty} L ${cx} ${ty + dy} L ${cx - dx} ${ty} Z`;
+  const leftD = `M ${cx - dx} ${ty} L ${cx} ${ty + dy} L ${cx} ${by + dy} L ${cx - dx} ${by} Z`;
+  const rightD = `M ${cx + dx} ${ty} L ${cx} ${ty + dy} L ${cx} ${by + dy} L ${cx + dx} ${by} Z`;
+
+  return (
+    <g className={`ql-pillar ${className}`}>
+      <path
+        d={leftD}
+        fill="currentColor"
+        fillOpacity="0.08"
+        stroke="currentColor"
+        strokeWidth={sw}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={rightD}
+        fill="currentColor"
+        fillOpacity="0.24"
+        stroke="currentColor"
+        strokeWidth={sw}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d={topD}
+        fill="currentColor"
+        fillOpacity="0.16"
+        stroke="currentColor"
+        strokeWidth={sw}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </g>
+  );
+}
+
 export function QuadillarLogo({
   size = 32,
   mode = "mark",
@@ -26,11 +74,14 @@ export function QuadillarLogo({
       ? "ql-logo-draw"
       : "ql-logo-mark";
 
+  // Normalize caller strokeWidth (previously calibrated for 192px wide viewBox) onto crisp 64x64 grid
+  const sw = Number(Math.max(1.2, Math.min(2.0, strokeWidth * 0.68)).toFixed(2));
+
   return (
     <svg
       width={size}
       height={size}
-      viewBox="24 58 192 124"
+      viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
@@ -39,104 +90,45 @@ export function QuadillarLogo({
     >
       <title>{title}</title>
 
-      {/* Isometric Foundation Slab (2:1 precision rhombus) */}
-      <path
-        className="ql-slab"
-        d="M 120 85 L 206 128 L 120 171 L 34 128 Z"
-        stroke="currentColor"
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        pathLength={100}
-      />
-
-      {/* Rear Tall Pillar (North Core) */}
-      <g className="ql-pillar ql-p-rear">
+      {/* Architectural Isometric Foundation Plinth (2:1 precision diamond + bevel) */}
+      <g className="ql-slab">
         <path
-          className="ql-cap"
-          d="M 120 69 L 136 77 L 120 85 L 104 77 Z"
+          d="M 32 23 L 56 35 L 32 47 L 8 35 Z"
+          fill="currentColor"
+          fillOpacity="0.05"
           stroke="currentColor"
-          strokeWidth={strokeWidth}
+          strokeOpacity="0.48"
+          strokeWidth={sw}
           strokeLinecap="round"
           strokeLinejoin="round"
-          pathLength={100}
         />
         <path
-          className="ql-edge"
-          d="M 104 77 L 104 118 M 120 85 L 120 110 M 136 77 L 136 118"
+          d="M 8 35 L 32 47 L 32 51.5 L 8 39.5 Z"
+          fill="currentColor"
+          fillOpacity="0.14"
           stroke="currentColor"
-          strokeWidth={strokeWidth}
+          strokeOpacity="0.72"
+          strokeWidth={sw}
           strokeLinecap="round"
           strokeLinejoin="round"
-          pathLength={100}
-        />
-      </g>
-
-      {/* Left Flanking Pillar (West) */}
-      <g className="ql-pillar ql-p-left">
-        <path
-          className="ql-cap"
-          d="M 78 90 L 94 98 L 78 106 L 62 98 Z"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={100}
         />
         <path
-          className="ql-edge"
-          d="M 62 98 L 62 135 L 78 143 L 78 106 M 94 98 L 94 135"
+          d="M 56 35 L 32 47 L 32 51.5 L 56 39.5 Z"
+          fill="currentColor"
+          fillOpacity="0.28"
           stroke="currentColor"
-          strokeWidth={strokeWidth}
+          strokeOpacity="0.85"
+          strokeWidth={sw}
           strokeLinecap="round"
           strokeLinejoin="round"
-          pathLength={100}
         />
       </g>
 
-      {/* Right Flanking Pillar (East) */}
-      <g className="ql-pillar ql-p-right">
-        <path
-          className="ql-cap"
-          d="M 162 90 L 178 98 L 162 106 L 146 98 Z"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={100}
-        />
-        <path
-          className="ql-edge"
-          d="M 146 98 L 146 135 L 162 143 L 162 106 M 178 98 L 178 135"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={100}
-        />
-      </g>
-
-      {/* Front Anchor Pillar (South) */}
-      <g className="ql-pillar ql-p-front">
-        <path
-          className="ql-cap"
-          d="M 120 110 L 136 118 L 120 126 L 104 118 Z"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={100}
-        />
-        <path
-          className="ql-edge"
-          d="M 104 118 L 104 155 L 120 163 L 120 126 M 136 118 L 136 155"
-          stroke="currentColor"
-          strokeWidth={strokeWidth}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          pathLength={100}
-        />
-      </g>
+      {/* Four Zero-Overlap Precision Pillars (Back-to-Front Isometric Stack) */}
+      <IsoPillar cx={32} ty={11} by={25} sw={sw} className="ql-p-rear" />
+      <IsoPillar cx={18} ty={20} by={33} sw={sw} className="ql-p-left" />
+      <IsoPillar cx={46} ty={20} by={33} sw={sw} className="ql-p-right" />
+      <IsoPillar cx={32} ty={31} by={42} sw={sw} className="ql-p-front" />
     </svg>
   );
 }
