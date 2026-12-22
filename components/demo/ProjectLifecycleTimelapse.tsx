@@ -57,7 +57,7 @@ interface ProjectLifecycleTimelapseProps {
 }
 
 function detectCurrentAppTheme(): CinemaThemeMode {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "dark";
   const html = document.documentElement;
   const body = document.body;
   const dataTheme = (html.getAttribute("data-theme") || body.getAttribute("data-theme") || "").toLowerCase();
@@ -71,22 +71,7 @@ function detectCurrentAppTheme(): CinemaThemeMode {
   ) {
     return "light";
   }
-  if (html.classList.contains("dark") || body.classList.contains("dark")) return "dark";
-  // Quadillar root defaults to dark matte when .ql-theme-light is absent
   return "dark";
-
-  for (const node of [body, html]) {
-    const bg = window.getComputedStyle(node).backgroundColor;
-    const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([0-9.]+))?\)/);
-    if (m) {
-      const alpha = m[4] !== undefined ? Number(m[4]) : 1;
-      if (alpha > 0.1) {
-        const lum = Number(m[1]) * 0.299 + Number(m[2]) * 0.587 + Number(m[3]) * 0.114;
-        return lum > 140 ? "light" : "dark";
-      }
-    }
-  }
-  return "light";
 }
 
 function toneHex(tone: "info" | "warn" | "hold" | "ok"): string {
