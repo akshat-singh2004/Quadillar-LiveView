@@ -537,6 +537,10 @@ export default function LoginAndVerificationPage() {
           <Link href="/changelog" className="hover:text-black underline underline-offset-4">Patch Notes & Roadmap</Link>
           <span>•</span>
           <a href={supportMailto("Workspace Access & Support")} className="hover:text-black underline underline-offset-4">Contact Support</a>
+          <span>•</span>
+          <Link href="/privacy" className="hover:text-black underline underline-offset-4">Privacy</Link>
+          <span>•</span>
+          <Link href="/terms" className="hover:text-black underline underline-offset-4">Terms</Link>
         </div>
 </main>
 
