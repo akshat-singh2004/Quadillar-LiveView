@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import Link from "next/link";
 import {
   Activity,
@@ -433,6 +434,15 @@ export default function SandboxDemoWorkspacePage() {
             );
           })}
         </div>
+        <footer className="mt-10 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs text-zinc-400">
+          <span>Demo & Pilot Support — Quadillar ConTech Pvt. Ltd.</span>
+          <a
+            href={supportMailto("Quadillar LiveView Sandbox Support")}
+            className="font-mono text-zinc-200 hover:text-white underline underline-offset-4 transition"
+          >
+            {SUPPORT_EMAIL}
+          </a>
+        </footer>
       </main>
     </div>
   );

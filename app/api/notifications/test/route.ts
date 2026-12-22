@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   // 1. EMAIL ADAPTER (Live via Resend when RESEND_API_KEY is configured)
   if (channel === "email") {
     const resendKey = process.env.RESEND_API_KEY;
-    const fromAddr = process.env.ALERT_FROM_EMAIL || "Quadillar LiveView <alerts@quadillar.in>";
+    const fromAddr = process.env.ALERT_FROM_EMAIL || "Quadillar LiveView <contact@quadillarcontech.me>";
 
     if (resendKey) {
       try {

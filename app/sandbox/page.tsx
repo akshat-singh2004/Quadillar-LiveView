@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -12,6 +13,7 @@ import {
   FileSpreadsheet,
   GitBranch,
   Layers,
+  Mail,
   Menu,
   Moon,
   Play,
@@ -401,6 +403,14 @@ export default function QuadillarFlagshipWebsite() {
                 Live Demo <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
+            <div className="pt-1 text-center">
+              <a
+                href={supportMailto("Quadillar LiveView Inquiry")}
+                className="ql-mkt-muted hover:ql-mkt-ink inline-flex items-center gap-1.5 text-[11px] font-mono transition"
+              >
+                <Mail className="h-3 w-3" /> Support: {SUPPORT_EMAIL}
+              </a>
+            </div>
           </div>
         )}
       </header>
@@ -780,6 +790,12 @@ export default function QuadillarFlagshipWebsite() {
                     >
                       Production Sign In <ArrowUpRight className="h-4 w-4" />
                     </a>
+                    <a
+                      href={supportMailto("Pilot & Support Inquiry")}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-5 py-3 text-sm font-medium text-zinc-300 hover:text-white hover:border-white/30 transition"
+                    >
+                      <Mail className="h-4 w-4" /> {SUPPORT_EMAIL}
+                    </a>
                   </div>
                 </div>
               </div>
@@ -808,9 +824,17 @@ export default function QuadillarFlagshipWebsite() {
                 Deterministic construction governance binding 3D BIM, site physics, quality control,
                 and statutory commercial billing into a single cryptographic operating system.
               </p>
-              <div className="text-[11px] font-mono text-zinc-500 space-y-0.5">
+              <div className="text-[11px] font-mono text-zinc-500 space-y-1">
                 <div>DPIIT Recognized (DIPP261734) • Incubated at AKTU FOAP NIC, Lucknow</div>
                 <div>CIN: U43299UP2026PTC247112</div>
+                <div className="pt-1">
+                  <a
+                    href={supportMailto("Quadillar Support")}
+                    className="inline-flex items-center gap-1.5 text-zinc-300 hover:text-white transition"
+                  >
+                    <Mail className="h-3.5 w-3.5" /> {SUPPORT_EMAIL}
+                  </a>
+                </div>
               </div>
             </div>
 
@@ -887,6 +911,11 @@ export default function QuadillarFlagshipWebsite() {
                   <Link href="/closeout/audit-vault" className="hover:text-white transition">
                     Verify Artifact
                   </Link>
+                </li>
+                <li>
+                  <a href={supportMailto("Contact Support")} className="hover:text-white transition">
+                    Contact Support
+                  </a>
                 </li>
               </ul>
             </div>

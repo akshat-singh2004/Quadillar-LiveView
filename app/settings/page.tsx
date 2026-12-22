@@ -1,5 +1,6 @@
 "use client";
 import { NotificationChannelsPanel } from "@/components/settings/NotificationChannelsPanel";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import { QuadmaxAssistantSettingsPanel } from "@/components/settings/QuadmaxAssistantSettingsPanel";
 
 import React, { useState, useEffect, useTransition } from "react";
@@ -692,6 +693,20 @@ export default function SystemSettingsConsole() {
             </div>
           </div>
         )}
+        <div className="mt-8 rounded-xl border border-zinc-800 bg-zinc-900/50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-xs font-mono uppercase tracking-wider text-zinc-300">Support & Enterprise Assistance</div>
+            <p className="text-xs text-zinc-400 mt-1">
+              For workspace configuration, RBAC provisioning, or audit support, contact us via email.
+            </p>
+          </div>
+          <a
+            href={supportMailto("Quadillar Workspace Support")}
+            className="inline-flex items-center justify-center rounded-lg border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 px-3.5 py-2 text-xs font-mono text-zinc-100 transition shrink-0"
+          >
+            {SUPPORT_EMAIL}
+          </a>
+        </div>
       </main>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -512,12 +513,17 @@ export default function LoginAndVerificationPage() {
           <Link href="/manual" className="hover:text-black underline underline-offset-4">Operator Manual</Link>
           <span>•</span>
           <Link href="/changelog" className="hover:text-black underline underline-offset-4">Patch Notes & Roadmap</Link>
+          <span>•</span>
+          <a href={supportMailto("Workspace Access & Support")} className="hover:text-black underline underline-offset-4">Contact Support</a>
         </div>
 </main>
 
       {/* Quiet Footer */}
       <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-black/40">
-        Tenant-isolated workspaces (verified by automated negative-isolation tests) • Every workspace starts strictly empty until you initialize or join a project.
+        Tenant-isolated workspaces (verified by automated negative-isolation tests) • Every workspace starts strictly empty until you initialize or join a project. • Support:{" "}
+        <a href={supportMailto("Quadillar LiveView Support")} className="underline underline-offset-2 hover:text-black/75 font-mono">
+          {SUPPORT_EMAIL}
+        </a>
       </footer>
     </div>
   );

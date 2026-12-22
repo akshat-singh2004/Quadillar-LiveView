@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -1104,6 +1105,12 @@ export default function InteractiveDeckPage() {
         </div>
 
         <div className="flex items-center gap-2">
+          <a
+            href={supportMailto("Quadillar Pitch Deck Inquiry")}
+            className="hidden sm:inline-flex items-center rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5 text-[11px] font-mono text-zinc-300 hover:text-white hover:bg-zinc-800 transition"
+          >
+            {SUPPORT_EMAIL}
+          </a>
           <button
             type="button"
             onClick={prevSlide}

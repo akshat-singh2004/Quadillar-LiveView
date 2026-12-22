@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -329,6 +330,20 @@ export default function OperatorManualPage() {
             </div>
           </div>
         )}
+        <div className="mt-10 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div className="text-sm font-semibold text-white">Need onboarding or technical support?</div>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Reach the Quadillar engineering & deployment desk directly by email.
+            </p>
+          </div>
+          <a
+            href={supportMailto("Quadillar LiveView Support")}
+            className="inline-flex items-center justify-center rounded-xl border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 px-4 py-2 text-xs font-mono text-zinc-100 transition shrink-0"
+          >
+            {SUPPORT_EMAIL}
+          </a>
+        </div>
       </main>
     </div>
   );

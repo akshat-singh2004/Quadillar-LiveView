@@ -1,6 +1,7 @@
 "use client";
 
 import React, { ReactNode, Suspense, Component, ErrorInfo } from "react";
+import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import { usePathname } from "next/navigation";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { UnifiedHeader } from "@/components/layout/UnifiedHeader";
@@ -53,14 +54,22 @@ class PageLevelErrorBoundary extends Component<{ children: ReactNode }, ErrorBou
             <div className="rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 font-mono text-xs text-red-300 overflow-x-auto">
               {this.state.error?.message || "Unexpected rendering error"}
             </div>
-            <button
-              type="button"
-              onClick={this.handleReset}
-              className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 hover:bg-white px-4 py-2 text-xs font-semibold text-zinc-950 transition cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Reload view
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={this.handleReset}
+                className="inline-flex items-center gap-2 rounded-xl bg-zinc-100 hover:bg-white px-4 py-2 text-xs font-semibold text-zinc-950 transition cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Reload view
+              </button>
+              <a
+                href={supportMailto("Quadillar LiveView View Error")}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-zinc-950 hover:bg-zinc-800 px-3.5 py-2 text-xs font-mono text-zinc-200 transition"
+              >
+                Contact {SUPPORT_EMAIL}
+              </a>
+            </div>
           </div>
         </div>
       );
