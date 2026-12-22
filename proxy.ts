@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccountToken, V2_ACCOUNT_COOKIE } from "@/lib/v2/accountAuth";
 import { verifyV2SessionToken, V2_SESSION_COOKIE } from "@/lib/v2/sessionAuth";
 
-const PUBLIC_PAGE_PREFIXES = ["/login", "/verify", "/deck", "/manual", "/changelog"];
+const PUBLIC_PAGE_PREFIXES = ["/login", "/verify", "/deck", "/manual", "/changelog", "/privacy", "/terms"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -24,7 +24,10 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/_next/") ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/sw.js" ||
-    pathname === "/robots.txt"
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname.startsWith("/opengraph-image") ||
+    pathname.startsWith("/twitter-image")
   ) {
     return NextResponse.next();
   }
