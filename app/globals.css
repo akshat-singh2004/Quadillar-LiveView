@@ -1080,3 +1080,52 @@ html.ql-theme-light .ql-amb-route {
     display: none !important;
   }
 }
+
+/* === QUADILLAR HIGH-CRAFT MICRO-INTERACTIONS (v6.4.0) === */
+/* Architectural drafting clip-path reveal */
+.ql-reveal {
+  clip-path: inset(0 0 8% 0);
+  transition:
+    opacity 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 640ms cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 680ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.ql-reveal.ql-reveal-in {
+  clip-path: inset(0 0 0 0);
+}
+
+/* Tactile spring squash on theme & menu icon toggles */
+.ql-mkt-icon-btn {
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 180ms ease,
+    border-color 180ms ease !important;
+}
+.ql-mkt-icon-btn:active {
+  transform: scale(0.88, 1.07);
+}
+
+/* Origin-aware mobile/tablet navigation drawer */
+@keyframes ql-origin-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+.ql-origin-drawer {
+  transform-origin: top right;
+  animation: ql-origin-pop 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-reveal {
+    clip-path: none !important;
+  }
+  .ql-origin-drawer {
+    animation: none !important;
+  }
+}

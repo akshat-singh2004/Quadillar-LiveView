@@ -350,7 +350,7 @@ export default function QuadillarFlagshipWebsite() {
         </div>
 
         {mobileNavOpen && (
-          <div className="lg:hidden ql-mkt-border-t ql-mkt-surface px-4 sm:px-8 py-4 space-y-3 ql-stage-swap">
+          <div className="lg:hidden ql-mkt-border-t ql-mkt-surface px-4 sm:px-8 py-4 space-y-3 ql-origin-drawer">
             <nav className="grid grid-cols-2 gap-2 text-sm font-medium">
               <a
                 href="#what-we-do"
@@ -916,6 +916,16 @@ export default function QuadillarFlagshipWebsite() {
                   <a href={supportMailto("Contact Support")} className="hover:text-white transition">
                     Contact Support
                   </a>
+                </li>
+                <li>
+                  <Link href="/privacy" className="hover:text-white transition">
+                    Privacy Policy
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/terms" className="hover:text-white transition">
+                    Terms of Service
+                  </Link>
                 </li>
               </ul>
             </div>

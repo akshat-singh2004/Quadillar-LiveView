@@ -48,6 +48,7 @@ export default function LoginAndVerificationPage() {
   const [cityState, setCityState] = useState<string>("");
   const [organizationName, setOrganizationName] = useState<string>("");
   const [credentialNumber, setCredentialNumber] = useState<string>("");
+  const [acceptedLegal, setAcceptedLegal] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -485,6 +486,27 @@ export default function LoginAndVerificationPage() {
                     Your verified details stamp automatically onto every stage approval, fault pin, and BSA Section 63 inspection certificate you sign.
                   </span>
                 </div>
+
+                <label className="flex items-start gap-2.5 rounded-2xl border border-black/10 bg-black/[0.02] p-3 text-[11px] text-black/70 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    required
+                    checked={acceptedLegal}
+                    onChange={(e) => setAcceptedLegal(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-black/30 accent-[#1D1D1F] shrink-0 cursor-pointer"
+                  />
+                  <span>
+                    I agree to the{" "}
+                    <Link href="/terms" className="underline underline-offset-2 font-medium text-black hover:opacity-75">
+                      Terms of Service
+                    </Link>{" "}
+                    and{" "}
+                    <Link href="/privacy" className="underline underline-offset-2 font-medium text-black hover:opacity-75">
+                      Privacy Policy
+                    </Link>{" "}
+                    (DPDP Act, 2023) and consent to essential workspace & audit-trail processing.
+                  </span>
+                </label>
               </div>
 
               <div className="flex items-center gap-2.5 pt-1">
@@ -497,7 +519,7 @@ export default function LoginAndVerificationPage() {
                 </button>
                 <button
                   type="submit"
-                  disabled={busy}
+                  disabled={busy || !acceptedLegal}
                   className="flex-1 min-h-[46px] py-3 rounded-2xl bg-[#1D1D1F] hover:bg-black disabled:opacity-50 text-white text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer shadow-sm"
                 >
                   <CheckCircle2 className="w-4 h-4" />

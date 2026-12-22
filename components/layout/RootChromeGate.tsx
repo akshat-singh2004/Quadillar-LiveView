@@ -18,7 +18,7 @@ import {
 } from "@/lib/quadmax/hardwarePreflight";
 
 const CLEAN_OS_ROUTES = ["/login", "/projects", "/", "/v2", "/auth"];
-const DARK_SHOWCASE_ROUTES = ["/deck", "/manual", "/changelog", "/sandbox"];
+const DARK_SHOWCASE_ROUTES = ["/deck", "/manual", "/changelog", "/sandbox", "/privacy", "/terms"];
 
 function RootChromeContent({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";

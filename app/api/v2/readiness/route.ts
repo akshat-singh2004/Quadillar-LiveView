@@ -196,7 +196,7 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "6.3.1",
+    { ok: true, apiVersion: "6.4.0",
     appMode: process.env.NEXT_PUBLIC_APP_MODE === "sandbox" ? "sandbox" : "production",
     shellZeroGhost: true,
     repoZeroGhost: true,

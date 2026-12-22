@@ -58,7 +58,7 @@ function resolveMotif(pathname: string): AmbientMotif {
 
   if (pathname === "/deck") return "keynote-horizon";
 
-  if (pathname === "/manual" || pathname === "/changelog" || pathname === "/settings") {
+  if (pathname === "/manual" || pathname === "/changelog" || pathname === "/settings" || pathname === "/privacy" || pathname === "/terms") {
     return "drafting-ruler";
   }
 
