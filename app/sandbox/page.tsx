@@ -12,12 +12,14 @@ import {
   FileSpreadsheet,
   GitBranch,
   Layers,
+  Menu,
   Moon,
   Play,
   Presentation,
   Radio,
   ShieldCheck,
   Sun,
+  X,
   XCircle,
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
@@ -241,6 +243,7 @@ export default function QuadillarFlagshipWebsite() {
   const [activeTab, setActiveTab] = useState<StakeholderKey>("owners");
   const [isLight, setIsLight] = useState<boolean>(false);
   const [scrolled, setScrolled] = useState<boolean>(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
 
   useEffect(() => {
     const syncTheme = () =>
@@ -334,8 +337,81 @@ export default function QuadillarFlagshipWebsite() {
             >
               Live Demo <ArrowRight className="h-3.5 w-3.5" />
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((v) => !v)}
+              aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
+              aria-expanded={mobileNavOpen}
+              className="ql-mkt-icon-btn lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer"
+            >
+              {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
           </div>
         </div>
+
+        {mobileNavOpen && (
+          <div className="lg:hidden ql-mkt-border-t ql-mkt-surface px-4 sm:px-8 py-4 space-y-3 ql-stage-swap">
+            <nav className="grid grid-cols-2 gap-2 text-sm font-medium">
+              <a
+                href="#scroll-build"
+                onClick={() => setMobileNavOpen(false)}
+                className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
+              >
+                Live Build
+              </a>
+              <a
+                href="#what-we-do"
+                onClick={() => setMobileNavOpen(false)}
+                className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
+              >
+                What We Do
+              </a>
+              <a
+                href="#how-it-works"
+                onClick={() => setMobileNavOpen(false)}
+                className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
+              >
+                How It Works
+              </a>
+              <a
+                href="#solutions"
+                onClick={() => setMobileNavOpen(false)}
+                className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
+              >
+                Solutions
+              </a>
+              <a
+                href="#twin-stage"
+                onClick={() => setMobileNavOpen(false)}
+                className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
+              >
+                3D Walkthrough
+              </a>
+              <Link
+                href="/deck"
+                onClick={() => setMobileNavOpen(false)}
+                className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
+              >
+                Pitch Deck
+              </Link>
+            </nav>
+            <div className="pt-2 ql-mkt-border-t flex items-center gap-2">
+              <a
+                href={`${PRODUCTION_PUBLIC_URL}/login`}
+                className="ql-mkt-btn-secondary flex-1 inline-flex items-center justify-center gap-1.5 rounded-full border px-4 py-2.5 text-xs font-medium transition"
+              >
+                Sign In <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+              <Link
+                href="/sandbox/workspace"
+                onClick={() => setMobileNavOpen(false)}
+                className="ql-mkt-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-xs font-semibold transition"
+              >
+                Live Demo <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
+        )}
       </header>
 
       <main>

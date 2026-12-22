@@ -269,8 +269,8 @@ export function ScrollConstructionChoreography() {
       ref={trackRef}
       className="ql-mkt-surface ql-mkt-border-b relative min-h-[250vh] lg:min-h-[285vh]"
     >
-      <div className="sticky top-16 sm:top-[70px] min-h-[calc(100dvh-70px)] flex items-center py-8 lg:py-10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 w-full space-y-6">
+      <div className="sticky top-16 sm:top-[70px] min-h-[calc(100dvh-70px)] flex items-center py-4 sm:py-6 lg:py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 w-full space-y-4 lg:space-y-6">
           {/* Top Header + Live Telemetry Strip */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-1.5">
@@ -302,7 +302,7 @@ export function ScrollConstructionChoreography() {
             <div className="lg:col-span-5 space-y-5 order-2 lg:order-1">
               <div
                 key={activePhase.id}
-                className="ql-stage-swap ql-mkt-card rounded-3xl border p-6 sm:p-7 space-y-4 shadow-sm"
+                className="ql-stage-swap ql-mkt-card rounded-3xl border p-4 sm:p-6 lg:p-7 space-y-3 sm:space-y-4 shadow-sm"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="ql-mkt-chip rounded-full border px-3 py-1 text-[10px] font-mono tracking-wider">
@@ -327,7 +327,7 @@ export function ScrollConstructionChoreography() {
               </div>
 
               {/* Interactive Phase Stepper (Click any stage to glide straight there) */}
-              <div className="grid grid-cols-5 gap-1.5">
+              <div className="flex sm:grid sm:grid-cols-5 gap-1.5 overflow-x-auto snap-x snap-mandatory pb-1 sm:pb-0">
                 {PHASES.map((ph, idx) => {
                   const isCurrent = idx === activePhaseIdx;
                   const isDone = progress >= ph.end;
@@ -336,7 +336,7 @@ export function ScrollConstructionChoreography() {
                       key={ph.id}
                       type="button"
                       onClick={() => jumpToPhase(ph.targetProgress)}
-                      className={`group rounded-2xl border p-2.5 text-left transition-all duration-300 cursor-pointer ${
+                      className={`group shrink-0 min-w-[92px] sm:min-w-0 snap-start rounded-2xl border p-2.5 text-left transition-all duration-300 cursor-pointer ${
                         isCurrent
                           ? "ql-mkt-btn-primary shadow-sm scale-[1.02]"
                           : "ql-mkt-subcard hover:-translate-y-0.5"
@@ -394,7 +394,7 @@ export function ScrollConstructionChoreography() {
 
                 <svg
                   viewBox="0 0 760 540"
-                  className="w-full h-auto max-h-[60dvh] select-none block"
+                  className="w-full h-auto max-h-[36dvh] sm:max-h-[44dvh] lg:max-h-[58dvh] select-none block"
                   role="img"
                   aria-label="Scroll-driven isometric construction animation showing foundation piles, rising tower crane, 8-story building assembly, 3D concrete printing gantry, and verification scan"
                 >
