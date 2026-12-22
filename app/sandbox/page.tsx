@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -8,247 +8,263 @@ import {
   ArrowUpRight,
   BookOpen,
   Box,
+  Building2,
   Calendar,
   CheckCircle2,
   ClipboardCheck,
+  Cpu,
   FileSpreadsheet,
-  FlaskConical,
   GitBranch,
   HardHat,
   Layers,
+  Lock,
+  Moon,
   Play,
   Presentation,
-  RotateCcw,
   Scale,
   ShieldAlert,
   ShieldCheck,
-  TrendingUp,
+  Sun,
   Truck,
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
-import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
-import { QuadmaxQuickLauncher } from "@/components/quadmax/QuadmaxQuickLauncher";
 import { ProjectLifecycleTimelapse } from "@/components/demo/ProjectLifecycleTimelapse";
-import {
-  isSandboxMode,
-  PRODUCTION_PUBLIC_URL,
-  resetSandboxLocalState,
-} from "@/lib/sandbox/mode";
+import { PRODUCTION_PUBLIC_URL } from "@/lib/sandbox/mode";
 import {
   SANDBOX_NCR_RECORDS,
-  SANDBOX_NDT_READINGS,
-  SANDBOX_POUR_CARDS,
   SANDBOX_PROJECT_META,
-  SANDBOX_PTW_RECORDS,
-  SANDBOX_WEIGHBRIDGE_ENTRIES,
 } from "@/lib/sandbox/referenceProject";
 
-type RoleFilter = "ALL" | "OWNER" | "FIELD" | "SEOR" | "QS" | "LENDER";
+type StakeholderKey = "owners" | "contractors" | "architects" | "commercial";
 
-const SANDBOX_MODULES = [
+const ECOSYSTEM_BADGES = [
+  "Autodesk Revit / APS",
+  "Navisworks & BCF 3.0",
+  "Primavera P6 .XER",
+  "ISO 19650 CDE",
+  "IS 456 & IS 2502",
+  "CPWD Clause 42 & 10CA",
+  "BSA 2023 Sec. 63",
+  "Tally Prime XML",
+];
+
+const PLATFORM_PILLARS = [
   {
-    id: "field",
-    eyebrow: "01 / Field & Quality Governance",
-    group: "Site Execution, Physics & Quality Interlocks",
-    items: [
-      {
-        title: "NCR Quality Liens",
-        href: "/quality/ncr",
-        badge: "2 OPEN • ₹2.45L",
-        roles: ["OWNER", "SEOR", "QS", "FIELD"] as RoleFilter[],
-        icon: ShieldAlert,
-        desc: "Level 5 cantilever honeycombing and Core Shear Wall B-2 M40 hold wired straight into billing escrow.",
-      },
-      {
-        title: "Pour Cards & IS 516 Cubes",
-        href: "/quality/pour-cards",
-        badge: "3 POURS • M50 / M40",
-        roles: ["FIELD", "SEOR"] as RoleFilter[],
-        icon: FlaskConical,
-        desc: "150mm cube strength checks and ±15% IS 456 compliance across active structural pours.",
-      },
-      {
-        title: "Permit to Work (PTW)",
-        href: "/safety/ptw",
-        badge: "IS 875 WIND LOCK",
-        roles: ["FIELD", "OWNER"] as RoleFilter[],
-        icon: HardHat,
-        desc: "15.0 m/s tower-crane wind lockout and Basement B2 confined-space O₂/LEL safety gates.",
-      },
-      {
-        title: "Gate Inward & Weighbridge",
-        href: "/site/gate-inward",
-        badge: "-560 KG STEEL",
-        roles: ["FIELD", "QS"] as RoleFilter[],
-        icon: Truck,
-        desc: "Fe550D CRS steel challan variance detector enforcing ±2% Clause 42 limits with SHA-256 slips.",
-      },
-      {
-        title: "NDT (IS 13311 UPV & SonReb)",
-        href: "/site/ndt",
-        badge: "WALL B-2 HOLD",
-        roles: ["SEOR", "FIELD"] as RoleFilter[],
-        icon: Activity,
-        desc: "Combined ultrasonic pulse velocity and rebound screening linked directly to NCR-HQ-2026-002.",
-      },
-      {
-        title: "Vernacular Voice Intake",
-        href: "/voice",
-        badge: "HI / HINGLISH / EN",
-        roles: ["FIELD", "OWNER"] as RoleFilter[],
-        icon: ClipboardCheck,
-        desc: "Field voice and text capture routing site observations directly to NCR, Pour Card, and DPR registers.",
-      },
-    ],
+    index: "01",
+    eyebrow: "Spatial CDE & 4D Twin",
+    title: "BIM geometry bound to live site reality.",
+    desc: "Ingest Revit, IFC, and Navisworks models up to 2 GB via direct S3 pipelines. Track GFC revisions, BCF 3.0 clashes, 4D WBS sequences, and LiDAR or 3DCP progress against one spatial truth.",
+    metrics: ["ISO 19650 Rev Locks", "LOD 400 WebGL Twin", "DCMA-14 P6 CPM"],
+    href: "/site/digital-twin",
+    cta: "Open 3D Twin Demo",
+    icon: Box,
   },
   {
-    id: "spatial",
-    eyebrow: "02 / Spatial CDE & Engineering",
-    group: "3D BIM Twin, 4D Schedule & Structural Math",
-    items: [
-      {
-        title: "3D BIM Digital Twin",
-        href: "/site/digital-twin",
-        badge: "G1 • LOD 400",
-        roles: ["OWNER", "SEOR"] as RoleFilter[],
-        icon: Box,
-        desc: "Interactive WebGL spatial twin linking every structural element to live quality and billing status.",
-      },
-      {
-        title: "BIM Clash Matrix (BCF 3.0)",
-        href: "/engineering/clashes",
-        badge: "BCF 3.0",
-        roles: ["SEOR"] as RoleFilter[],
-        icon: Layers,
-        desc: "Multi-discipline clash coordination and buildingSMART BCF 3.0 round-trip queue.",
-      },
-      {
-        title: "4D Sequence Simulator",
-        href: "/engineering/4d-simulator",
-        badge: "G1 + G4",
-        roles: ["OWNER", "SEOR"] as RoleFilter[],
-        icon: Calendar,
-        desc: "Time-linked construction sequence binding HQ BIM geometry to the WBS schedule baseline.",
-      },
-      {
-        title: "Critical Path Gantt (CPM)",
-        href: "/schedule/gantt",
-        badge: "DCMA-14",
-        roles: ["OWNER", "QS"] as RoleFilter[],
-        icon: Calendar,
-        desc: "Deterministic topological CPM, float calculation, and Primavera P6 .XER schedule audits.",
-      },
-      {
-        title: "Rebar BBS & Billet Nesting",
-        href: "/engineering/bbs",
-        badge: "IS 2502 / 13920",
-        roles: ["SEOR", "QS"] as RoleFilter[],
-        icon: Scale,
-        desc: "Exact bar cut lengths, bend deductions, 50d lap splicing, and diameter-wise steel tonnage.",
-      },
-      {
-        title: "GFC Redlines & QR Anchors",
-        href: "/drawings/redlines",
-        badge: "ISO 19650 • REV R3",
-        roles: ["SEOR", "FIELD"] as RoleFilter[],
-        icon: Layers,
-        desc: "Revision-locked drawing overlay protecting site teams from building off superseded sheets.",
-      },
-    ],
+    index: "02",
+    eyebrow: "Site Physics & Quality Gates",
+    title: "Enforce engineering codes before concrete sets.",
+    desc: "Deterministic interlocks halt unsafe actions in real time — 15 m/s IS 875 crane wind lockouts, IS 516 cube failures, IS 13311 UPV holds, and Hinglish WhatsApp or voice intake sealed straight to the ledger.",
+    metrics: ["IS 875 Wind Lockout", "IS 516 & 13311 NDT", "Hinglish Voice Intake"],
+    href: "/quality/ncr",
+    cta: "Inspect Quality Liens",
+    icon: ShieldAlert,
   },
   {
-    id: "commercial",
-    eyebrow: "03 / Commercial & Statutory Audit",
-    group: "CPWD Billing, Reconciliation & BSA Sec. 63 Proof",
-    items: [
+    index: "03",
+    eyebrow: "Commercial & Statutory Ledger",
+    title: "Zero billing drift. Court-admissible proof.",
+    desc: "Every open NCR hold and Clause 42 cement or steel variance auto-deducts from the IS 1200 e-MB RA Bill. Export PDFs, OpenXML XLSX, balanced Tally XML, and SHA-256 BSA Sec. 63 dossiers in one click.",
+    metrics: ["Clause 42 ±2% / ±3%", "CPWD 10CA & SCL EOT", "BSA Sec. 63 ZIP"],
+    href: "/finance/measurement-book",
+    cta: "Open e-MB & RA Bill",
+    icon: FileSpreadsheet,
+  },
+];
+
+const STAKEHOLDER_TABS: Record<
+  StakeholderKey,
+  {
+    tab: string;
+    roleTag: string;
+    headline: string;
+    summary: string;
+    outcomes: string[];
+    modules: { title: string; badge: string; href: string; desc: string }[];
+  }
+> = {
+  owners: {
+    tab: "Owners & Developers",
+    roleTag: "Portfolio & Capital Protection",
+    headline: "See true physical progress before releasing a single rupee.",
+    summary:
+      "Replace WhatsApp progress photos and contested spreadsheets with a deterministic Defense Score across every active site.",
+    outcomes: [
+      "Automatic RA Bill escrow holds whenever structural NCRs or cube failures remain open.",
+      "Multi-project contagion alerts flagging shared contractors with cross-site liens or BOQ overruns.",
+      "Executive War Room & ISO 21508 EVM S-Curves updated straight from verified site logs.",
+    ],
+    modules: [
       {
-        title: "IS 1200 e-MB & RA Bills",
-        href: "/finance/measurement-book",
-        badge: "RA BILL #06",
-        roles: ["QS", "OWNER"] as RoleFilter[],
-        icon: FileSpreadsheet,
-        desc: "Certified item-level measurement ledger with PDF, OpenXML XLSX, Tally XML, and BSA-63 export.",
-      },
-      {
-        title: "Clause 42 Material Audit",
-        href: "/materials/reconciliation",
-        badge: "±3% / ±2% LIMIT",
-        roles: ["QS", "OWNER"] as RoleFilter[],
-        icon: Scale,
-        desc: "Theoretical vs. actual cement and steel reconciliation with automatic 2× penal recovery.",
-      },
-      {
-        title: "Clause 10CA Escalation",
-        href: "/finance/price-escalation",
-        badge: "CPWD 10CA",
-        roles: ["QS"] as RoleFilter[],
-        icon: TrendingUp,
-        desc: "Deterministic WPI material index escalation adjustment calculator.",
+        title: "Executive Defense War Room",
+        badge: "DEFENSE SCORE",
+        href: "/executive/war-room",
+        desc: "Live release gate, chain integrity status, and active escrow holds.",
       },
       {
         title: "EVM S-Curve Cashflow",
-        href: "/executive/evm-scurve",
         badge: "ISO 21508",
-        roles: ["OWNER", "LENDER", "QS"] as RoleFilter[],
-        icon: TrendingUp,
-        desc: "Planned Value (PV), Earned Value (EV), and Actual Cost (AC) executive performance curve.",
-      },
-      {
-        title: "Hindrance Register & EOT",
-        href: "/commercial/hindrance-eot",
-        badge: "SCL PROTOCOL",
-        roles: ["QS", "OWNER", "LENDER"] as RoleFilter[],
-        icon: Calendar,
-        desc: "Critical-path concurrency analysis and CPWD Clause 5 extension-of-time justification.",
+        href: "/executive/evm-scurve",
+        desc: "Planned Value, Earned Value, and Actual Cost variance tracking.",
       },
       {
         title: "BSA Sec. 63 Audit Vault",
+        badge: "SHA-256",
         href: "/closeout/audit-vault",
-        badge: "SHA-256 CHAIN",
-        roles: ["OWNER", "LENDER"] as RoleFilter[],
-        icon: CheckCircle2,
-        desc: "Tamper-evident hash-chained evidence archive ready for independent legal or lender verification.",
+        desc: "Hash-chained evidence bundle ready for legal or lender review.",
       },
     ],
   },
-];
+  contractors: {
+    tab: "Contractors & Site Teams",
+    roleTag: "Zero-Friction Field Operations",
+    headline: "Built for dusty basements, low signal, and Hinglish voice notes.",
+    summary:
+      "Site engineers log pour cards, weighbridge slips, and safety permits in seconds — offline-first PWA sync handles the rest.",
+    outcomes: [
+      "Speak in Hindi, Hinglish, or English to route defects straight to NCR, Pour Card, or DPR registers.",
+      "Instant weighbridge shortage detection (±2% TMT tolerance) with stamped SHA-256 gate slips.",
+      "168-hour offline field survival with automatic Postgres deduplication when signal returns.",
+    ],
+    modules: [
+      {
+        title: "Permit to Work (PTW)",
+        badge: "IS 875 LOCK",
+        href: "/safety/ptw",
+        desc: "Live 15.0 m/s tower-crane wind lockout and confined-space gas checks.",
+      },
+      {
+        title: "Gate Inward & Weighbridge",
+        badge: "-560 KG CAUGHT",
+        href: "/site/gate-inward",
+        desc: "Automated Fe550D steel challan variance and Clause 42 recovery slip.",
+      },
+      {
+        title: "Vernacular Voice Intake",
+        badge: "HI / EN",
+        href: "/voice",
+        desc: "Structured site voice capture routed into live engineering logs.",
+      },
+    ],
+  },
+  architects: {
+    tab: "Architects & SEORs",
+    roleTag: "Design Integrity & Structural Control",
+    headline: "Keep site execution locked to the latest GFC revision.",
+    summary:
+      "Connect Revit, WiseBIM, and Navisworks models directly to structural sign-offs, rebar BBS, and non-destructive testing.",
+    outcomes: [
+      "QR-anchored GFC redlines prevent crews from building off superseded structural sheets.",
+      "Deterministic IS 2502 / IS 13920 Bar Bending Schedules with 50d lap splicing and tonnage rollups.",
+      "Round-trip buildingSMART BCF 3.0 clash exports back into Revit, Navisworks, or Solibri.",
+    ],
+    modules: [
+      {
+        title: "3D BIM Digital Twin",
+        badge: "LOD 400",
+        href: "/site/digital-twin",
+        desc: "Interactive WebGL structural twin synced with live NCR pins.",
+      },
+      {
+        title: "Rebar BBS & Billet Nesting",
+        badge: "IS 2502",
+        href: "/engineering/bbs",
+        desc: "Exact cut lengths, bend deductions, and diameter-wise steel tonnage.",
+      },
+      {
+        title: "BIM Clash Matrix (BCF 3.0)",
+        badge: "BCF 3.0",
+        href: "/engineering/clashes",
+        desc: "Multi-discipline clash queue with direct BCF package export.",
+      },
+    ],
+  },
+  commercial: {
+    tab: "QS, Lenders & Auditors",
+    roleTag: "Contract Math & Audit Certainty",
+    headline: "Every bill, escalation, and EOT backed by deterministic math.",
+    summary:
+      "Eliminate manual reconciliation errors across 30,000+ BOQ rows with statutory Indian construction formulas baked into the kernel.",
+    outcomes: [
+      "Automated Clause 42 theoretical vs. actual reconciliation with 2× penal recovery computation.",
+      "CPWD Clause 10CA WPI escalation and SCL Protocol critical-path concurrency EOT engine.",
+      "Balanced Tally Prime XML, OpenXML XLSX, and Section 63 evidence archives generated in <500ms.",
+    ],
+    modules: [
+      {
+        title: "IS 1200 e-MB & RA Bills",
+        badge: "RA BILL #06",
+        href: "/finance/measurement-book",
+        desc: "Itemized billing with GST, TDS, BOCW, retention, and NCR escrow cascade.",
+      },
+      {
+        title: "Clause 42 Reconciliation",
+        badge: "±3% / ±2%",
+        href: "/materials/reconciliation",
+        desc: "Cement and steel variance audit with automated penal deductions.",
+      },
+      {
+        title: "Hindrance Register & EOT",
+        badge: "SCL PROTOCOL",
+        href: "/commercial/hindrance-eot",
+        desc: "Critical-path delay concurrency and CPWD Clause 5 EOT justification.",
+      },
+    ],
+  },
+};
 
-const CAUSAL_CHAIN = [
+const LIFECYCLE_STAGES = [
   {
     step: "01",
-    label: "Cube Break Failure",
-    detail: "PC-HQ-2026-022 • 37.56 MPa",
-    href: "/quality/pour-cards",
+    title: "Pre-Construction & BIM Lock",
+    detail: "Maket AI, Revit, WiseBIM, Dynamo, Navisworks clash resolution, and Enscape VR sign-off lock the BOQ baseline.",
   },
   {
     step: "02",
-    label: "IS 13311 NDT Hold",
-    detail: "Wall B-2 • 3.28 km/s UPV",
-    href: "/site/ndt",
+    title: "Execution & Reality Capture",
+    detail: "Traditional builds tracked via LiDAR drones or 3D Concrete Printing (3DCP) telemetry paired with offline field apps.",
   },
   {
     step: "03",
-    label: "Escrow Lien Locked",
-    detail: "NCR-HQ-2026-002 • ₹1.00L",
-    href: "/quality/ncr",
+    title: "Deterministic Site Gates",
+    detail: "Physics, cube strength, NDT, weighbridge tolerances, and Clause 42 math automatically govern payment certification.",
   },
   {
     step: "04",
-    label: "Weighbridge Shortage",
-    detail: "WB-0608 • -560 kg TMT",
-    href: "/site/gate-inward",
-  },
-  {
-    step: "05",
-    label: "RA Bill Auto-Deducted",
-    detail: "Net Payable Protected",
-    href: "/finance/measurement-book",
+    title: "SHA-256 Handover Vault",
+    detail: "Every drawing, inspection, deduction, and RA Bill seals into a tamper-evident BSA 2023 Sec. 63 archive.",
   },
 ];
 
-export default function SandboxWebsitePage() {
-  const [roleFilter, setRoleFilter] = useState<RoleFilter>("ALL");
-  const liveSandbox = isSandboxMode();
+export default function QuadillarWebsitePage() {
+  const [activeTab, setActiveTab] = useState<StakeholderKey>("owners");
+  const [isLight, setIsLight] = useState<boolean>(false);
+
+  useEffect(() => {
+    const sync = () => setIsLight(document.documentElement.classList.contains("ql-theme-light"));
+    sync();
+    const obs = new MutationObserver(sync);
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    return () => obs.disconnect();
+  }, []);
+
+  const toggleTheme = () => {
+    const nextLight = !document.documentElement.classList.contains("ql-theme-light");
+    document.documentElement.classList.toggle("ql-theme-light", nextLight);
+    try {
+      localStorage.setItem("ql_theme", nextLight ? "light" : "dark");
+    } catch {}
+    setIsLight(nextLight);
+  };
 
   const openLien = SANDBOX_NCR_RECORDS.filter((r) => r.status === "OPEN").reduce(
     (s, r) => s + r.withholdingInr,
@@ -262,360 +278,630 @@ export default function SandboxWebsitePage() {
         SANDBOX_PROJECT_META.clause42RecoveryInr
     )
   );
+  const activeRole = STAKEHOLDER_TABS[activeTab];
 
   return (
-    <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100 antialiased selection:bg-white selection:text-black">
-      {/* Minimal Sticky Website Navbar */}
-      <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#09090B]/85 backdrop-blur-xl">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-          <Link href="/sandbox" className="flex items-center gap-3 group shrink-0">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-zinc-950 text-white">
+    <div className="ql-mkt-root min-h-[100dvh] antialiased">
+      {/* Crisp Architectural Sticky Website Navbar */}
+      <header className="ql-mkt-nav sticky top-0 z-50 border-b backdrop-blur-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-[68px] flex items-center justify-between gap-4">
+          <Link href="/sandbox" className="flex items-center gap-3 shrink-0 group">
+            <span className="ql-mkt-logo-box inline-flex h-9 w-9 items-center justify-center rounded-xl border">
               <QuadillarLogo size={24} mode="mark" strokeWidth={2.0} />
             </span>
-            <div className="leading-tight">
-              <div className="text-sm font-semibold tracking-tight text-white">Quadillar LiveView</div>
-              <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                {liveSandbox ? "Interactive Demo" : "Reference OS"}
+            <div className="leading-none">
+              <div className="ql-mkt-ink text-[15px] font-semibold tracking-tight">Quadillar</div>
+              <div className="ql-mkt-muted text-[10px] font-mono uppercase tracking-[0.16em] mt-0.5">
+                LiveView OS
               </div>
             </div>
           </Link>
 
-          <nav className="hidden lg:flex items-center gap-7 text-xs font-medium text-zinc-400">
-            <a href="#walkthrough" className="hover:text-white transition">
-              3D Walkthrough
+          <nav className="hidden lg:flex items-center gap-8 text-[13px] font-medium">
+            <a href="#platform" className="ql-mkt-nav-link transition">
+              Platform
             </a>
-            <a href="#interlock" className="hover:text-white transition">
-              How It Works
+            <a href="#solutions" className="ql-mkt-nav-link transition">
+              Solutions
             </a>
-            <a href="#modules" className="hover:text-white transition">
-              Live Modules
+            <a href="#twin-stage" className="ql-mkt-nav-link transition">
+              3D Twin
             </a>
-            <Link href="/deck" className="hover:text-white transition">
+            <a href="#workflow" className="ql-mkt-nav-link transition">
+              Workflow
+            </a>
+            <Link href="/deck" className="ql-mkt-nav-link transition">
               Pitch Deck
-            </Link>
-            <Link href="/manual" className="hover:text-white transition">
-              Manual
             </Link>
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <WorkspaceControls />
-            {liveSandbox && (
-              <button
-                type="button"
-                onClick={() => {
-                  resetSandboxLocalState();
-                  window.location.reload();
-                }}
-                title="Reset local sandbox state"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-zinc-900/80 hover:bg-zinc-800 px-3 py-1.5 text-xs text-zinc-300 transition cursor-pointer"
-              >
-                <RotateCcw className="h-3.5 w-3.5" /> Reset
-              </button>
-            )}
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
+              title={isLight ? "Switch to dark mode" : "Switch to light mode"}
+              className="ql-mkt-icon-btn inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer"
+            >
+              {isLight ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
             <a
               href={`${PRODUCTION_PUBLIC_URL}/login`}
-              className="inline-flex items-center gap-1.5 rounded-full bg-white hover:bg-zinc-200 px-4 py-1.5 text-xs font-semibold text-zinc-950 transition"
+              className="ql-mkt-btn-secondary hidden sm:inline-flex items-center gap-1 rounded-full border px-4 py-2 text-xs font-medium transition"
             >
-              Production <ArrowUpRight className="h-3.5 w-3.5" />
+              Sign In
             </a>
+            <Link
+              href="/sandbox/workspace"
+              className="ql-mkt-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs font-semibold transition shadow-sm"
+            >
+              Live Demo <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
         </div>
       </header>
 
       <main className="ql-surface-enter">
-        {/* Editorial Product Hero */}
-        <section className="border-b border-white/[0.08]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-20 space-y-12">
-            <div className="max-w-3xl space-y-6">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-zinc-900/70 px-3 py-1 text-[11px] font-mono text-zinc-300">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                <span>
-                  {SANDBOX_PROJECT_META.name} • ₹{SANDBOX_PROJECT_META.contractValueCr.toFixed(2)} Cr •{" "}
-                  {SANDBOX_PROJECT_META.city}
-                </span>
-              </div>
+        {/* 1. Split Editorial Hero with Framed Live Product Preview */}
+        <section className="ql-mkt-hero ql-mkt-border-b relative overflow-hidden">
+          <div className="ql-mkt-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-20 lg:py-24">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+              {/* Left Copy Column */}
+              <div className="lg:col-span-6 space-y-6">
+                <div className="ql-mkt-pill inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-mono">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  <span>DPIIT Recognized (DIPP261734) • AKTU FOAP NIC</span>
+                </div>
 
-              <h1 className="text-3xl sm:text-5xl lg:text-[54px] font-semibold tracking-tight text-white leading-[1.06]">
-                Deterministic governance for physical construction.
-              </h1>
+                <h1 className="ql-mkt-ink text-4xl sm:text-5xl lg:text-[54px] font-semibold tracking-[-0.03em] leading-[1.05]">
+                  The operating system for governed construction.
+                </h1>
 
-              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed max-w-2xl">
-                Quadillar LiveView binds BIM geometry, site physics, IS 456 quality tests, Clause 42
-                material reconciliation, and CPWD billing into a single SHA-256 verifiable ledger.
-                Explore the live reference build below — every hold, weighbridge shortage, and payment
-                deduction is cross-wired.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <a
-                  href="#walkthrough"
-                  className="inline-flex items-center gap-2 rounded-full bg-white hover:bg-zinc-200 px-5 py-2.5 text-xs sm:text-sm font-semibold text-zinc-950 transition"
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" /> Interactive 3D Walkthrough
-                </a>
-                <a
-                  href="#modules"
-                  className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-zinc-900/70 hover:bg-zinc-800 px-5 py-2.5 text-xs sm:text-sm font-medium text-zinc-100 transition"
-                >
-                  Explore 18 Live Modules <ArrowRight className="h-3.5 w-3.5" />
-                </a>
-                <QuadmaxQuickLauncher />
-              </div>
-            </div>
-
-            {/* Minimalist 4-Metric Hairline Strip */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.08]">
-              <div className="bg-[#09090B] p-5">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Reference Contract
-                </div>
-                <div className="text-2xl font-semibold tracking-tight tabular-nums text-white mt-1.5">
-                  ₹{SANDBOX_PROJECT_META.contractValueCr.toFixed(2)} Cr
-                </div>
-                <div className="text-xs text-zinc-500 mt-1">G+8 + 2B ConTech Campus</div>
-              </div>
-
-              <div className="bg-[#09090B] p-5">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Verified Pipeline
-                </div>
-                <div className="text-2xl font-semibold tracking-tight tabular-nums text-white mt-1.5">
-                  9 / 9 Gates
-                </div>
-                <div className="text-xs text-zinc-500 mt-1">G1 BIM through G7 Lab & IoT</div>
-              </div>
-
-              <div className="bg-[#09090B] p-5">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  Active NCR Escrow Holds
-                </div>
-                <div className="text-2xl font-semibold tracking-tight tabular-nums text-amber-300 mt-1.5">
-                  ₹{openLien.toLocaleString("en-IN")}
-                </div>
-                <div className="text-xs text-zinc-500 mt-1">
-                  {SANDBOX_POUR_CARDS.length} pours • {SANDBOX_PTW_RECORDS.length} PTWs •{" "}
-                  {SANDBOX_NDT_READINGS.length} NDT tests
-                </div>
-              </div>
-
-              <div className="bg-[#09090B] p-5">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
-                  RA Bill #06 Net Payable
-                </div>
-                <div className="text-2xl font-semibold tracking-tight tabular-nums text-emerald-300 mt-1.5">
-                  ₹{(netBillingPreview / 10000000).toFixed(2)} Cr
-                </div>
-                <div className="text-xs text-zinc-500 mt-1">
-                  {SANDBOX_WEIGHBRIDGE_ENTRIES.length} weigh slips (1 Clause 42 deduction)
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 1: On-Demand 3D Lifecycle Walkthrough (Silent & Paused Until User Presses Play) */}
-        <section id="walkthrough" className="scroll-mt-20 border-b border-white/[0.08]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-16 space-y-6">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">
-                  Interactive 3D Digital Twin
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                  Site-to-Ledger Lifecycle Walkthrough
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl">
-                  Starts paused on Chapter 1 with audio off. Press{" "}
-                  <strong className="text-zinc-200">Play</strong> to watch excavation, Hinglish voice
-                  holds, wind lockouts, steel shortage audits, and handover play out live in 3D — or
-                  jump straight to any milestone.
+                <p className="ql-mkt-muted text-base sm:text-[17px] leading-relaxed max-w-xl">
+                  Quadillar LiveView unifies 3D BIM twins, site physics, IS 456 quality gates,
+                  Clause 42 material audits, and CPWD billing into one SHA-256 verifiable ledger —
+                  eliminating billing drift from excavation to handover.
                 </p>
-              </div>
-              <Link
-                href="/executive/war-room"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-300 hover:text-white transition shrink-0"
-              >
-                <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                Open Executive Defense War Room <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
 
-            <ProjectLifecycleTimelapse theme="auto" autoPlay={false} initialStage={0} />
-          </div>
-        </section>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <Link
+                    href="/sandbox/workspace"
+                    className="ql-mkt-btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition shadow-sm"
+                  >
+                    Launch Live Demo <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    href="/deck"
+                    className="ql-mkt-btn-secondary inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-medium transition"
+                  >
+                    <Presentation className="h-4 w-4" /> Pitch Deck
+                  </Link>
+                  <a
+                    href="#twin-stage"
+                    className="ql-mkt-nav-link inline-flex items-center gap-1.5 px-2 py-2 text-sm font-medium transition"
+                  >
+                    <Play className="h-3.5 w-3.5 fill-current" /> 3D Walkthrough
+                  </a>
+                </div>
 
-        {/* Section 2: Cross-Module Causal Interlock */}
-        <section id="interlock" className="scroll-mt-20 border-b border-white/[0.08] bg-zinc-950/50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-16 space-y-8">
-            <div className="max-w-2xl space-y-1.5">
-              <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">
-                Zero-Trust Commercial Ripple
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                One site failure automatically locks the bill.
-              </h2>
-              <p className="text-xs sm:text-sm text-zinc-400">
-                Every register in this sandbox shares one deterministic chain. Click any step in the
-                live {SANDBOX_PROJECT_META.projectId} sequence to inspect the underlying record.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-              {CAUSAL_CHAIN.map((node) => (
-                <Link
-                  key={node.step}
-                  href={node.href}
-                  className="group rounded-2xl border border-white/[0.08] bg-[#09090B] hover:border-white/25 p-4 flex flex-col justify-between gap-3 transition"
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-zinc-500">STEP {node.step}</span>
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-white transition" />
+                <div className="grid grid-cols-3 gap-4 pt-6 ql-mkt-border-t">
+                  <div>
+                    <div className="ql-mkt-ink text-xl sm:text-2xl font-semibold tracking-tight tabular-nums">
+                      ₹{SANDBOX_PROJECT_META.contractValueCr.toFixed(1)} Cr
+                    </div>
+                    <div className="ql-mkt-muted text-[11px] mt-0.5">Live reference build</div>
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-white">{node.label}</div>
-                    <div className="text-[11px] font-mono text-zinc-400 mt-1">{node.detail}</div>
+                    <div className="ql-mkt-ink text-xl sm:text-2xl font-semibold tracking-tight tabular-nums">
+                      18
+                    </div>
+                    <div className="ql-mkt-muted text-[11px] mt-0.5">Cross-wired engines</div>
                   </div>
-                </Link>
+                  <div>
+                    <div className="ql-mkt-ink text-xl sm:text-2xl font-semibold tracking-tight tabular-nums">
+                      0%
+                    </div>
+                    <div className="ql-mkt-muted text-[11px] mt-0.5">Unverified billing drift</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Framed Product Showcase Card (Always crisp obsidian hardware frame) */}
+              <div className="lg:col-span-6">
+                <div className="ql-mkt-dark-band rounded-3xl border p-5 sm:p-6 shadow-2xl space-y-5">
+                  <div className="flex items-center justify-between gap-2 pb-4 border-b border-white/10">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-400 shrink-0" />
+                      <div className="truncate">
+                        <div className="text-xs font-semibold text-white truncate">
+                          {SANDBOX_PROJECT_META.name}
+                        </div>
+                        <div className="text-[10px] font-mono text-zinc-400">
+                          {SANDBOX_PROJECT_META.projectId} • SHA-256 Chain Valid
+                        </div>
+                      </div>
+                    </div>
+                    <span className="rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-0.5 text-[10px] font-mono font-semibold text-emerald-300 shrink-0">
+                      DEFENSE 92/100
+                    </span>
+                  </div>
+
+                  {/* Live Causal Interlock Preview */}
+                  <div className="space-y-2.5">
+                    <div className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">
+                      Live Site-to-Billing Interlock Cascade
+                    </div>
+
+                    <Link
+                      href="/quality/pour-cards"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] px-4 py-3 transition"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-amber-400/15 text-amber-300 shrink-0">
+                          <Activity className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white truncate">
+                            IS 516 Cube Test & NDT Hold
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-400 truncate">
+                            PC-HQ-2026-022 • 37.56 MPa • Wall B-2 UPV 3.28 km/s
+                          </div>
+                        </div>
+                      </div>
+                      <span className="rounded-md bg-amber-400/15 px-2 py-0.5 text-[10px] font-mono font-semibold text-amber-300 shrink-0">
+                        HOLD
+                      </span>
+                    </Link>
+
+                    <Link
+                      href="/quality/ncr"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] px-4 py-3 transition"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-rose-400/15 text-rose-300 shrink-0">
+                          <Lock className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white truncate">
+                            Automatic NCR Escrow Lien Locked
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-400 truncate">
+                            2 Open Structural NCRs • Auto-withheld from RA Bill #06
+                          </div>
+                        </div>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-rose-300 tabular-nums shrink-0">
+                        -₹{openLien.toLocaleString("en-IN")}
+                      </span>
+                    </Link>
+
+                    <Link
+                      href="/site/gate-inward"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.06] px-4 py-3 transition"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sky-400/15 text-sky-300 shrink-0">
+                          <Truck className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <div className="text-xs font-semibold text-white truncate">
+                            Clause 42 Weighbridge Steel Audit
+                          </div>
+                          <div className="text-[11px] font-mono text-zinc-400 truncate">
+                            WB-HQ-2026-0608 • -560 kg Fe550D (-2.84% > ±2.0%)
+                          </div>
+                        </div>
+                      </div>
+                      <span className="font-mono text-xs font-semibold text-sky-300 shrink-0">
+                        2× PENAL
+                      </span>
+                    </Link>
+                  </div>
+
+                  {/* Protected Net Payable Footer */}
+                  <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-400">
+                        RA Bill #06 Certified Net Payable
+                      </div>
+                      <div className="text-xl font-semibold font-mono text-emerald-300 tabular-nums mt-0.5">
+                        ₹{(netBillingPreview / 10000000).toFixed(2)} Cr
+                      </div>
+                    </div>
+                    <Link
+                      href="/finance/measurement-book"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 px-3.5 py-2 text-xs font-semibold transition"
+                    >
+                      Inspect Ledger <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 2. Standards & AEC Ecosystem Bar */}
+        <section className="ql-mkt-subtle ql-mkt-border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-7 space-y-3">
+            <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.18em] text-center">
+              Built for Indian & Global Engineering, BIM & Statutory Standards
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+              {ECOSYSTEM_BADGES.map((badge) => (
+                <span
+                  key={badge}
+                  className="ql-mkt-chip rounded-full border px-3.5 py-1.5 text-xs font-medium"
+                >
+                  {badge}
+                </span>
               ))}
             </div>
           </div>
         </section>
 
-        {/* Section 3: Live Platform Modules (Role Filter Directly Above the Cards It Controls) */}
-        <section id="modules" className="scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 sm:py-16 space-y-10">
-            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
-              <div className="space-y-1.5">
-                <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-500">
-                  Interactive Sandbox Modules
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                  Test every engine directly in your browser.
-                </h2>
-                <p className="text-xs sm:text-sm text-zinc-400">
-                  Filter workspaces by project role — or press{" "}
-                  <kbd className="rounded border border-zinc-700 bg-zinc-900 px-1.5 py-0.5 font-mono text-[10px] text-zinc-300">
-                    Shift+F
-                  </kbd>{" "}
-                  inside any screen for fullscreen mode.
-                </p>
+        {/* 3. Platform Architecture (3-Column Architectural Bento) */}
+        <section id="platform" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 space-y-12">
+            <div className="max-w-2xl space-y-3">
+              <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.18em]">
+                Unified Construction Architecture
               </div>
-
-              <div className="flex flex-wrap gap-1.5">
-                {(
-                  [
-                    ["ALL", "All Roles"],
-                    ["OWNER", "Owner / Director"],
-                    ["FIELD", "Site Engineer"],
-                    ["SEOR", "Architect / SEOR"],
-                    ["QS", "QS / Commercial"],
-                    ["LENDER", "Lender / Auditor"],
-                  ] as [RoleFilter, string][]
-                ).map(([key, label]) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => setRoleFilter(key)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
-                      roleFilter === key
-                        ? "bg-white text-zinc-950 font-semibold"
-                        : "border border-white/10 bg-zinc-900/60 text-zinc-400 hover:text-white hover:border-white/25"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <h2 className="ql-mkt-ink text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
+                Three deterministic engines. Zero disconnected silos.
+              </h2>
+              <p className="ql-mkt-muted text-sm sm:text-base leading-relaxed">
+                Most construction software stores PDFs and photos in folders. Quadillar LiveView
+                computes engineering physics, contract tolerances, and financial liens in one
+                linked graph.
+              </p>
             </div>
 
-            <div className="space-y-12">
-              {SANDBOX_MODULES.map((section) => {
-                const visible =
-                  roleFilter === "ALL"
-                    ? section.items
-                    : section.items.filter((it) => it.roles.includes(roleFilter));
-                if (visible.length === 0) return null;
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {PLATFORM_PILLARS.map((pillar) => {
+                const Icon = pillar.icon;
                 return (
-                  <div key={section.id} className="space-y-4">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-white/[0.08] pb-3">
-                      <h3 className="text-base font-semibold tracking-tight text-white">
-                        {section.group}
+                  <div
+                    key={pillar.index}
+                    className="ql-mkt-card rounded-3xl border p-7 flex flex-col justify-between gap-7 transition"
+                  >
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <span className="ql-mkt-icon-box inline-flex h-11 w-11 items-center justify-center rounded-2xl border">
+                          <Icon className="h-5 w-5" />
+                        </span>
+                        <span className="ql-mkt-muted text-xs font-mono">
+                          {pillar.index} / {pillar.eyebrow}
+                        </span>
+                      </div>
+
+                      <h3 className="ql-mkt-ink text-xl font-semibold tracking-tight leading-snug">
+                        {pillar.title}
                       </h3>
-                      <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
-                        {section.eyebrow}
-                      </span>
+                      <p className="ql-mkt-muted text-sm leading-relaxed">{pillar.desc}</p>
+
+                      <div className="flex flex-wrap gap-1.5 pt-1">
+                        {pillar.metrics.map((m) => (
+                          <span
+                            key={m}
+                            className="ql-mkt-chip rounded-md border px-2.5 py-1 text-[11px] font-mono"
+                          >
+                            {m}
+                          </span>
+                        ))}
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {visible.map((m) => {
-                        const Icon = m.icon;
-                        return (
-                          <Link
-                            key={m.href}
-                            href={m.href}
-                            className="group rounded-2xl border border-white/[0.08] bg-zinc-950/70 hover:border-white/25 hover:bg-zinc-900/70 p-5 flex flex-col justify-between gap-4 transition"
-                          >
-                            <div className="space-y-3">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/10 bg-zinc-900 text-zinc-200 group-hover:text-white transition">
-                                  <Icon className="h-4 w-4" />
-                                </div>
-                                <span className="rounded-full border border-white/10 bg-zinc-900/90 px-2.5 py-0.5 text-[10px] font-mono text-zinc-300">
-                                  {m.badge}
-                                </span>
-                              </div>
-                              <div>
-                                <div className="text-sm font-semibold text-white">{m.title}</div>
-                                <p className="text-xs text-zinc-400 leading-relaxed mt-1">{m.desc}</p>
-                              </div>
-                            </div>
-                            <div className="inline-flex items-center gap-1 text-xs font-medium text-zinc-400 group-hover:text-white transition">
-                              Open workspace <ArrowRight className="h-3.5 w-3.5" />
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
+                    <Link
+                      href={pillar.href}
+                      className="ql-mkt-ink inline-flex items-center gap-1.5 text-sm font-semibold hover:opacity-75 transition"
+                    >
+                      {pillar.cta} <ArrowRight className="h-4 w-4" />
+                    </Link>
                   </div>
                 );
               })}
             </div>
           </div>
         </section>
-      </main>
 
-      {/* Minimalist Website Footer */}
-      <footer className="border-t border-white/[0.08] bg-zinc-950/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-zinc-950 text-white">
-              <QuadillarLogo size={20} mode="mark" strokeWidth={2.0} />
-            </span>
-            <div>
-              <div className="text-xs font-semibold text-white">Quadillar ConTech Pvt. Ltd.</div>
-              <div className="text-[11px] text-zinc-500">
-                Quadillar LiveView Governance OS • Isolated Local Sandbox
+        {/* 4. Built for Every Stakeholder (Autodesk-Style Interactive Role Switcher) */}
+        <section id="solutions" className="scroll-mt-20 ql-mkt-subtle ql-mkt-border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 space-y-10">
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div className="max-w-xl space-y-2.5">
+                <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.18em]">
+                  Role-Specific Workspaces
+                </div>
+                <h2 className="ql-mkt-ink text-3xl sm:text-4xl font-semibold tracking-tight leading-tight">
+                  One truth for every stakeholder on site.
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(STAKEHOLDER_TABS) as StakeholderKey[]).map((key) => {
+                  const selected = activeTab === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => setActiveTab(key)}
+                      className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition cursor-pointer ${
+                        selected ? "ql-mkt-btn-primary shadow-sm" : "ql-mkt-btn-secondary border"
+                      }`}
+                    >
+                      {STAKEHOLDER_TABS[key].tab}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="ql-mkt-card rounded-3xl border p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              <div className="lg:col-span-5 space-y-5">
+                <div className="ql-mkt-pill inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-mono">
+                  {activeRole.roleTag}
+                </div>
+                <h3 className="ql-mkt-ink text-2xl sm:text-[28px] font-semibold tracking-tight leading-snug">
+                  {activeRole.headline}
+                </h3>
+                <p className="ql-mkt-muted text-sm leading-relaxed">{activeRole.summary}</p>
+                <ul className="space-y-3 pt-1">
+                  {activeRole.outcomes.map((item) => (
+                    <li key={item} className="flex items-start gap-2.5 text-sm ql-mkt-ink">
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">{item}</span>
+                    </li>
+                  ))}
+                </ul>
+                <div className="pt-2">
+                  <Link
+                    href="/sandbox/workspace"
+                    className="ql-mkt-btn-primary inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs sm:text-sm font-semibold transition"
+                  >
+                    Explore All 18 Live Modules <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+
+              <div className="lg:col-span-7 grid grid-cols-1 gap-3.5">
+                {activeRole.modules.map((mod) => (
+                  <Link
+                    key={mod.href}
+                    href={mod.href}
+                    className="ql-mkt-subcard group rounded-2xl border p-5 flex items-center justify-between gap-4 transition"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="ql-mkt-ink text-sm font-semibold">{mod.title}</span>
+                        <span className="ql-mkt-chip rounded-full border px-2 py-0.5 text-[10px] font-mono">
+                          {mod.badge}
+                        </span>
+                      </div>
+                      <p className="ql-mkt-muted text-xs leading-relaxed">{mod.desc}</p>
+                    </div>
+                    <ArrowRight className="ql-mkt-muted h-4 w-4 shrink-0 group-hover:translate-x-0.5 transition" />
+                  </Link>
+                ))}
               </div>
             </div>
           </div>
+        </section>
 
-          <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
-            <Link href="/deck" className="inline-flex items-center gap-1 hover:text-white transition">
-              <Presentation className="h-3.5 w-3.5" /> Pitch Deck
-            </Link>
-            <Link href="/manual" className="inline-flex items-center gap-1 hover:text-white transition">
-              <BookOpen className="h-3.5 w-3.5" /> Manual
-            </Link>
-            <Link href="/changelog" className="inline-flex items-center gap-1 hover:text-white transition">
-              <GitBranch className="h-3.5 w-3.5" /> Roadmap
-            </Link>
-            <a
-              href={`${PRODUCTION_PUBLIC_URL}/login`}
-              className="inline-flex items-center gap-1 text-white font-medium hover:underline"
-            >
-              Sign in to Production <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+        {/* 5. Deliberate Obsidian Showcase Band: On-Demand 3D Digital Twin Stage */}
+        <section id="twin-stage" className="ql-mkt-dark-band scroll-mt-20 border-b border-white/10">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 space-y-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="space-y-2 max-w-2xl">
+                <div className="text-[11px] font-mono uppercase tracking-[0.18em] text-zinc-400">
+                  Interactive 3D Spatial Walkthrough
+                </div>
+                <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+                  Watch a ₹128.4 Cr build unfold from excavation to handover.
+                </h2>
+                <p className="text-sm text-zinc-400 leading-relaxed">
+                  Paused on Chapter 1 with audio off. Press <strong className="text-white">Play</strong>{" "}
+                  whenever you are ready to step through Hinglish voice holds, crane wind lockouts,
+                  3D concrete printing, and Clause 42 steel audits in live WebGL.
+                </p>
+              </div>
+              <Link
+                href="/sandbox/workspace"
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-medium text-white transition shrink-0"
+              >
+                Open Full Interactive Sandbox <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+
+            <ProjectLifecycleTimelapse theme="dark" autoPlay={false} initialStage={0} />
+          </div>
+        </section>
+
+        {/* 6. End-to-End Lifecycle Workflow & DeepTech Verification */}
+        <section id="workflow" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 space-y-14">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.18em]">
+                Pre-Construction to Closeout
+              </div>
+              <h2 className="ql-mkt-ink text-3xl sm:text-4xl font-semibold tracking-tight">
+                Engineered for real Indian infrastructure and luxury turnkey sites.
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+              {LIFECYCLE_STAGES.map((stage) => (
+                <div key={stage.step} className="ql-mkt-card rounded-2xl border p-6 space-y-3">
+                  <div className="ql-mkt-muted text-xs font-mono">STAGE {stage.step}</div>
+                  <h3 className="ql-mkt-ink text-base font-semibold tracking-tight">
+                    {stage.title}
+                  </h3>
+                  <p className="ql-mkt-muted text-xs sm:text-sm leading-relaxed">{stage.detail}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* Hardened Production & Company Credibility Strip */}
+            <div className="ql-mkt-card rounded-3xl border p-7 sm:p-10 flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+              <div className="space-y-2.5 max-w-2xl">
+                <div className="inline-flex items-center gap-2 text-xs font-mono text-emerald-600">
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>ZERO-GHOST PRODUCTION OS • VERIFIED AT 10× SCALE</span>
+                </div>
+                <h3 className="ql-mkt-ink text-2xl sm:text-3xl font-semibold tracking-tight">
+                  Ready to explore the live sandbox or review our investor deck?
+                </h3>
+                <p className="ql-mkt-muted text-sm leading-relaxed">
+                  Test all 18 modules with isolated local data — zero signup required — or jump
+                  directly into the Quadillar ConTech pitch deck, documentation manual, or
+                  production tenant portal.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 shrink-0">
+                <Link
+                  href="/sandbox/workspace"
+                  className="ql-mkt-btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition"
+                >
+                  Launch Live Demo <ArrowRight className="h-4 w-4" />
+                </Link>
+                <Link
+                  href="/deck"
+                  className="ql-mkt-btn-secondary inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-medium transition"
+                >
+                  <Presentation className="h-4 w-4" /> Pitch Deck
+                </Link>
+                <a
+                  href={`${PRODUCTION_PUBLIC_URL}/login`}
+                  className="ql-mkt-btn-secondary inline-flex items-center gap-1.5 rounded-full border px-5 py-3 text-sm font-medium transition"
+                >
+                  Production <ArrowUpRight className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      {/* Enterprise Multi-Column Footer (Always crisp dark obsidian) */}
+      <footer className="ql-mkt-dark-band border-t border-white/10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 space-y-12">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
+            <div className="md:col-span-4 space-y-4">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-white">
+                  <QuadillarLogo size={22} mode="mark" strokeWidth={2.0} />
+                </span>
+                <div>
+                  <div className="text-sm font-semibold text-white">Quadillar ConTech Pvt. Ltd.</div>
+                  <div className="text-[11px] font-mono text-zinc-400">
+                    Quadillar LiveView Governance OS
+                  </div>
+                </div>
+              </div>
+              <p className="text-xs text-zinc-400 leading-relaxed max-w-sm">
+                Deterministic construction governance connecting BIM, site physics, quality control,
+                and statutory commercial billing into a SHA-256 verifiable operating system.
+              </p>
+              <div className="text-[11px] font-mono text-zinc-500 space-y-0.5">
+                <div>DPIIT: DIPP261734 • Incubated at AKTU FOAP NIC, Lucknow</div>
+                <div>CIN: U43299UP2026PTC247112</div>
+              </div>
+            </div>
+
+            <div className="md:col-span-3 space-y-3">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                Interactive Demo
+              </div>
+              <ul className="space-y-2 text-xs text-zinc-300">
+                <li>
+                  <Link href="/sandbox/workspace" className="hover:text-white transition">
+                    All 18 Sandbox Modules
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/site/digital-twin" className="hover:text-white transition">
+                    3D BIM Digital Twin
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/executive/war-room" className="hover:text-white transition">
+                    Executive Defense War Room
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/finance/measurement-book" className="hover:text-white transition">
+                    IS 1200 e-MB & RA Billing
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/materials/reconciliation" className="hover:text-white transition">
+                    Clause 42 Material Audit
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-3 space-y-3">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                Resources
+              </div>
+              <ul className="space-y-2 text-xs text-zinc-300">
+                <li>
+                  <Link href="/deck" className="inline-flex items-center gap-1.5 hover:text-white transition">
+                    <Presentation className="h-3.5 w-3.5" /> Pitch Deck
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/manual" className="inline-flex items-center gap-1.5 hover:text-white transition">
+                    <BookOpen className="h-3.5 w-3.5" /> Product Manual
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/changelog" className="inline-flex items-center gap-1.5 hover:text-white transition">
+                    <GitBranch className="h-3.5 w-3.5" /> Engineering Roadmap
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/closeout/audit-vault" className="inline-flex items-center gap-1.5 hover:text-white transition">
+                    <ShieldCheck className="h-3.5 w-3.5" /> BSA Sec. 63 Audit Vault
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-2 space-y-3">
+              <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+                Access
+              </div>
+              <ul className="space-y-2 text-xs text-zinc-300">
+                <li>
+                  <a
+                    href={`${PRODUCTION_PUBLIC_URL}/login`}
+                    className="inline-flex items-center gap-1 text-white font-medium hover:underline"
+                  >
+                    Production OS <ArrowUpRight className="h-3.5 w-3.5" />
+                  </a>
+                </li>
+                <li>
+                  <Link href="/sandbox/workspace" className="hover:text-white transition">
+                    Launch Sandbox
+                  </Link>
+                </li>
+                <li>
+                  <a href="#twin-stage" className="hover:text-white transition">
+                    3D Walkthrough
+                  </a>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-[11px] text-zinc-500">
+            <div>© {new Date().getFullYear()} Quadillar ConTech Private Limited. All rights reserved.</div>
+            <div className="font-mono">Deterministic Construction Governance • Lucknow, India</div>
           </div>
         </div>
       </footer>

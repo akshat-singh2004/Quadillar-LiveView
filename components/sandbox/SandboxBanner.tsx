@@ -35,8 +35,11 @@ export function SandboxBanner() {
         </div>
 
         <div className="flex items-center gap-3 shrink-0 text-[11px]">
-          <Link href="/sandbox" className="text-zinc-300 hover:text-white transition font-medium">
-            ← Overview
+          <Link href="/sandbox" className="text-zinc-400 hover:text-white transition">
+            Website
+          </Link>
+          <Link href="/sandbox/workspace" className="text-zinc-200 hover:text-white transition font-medium">
+            Demo Hub
           </Link>
           <button
             type="button"
