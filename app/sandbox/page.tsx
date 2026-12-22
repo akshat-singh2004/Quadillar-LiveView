@@ -490,7 +490,7 @@ export default function QuadillarWebsitePage() {
                             Clause 42 Weighbridge Steel Audit
                           </div>
                           <div className="text-[11px] font-mono text-zinc-400 truncate">
-                            WB-HQ-2026-0608 • -560 kg Fe550D (-2.84% > ±2.0%)
+                            WB-HQ-2026-0608 • -560 kg Fe550D (-2.84% vs ±2.0% limit)
                           </div>
                         </div>
                       </div>
