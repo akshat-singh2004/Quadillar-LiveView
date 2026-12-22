@@ -980,3 +980,30 @@ html.ql-theme-light .ql-mkt-dark-band .hover\:bg-white\/\[0\.07\]:hover {
 html.ql-theme-light .ql-mkt-dark-band .hover\:text-white:hover {
   color: #ffffff !important;
 }
+
+/* === QUADILLAR SCROLL-SCRUBBED CAD TOKENS (v6.2.0) === */
+:root {
+  --arch-slab: #15161b;
+  --arch-wall-l: rgba(255, 255, 255, 0.06);
+  --arch-wall-r: rgba(255, 255, 255, 0.13);
+  --arch-glass: rgba(56, 189, 248, 0.22);
+  --arch-line: rgba(250, 250, 250, 0.78);
+  --arch-grid: rgba(255, 255, 255, 0.11);
+  --arch-crane: #ffffff;
+  --arch-accent: #34d399;
+}
+
+html.ql-theme-light {
+  --arch-slab: #f4f4f5;
+  --arch-wall-l: rgba(9, 9, 11, 0.045);
+  --arch-wall-r: rgba(9, 9, 11, 0.1);
+  --arch-glass: rgba(2, 132, 199, 0.16);
+  --arch-line: rgba(9, 9, 11, 0.84);
+  --arch-grid: rgba(9, 9, 11, 0.11);
+  --arch-crane: #09090b;
+  --arch-accent: #059669;
+}
+
+.ql-arch-stage {
+  background-image: radial-gradient(circle at 50% 35%, var(--mkt-spot), transparent 72%);
+}

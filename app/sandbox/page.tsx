@@ -27,6 +27,10 @@ import {
   Reveal,
   SpotlightCard,
 } from "@/components/website/WebsiteMotion";
+import {
+  ElevationScrollGauge,
+  ScrollConstructionChoreography,
+} from "@/components/website/ScrollConstructionChoreography";
 import { PRODUCTION_PUBLIC_URL } from "@/lib/sandbox/mode";
 
 type StakeholderKey = "owners" | "execution" | "design" | "commercial";
@@ -267,6 +271,7 @@ export default function QuadillarFlagshipWebsite() {
 
   return (
     <div className="ql-mkt-root min-h-[100dvh] antialiased">
+      <ElevationScrollGauge />
       {/* Precision Sticky Navbar */}
       <header
         className={`ql-mkt-nav sticky top-0 z-50 border-b backdrop-blur-xl transition-shadow duration-300 ${
@@ -287,6 +292,9 @@ export default function QuadillarFlagshipWebsite() {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-8 text-[13px] font-medium">
+            <a href="#scroll-build" className="ql-mkt-nav-link transition-colors">
+              Live Build
+            </a>
             <a href="#what-we-do" className="ql-mkt-nav-link transition-colors">
               What We Do
             </a>
@@ -424,6 +432,9 @@ export default function QuadillarFlagshipWebsite() {
             </div>
           </div>
         </section>
+
+        {/* 2.5 Scroll-Scrubbed Architectural Construction Sequence (Crane + Rising Tower + 3DCP) */}
+        <ScrollConstructionChoreography />
 
         {/* 3. What We Do — Closing the Physical-to-Financial Reality Gap */}
         <section id="what-we-do" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
