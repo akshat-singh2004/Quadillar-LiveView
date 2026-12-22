@@ -31,7 +31,7 @@ import {
 } from "@/components/website/WebsiteMotion";
 import {
   ElevationScrollGauge,
-  ScrollConstructionChoreography,
+  WebsiteScrollBackground,
 } from "@/components/website/ScrollConstructionChoreography";
 import { PRODUCTION_PUBLIC_URL } from "@/lib/sandbox/mode";
 
@@ -273,7 +273,8 @@ export default function QuadillarFlagshipWebsite() {
   const role = STAKEHOLDER_VIEWS[activeTab];
 
   return (
-    <div className="ql-mkt-root min-h-[100dvh] antialiased">
+    <div className="ql-mkt-root relative min-h-[100dvh] antialiased">
+      <WebsiteScrollBackground />
       <ElevationScrollGauge />
       {/* Precision Sticky Navbar */}
       <header
@@ -295,9 +296,6 @@ export default function QuadillarFlagshipWebsite() {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-8 text-[13px] font-medium">
-            <a href="#scroll-build" className="ql-mkt-nav-link transition-colors">
-              Live Build
-            </a>
             <a href="#what-we-do" className="ql-mkt-nav-link transition-colors">
               What We Do
             </a>
@@ -353,13 +351,6 @@ export default function QuadillarFlagshipWebsite() {
           <div className="lg:hidden ql-mkt-border-t ql-mkt-surface px-4 sm:px-8 py-4 space-y-3 ql-stage-swap">
             <nav className="grid grid-cols-2 gap-2 text-sm font-medium">
               <a
-                href="#scroll-build"
-                onClick={() => setMobileNavOpen(false)}
-                className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
-              >
-                Live Build
-              </a>
-              <a
                 href="#what-we-do"
                 onClick={() => setMobileNavOpen(false)}
                 className="ql-mkt-subcard rounded-xl border px-3.5 py-2.5 ql-mkt-ink"
@@ -414,7 +405,7 @@ export default function QuadillarFlagshipWebsite() {
         )}
       </header>
 
-      <main>
+      <main className="relative z-10">
         {/* 1. Editorial Hero + Interactive Governance Engine Showcase */}
         <section className="ql-mkt-hero ql-mkt-border-b relative overflow-hidden">
           <div className="ql-mkt-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
@@ -508,9 +499,6 @@ export default function QuadillarFlagshipWebsite() {
             </div>
           </div>
         </section>
-
-        {/* 2.5 Scroll-Scrubbed Architectural Construction Sequence (Crane + Rising Tower + 3DCP) */}
-        <ScrollConstructionChoreography />
 
         {/* 3. What We Do — Closing the Physical-to-Financial Reality Gap */}
         <section id="what-we-do" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
@@ -801,7 +789,7 @@ export default function QuadillarFlagshipWebsite() {
       </main>
 
       {/* Enterprise Minimalist Footer */}
-      <footer className="ql-mkt-dark-band border-t border-white/10">
+      <footer className="ql-mkt-dark-band relative z-10 border-t border-white/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 space-y-12">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
             <div className="md:col-span-5 space-y-4">

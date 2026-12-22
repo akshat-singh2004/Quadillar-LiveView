@@ -1007,3 +1007,76 @@ html.ql-theme-light {
 .ql-arch-stage {
   background-image: radial-gradient(circle at 50% 35%, var(--mkt-spot), transparent 72%);
 }
+
+/* === QUADILLAR AMBIENT ROUTE BACKDROPS (v6.3.0) === */
+/* Allow the fixed z-0 scroll-scrubbed construction background to breathe cleanly behind /sandbox sections */
+.ql-mkt-root .ql-mkt-hero,
+.ql-mkt-root .ql-mkt-surface {
+  background-color: transparent !important;
+}
+.ql-mkt-root .ql-mkt-subtle {
+  background-color: rgba(15, 15, 18, 0.56) !important;
+}
+html.ql-theme-light .ql-mkt-root .ql-mkt-subtle {
+  background-color: rgba(245, 245, 247, 0.62) !important;
+}
+.ql-mkt-root .ql-mkt-card {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Calibrated ambient opacity: refined architectural drafting presence without fighting readability */
+.ql-amb-skyline {
+  opacity: 0.24;
+  transition: opacity 300ms ease;
+}
+html.ql-theme-light .ql-amb-skyline {
+  opacity: 0.22;
+}
+
+.ql-amb-route {
+  opacity: 0.16;
+  transition: opacity 300ms ease;
+}
+html.ql-theme-light .ql-amb-route {
+  opacity: 0.14;
+}
+
+@keyframes ql-amb-dash-flow {
+  from { stroke-dashoffset: 0; }
+  to { stroke-dashoffset: -48; }
+}
+@keyframes ql-amb-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes ql-amb-pulse-soft {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.95; }
+}
+@keyframes ql-amb-wave-drift {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-18px); }
+}
+
+.ql-amb-dash { animation: ql-amb-dash-flow 14s linear infinite; }
+.ql-amb-spin { transform-origin: center; animation: ql-amb-spin-slow 72s linear infinite; }
+.ql-amb-spin-rev { transform-origin: center; animation: ql-amb-spin-slow 110s linear infinite reverse; }
+.ql-amb-pulse { animation: ql-amb-pulse-soft 4.2s ease-in-out infinite; }
+.ql-amb-wave { animation: ql-amb-wave-drift 9s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ql-amb-dash,
+  .ql-amb-spin,
+  .ql-amb-spin-rev,
+  .ql-amb-pulse,
+  .ql-amb-wave {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .ql-amb-layer {
+    display: none !important;
+  }
+}

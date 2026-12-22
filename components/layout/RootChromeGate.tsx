@@ -10,6 +10,7 @@ import { SwRegistrar } from "@/components/offline/SwRegistrar";
 import MobileFieldDock from "@/components/layout/MobileFieldDock";
 import { LazyCommandPalette, LazyQuadmaxWidgets } from "@/components/layout/LazyProWidgets";
 import { SandboxBanner } from "@/components/sandbox/SandboxBanner";
+import { AmbientRouteBackdrop } from "@/components/ambient/AmbientRouteBackdrop";
 import { UiThemeProvider, useUiTheme } from "@/components/brand/WorkspaceControls";
 import {
   QUADMAX_CONFIG_EVENT,
@@ -48,6 +49,7 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
         }`}
       >
         <SwRegistrar />
+        <AmbientRouteBackdrop liteField={liteField} />
         <SandboxBanner />
         {children}
         {pathname === "/sandbox" && <LazyQuadmaxWidgets />}
@@ -62,6 +64,7 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
     return (
       <div className={`min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased ${liteClass}`}>
         <SwRegistrar />
+        <AmbientRouteBackdrop liteField={liteField} />
         <SandboxBanner />
         {children}
       </div>
@@ -80,6 +83,7 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
         <RoleProvider>
           <GovernorProvider>
             <SwRegistrar />
+        <AmbientRouteBackdrop liteField={liteField} />
             <LazyCommandPalette />
             <div className="pb-16 lg:pb-0">
               <AppShell>{children}</AppShell>
