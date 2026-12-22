@@ -21,9 +21,9 @@ import {
   XCircle,
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
-import { ProjectLifecycleTimelapse } from "@/components/demo/ProjectLifecycleTimelapse";
 import {
   InteractiveGovernanceShowcase,
+  LazyCinemaStage,
   Reveal,
   SpotlightCard,
 } from "@/components/website/WebsiteMotion";
@@ -641,10 +641,9 @@ export default function QuadillarFlagshipWebsite() {
                     Watch physical execution and governance move in sync.
                   </h2>
                   <p className="text-sm text-zinc-400 leading-relaxed">
-                    Starts paused and silent on Chapter 1. Press{" "}
-                    <strong className="text-white">Play</strong> whenever you are ready to step
-                    through excavation, vernacular voice holds, 3D concrete printing, wind safety
-                    lockouts, and verified handover in live WebGL.
+                    Launch the interactive WebGL digital twin on demand to watch excavation,
+                    vernacular voice holds, 3D concrete printing, wind safety lockouts, and
+                    verified handover unfold in sync.
                   </p>
                 </div>
                 <Link
@@ -656,7 +655,7 @@ export default function QuadillarFlagshipWebsite() {
               </div>
             </Reveal>
 
-            <ProjectLifecycleTimelapse theme="dark" autoPlay={false} initialStage={0} />
+            <LazyCinemaStage />
           </div>
         </section>
 

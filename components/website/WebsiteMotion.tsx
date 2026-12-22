@@ -2,6 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import {
   Activity,
   ArrowRight,
@@ -10,7 +12,9 @@ import {
   HardHat,
   Layers,
   Lock,
+  Play,
   ShieldCheck,
+  X,
   Truck,
 } from "lucide-react";
 
@@ -369,6 +373,132 @@ export function InteractiveGovernanceShowcase() {
         >
           {current.demoLabel} <ArrowRight className="h-3 w-3" />
         </Link>
+      </div>
+    </div>
+  );
+}
+
+const DynamicTimelapse = dynamic(
+  () =>
+    import("@/components/demo/ProjectLifecycleTimelapse").then(
+      (m) => m.ProjectLifecycleTimelapse
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="rounded-3xl border border-white/10 bg-[#0d0e11] min-h-[420px] flex flex-col items-center justify-center gap-4 p-8 text-center">
+        <QuadillarLogo size={48} mode="loader" className="text-white" />
+        <div className="text-xs font-mono uppercase tracking-[0.2em] text-zinc-400">
+          Initializing WebGL Digital Twin…
+        </div>
+      </div>
+    ),
+  }
+);
+
+const POSTER_CHAPTERS = [
+  { stage: 0, num: "01", title: "BIM Baseline Lock", detail: "Design & drawings locked before excavation" },
+  { stage: 1, num: "02", title: "Vernacular Voice Hold", detail: "Hinglish site note halts a basement pour" },
+  { stage: 2, num: "03", title: "3D Concrete Printing", detail: "Superstructure & automated 3DCP execution" },
+  { stage: 3, num: "04", title: "Wind Safety Lockout", detail: "IS 875 crane stop-work enforced in real time" },
+];
+
+export function LazyCinemaStage() {
+  const [launched, setLaunched] = useState(false);
+  const [startStage, setStartStage] = useState(0);
+
+  const openAt = (stage: number) => {
+    setStartStage(stage);
+    setLaunched(true);
+  };
+
+  if (launched) {
+    return (
+      <div className="space-y-3 ql-stage-swap">
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-400">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+            Live WebGL Session Active
+          </span>
+          <button
+            type="button"
+            onClick={() => setLaunched(false)}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-1 text-[11px] font-medium text-zinc-300 hover:text-white transition cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" /> Close 3D Stage
+          </button>
+        </div>
+        <DynamicTimelapse theme="dark" autoPlay initialStage={startStage} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-3xl border border-white/10 bg-[#0d0e11] relative overflow-hidden p-6 sm:p-10 lg:p-12">
+      {/* Subtle architectural blueprint grid */}
+      <div
+        className="pointer-events-none absolute inset-0 opacity-35"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
+          backgroundSize: "44px 44px",
+          maskImage: "radial-gradient(ellipse 75% 75% at 50% 45%, #000 30%, transparent 100%)",
+          WebkitMaskImage: "radial-gradient(ellipse 75% 75% at 50% 45%, #000 30%, transparent 100%)",
+        }}
+        aria-hidden="true"
+      />
+
+      <div className="relative flex flex-col items-center text-center max-w-2xl mx-auto space-y-6 py-4 sm:py-6">
+        <button
+          type="button"
+          onClick={() => openAt(0)}
+          aria-label="Launch interactive 3D walkthrough"
+          className="group relative inline-flex h-24 w-24 items-center justify-center rounded-3xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/30 transition-all duration-300 hover:scale-105 cursor-pointer shadow-2xl"
+        >
+          <QuadillarLogo size={54} mode="mark" className="text-white opacity-90 group-hover:opacity-100" />
+          <span className="absolute -bottom-2 -right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-zinc-950 shadow-lg transition-transform duration-300 group-hover:scale-110">
+            <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
+          </span>
+        </button>
+
+        <div className="space-y-2">
+          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-400">
+            On-Demand Interactive WebGL Twin
+          </div>
+          <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
+            Step inside a live governed build.
+          </h3>
+          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+            Zero autoplay on arrival. Launch the 3D scene below — or pick any milestone directly to
+            inspect how field actions, voice notes, and code interlocks animate together.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => openAt(0)}
+          className="inline-flex items-center gap-2 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 px-6 py-3 text-sm font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-lg"
+        >
+          <Play className="h-4 w-4 fill-current" /> Launch 3D Walkthrough
+        </button>
+      </div>
+
+      <div className="relative mt-8 pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {POSTER_CHAPTERS.map((ch) => (
+          <button
+            key={ch.num}
+            type="button"
+            onClick={() => openAt(ch.stage)}
+            className="group text-left rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/25 p-4 transition-all duration-200 cursor-pointer space-y-1.5"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono text-zinc-500">CHAPTER {ch.num}</span>
+              <Play className="h-3 w-3 text-zinc-500 group-hover:text-white transition" />
+            </div>
+            <div className="text-xs font-semibold text-white">{ch.title}</div>
+            <div className="text-[11px] text-zinc-400 leading-relaxed">{ch.detail}</div>
+          </button>
+        ))}
       </div>
     </div>
   );
