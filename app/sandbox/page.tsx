@@ -275,8 +275,8 @@ export default function QuadillarFlagshipWebsite() {
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-4">
           <Link href="/sandbox" className="flex items-center gap-3 shrink-0 group">
-            <span className="ql-mkt-logo-box inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-[1.03]">
-              <QuadillarLogo size={30} mode="mark" />
+            <span className="ql-brand-tile inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-[1.03]">
+              <QuadillarLogo size={32} mode="mark" />
             </span>
             <div className="leading-none">
               <div className="ql-mkt-ink text-[15px] font-semibold tracking-tight">Quadillar</div>
@@ -628,19 +628,19 @@ export default function QuadillarFlagshipWebsite() {
           </div>
         </section>
 
-        {/* 6. Obsidian 3D Spatial Walkthrough Stage (Paused & Silent Until User Presses Play) */}
-        <section id="twin-stage" className="ql-mkt-dark-band scroll-mt-20 border-b border-white/10">
+        {/* 6. Theme-Adaptive 3D Spatial Walkthrough Stage (Syncs Live with Light & Dark Mode) */}
+        <section id="twin-stage" className="ql-mkt-subtle ql-mkt-border-b scroll-mt-20">
           <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 sm:py-28 space-y-8">
             <Reveal>
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
                 <div className="space-y-2.5 max-w-2xl">
-                  <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-400">
+                  <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.2em]">
                     04 / Interactive 3D Experience
                   </div>
-                  <h2 className="text-3xl sm:text-4xl font-semibold tracking-[-0.03em] text-white">
+                  <h2 className="ql-mkt-ink text-3xl sm:text-4xl font-semibold tracking-[-0.03em]">
                     Watch physical execution and governance move in sync.
                   </h2>
-                  <p className="text-sm text-zinc-400 leading-relaxed">
+                  <p className="ql-mkt-muted text-sm leading-relaxed">
                     Launch the interactive WebGL digital twin on demand to watch excavation,
                     vernacular voice holds, 3D concrete printing, wind safety lockouts, and
                     verified handover unfold in sync.
@@ -648,7 +648,7 @@ export default function QuadillarFlagshipWebsite() {
                 </div>
                 <Link
                   href="/sandbox/workspace"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-4 py-2 text-xs font-medium text-white transition shrink-0"
+                  className="ql-mkt-btn-secondary inline-flex items-center gap-1.5 rounded-full border px-4 py-2 text-xs font-medium transition shrink-0"
                 >
                   Open Full Demo Workspace <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
@@ -719,8 +719,8 @@ export default function QuadillarFlagshipWebsite() {
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
             <div className="md:col-span-5 space-y-4">
               <div className="flex items-center gap-3 group">
-                <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] text-white">
-                  <QuadillarLogo size={28} mode="mark" />
+                <span className="ql-brand-tile inline-flex h-10 w-10 items-center justify-center rounded-xl border">
+                  <QuadillarLogo size={30} mode="mark" />
                 </span>
                 <div>
                   <div className="text-sm font-semibold text-white">Quadillar ConTech Pvt. Ltd.</div>

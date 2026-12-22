@@ -386,9 +386,9 @@ const DynamicTimelapse = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="rounded-3xl border border-white/10 bg-[#0d0e11] min-h-[420px] flex flex-col items-center justify-center gap-4 p-8 text-center">
-        <QuadillarLogo size={48} mode="loader" className="text-white" />
-        <div className="text-xs font-mono uppercase tracking-[0.2em] text-zinc-400">
+      <div className="ql-mkt-card rounded-3xl border min-h-[420px] flex flex-col items-center justify-center gap-4 p-8 text-center">
+        <QuadillarLogo size={52} mode="loader" className="ql-mkt-ink" />
+        <div className="ql-mkt-muted text-xs font-mono uppercase tracking-[0.2em]">
           Initializing WebGL Digital Twin…
         </div>
       </div>
@@ -416,59 +416,48 @@ export function LazyCinemaStage() {
     return (
       <div className="space-y-3 ql-stage-swap">
         <div className="flex items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider text-zinc-400">
-            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="ql-mkt-muted inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
             Live WebGL Session Active
           </span>
           <button
             type="button"
             onClick={() => setLaunched(false)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-1 text-[11px] font-medium text-zinc-300 hover:text-white transition cursor-pointer"
+            className="ql-mkt-btn-secondary inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer"
           >
             <X className="h-3.5 w-3.5" /> Close 3D Stage
           </button>
         </div>
-        <DynamicTimelapse theme="dark" autoPlay initialStage={startStage} />
+        <DynamicTimelapse theme="auto" autoPlay initialStage={startStage} />
       </div>
     );
   }
 
   return (
-    <div className="rounded-3xl border border-white/10 bg-[#0d0e11] relative overflow-hidden p-6 sm:p-10 lg:p-12">
-      {/* Subtle architectural blueprint grid */}
-      <div
-        className="pointer-events-none absolute inset-0 opacity-35"
-        style={{
-          backgroundImage:
-            "linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px)",
-          backgroundSize: "44px 44px",
-          maskImage: "radial-gradient(ellipse 75% 75% at 50% 45%, #000 30%, transparent 100%)",
-          WebkitMaskImage: "radial-gradient(ellipse 75% 75% at 50% 45%, #000 30%, transparent 100%)",
-        }}
-        aria-hidden="true"
-      />
+    <div className="ql-mkt-card rounded-3xl border relative overflow-hidden p-6 sm:p-10 lg:p-12 shadow-sm">
+      <div className="ql-mkt-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
 
       <div className="relative flex flex-col items-center text-center max-w-2xl mx-auto space-y-6 py-4 sm:py-6">
         <button
           type="button"
           onClick={() => openAt(0)}
           aria-label="Launch interactive 3D walkthrough"
-          className="group relative inline-flex h-24 w-24 items-center justify-center rounded-3xl border border-white/15 bg-white/[0.04] hover:bg-white/[0.08] hover:border-white/30 transition-all duration-300 hover:scale-105 cursor-pointer shadow-2xl"
+          className="ql-brand-tile group relative inline-flex h-24 w-24 items-center justify-center rounded-3xl border transition-all duration-300 hover:scale-105 cursor-pointer shadow-lg"
         >
-          <QuadillarLogo size={54} mode="mark" className="text-white opacity-90 group-hover:opacity-100" />
-          <span className="absolute -bottom-2 -right-2 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-zinc-950 shadow-lg transition-transform duration-300 group-hover:scale-110">
+          <QuadillarLogo size={60} mode="mark" />
+          <span className="ql-mkt-btn-primary absolute -bottom-2 -right-2 inline-flex h-8 w-8 items-center justify-center rounded-full shadow-md transition-transform duration-300 group-hover:scale-110">
             <Play className="h-3.5 w-3.5 fill-current ml-0.5" />
           </span>
         </button>
 
         <div className="space-y-2">
-          <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-400">
+          <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.2em]">
             On-Demand Interactive WebGL Twin
           </div>
-          <h3 className="text-xl sm:text-2xl font-semibold tracking-tight text-white">
+          <h3 className="ql-mkt-ink text-xl sm:text-2xl font-semibold tracking-tight">
             Step inside a live governed build.
           </h3>
-          <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+          <p className="ql-mkt-muted text-xs sm:text-sm leading-relaxed">
             Zero autoplay on arrival. Launch the 3D scene below — or pick any milestone directly to
             inspect how field actions, voice notes, and code interlocks animate together.
           </p>
@@ -477,26 +466,26 @@ export function LazyCinemaStage() {
         <button
           type="button"
           onClick={() => openAt(0)}
-          className="inline-flex items-center gap-2 rounded-full bg-white text-zinc-950 hover:bg-zinc-200 px-6 py-3 text-sm font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-lg"
+          className="ql-mkt-btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-sm"
         >
           <Play className="h-4 w-4 fill-current" /> Launch 3D Walkthrough
         </button>
       </div>
 
-      <div className="relative mt-8 pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="relative mt-8 pt-6 ql-mkt-border-t grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {POSTER_CHAPTERS.map((ch) => (
           <button
             key={ch.num}
             type="button"
             onClick={() => openAt(ch.stage)}
-            className="group text-left rounded-2xl border border-white/10 bg-white/[0.03] hover:bg-white/[0.07] hover:border-white/25 p-4 transition-all duration-200 cursor-pointer space-y-1.5"
+            className="ql-mkt-subcard group text-left rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer space-y-1.5"
           >
             <div className="flex items-center justify-between">
-              <span className="text-[10px] font-mono text-zinc-500">CHAPTER {ch.num}</span>
-              <Play className="h-3 w-3 text-zinc-500 group-hover:text-white transition" />
+              <span className="ql-mkt-muted text-[10px] font-mono">CHAPTER {ch.num}</span>
+              <Play className="ql-mkt-muted h-3 w-3 group-hover:translate-x-0.5 transition" />
             </div>
-            <div className="text-xs font-semibold text-white">{ch.title}</div>
-            <div className="text-[11px] text-zinc-400 leading-relaxed">{ch.detail}</div>
+            <div className="ql-mkt-ink text-xs font-semibold">{ch.title}</div>
+            <div className="ql-mkt-muted text-[11px] leading-relaxed">{ch.detail}</div>
           </button>
         ))}
       </div>

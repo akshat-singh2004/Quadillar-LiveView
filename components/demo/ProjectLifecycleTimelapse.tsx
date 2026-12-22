@@ -63,8 +63,17 @@ function detectCurrentAppTheme(): CinemaThemeMode {
   const dataTheme = (html.getAttribute("data-theme") || body.getAttribute("data-theme") || "").toLowerCase();
   if (dataTheme === "light") return "light";
   if (dataTheme === "dark") return "dark";
-  if (html.classList.contains("light") || body.classList.contains("light")) return "light";
+  if (
+    html.classList.contains("ql-theme-light") ||
+    body.classList.contains("ql-theme-light") ||
+    html.classList.contains("light") ||
+    body.classList.contains("light")
+  ) {
+    return "light";
+  }
   if (html.classList.contains("dark") || body.classList.contains("dark")) return "dark";
+  // Quadillar root defaults to dark matte when .ql-theme-light is absent
+  return "dark";
 
   for (const node of [body, html]) {
     const bg = window.getComputedStyle(node).backgroundColor;

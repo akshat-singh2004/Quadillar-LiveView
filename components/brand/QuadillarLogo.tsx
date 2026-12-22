@@ -13,8 +13,9 @@ interface QuadillarLogoProps {
 }
 
 /**
- * Exact architectural 30-degree isometric wireframe mark (Quadillar 4-pillar + plinth).
- * Uses non-scaling-stroke so hairline geometry stays razor-sharp at 20px icons and 180px hero frames.
+ * Exact 2:1 isometric open-wireframe Quadillar mark.
+ * Proportional user-space stroke prevents stroke merging at 20-36px while keeping
+ * editorial hairlines at hero sizes.
  */
 export function QuadillarLogo({
   size = 32,
@@ -30,32 +31,33 @@ export function QuadillarLogo({
       ? "ql-logo-draw"
       : "ql-logo-mark";
 
-  // Crisp screen-pixel hairline stroke calibrated to icon size
-  const screenStroke =
-    strokeWidth !== undefined && strokeWidth <= 2.2
-      ? Number(Math.max(1.0, Math.min(2.0, size <= 36 ? 1.15 : strokeWidth * 0.72)).toFixed(2))
-      : size <= 28
-      ? 1.1
-      : size <= 48
-      ? 1.25
-      : size <= 96
-      ? 1.45
-      : 1.75;
+  // Calibrated in SVG user units (viewBox width = 192) for ~0.75-1.15px razor-sharp hairlines at small sizes
+  const sw =
+    strokeWidth !== undefined && strokeWidth >= 3
+      ? strokeWidth
+      : size <= 24
+      ? 5.2
+      : size <= 36
+      ? 4.4
+      : size <= 64
+      ? 3.5
+      : size <= 140
+      ? 2.7
+      : 2.1;
 
   const common = {
     fill: "none" as const,
     stroke: "currentColor",
-    strokeWidth: screenStroke,
+    strokeWidth: sw,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
-    vectorEffect: "non-scaling-stroke" as const,
   };
 
   return (
     <svg
       width={size}
       height={size}
-      viewBox="24 38 192 164"
+      viewBox="24 56 192 128"
       preserveAspectRatio="xMidYMid meet"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -65,36 +67,36 @@ export function QuadillarLogo({
     >
       <title>{title}</title>
 
-      {/* Isometric Foundation Diamond (true 30-degree ratio, top vertex meets Rear cap bottom) */}
-      <path className="ql-slab" d="M 120 80 L 206 130 L 120 180 L 34 130 Z" {...common} />
+      {/* Precision 2:1 Isometric Base Diamond */}
+      <path className="ql-slab" d="M 120 85 L 206 128 L 120 171 L 34 128 Z" {...common} />
 
-      {/* Rear Tall Pillar (North Core) */}
+      {/* Rear Tall Pillar (North Core — meets base top & Front pillar cap) */}
       <g className="ql-pillar ql-p-rear">
-        <path className="ql-cap" d="M 120 60 L 137 70 L 120 80 L 103 70 Z" {...common} />
-        <line x1="103" y1="70" x2="103" y2="118" {...common} />
-        <line x1="120" y1="80" x2="120" y2="108" {...common} />
-        <line x1="137" y1="70" x2="137" y2="118" {...common} />
+        <path className="ql-cap" d="M 120 68 L 137 76.5 L 120 85 L 103 76.5 Z" {...common} />
+        <line x1="103" y1="76.5" x2="103" y2="118.5" {...common} />
+        <line x1="120" y1="85" x2="120" y2="110" {...common} />
+        <line x1="137" y1="76.5" x2="137" y2="118.5" {...common} />
       </g>
 
-      {/* Left Flanking Pillar (West — closed left face, signature open bottom-right) */}
+      {/* Left Flanking Pillar (West — closed left face, open bottom-right) */}
       <g className="ql-pillar ql-p-left">
-        <path className="ql-cap" d="M 76 85.8 L 93 95.7 L 76 105.6 L 59 95.7 Z" {...common} />
-        <path d="M 59 95.7 L 59 138.7 L 76 148.6 L 76 105.6" {...common} />
-        <line x1="93" y1="95.7" x2="93" y2="138.7" {...common} />
+        <path className="ql-cap" d="M 76 90 L 93 98.5 L 76 107 L 59 98.5 Z" {...common} />
+        <path d="M 59 98.5 L 59 136.5 L 76 145 L 76 107" {...common} />
+        <line x1="93" y1="98.5" x2="93" y2="136.5" {...common} />
       </g>
 
-      {/* Right Flanking Pillar (East — closed left face, signature open bottom-right) */}
+      {/* Right Flanking Pillar (East — closed left face, open bottom-right) */}
       <g className="ql-pillar ql-p-right">
-        <path className="ql-cap" d="M 164 85.8 L 181 95.7 L 164 105.6 L 147 95.7 Z" {...common} />
-        <path d="M 147 95.7 L 147 138.7 L 164 148.6 L 164 105.6" {...common} />
-        <line x1="181" y1="95.7" x2="181" y2="138.7" {...common} />
+        <path className="ql-cap" d="M 164 90 L 181 98.5 L 164 107 L 147 98.5 Z" {...common} />
+        <path d="M 147 98.5 L 147 136.5 L 164 145 L 164 107" {...common} />
+        <line x1="181" y1="98.5" x2="181" y2="136.5" {...common} />
       </g>
 
-      {/* Front Anchor Pillar (South — closed left face, signature open bottom-right) */}
+      {/* Front Anchor Pillar (South — closed left face, open bottom-right) */}
       <g className="ql-pillar ql-p-front">
-        <path className="ql-cap" d="M 120 108 L 137 118 L 120 128 L 103 118 Z" {...common} />
-        <path d="M 103 118 L 103 161 L 120 171 L 120 128" {...common} />
-        <line x1="137" y1="118" x2="137" y2="161" {...common} />
+        <path className="ql-cap" d="M 120 110 L 137 118.5 L 120 127 L 103 118.5 Z" {...common} />
+        <path d="M 103 118.5 L 103 156.5 L 120 165 L 120 127" {...common} />
+        <line x1="137" y1="118.5" x2="137" y2="156.5" {...common} />
       </g>
     </svg>
   );
