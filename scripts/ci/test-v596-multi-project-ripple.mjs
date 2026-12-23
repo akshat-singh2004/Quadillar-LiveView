@@ -20,7 +20,16 @@ function loadTs(filePath, overrides = {}) {
   vm.runInNewContext(outputText, {
     module: mod,
     exports: mod.exports,
-    require: (s) => overrides[s] ?? req(s),
+    require: (s) => {
+      if (overrides[s]) return overrides[s];
+      if (s.startsWith("@/") || s.startsWith("./") || s.startsWith("../")) {
+        const base = s.startsWith("@/") ? path.resolve(s.slice(2)) : path.resolve(path.dirname(abs), s);
+        for (const cand of [base, `${base}.ts`, path.join(base, "index.ts")]) {
+          if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return loadTs(cand, overrides);
+        }
+      }
+      return req(s);
+    },
     Buffer,
     console,
     process,

@@ -1,4 +1,4 @@
-import { stripBom, parseCsvLine, parseIndianNumber, sha256Canonical } from "./safeIngestion";
+import { stripBom, parseCsvLine, parseIndianNumber, sha256Canonical } from "@/lib/v2/safeIngestion";
 import crypto from "node:crypto";
 
 export type BbsShapeCode = "STRAIGHT" | "L_BEND" | "U_BAR" | "STIRRUP_RECT" | "CRANKED_SLAB";

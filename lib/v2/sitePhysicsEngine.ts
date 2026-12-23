@@ -1,4 +1,4 @@
-import { sha256Canonical } from "./safeIngestion";
+import { sha256Canonical } from "@/lib/v2/safeIngestion";
 import crypto from "node:crypto";
 
 export interface MaturityIntervalInput {

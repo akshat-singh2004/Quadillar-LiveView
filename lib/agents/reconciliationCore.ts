@@ -1,4 +1,3 @@
-import { sha256Canonical } from "@/lib/v2/safeIngestion";
 import { createHash } from "node:crypto";
 
 export const GRID_LIMITS = {
@@ -137,8 +136,18 @@ export interface ReconciliationGridReport {
   reportSha256: string;
 }
 
+function canonicalJson(value: unknown): string {
+  if (value === null || value === undefined) return "null";
+  if (typeof value === "number") return Number.isFinite(value) ? JSON.stringify(value) : "null";
+  if (typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((v) => canonicalJson(v)).join(",")}]`;
+  const obj = value as Record<string, unknown>;
+  const keys = Object.keys(obj).filter((k) => obj[k] !== undefined).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(",")}}`;
+}
+
 function sha256Hex(value: unknown): string {
-  return sha256Canonical(value);
+  return createHash("sha256").update(canonicalJson(value), "utf8").digest("hex");
 }
 
 function isFiniteNonNegative(val: unknown, maxBound = 1e12): val is number {

@@ -40,7 +40,8 @@ for (const f of files) {
     }
   });
 
-  if (src.includes("fixed inset-0") && !src.includes("Escape")) {
+  const interactiveOverlay = lines.some((l) => l.includes("fixed inset-0") && !l.includes("pointer-events-none"));
+  if (interactiveOverlay && !src.includes("Escape")) {
     violations.push(`[NO ESC] ${f} -> fixed inset-0 overlay missing Escape handler`);
   }
 }

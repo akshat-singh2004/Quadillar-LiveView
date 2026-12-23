@@ -1,4 +1,4 @@
-import { sha256Canonical as canonicalSha256 } from "./safeIngestion";
+import { sha256Canonical as canonicalSha256 } from "@/lib/v2/safeIngestion";
 
 export type ScaleTier = "HOME_VILLA" | "COMMERCIAL_MIDRISE" | "MEGA_EPC";
 

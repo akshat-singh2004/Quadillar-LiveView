@@ -1,4 +1,4 @@
-import { stripBom, parseCsvLine, parseIndianNumber } from "./safeIngestion";
+import { stripBom, parseCsvLine, parseIndianNumber } from "@/lib/v2/safeIngestion";
 export type PredType = "FS" | "SS" | "FF" | "SF";
 
 export interface SchedulePredecessor {

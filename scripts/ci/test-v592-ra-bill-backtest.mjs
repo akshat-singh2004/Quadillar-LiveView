@@ -13,7 +13,16 @@ function loadTsModule(filePath, overrides = {}) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   });
   const mod = { exports: {} };
-  const customReq = (spec) => (overrides[spec] ? overrides[spec] : req(spec));
+  const customReq = (spec) => {
+    if (overrides[spec]) return overrides[spec];
+    if (spec.startsWith("@/") || spec.startsWith("./") || spec.startsWith("../")) {
+      const base = spec.startsWith("@/") ? path.resolve(spec.slice(2)) : path.resolve(path.dirname(absPath), spec);
+      for (const cand of [base, `${base}.ts`, path.join(base, "index.ts")]) {
+        if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return loadTsModule(cand, overrides);
+      }
+    }
+    return req(spec);
+  };
   vm.runInNewContext(outputText, { module: mod, exports: mod.exports, require: customReq, Buffer, console, process });
   return mod.exports;
 }
