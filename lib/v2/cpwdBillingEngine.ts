@@ -131,6 +131,8 @@ export interface RaBillCascadeInput {
   ncrHoldInr?: number;          // Legacy V1 positive-only field
   ncrHoldNetInr?: number;       // V2 signed field (+Hold / -SEOR Release)
   seorReleaseRef?: string;      // Mandatory reference whenever ncrHoldNetInr < 0
+  priorPeriodReversalCreditInr?: number;
+  settledReversalEntryIds?: string[];
 }
 
 export interface RaBillCascadeResult {
@@ -154,6 +156,8 @@ export interface RaBillCascadeResult {
     gstInr: number;
     grossBillWithGstInr: number;
     securedAdvanceNetInr: number;
+    priorPeriodReversalCreditInr?: number;
+    settledReversalEntryIds?: string[];
     grossCreditBeforeRecoveriesInr: number;
     deductions: {
       securityDepositRetentionInr: number;
@@ -423,7 +427,17 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
 
   // Post-GST Non-Taxable Secured Advance (Form 26A)
   const securedAdvanceNetInr = round2(Number(input.securedAdvanceNetInr) || 0);
-  const grossCreditBeforeRecoveriesInr = round2(grossBillWithGstInr + securedAdvanceNetInr);
+  const priorPeriodReversalCreditInr = round2(Math.max(0, Number(input.priorPeriodReversalCreditInr) || 0));
+  const settledReversalEntryIds = Array.isArray(input.settledReversalEntryIds) ? input.settledReversalEntryIds.map((s) => String(s).trim()).filter(Boolean) : [];
+  if (priorPeriodReversalCreditInr > 0) {
+    auditFlags.push({
+      code: "PRIOR_PERIOD_REVERSAL_CREDIT",
+      severity: "info",
+      message: `Applied ₹${priorPeriodReversalCreditInr.toLocaleString("en-IN")} post-certification reversal credit carry-forward (${settledReversalEntryIds.length || 1} reversal ref(s)).`,
+      amountInr: priorPeriodReversalCreditInr,
+    });
+  }
+  const grossCreditBeforeRecoveriesInr = round2(grossBillWithGstInr + securedAdvanceNetInr + priorPeriodReversalCreditInr);
 
   const rawRetention = round2(grossBillBeforeTaxInr * (retentionPct / 100));
   const prevRetCum = round2(Math.max(0, Number(input.previousRetentionCumulativeInr) || 0));
@@ -539,6 +553,7 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
       gstInr,
       grossBillWithGstInr,
       securedAdvanceNetInr,
+      ...(priorPeriodReversalCreditInr > 0 ? { priorPeriodReversalCreditInr, settledReversalEntryIds } : {}),
       grossCreditBeforeRecoveriesInr,
       deductions: {
         securityDepositRetentionInr,

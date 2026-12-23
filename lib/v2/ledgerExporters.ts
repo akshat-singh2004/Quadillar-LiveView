@@ -61,7 +61,8 @@ export function buildRaBillPdf(bill: RaBillCascadeResult, meta: LedgerExportMeta
   const approvedEi = round2(s.approvedExtraItemsInr ?? 0);
   const excludedEi = round2(s.excludedExtraItemsInr ?? 0);
   const securedAdv = round2(s.securedAdvanceNetInr ?? 0);
-  const grossCredit = round2(s.grossCreditBeforeRecoveriesInr ?? s.grossBillWithGstInr + securedAdv);
+  const priorRevCredit = round2(s.priorPeriodReversalCreditInr ?? 0);
+  const grossCredit = round2(s.grossCreditBeforeRecoveriesInr ?? s.grossBillWithGstInr + securedAdv + priorRevCredit);
 
   const mobInt = round2(d.mobilizationInterestInr ?? 0);
   const matPenal = round2(d.materialPenalRecoveryInr ?? 0);
@@ -406,7 +407,8 @@ export function buildRaBillTallyXml(
   const sgst = round2(s.sgstInr ?? s.gstInr - cgst);
 
   const securedAdv = round2(s.securedAdvanceNetInr ?? 0);
-  const grossCredit = round2(s.grossCreditBeforeRecoveriesInr ?? s.grossBillWithGstInr + securedAdv);
+  const priorRevCredit = round2(s.priorPeriodReversalCreditInr ?? 0);
+  const grossCredit = round2(s.grossCreditBeforeRecoveriesInr ?? s.grossBillWithGstInr + securedAdv + priorRevCredit);
   const mobInt = round2(d.mobilizationInterestInr ?? 0);
   const matPenal = round2(d.materialPenalRecoveryInr ?? 0);
   const wbDebit = round2(d.weighbridgeDebitNoteInr ?? 0);
@@ -419,6 +421,10 @@ export function buildRaBillTallyXml(
     { ledgerName: "Input CGST Receivable", isDebit: true, amount: cgst },
     { ledgerName: "Input SGST Receivable", isDebit: true, amount: sgst },
   ];
+
+  if (priorRevCredit > 0) {
+    ledgerEntries.push({ ledgerName: "Prior-Period Reversal Credit Adjustment", isDebit: true, amount: priorRevCredit });
+  }
 
   // Secured Advance (Form 26A): +Paid is Debit (Asset), -Recovered is Credit
   if (securedAdv > 0) {

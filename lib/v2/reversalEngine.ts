@@ -91,6 +91,14 @@ export interface ReversalEvaluationResult {
     crossSiteContagionCleared: boolean;
     postCertificationCreditInr: number;
     priorBillRef: string | null;
+    safetyLockoutsBefore: number;
+    safetyLockoutsAfter: number;
+    safetyLockoutUnwound: boolean;
+    downstreamAlert: {
+      alertSha256: string;
+      affectedRoles: string[];
+      message: string;
+    };
     churnAlert: {
       triggered: boolean;
       recentReversals7d: number;
@@ -423,6 +431,30 @@ export function evaluateLedgerReversal(input: ReversalRequestInput): ReversalEva
     churnAlertTriggered: churnTriggered,
   };
 
+  const countSafetyLockouts = (snap: ProjectLedgerSnapshot) => {
+    const rev = computeEffectiveReversedEntryIds(snap.entries);
+    return snap.entries.filter((e) => {
+      if (rev.has(e.entryId) || e.entryType !== "FIELD_OFFLINE_CAPTURE") return false;
+      const cap = e.payload as Partial<FieldOfflineCapturePayload>;
+      return cap?.captureType === "SAFETY_OBSERVATION" || SAFETY_SENSOR_RX.test(`${cap?.summary || ""} ${cap?.zoneRef || ""}`);
+    }).length;
+  };
+  const safetyLockoutsBefore = countSafetyLockouts(input.snapshot);
+  const safetyLockoutsAfter = countSafetyLockouts(replayedAfter);
+  const safetyLockoutUnwound = safetyLockoutsBefore > 0 && safetyLockoutsAfter === 0;
+  const affectedRoles =
+    policy.category === "SAFETY_SENSOR_LOCKOUT"
+      ? ["HSE_OFFICER", "CRANE_OPS", "SEOR", "LENDER_AUDITOR"]
+      : policy.category === "STRUCTURAL_LIFE_SAFETY"
+      ? ["SEOR", "QA_QC", "QS_FINANCE", "LENDER_AUDITOR"]
+      : ["QS_FINANCE", "EMPLOYER", "LENDER_AUDITOR"];
+  const alertMsg = `Reversal of ${target.entryId} (${input.reasonCode}): lien Δ ₹${lienDeltaInr.toLocaleString("en-IN")}, surviving safety lockouts: ${safetyLockoutsAfter}, defense score ${defenseBefore.defenseScore}→${defenseAfter.defenseScore}.`;
+  const downstreamAlert = {
+    alertSha256: sha256Canonical({ originalEntryId: target.entryId, reasonCode: input.reasonCode, affectedRoles, lienDeltaInr, safetyLockoutsAfter, nowIso }),
+    affectedRoles,
+    message: alertMsg,
+  };
+
   const preview = {
     liensRemoved,
     liensRemainingActive: replayedAfter.activeLiens,
@@ -434,6 +466,10 @@ export function evaluateLedgerReversal(input: ReversalRequestInput): ReversalEva
     crossSiteContagionCleared,
     postCertificationCreditInr: policy.postCertificationCreditInr,
     priorBillRef: policy.priorBillRef,
+    safetyLockoutsBefore,
+    safetyLockoutsAfter,
+    safetyLockoutUnwound,
+    downstreamAlert,
     churnAlert: {
       triggered: churnTriggered,
       recentReversals7d,

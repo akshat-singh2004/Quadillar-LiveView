@@ -232,6 +232,8 @@ export async function POST(req: NextRequest) {
             : Number(parsed.data.ncrHoldNetInr)
           : undefined,
         seorReleaseRef: typeof parsed.data.seorReleaseRef === "string" ? parsed.data.seorReleaseRef : undefined,
+        priorPeriodReversalCreditInr: snapshot.pendingCreditAdjustmentsInr || 0,
+        settledReversalEntryIds: snapshot.unsettledCreditReversalIds || [],
       };
 
       const bill = computeIs1200MbAndRaBill(calcInput);

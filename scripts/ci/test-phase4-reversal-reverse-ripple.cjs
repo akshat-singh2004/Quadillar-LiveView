@@ -30,6 +30,7 @@ const { replayProjectLedgerSnapshot, sha256Hex } = require("@/lib/v2/projectLedg
 const { evaluateLedgerReversal, evaluateReinstateRequest } = require("@/lib/v2/reversalEngine");
 const { computeIs1200MbAndRaBill } = require("@/lib/v2/cpwdBillingEngine");
 const { buildBsa63DossierZip } = require("@/lib/v2/dossierBundleEngine");
+const { buildRaBillTallyXml } = require("@/lib/v2/ledgerExporters");
 
 const results = [];
 function runCheck(id, title, fn) {
@@ -290,6 +291,44 @@ runCheck("P4.7", "API Route Security: /api/v2/ledger-reversal Fail-Closed 401 & 
   const noClientApprovers = !routeSrc.includes("body.approvers");
   const hasCosign = routeSrc.includes('mode === "REQUEST"') && routeSrc.includes("verifiedApprovers");
   return { pass: has401 && noClientApprovers && hasCosign, detail: `failClosed401=${has401} | zeroClientSpoofedApprovers=${noClientApprovers} | serverCosignFlow=${hasCosign}` };
+});
+
+runCheck("P4.8", "One-Time RA Bill Credit Carry-Forward Settlement (Zero Double-Pay + Balanced ₹0 Tally XML)", () => {
+  const snapBeforeBill = replayProjectLedgerSnapshot({ projectId: pid, entries, nowIso: "2026-12-23T13:30:00.000Z" });
+  const pendingBefore = snapBeforeBill.pendingCreditAdjustmentsInr;
+  const unsettledIds = snapBeforeBill.unsettledCreditReversalIds || [];
+  const ra05 = computeIs1200MbAndRaBill({
+    raBillNumber: "RA-05-UGC03",
+    mbEntries: [{ boqCode: "BOQ-DW-01", description: "D-Wall", unit: "cum", nos: 120, previousBilledQty: 100, previousAmountInr: 1450000, contractQty: 2500, measurementMode: "CUMULATIVE", rateInr: 14500 }],
+    priorPeriodReversalCreditInr: pendingBefore,
+    settledReversalEntryIds: unsettledIds,
+  });
+  const tally = buildRaBillTallyXml(ra05, { projectId: pid, entryId: "LDG-RA05", seq: 99, recordedAt: "2026-12-23T13:35:00.000Z", chainSha256: "f".repeat(64) });
+  const afterRa05 = appendLocal(entries, pid, { entryType: "RA_BILL", actorId: sharedVikram.actorId, role: "CONTRACTOR", recordedAt: "2026-12-23T13:35:00.000Z", payload: ra05 });
+  const snapAfterBill = replayProjectLedgerSnapshot({ projectId: pid, entries: afterRa05, nowIso: "2026-12-23T13:35:00.000Z" });
+  const pass = pendingBefore === 4800000 && ra05.summary.priorPeriodReversalCreditInr === 4800000 && tally.balanced && snapAfterBill.pendingCreditAdjustmentsInr === 0;
+  return { pass, detail: `creditSettled=₹${pendingBefore} | tallyBalanced=${tally.balanced} | pendingAfterRA05=₹${snapAfterBill.pendingCreditAdjustmentsInr}` };
+});
+
+runCheck("P4.9", "Overlapping Safety PTW Reverse-Ripple (False Spike Unwinds, Real Cyclone Stays Locked) + Signed Alert", () => {
+  let sEntries = [];
+  sEntries = appendLocal(sEntries, pid, {
+    entryType: "FIELD_OFFLINE_CAPTURE", actorId: "act-hse-1", role: "SUPERVISOR", recordedAt: "2026-12-23T08:00:00.000Z",
+    payload: { engine: "QUADILLAR_OFFLINE_PWA_SYNC_V1", clientEventId: "WIND-FAULT", captureType: "SAFETY_OBSERVATION", capturedAtIso: "2026-12-23T08:00:00.000Z", syncedAtIso: "2026-12-23T08:01:00.000Z", offlineAgeHours: 0, zoneRef: "CRANE-TC1", summary: "Anemometer spike 55 m/s crane lockout", metrics: {}, gpsLat: 19.0, gpsLng: 72.8, withholdingLienInr: 0, deviceId: "DEV-S1", clientPayloadSha256: "d".repeat(64) },
+  });
+  sEntries = appendLocal(sEntries, pid, {
+    entryType: "FIELD_OFFLINE_CAPTURE", actorId: "act-hse-2", role: "SUPERVISOR", recordedAt: "2026-12-23T08:10:00.000Z",
+    payload: { engine: "QUADILLAR_OFFLINE_PWA_SYNC_V1", clientEventId: "WIND-REAL", captureType: "SAFETY_OBSERVATION", capturedAtIso: "2026-12-23T08:10:00.000Z", syncedAtIso: "2026-12-23T08:11:00.000Z", offlineAgeHours: 0, zoneRef: "CRANE-TC2", summary: "IMD cyclone gust 48 m/s height PTW suspended", metrics: {}, gpsLat: 19.0, gpsLng: 72.8, withholdingLienInr: 0, deviceId: "DEV-S2", clientPayloadSha256: "e".repeat(64) },
+  });
+  const sSnap = replayProjectLedgerSnapshot({ projectId: pid, entries: sEntries, nowIso: "2026-12-23T09:00:00.000Z" });
+  const ev = evaluateLedgerReversal({
+    snapshot: sSnap, targetEntryId: sEntries[0].entryId, reasonCode: "SENSOR_CALIBRATION_FAULT",
+    justification: "Secondary anemometer confirmed TC1 sensor fault.", evidenceRefs: ["CAL-ANEM-2026"],
+    requester: { actorId: "act-hse-1", role: "SUPERVISOR" }, approvers: [{ actorId: "act-seor-deshmukh", role: "SEOR" }],
+    nowIso: "2026-12-23T09:00:00.000Z",
+  });
+  const pass = ev.allowed && ev.preview.safetyLockoutsBefore === 2 && ev.preview.safetyLockoutsAfter === 1 && !ev.preview.safetyLockoutUnwound && ev.preview.downstreamAlert.affectedRoles.includes("CRANE_OPS") && ev.preview.downstreamAlert.alertSha256.length === 64;
+  return { pass, detail: `lockouts=${ev.preview.safetyLockoutsBefore}->${ev.preview.safetyLockoutsAfter} | unwound=${ev.preview.safetyLockoutUnwound} | alertRoles=${ev.preview.downstreamAlert.affectedRoles.join(",")}` };
 });
 
 const passed = results.filter((r) => r.pass).length;

@@ -165,6 +165,7 @@ export interface ProjectLedgerSnapshot {
   latestRaBillNumber: string | null;
   reversedEntryIds?: string[];
   pendingCreditAdjustmentsInr?: number;
+  unsettledCreditReversalIds?: string[];
   reversalChurnAlert?: boolean;
   chainVerification: {
     valid: boolean;
@@ -290,7 +291,15 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
   // Track resolved holds AND append-only compensating reversals (REINSTATE_ENTRY removes from reversed set)
   const resolvedIds = new Set<string>();
   const reversedIds = computeEffectiveReversedEntryIds(entries);
+  const settledCreditReversalIds = new Set<string>();
+  for (const e of entries) {
+    if (e.entryType === "RA_BILL" && !reversedIds.has(e.entryId)) {
+      const ra = e.payload as RaBillCascadeResult;
+      for (const id of ra?.summary?.settledReversalEntryIds || []) settledCreditReversalIds.add(id);
+    }
+  }
   let pendingCreditAdjustmentsInr = 0;
+  const unsettledCreditReversalIds: string[] = [];
   const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
   let recentReversalCount = 0;
   for (const e of entries) {
@@ -300,7 +309,10 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
     }
     if (e.entryType === "REVERSAL_ENTRY" && !reversedIds.has(e.entryId)) {
       const p = e.payload as LedgerReversalPayload;
-      if (Number(p?.postCertificationCreditInr) > 0) pendingCreditAdjustmentsInr = round2(pendingCreditAdjustmentsInr + Number(p.postCertificationCreditInr));
+      if (Number(p?.postCertificationCreditInr) > 0 && !settledCreditReversalIds.has(e.entryId)) {
+        pendingCreditAdjustmentsInr = round2(pendingCreditAdjustmentsInr + Number(p.postCertificationCreditInr));
+        unsettledCreditReversalIds.push(e.entryId);
+      }
       const ts = Date.parse(e.recordedAt);
       if (Number.isFinite(ts) && ts >= sevenDaysAgoMs) recentReversalCount += 1;
     }
@@ -401,6 +413,7 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
       latestRaBillNumber,
       reversedEntryIds: Array.from(reversedIds),
       pendingCreditAdjustmentsInr,
+      unsettledCreditReversalIds,
       reversalChurnAlert: recentReversalCount >= 3,
       chainVerification,
       kpiSnapshot: {
@@ -745,7 +758,15 @@ export function replayProjectLedgerSnapshot(params: {
   const entries = [...params.entries].sort((a, b) => a.seq - b.seq);
   const reversedIds = computeEffectiveReversedEntryIds(entries);
   const resolvedIds = new Set<string>();
+  const settledCreditReversalIds = new Set<string>();
+  for (const e of entries) {
+    if (e.entryType === "RA_BILL" && !reversedIds.has(e.entryId)) {
+      const ra = e.payload as RaBillCascadeResult;
+      for (const id of ra?.summary?.settledReversalEntryIds || []) settledCreditReversalIds.add(id);
+    }
+  }
   let pendingCreditAdjustmentsInr = 0;
+  const unsettledCreditReversalIds: string[] = [];
   const nowMs = params.nowIso ? Date.parse(params.nowIso) : Date.now();
   const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
   let recentReversalCount = 0;
@@ -757,8 +778,9 @@ export function replayProjectLedgerSnapshot(params: {
     }
     if (e.entryType === "REVERSAL_ENTRY" && !reversedIds.has(e.entryId)) {
       const p = e.payload as Partial<LedgerReversalPayload>;
-      if (Number(p?.postCertificationCreditInr) > 0) {
+      if (Number(p?.postCertificationCreditInr) > 0 && !settledCreditReversalIds.has(e.entryId)) {
         pendingCreditAdjustmentsInr = round2(pendingCreditAdjustmentsInr + Number(p.postCertificationCreditInr));
+        unsettledCreditReversalIds.push(e.entryId);
       }
       const ts = Date.parse(e.recordedAt);
       if (Number.isFinite(ts) && ts >= sevenDaysAgoMs) recentReversalCount += 1;
@@ -811,6 +833,7 @@ export function replayProjectLedgerSnapshot(params: {
     latestRaBillNumber,
     reversedEntryIds: Array.from(reversedIds),
     pendingCreditAdjustmentsInr,
+    unsettledCreditReversalIds,
     reversalChurnAlert: recentReversalCount >= 3,
     chainVerification,
     kpiSnapshot: {

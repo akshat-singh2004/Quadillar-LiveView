@@ -1,6 +1,7 @@
 "use client";
 
 import { isSandboxMode } from "@/lib/sandbox/mode";
+import { LedgerReversalModal } from "@/components/v2/LedgerReversalModal";
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -40,6 +41,7 @@ export default function OfflineFirstFieldDprPage() {
   const [busy, setBusy] = useState<boolean>(false);
   const [hinglishText, setHinglishText] = useState<string>("Basement B2 Column C14 mein honeycombing mila hai, 95000 hold lagao");
   const [hinglishBusy, setHinglishBusy] = useState<boolean>(false);
+  const [dprReversalTarget, setDprReversalTarget] = useState<{ entryId: string; entryType: string } | null>(null);
   const [lastIntake, setLastIntake] = useState<{
     detectedLanguage?: string;
     captureType?: string;
@@ -400,18 +402,40 @@ export default function OfflineFirstFieldDprPage() {
                     SHA-256: {item.clientPayloadSha256?.slice(0, 20)}… {item.ledgerEntryId ? `• Ledger: ${item.ledgerEntryId}` : ""}
                   </div>
                 </div>
-                <span
-                  className={`px-2.5 py-1 rounded-full text-[10px] font-semibold shrink-0 ${
-                    item.status === "SYNCED" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
-                  }`}
-                >
-                  {item.status}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span
+                    className={`px-2.5 py-1 rounded-full text-[10px] font-semibold ${
+                      item.status === "SYNCED" ? "bg-emerald-500/20 text-emerald-300" : "bg-amber-500/20 text-amber-300"
+                    }`}
+                  >
+                    {item.status}
+                  </span>
+                  {item.status === "SYNCED" && item.ledgerEntryId && (
+                    <button
+                      type="button"
+                      onClick={() => setDprReversalTarget({ entryId: item.ledgerEntryId as string, entryType: "FIELD_OFFLINE_CAPTURE" })}
+                      className="px-2.5 py-1 rounded-lg bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[10px] text-zinc-200 cursor-pointer"
+                    >
+                      Request Reversal
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         )}
       </section>
+      {dprReversalTarget && (
+        <LedgerReversalModal
+          targetEntryId={dprReversalTarget.entryId}
+          targetEntryType={dprReversalTarget.entryType}
+          onClose={() => setDprReversalTarget(null)}
+          onSubmitted={() => {
+            setDprReversalTarget(null);
+            setStatusMsg("Reversal request queued for Maker-Checker co-sign in Executive War Room.");
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -41,7 +41,7 @@ interface DefenseGateApiResponse {
 export default function ZeroGhostExecutiveWarRoomPage() {
   const [data, setData] = useState<DefenseGateApiResponse | null>(null);
   const [busy, setBusy] = useState<boolean>(true);
-  const [reversalTarget, setReversalTarget] = useState<{ entryId: string; entryType: string } | null>(null);
+  const [reversalTarget, setReversalTarget] = useState<{ entryId: string; entryType: string; actionMode?: "REVERSE" | "REINSTATE"; targetReversalEntryId?: string } | null>(null);
   const [pendingReversals, setPendingReversals] = useState<ReversalQueueItem[]>([]);
   const [cosignMsg, setCosignMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -356,7 +356,21 @@ export default function ZeroGhostExecutiveWarRoomPage() {
                       <div className="flex items-center gap-2 shrink-0">
                         <span className="text-[10px] text-zinc-400">{e.recordedAt.slice(0, 10)}</span>
                         {(data?.reversedEntryIds || []).includes(e.entryId) ? (
-                          <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono text-[9px] text-amber-300">REVERSED</span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono text-[9px] text-amber-300">REVERSED</span>
+                            {(() => {
+                              const revRow = data?.recentEntries.find((r) => r.entryType === "REVERSAL_ENTRY" && (r.payload as { targetEntryId?: string })?.targetEntryId === e.entryId);
+                              return revRow ? (
+                                <button
+                                  type="button"
+                                  onClick={() => setReversalTarget({ entryId: e.entryId, entryType: e.entryType, actionMode: "REINSTATE", targetReversalEntryId: revRow.entryId })}
+                                  className="px-2 py-0.5 rounded bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-[10px] text-cyan-200 cursor-pointer"
+                                >
+                                  Reinstate
+                                </button>
+                              ) : null;
+                            })()}
+                          </div>
                         ) : e.entryType !== "RA_BILL" && e.entryType !== "REVERSAL_ENTRY" && e.entryType !== "REINSTATE_ENTRY" ? (
                           <button
                             type="button"
@@ -379,6 +393,8 @@ export default function ZeroGhostExecutiveWarRoomPage() {
         <LedgerReversalModal
           targetEntryId={reversalTarget.entryId}
           targetEntryType={reversalTarget.entryType}
+          actionMode={reversalTarget.actionMode || "REVERSE"}
+          targetReversalEntryId={reversalTarget.targetReversalEntryId}
           onClose={() => setReversalTarget(null)}
           onSubmitted={() => {
             setReversalTarget(null);

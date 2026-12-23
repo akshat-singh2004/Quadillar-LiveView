@@ -51,11 +51,15 @@ const REASON_OPTIONS: Array<{ value: ReversalReasonCode; label: string }> = [
 export function LedgerReversalModal({
   targetEntryId,
   targetEntryType,
+  actionMode = "REVERSE",
+  targetReversalEntryId,
   onClose,
   onSubmitted,
 }: {
   targetEntryId: string;
   targetEntryType: string;
+  actionMode?: "REVERSE" | "REINSTATE";
+  targetReversalEntryId?: string;
   onClose: () => void;
   onSubmitted: () => void;
 }) {
@@ -115,8 +119,9 @@ export function LedgerReversalModal({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mode: "REQUEST",
-          action: "REVERSE",
+          action: actionMode,
           targetEntryId,
+          ...(targetReversalEntryId ? { targetReversalEntryId } : {}),
           reasonCode,
           justification,
           evidenceRefs,
@@ -149,7 +154,7 @@ export function LedgerReversalModal({
               BSA-63 Append-Only Compensating Reversal
             </div>
             <h3 className="text-sm font-semibold text-white mt-0.5">
-              Reverse {targetEntryId} ({targetEntryType})
+              {actionMode === "REINSTATE" ? "Reinstate" : "Reverse"} {targetEntryId} ({targetEntryType})
             </h3>
             <p className="text-[11px] text-zinc-400 mt-0.5">
               Original record stays hash-chained. An independent checker must co-sign from their own session.
