@@ -4,7 +4,56 @@ import type { Clause42ReconciliationResult } from "@/lib/v2/clause42EotEngine";
 import type { CpwdEscalationResult, RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import type { BbsCalculationResult } from "@/lib/v2/is2502BbsEngine";
 
-export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD" | "FIELD_OFFLINE_CAPTURE" | "AUTHORITY_DELEGATION";
+export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD" | "FIELD_OFFLINE_CAPTURE" | "AUTHORITY_DELEGATION" | "REVERSAL_ENTRY" | "REINSTATE_ENTRY";
+
+export type ReversalReasonCode =
+  | "DUPLICATE_SUBMISSION"
+  | "WRONG_ZONE_OR_ELEMENT"
+  | "INPUT_OR_VOICE_MISPARSE"
+  | "SENSOR_CALIBRATION_FAULT"
+  | "WRONG_PROJECT_OR_TEST_ENTRY"
+  | "FACTUAL_REASSESSMENT";
+
+export interface ReversalApprovalRecord {
+  actorId: string;
+  role: string;
+  approvedAtIso: string;
+  signatureSha256: string;
+}
+
+export interface LedgerReversalPayload {
+  kind: "REVERSAL_ENTRY";
+  targetEntryId: string;
+  targetEntryType: LedgerEntryType;
+  reasonCode: ReversalReasonCode;
+  justification: string;
+  evidenceRefs: string[];
+  duplicateOfEntryId?: string | null;
+  requestedByActorId: string;
+  requestedByRole: string;
+  approvals: ReversalApprovalRecord[];
+  postCertificationCreditInr: number;
+  priorBillRef?: string | null;
+  reverseRippleSummary: {
+    lienDeltaInr: number;
+    defenseScoreBefore: number;
+    defenseScoreAfter: number;
+    remainingActiveLiensCount: number;
+    crossSiteContagionCleared: boolean;
+    churnAlertTriggered: boolean;
+  };
+}
+
+export interface LedgerReinstatePayload {
+  kind: "REINSTATE_ENTRY";
+  targetReversalEntryId: string;
+  reinstatedEntryId: string;
+  justification: string;
+  evidenceRefs: string[];
+  requestedByActorId: string;
+  requestedByRole: string;
+  approvals: ReversalApprovalRecord[];
+}
 
 export interface AuthorityDelegationLedgerPayload {
   engine: "QUADILLAR_DELEGATED_RBAC_V1";
@@ -85,7 +134,9 @@ export interface LedgerEntryMetadata {
     | { resolvedHoldEntryId: string; reason: string; releasedAmountInr: number }
     | BimModelUploadLedgerPayload
     | FieldOfflineCapturePayload
-    | AuthorityDelegationLedgerPayload;
+    | AuthorityDelegationLedgerPayload
+    | LedgerReversalPayload
+    | LedgerReinstatePayload;
   interlockSummary?: {
     requestedNcrHoldInr: number;
     autoDetectedLienInr: number;
@@ -112,6 +163,9 @@ export interface ProjectLedgerSnapshot {
   totalActiveLienInr: number;
   cumulativeBoqQty: Record<string, number>;
   latestRaBillNumber: string | null;
+  reversedEntryIds?: string[];
+  pendingCreditAdjustmentsInr?: number;
+  reversalChurnAlert?: boolean;
   chainVerification: {
     valid: boolean;
     checkedCount: number;
@@ -233,12 +287,22 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
     .filter((m): m is LedgerEntryMetadata => Boolean(m && typeof m.seq === "number"))
     .sort((a, b) => a.seq - b.seq);
 
-  // Track resolved Clause 42 hold IDs
+  // Track resolved holds AND append-only compensating reversals (REINSTATE_ENTRY removes from reversed set)
   const resolvedIds = new Set<string>();
+  const reversedIds = computeEffectiveReversedEntryIds(entries);
+  let pendingCreditAdjustmentsInr = 0;
+  const sevenDaysAgoMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  let recentReversalCount = 0;
   for (const e of entries) {
-    if (e.entryType === "HOLD_RESOLUTION") {
+    if (e.entryType === "HOLD_RESOLUTION" && !reversedIds.has(e.entryId)) {
       const p = e.payload as { resolvedHoldEntryId?: string };
       if (p?.resolvedHoldEntryId) resolvedIds.add(p.resolvedHoldEntryId);
+    }
+    if (e.entryType === "REVERSAL_ENTRY" && !reversedIds.has(e.entryId)) {
+      const p = e.payload as LedgerReversalPayload;
+      if (Number(p?.postCertificationCreditInr) > 0) pendingCreditAdjustmentsInr = round2(pendingCreditAdjustmentsInr + Number(p.postCertificationCreditInr));
+      const ts = Date.parse(e.recordedAt);
+      if (Number.isFinite(ts) && ts >= sevenDaysAgoMs) recentReversalCount += 1;
     }
   }
 
@@ -249,6 +313,7 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
     const amt = round2(Number((ncr as any).withholding_lien_inr) || 0);
     if (amt > 0) {
       const holdId = String((ncr as any).ncr_id || "NCR-LOCK");
+      if (reversedIds.has(holdId) || resolvedIds.has(holdId)) continue;
       seenNcrHoldIds.add(holdId.toUpperCase());
       activeLiens.push({
         source: "NCR_ESCROW_GATE",
@@ -267,6 +332,7 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
     const amt = round2(Number(meta.withholdingInr) || 0);
     if (!isOpen || amt <= 0) continue;
     const holdId = String(meta.ncrNo || meta.id || "FIELD-NCR").trim();
+    if (reversedIds.has(holdId) || resolvedIds.has(holdId)) continue;
     const scopedId = `${projectId.trim().toUpperCase()}-${holdId.toUpperCase()}`;
     if (seenNcrHoldIds.has(holdId.toUpperCase()) || seenNcrHoldIds.has(scopedId)) continue;
     seenNcrHoldIds.add(holdId.toUpperCase());
@@ -283,6 +349,7 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
   let latestRaBillNumber: string | null = null;
 
   for (const e of entries) {
+    if (reversedIds.has(e.entryId)) continue;
     if (e.entryType === "CLAUSE42_AUDIT" && !resolvedIds.has(e.entryId)) {
       const c42 = e.payload as Clause42ReconciliationResult;
       const rec = round2(c42?.totals?.totalCommercialRecoveryInr || 0);
@@ -332,6 +399,9 @@ export async function loadProjectLedgerSnapshot(projectId: string): Promise<{
       totalActiveLienInr,
       cumulativeBoqQty,
       latestRaBillNumber,
+      reversedEntryIds: Array.from(reversedIds),
+      pendingCreditAdjustmentsInr,
+      reversalChurnAlert: recentReversalCount >= 3,
       chainVerification,
       kpiSnapshot: {
         causalityInterlockActive: true,
@@ -647,5 +717,107 @@ export async function ingestOfflineFieldBatch(params: {
     newLiensCreatedInr,
     results: orderedResults,
     syncLatencyMs: Math.max(1, Date.now() - t0),
+  };
+}
+
+
+export function computeEffectiveReversedEntryIds(entries: LedgerEntryMetadata[]): Set<string> {
+  const reversed = new Set<string>();
+  for (const e of entries) {
+    if (e.entryType === "REVERSAL_ENTRY") {
+      const p = e.payload as Partial<LedgerReversalPayload>;
+      if (p?.targetEntryId) reversed.add(p.targetEntryId);
+    } else if (e.entryType === "REINSTATE_ENTRY") {
+      const p = e.payload as Partial<LedgerReinstatePayload>;
+      if (p?.reinstatedEntryId) reversed.delete(p.reinstatedEntryId);
+      if (p?.targetReversalEntryId) reversed.add(p.targetReversalEntryId);
+    }
+  }
+  return reversed;
+}
+
+export function replayProjectLedgerSnapshot(params: {
+  projectId: string;
+  entries: LedgerEntryMetadata[];
+  externalActiveLiens?: ActiveLienItem[];
+  nowIso?: string;
+}): ProjectLedgerSnapshot {
+  const entries = [...params.entries].sort((a, b) => a.seq - b.seq);
+  const reversedIds = computeEffectiveReversedEntryIds(entries);
+  const resolvedIds = new Set<string>();
+  let pendingCreditAdjustmentsInr = 0;
+  const nowMs = params.nowIso ? Date.parse(params.nowIso) : Date.now();
+  const sevenDaysAgoMs = nowMs - 7 * 24 * 60 * 60 * 1000;
+  let recentReversalCount = 0;
+
+  for (const e of entries) {
+    if (e.entryType === "HOLD_RESOLUTION" && !reversedIds.has(e.entryId)) {
+      const p = e.payload as { resolvedHoldEntryId?: string };
+      if (p?.resolvedHoldEntryId) resolvedIds.add(p.resolvedHoldEntryId);
+    }
+    if (e.entryType === "REVERSAL_ENTRY" && !reversedIds.has(e.entryId)) {
+      const p = e.payload as Partial<LedgerReversalPayload>;
+      if (Number(p?.postCertificationCreditInr) > 0) {
+        pendingCreditAdjustmentsInr = round2(pendingCreditAdjustmentsInr + Number(p.postCertificationCreditInr));
+      }
+      const ts = Date.parse(e.recordedAt);
+      if (Number.isFinite(ts) && ts >= sevenDaysAgoMs) recentReversalCount += 1;
+    }
+  }
+
+  const activeLiens: ActiveLienItem[] = (params.externalActiveLiens || [])
+    .filter((l) => l && l.holdId && !reversedIds.has(l.holdId) && !resolvedIds.has(l.holdId) && l.amountInr > 0)
+    .map((l) => ({ ...l, amountInr: round2(l.amountInr) }));
+
+  const cumulativeBoqQty: Record<string, number> = {};
+  let latestRaBillNumber: string | null = null;
+
+  for (const e of entries) {
+    if (reversedIds.has(e.entryId)) continue;
+    if (e.entryType === "CLAUSE42_AUDIT" && !resolvedIds.has(e.entryId)) {
+      const c42 = e.payload as Clause42ReconciliationResult;
+      const rec = round2(c42?.totals?.totalCommercialRecoveryInr || 0);
+      if (rec > 0) {
+        activeLiens.push({ source: "CLAUSE42_LEDGER", holdId: e.entryId, reason: `CPWD Clause 42 (${c42.totals.overallVerdict})`, amountInr: rec });
+      }
+    }
+    if (e.entryType === "FIELD_OFFLINE_CAPTURE" && !resolvedIds.has(e.entryId)) {
+      const cap = e.payload as FieldOfflineCapturePayload;
+      const lien = round2(Number(cap?.withholdingLienInr) || 0);
+      if (cap?.captureType === "NCR_DEFECT" && lien > 0) {
+        activeLiens.push({ source: "OFFLINE_FIELD_NCR", holdId: e.entryId, reason: `Offline Field NCR (${cap.zoneRef}): ${cap.summary.slice(0, 60)}`, amountInr: lien });
+      }
+    }
+    if (e.entryType === "RA_BILL") {
+      const ra = e.payload as RaBillCascadeResult;
+      latestRaBillNumber = ra.raBillNumber || latestRaBillNumber;
+      for (const line of ra.entries || []) {
+        const code = String(line.boqCode || "").trim().toUpperCase();
+        if (!code) continue;
+        cumulativeBoqQty[code] = round3(Math.max(cumulativeBoqQty[code] || 0, Number(line.netCumulativeQty) || 0));
+      }
+    }
+  }
+
+  const totalActiveLienInr = round2(activeLiens.reduce((s, l) => s + l.amountInr, 0));
+  const chainVerification = verifyLedgerChain(entries);
+  return {
+    projectId: params.projectId,
+    entryCount: entries.length,
+    entries,
+    activeLiens,
+    totalActiveLienInr,
+    cumulativeBoqQty,
+    latestRaBillNumber,
+    reversedEntryIds: Array.from(reversedIds),
+    pendingCreditAdjustmentsInr,
+    reversalChurnAlert: recentReversalCount >= 3,
+    chainVerification,
+    kpiSnapshot: {
+      causalityInterlockActive: true,
+      cumulativeBillingDriftPct: 0,
+      chainCoveragePct: entries.length === 0 ? 100 : chainVerification.valid ? 100 : 0,
+      statutoryExportFormats: ["PDF_BSA63", "XLSX_OPENXML", "TALLY_PRIME_XML"],
+    },
   };
 }

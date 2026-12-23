@@ -51,8 +51,9 @@ export interface CommercialDefenseGateResult {
 }
 
 export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): CommercialDefenseGateResult {
-  const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL");
-  const offlineEntries = snapshot.entries.filter((e) => e.entryType === "FIELD_OFFLINE_CAPTURE");
+  const reversedSet = new Set(snapshot.reversedEntryIds || []);
+  const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL" && !reversedSet.has(e.entryId));
+  const offlineEntries = snapshot.entries.filter((e) => e.entryType === "FIELD_OFFLINE_CAPTURE" && !reversedSet.has(e.entryId));
   const maxOfflineAge = offlineEntries.reduce((mx, e) => {
     const p = e.payload as FieldOfflineCapturePayload;
     return Math.max(mx, Number(p?.offlineAgeHours) || 0);
@@ -157,8 +158,11 @@ export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
   defense: CommercialDefenseGateResult;
 } {
   const defense = evaluateCommercialDefenseGate(snapshot);
-  const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL");
+  const reversedSet = new Set(snapshot.reversedEntryIds || []);
+  const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL" && !reversedSet.has(e.entryId));
   const latestRaEntry: LedgerEntryMetadata | null = raEntries.length > 0 ? raEntries[raEntries.length - 1] : null;
+  const remediatedCount = snapshot.entries.filter((e) => e.entryType === "HOLD_RESOLUTION" && !reversedSet.has(e.entryId)).length;
+  const reversedCount = reversedSet.size;
 
   const certLines = [
     "CERTIFICATE UNDER SECTION 63 OF THE BHARATIYA SAKSHYA ADHINIYAM, 2023 (BSA-63)",
@@ -171,6 +175,9 @@ export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
     `Head Chain Digest : ${snapshot.chainVerification.headSha256}`,
     `Defense Decision  : ${defense.releaseDecision} (${defense.defenseScore}/100)`,
     `Active Lien Total : INR ${snapshot.totalActiveLienInr.toFixed(2)} (${snapshot.activeLiens.length} active hold(s))`,
+    `Remediated Holds  : ${remediatedCount} (REMEDIATED_FIXED)`,
+    `Reversed Entries  : ${reversedCount} (REVERSED_MISTAKE — append-only compensating record, never deleted)`,
+    ...(Number(snapshot.pendingCreditAdjustmentsInr) > 0 ? [`Prior-Bill Credit : INR ${Number(snapshot.pendingCreditAdjustmentsInr).toFixed(2)} (carry-forward to next RA Bill)`] : []),
     "------------------------------------------------------------------------------",
     "ATTESTATION",
     "The electronic records bundled in this archive were generated in the regular",

@@ -17,6 +17,7 @@ import type { CommercialDefenseGateResult } from "@/lib/v2/dossierBundleEngine";
 import type { ActiveLienItem, LedgerEntryMetadata } from "@/lib/v2/projectLedger";
 import type { CrossProjectRippleEvent } from "@/lib/v2/portfolioRippleEngine";
 import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
+import { LedgerReversalModal, type ReversalQueueItem } from "@/components/v2/LedgerReversalModal";
 
 interface DefenseGateApiResponse {
   ok: boolean;
@@ -27,6 +28,9 @@ interface DefenseGateApiResponse {
   recentEntries: LedgerEntryMetadata[];
   crossSiteRipples?: CrossProjectRippleEvent[];
   causalEdges?: LiveCausalEdge[];
+  reversedEntryIds?: string[];
+  pendingCreditAdjustmentsInr?: number;
+  reversalChurnAlert?: boolean;
   portfolioContext?: {
     projectCount: number;
     totalActiveLiensInr: number;
@@ -37,6 +41,9 @@ interface DefenseGateApiResponse {
 export default function ZeroGhostExecutiveWarRoomPage() {
   const [data, setData] = useState<DefenseGateApiResponse | null>(null);
   const [busy, setBusy] = useState<boolean>(true);
+  const [reversalTarget, setReversalTarget] = useState<{ entryId: string; entryType: string } | null>(null);
+  const [pendingReversals, setPendingReversals] = useState<ReversalQueueItem[]>([]);
+  const [cosignMsg, setCosignMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const loadGate = useCallback(async () => {
@@ -48,7 +55,14 @@ export default function ZeroGhostExecutiveWarRoomPage() {
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch("/api/v2/defense-gate", { cache: "no-store" });
+      const [res, revRes] = await Promise.all([
+        fetch("/api/v2/defense-gate", { cache: "no-store" }),
+        fetch("/api/v2/ledger-reversal", { cache: "no-store" }).catch(() => null),
+      ]);
+      if (revRes?.ok) {
+        const rj = await revRes.json().catch(() => ({}));
+        setPendingReversals(Array.isArray(rj.pendingRequests) ? rj.pendingRequests : []);
+      }
       const json = await res.json().catch(() => ({}));
       if (!res.ok || !json.ok) {
         setError(json.error || `Could not load Commercial Defense Gate (HTTP ${res.status})`);
@@ -145,6 +159,54 @@ export default function ZeroGhostExecutiveWarRoomPage() {
           </div>
 
           <CausalRippleStrip edges={data?.causalEdges} />
+
+          {(data?.reversalChurnAlert || (data?.pendingCreditAdjustmentsInr || 0) > 0 || pendingReversals.length > 0) && (
+            <section className="ql-stage-in rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-2.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-zinc-100">Compensating Reversal & Maker-Checker Queue</span>
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[10px]">
+                  {(data?.pendingCreditAdjustmentsInr || 0) > 0 && (
+                    <span className="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 tabular-nums">
+                      Prior-Bill Credit Carry-Forward: +₹{(data?.pendingCreditAdjustmentsInr || 0).toLocaleString("en-IN")}
+                    </span>
+                  )}
+                  {data?.reversalChurnAlert && (
+                    <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-amber-200">
+                      REVERSAL_CHURN_ALERT (≥3 in 7d)
+                    </span>
+                  )}
+                </div>
+              </div>
+              {cosignMsg && <p className="text-[11px] text-amber-200">{cosignMsg}</p>}
+              {pendingReversals.map((req) => (
+                <div key={req.requestId} className="rounded-xl bg-[#18181b] border border-white/[0.07] p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <div className="font-mono text-[10px] text-zinc-400">
+                      {req.requestId} • Target {req.targetEntryId} • {req.reasonCode} • By {req.requester.role} ({req.verifiedApprovers.length} co-sign)
+                    </div>
+                    <div className="text-zinc-200">{req.justification}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      setCosignMsg(null);
+                      const r = await fetch("/api/v2/ledger-reversal", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ mode: "COSIGN", requestId: req.requestId }),
+                      });
+                      const j = await r.json().catch(() => ({}));
+                      setCosignMsg(r.ok ? (j.status === "COMMITTED" ? `Committed ${j.entry?.entryId} — reverse ripple applied.` : "Signed — awaiting second Dual-Sign approver.") : (j.error || "Co-sign blocked by policy."));
+                      if (r.ok) void loadGate();
+                    }}
+                    className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold shrink-0 cursor-pointer"
+                  >
+                    Co-Sign & Execute
+                  </button>
+                </div>
+              ))}
+            </section>
+          )}
 
           {/* 5 Commercial Defense Vectors */}
           <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-3">
@@ -291,7 +353,20 @@ export default function ZeroGhostExecutiveWarRoomPage() {
                           SHA-256: {e.chainSha256.slice(0, 22)}… ({e.recordedByRole})
                         </div>
                       </div>
-                      <span className="text-[10px] text-zinc-400 shrink-0">{e.recordedAt.slice(0, 10)}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className="text-[10px] text-zinc-400">{e.recordedAt.slice(0, 10)}</span>
+                        {(data?.reversedEntryIds || []).includes(e.entryId) ? (
+                          <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono text-[9px] text-amber-300">REVERSED</span>
+                        ) : e.entryType !== "RA_BILL" && e.entryType !== "REVERSAL_ENTRY" && e.entryType !== "REINSTATE_ENTRY" ? (
+                          <button
+                            type="button"
+                            onClick={() => setReversalTarget({ entryId: e.entryId, entryType: e.entryType })}
+                            className="px-2 py-0.5 rounded bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.08] text-[10px] text-zinc-200 cursor-pointer"
+                          >
+                            Reverse
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -299,6 +374,17 @@ export default function ZeroGhostExecutiveWarRoomPage() {
             </section>
           </div>
         </>
+      )}
+      {reversalTarget && (
+        <LedgerReversalModal
+          targetEntryId={reversalTarget.entryId}
+          targetEntryType={reversalTarget.entryType}
+          onClose={() => setReversalTarget(null)}
+          onSubmitted={() => {
+            setReversalTarget(null);
+            void loadGate();
+          }}
+        />
       )}
     </div>
   );
