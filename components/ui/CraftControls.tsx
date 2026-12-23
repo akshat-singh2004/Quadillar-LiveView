@@ -5,13 +5,15 @@ import { Check, Loader2 } from "lucide-react";
 
 /**
  * HoldToConfirmButton
- * Tactile press-and-hold guard for high-stakes site & commercial locks
- * (e.g., IS 875 crane stop-work, pour hold, SHA-256 vault seal).
+ * Tactile press-and-hold guard with async progress handoff for high-stakes
+ * site & commercial locks (e.g., BSA Section 63 Merkle seal, crane stop-work).
  */
 interface HoldToConfirmButtonProps {
   label: string;
   holdingLabel?: string;
+  workingLabel?: string;
   confirmedLabel?: string;
+  icon?: React.ReactNode;
   durationMs?: number;
   disabled?: boolean;
   tone?: "danger" | "emerald" | "neutral";
@@ -22,7 +24,9 @@ interface HoldToConfirmButtonProps {
 export function HoldToConfirmButton({
   label,
   holdingLabel = "Keep holding…",
+  workingLabel = "Finalizing…",
   confirmedLabel = "Confirmed",
+  icon,
   durationMs = 850,
   disabled = false,
   tone = "danger",
@@ -31,6 +35,7 @@ export function HoldToConfirmButton({
 }: HoldToConfirmButtonProps) {
   const [pct, setPct] = useState(0);
   const [holding, setHolding] = useState(false);
+  const [working, setWorking] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const rafRef = useRef<number | null>(null);
   const startRef = useRef<number>(0);
@@ -47,7 +52,7 @@ export function HoldToConfirmButton({
   useEffect(() => () => cancelHold(), [cancelHold]);
 
   const startHold = () => {
-    if (disabled || confirmed) return;
+    if (disabled || working || confirmed) return;
     setHolding(true);
     startRef.current = performance.now();
 
@@ -57,18 +62,26 @@ export function HoldToConfirmButton({
       if (next >= 1) {
         rafRef.current = null;
         setHolding(false);
-        setConfirmed(true);
+        setWorking(true);
         if (typeof navigator !== "undefined" && "vibrate" in navigator) {
           try {
             navigator.vibrate(18);
           } catch {}
         }
-        Promise.resolve(onConfirm()).finally(() => {
-          setTimeout(() => {
-            setConfirmed(false);
+        Promise.resolve(onConfirm())
+          .then(() => {
+            setConfirmed(true);
+            setTimeout(() => {
+              setConfirmed(false);
+              setPct(0);
+            }, 1400);
+          })
+          .catch(() => {
             setPct(0);
-          }, 1400);
-        });
+          })
+          .finally(() => {
+            setWorking(false);
+          });
         return;
       }
       rafRef.current = requestAnimationFrame(step);
@@ -78,15 +91,15 @@ export function HoldToConfirmButton({
 
   const fillColor =
     tone === "danger"
-      ? "bg-rose-500/30"
+      ? "bg-rose-500/35"
       : tone === "emerald"
-      ? "bg-emerald-500/30"
+      ? "bg-emerald-400/35"
       : "bg-white/20";
 
   return (
     <button
       type="button"
-      disabled={disabled}
+      disabled={disabled || working}
       onPointerDown={startHold}
       onPointerUp={cancelHold}
       onPointerLeave={cancelHold}
@@ -100,23 +113,29 @@ export function HoldToConfirmButton({
       onKeyUp={(e) => {
         if (e.key === " " || e.key === "Enter") cancelHold();
       }}
-      className={`relative overflow-hidden select-none rounded-xl border px-4 py-2.5 text-xs font-semibold transition-transform active:scale-[0.98] disabled:opacity-45 cursor-pointer ${className}`}
+      className={`relative overflow-hidden select-none rounded-xl border px-4 py-2 text-xs font-semibold transition-transform active:scale-[0.98] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer ${className}`}
     >
       <span
         aria-hidden="true"
         className={`pointer-events-none absolute inset-y-0 left-0 ${fillColor} transition-[width] duration-75`}
-        style={{ width: `${Math.round((confirmed ? 1 : pct) * 100)}%` }}
+        style={{ width: `${Math.round((working || confirmed ? 1 : pct) * 100)}%` }}
       />
-      <span className="relative inline-flex items-center justify-center gap-2">
-        {confirmed ? (
+      <span className="relative inline-flex items-center justify-center gap-1.5">
+        {working ? (
+          <>
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span>{workingLabel}</span>
+          </>
+        ) : confirmed ? (
           <>
             <Check className="h-3.5 w-3.5" />
-            {confirmedLabel}
+            <span>{confirmedLabel}</span>
           </>
-        ) : holding ? (
-          holdingLabel
         ) : (
-          label
+          <>
+            {icon}
+            <span>{holding ? holdingLabel : label}</span>
+          </>
         )}
       </span>
     </button>
@@ -169,7 +188,7 @@ export function ActionProgressButton({
 
 /**
  * SlidingPillTabs
- * Spring-gliding pill indicator for segmented workspace & showcase tabs.
+ * 2D-aware spring-gliding pill indicator for segmented rows and responsive grids.
  */
 interface SlidingTabItem<T extends string> {
   value: T;
@@ -182,51 +201,70 @@ interface SlidingPillTabsProps<T extends string> {
   onChange: (value: T) => void;
   className?: string;
   pillClassName?: string;
+  tabClassName?: string;
+  activeTextClassName?: string;
+  inactiveTextClassName?: string;
 }
 
 export function SlidingPillTabs<T extends string>({
   items,
   value,
   onChange,
-  className = "",
-  pillClassName = "bg-white text-zinc-950 shadow-sm",
+  className = "inline-flex items-center rounded-full p-1",
+  pillClassName = "rounded-full bg-white shadow-sm",
+  tabClassName = "rounded-full px-3.5 py-1.5 text-xs font-medium",
+  activeTextClassName = "text-zinc-950 font-semibold",
+  inactiveTextClassName = "opacity-75 hover:opacity-100",
 }: SlidingPillTabsProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const btnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [pill, setPill] = useState<{ left: number; width: number; ready: boolean }>({
-    left: 0,
-    width: 0,
-    ready: false,
-  });
+  const [pill, setPill] = useState<{
+    left: number;
+    top: number;
+    width: number;
+    height: number;
+    ready: boolean;
+  }>({ left: 0, top: 0, width: 0, height: 0, ready: false });
 
   const measure = useCallback(() => {
     const activeEl = btnRefs.current[value];
     if (!activeEl) return;
-    setPill({ left: activeEl.offsetLeft, width: activeEl.offsetWidth, ready: true });
+    setPill({
+      left: activeEl.offsetLeft,
+      top: activeEl.offsetTop,
+      width: activeEl.offsetWidth,
+      height: activeEl.offsetHeight,
+      ready: true,
+    });
   }, [value]);
 
   useEffect(() => {
     measure();
+    const raf = requestAnimationFrame(measure);
     const el = containerRef.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    return () => ro.disconnect();
+    let ro: ResizeObserver | null = null;
+    if (el && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(measure);
+      ro.observe(el);
+    }
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(raf);
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, [measure]);
 
   return (
-    <div
-      ref={containerRef}
-      role="tablist"
-      className={`relative inline-flex items-center rounded-full p-1 ${className}`}
-    >
+    <div ref={containerRef} role="tablist" className={`relative ${className}`}>
       {pill.ready && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-1 bottom-1 rounded-full transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${pillClassName}`}
+          className={`pointer-events-none absolute left-0 top-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${pillClassName}`}
           style={{
-            transform: `translateX(${pill.left - 4}px)`,
+            transform: `translate3d(${pill.left}px, ${pill.top}px, 0)`,
             width: `${pill.width}px`,
+            height: `${pill.height}px`,
           }}
         />
       )}
@@ -242,8 +280,8 @@ export function SlidingPillTabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(item.value)}
-            className={`relative z-10 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              active ? "text-zinc-950" : "opacity-75 hover:opacity-100"
+            className={`relative z-10 transition-colors duration-200 cursor-pointer ${tabClassName} ${
+              active ? activeTextClassName : inactiveTextClassName
             }`}
           >
             {item.label}

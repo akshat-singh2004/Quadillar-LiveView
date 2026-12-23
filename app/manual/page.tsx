@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
+import { SlidingPillTabs } from "@/components/ui/CraftControls";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -190,28 +191,31 @@ export default function OperatorManualPage() {
           </div>
 
           <div className="flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/70 p-1">
-            {[
-              { id: "roles", label: "Role Operating Procedures", icon: Users },
+            <SlidingPillTabs<"roles" | "gates" | "modules">
+              value={tab}
+              onChange={setTab}
+              className="inline-flex flex-wrap items-center gap-1"
+              pillClassName="rounded-lg bg-zinc-100 shadow-sm"
+              tabClassName="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
+              activeTextClassName="text-zinc-950 font-semibold"
+              inactiveTextClassName="text-zinc-400 hover:text-zinc-100"
+              items={[
+                { id: "roles", label: "Role Operating Procedures", icon: Users },
               { id: "gates", label: "G0–G7 Gates", icon: Layers },
               { id: "modules", label: "All Modules", icon: Shield },
-            ].map((t) => {
-              const Icon = t.icon;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTab(t.id as "roles" | "gates" | "modules")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition cursor-pointer ${
-                    tab === t.id
-                      ? "bg-zinc-100 text-zinc-950 font-semibold"
-                      : "text-zinc-400 hover:text-zinc-100"
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {t.label}
-                </button>
-              );
-            })}
+              ].map((t) => {
+                const Icon = t.icon;
+                return {
+                  value: t.id as "roles" | "gates" | "modules",
+                  label: (
+                    <>
+                      <Icon className="h-3.5 w-3.5" />
+                      {t.label}
+                    </>
+                  ),
+                };
+              })}
+            />
           </div>
         </div>
 

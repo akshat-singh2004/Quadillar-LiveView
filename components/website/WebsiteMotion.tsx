@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+import { SlidingPillTabs } from "@/components/ui/CraftControls";
 import {
   Activity,
   ArrowRight,
@@ -302,31 +303,31 @@ export function InteractiveGovernanceShowcase() {
         </span>
       </div>
 
-      {/* Scenario Switcher Pills */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
-        {SCENARIOS.map((s) => {
+      {/* Scenario Switcher Pills (2D Spring-Gliding Pill) */}
+      <SlidingPillTabs<ScenarioKey>
+        value={activeKey}
+        onChange={(next) => {
+          setAutoCycle(false);
+          setActiveKey(next);
+        }}
+        className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-1.5 w-full"
+        pillClassName="rounded-xl bg-white shadow-sm"
+        tabClassName="rounded-xl px-2.5 py-2 text-left flex items-center gap-2 w-full"
+        activeTextClassName="text-zinc-950 font-semibold"
+        inactiveTextClassName="text-zinc-400 hover:text-white"
+        items={SCENARIOS.map((s) => {
           const Icon = s.icon;
-          const active = s.key === activeKey;
-          return (
-            <button
-              key={s.key}
-              type="button"
-              onClick={() => {
-                setAutoCycle(false);
-                setActiveKey(s.key);
-              }}
-              className={`rounded-xl px-2.5 py-2 text-left transition-all duration-300 cursor-pointer border flex items-center gap-2 ${
-                active
-                  ? "bg-white text-zinc-950 border-white shadow-sm"
-                  : "bg-white/[0.03] text-zinc-400 border-white/10 hover:bg-white/[0.07] hover:text-white"
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" />
-              <span className="text-[11px] font-medium truncate">{s.label}</span>
-            </button>
-          );
+          return {
+            value: s.key,
+            label: (
+              <>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="text-[11px] truncate">{s.label}</span>
+              </>
+            ),
+          };
         })}
-      </div>
+      />
 
       {/* Animated 4-Stage Deterministic Pipeline */}
       <div key={current.key} className="ql-stage-swap space-y-2.5 relative">

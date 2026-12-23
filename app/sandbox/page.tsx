@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
+import { SlidingPillTabs } from "@/components/ui/CraftControls";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -643,23 +644,25 @@ export default function QuadillarFlagshipWebsite() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  {(Object.keys(STAKEHOLDER_VIEWS) as StakeholderKey[]).map((key) => {
-                    const selected = activeTab === key;
-                    return (
-                      <button
-                        key={key}
-                        type="button"
-                        onClick={() => setActiveTab(key)}
-                        className={`rounded-full px-4 py-2 text-xs sm:text-sm font-medium transition-all duration-200 cursor-pointer ${
-                          selected
-                            ? "ql-mkt-btn-primary shadow-sm scale-[1.02]"
-                            : "ql-mkt-btn-secondary border"
-                        }`}
-                      >
-                        {STAKEHOLDER_VIEWS[key].tab}
-                      </button>
-                    );
-                  })}
+                  <SlidingPillTabs<StakeholderKey>
+                    value={activeTab}
+                    onChange={setActiveTab}
+                    className="inline-flex flex-wrap items-center gap-1 rounded-2xl sm:rounded-full border ql-mkt-card p-1"
+                    pillClassName={`rounded-full shadow-sm ${
+                      isLight ? "bg-[#111215]" : "bg-white"
+                    }`}
+                    tabClassName="rounded-full px-4 py-2 text-xs sm:text-sm font-medium"
+                    activeTextClassName={isLight ? "text-white" : "text-zinc-950"}
+                    inactiveTextClassName={
+                      isLight
+                        ? "text-zinc-600 hover:text-zinc-950"
+                        : "text-zinc-400 hover:text-white"
+                    }
+                    items={(Object.keys(STAKEHOLDER_VIEWS) as StakeholderKey[]).map((key) => ({
+                      value: key,
+                      label: STAKEHOLDER_VIEWS[key].tab,
+                    }))}
+                  />
                 </div>
               </div>
             </Reveal>

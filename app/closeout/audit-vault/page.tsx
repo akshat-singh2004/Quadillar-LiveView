@@ -1,5 +1,6 @@
 'use client';
 import { GovernorInterlockBanner } from "@/components/governor/GovernorInterlockBanner";
+import { HoldToConfirmButton } from "@/components/ui/CraftControls";
 import { SyncedEvidenceInbox } from "@/components/field/SyncedEvidenceInbox";
 
 import React, { useState, useEffect, useMemo } from 'react';
@@ -123,8 +124,8 @@ export default function Section65BAuditVaultPage() {
   };
 
   // Automated Real-Time Ledger Harvest & Merkle Digest Assembly
-  const handleCompileNewDossier = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleCompileNewDossier = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!dossierTitle.trim() || !officerName.trim()) return;
 
     setCompiling(true);
@@ -459,7 +460,7 @@ export default function Section65BAuditVaultPage() {
                 </button>
               </div>
 
-              <form onSubmit={handleCompileNewDossier} className="space-y-3 text-xs">
+              <form onSubmit={(e) => e.preventDefault()} className="space-y-3 text-xs">
                 <div>
                   <label className="text-[10px] text-neutral-400 uppercase block mb-1">Dossier Legal Title *</label>
                   <input
@@ -508,14 +509,18 @@ export default function Section65BAuditVaultPage() {
                   >
                     Cancel
                   </button>
-                  <button
-                    type="submit"
-                    disabled={compiling}
-                    className="px-4 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs uppercase rounded flex items-center gap-1.5 transition"
-                  >
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>{compiling ? 'Hashing Ledger...' : 'Seal Cryptographic Dossier'}</span>
-                  </button>
+                  <HoldToConfirmButton
+                    label="Hold to Seal Dossier"
+                    holdingLabel="Keep holding to seal…"
+                    workingLabel="Hashing Ledger…"
+                    confirmedLabel="Dossier Sealed"
+                    icon={<Lock className="w-3.5 h-3.5" />}
+                    durationMs={900}
+                    tone="emerald"
+                    disabled={compiling || !dossierTitle.trim() || !officerName.trim()}
+                    onConfirm={() => handleCompileNewDossier()}
+                    className="border-emerald-500/40 bg-emerald-500/15 hover:bg-emerald-500/20 text-emerald-300 font-bold uppercase tracking-wider rounded"
+                  />
                 </div>
               </form>
             </div>
