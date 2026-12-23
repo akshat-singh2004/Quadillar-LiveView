@@ -81,11 +81,10 @@ export async function verifyAccountToken(token: string | undefined | null): Prom
   const [body, sig] = parts;
   try {
     const key = await getHmacKey();
-    const expectedBuf = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(body)));
-    const actualBuf = fromB64Url(sig);
-    if (expectedBuf.length !== actualBuf.length) return null;
+    const expectedSig = toB64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(body))));
+    if (expectedSig.length !== sig.length) return null;
     let diff = 0;
-    for (let i = 0; i < expectedBuf.length; i++) diff |= expectedBuf[i] ^ actualBuf[i];
+    for (let i = 0; i < expectedSig.length; i++) diff |= expectedSig.charCodeAt(i) ^ sig.charCodeAt(i);
     if (diff !== 0) return null;
 
     const decoded = new TextDecoder().decode(fromB64Url(body));

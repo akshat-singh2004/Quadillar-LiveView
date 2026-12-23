@@ -247,8 +247,10 @@ async function runCheck(id, title, fn) {
       .replace(/=+$/g, "");
     const forgedSession = verifyV2SessionToken(`${tamperedBody}.${sig}`);
     const rivalParsed = verifyV2SessionToken(rivalSession);
-    const badAccToken = rajeshToken.slice(0, -1) + (rajeshToken.endsWith("A") ? "B" : "A");
-    const forgedAccount = await verifyAccountToken(badAccToken);
+    const b64u = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const lastIdx = b64u.indexOf(rajeshToken.slice(-1));
+    const malleableAccToken = rajeshToken.slice(0, -1) + b64u[(lastIdx + 1) % 64];
+    const forgedAccount = await verifyAccountToken(malleableAccToken);
     return {
       pass: forgedSession === null && forgedAccount === null && rivalParsed?.projectId === "rival-apex-line4",
       detail: `tamperedSessionRejected=${forgedSession === null} | bitFlippedAccountRejected=${forgedAccount === null} | rivalTenantPinnedTo=${rivalParsed?.projectId}`,
