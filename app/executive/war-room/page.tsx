@@ -16,6 +16,7 @@ import {
 import type { CommercialDefenseGateResult } from "@/lib/v2/dossierBundleEngine";
 import type { ActiveLienItem, LedgerEntryMetadata } from "@/lib/v2/projectLedger";
 import type { CrossProjectRippleEvent } from "@/lib/v2/portfolioRippleEngine";
+import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
 
 interface DefenseGateApiResponse {
   ok: boolean;
@@ -25,6 +26,7 @@ interface DefenseGateApiResponse {
   activeLiens: ActiveLienItem[];
   recentEntries: LedgerEntryMetadata[];
   crossSiteRipples?: CrossProjectRippleEvent[];
+  causalEdges?: LiveCausalEdge[];
   portfolioContext?: {
     projectCount: number;
     totalActiveLiensInr: number;
@@ -141,6 +143,8 @@ export default function ZeroGhostExecutiveWarRoomPage() {
               </div>
             </div>
           </div>
+
+          <CausalRippleStrip edges={data?.causalEdges} />
 
           {/* 5 Commercial Defense Vectors */}
           <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-3">

@@ -49,6 +49,32 @@ export async function GET(req: NextRequest) {
       }
     }
 
+    const causalEdges: Array<{ edgeId: string; hop: 1 | 2 | 3 | 4; sourceDomain: string; targetDomain: string; severity: "CRITICAL" | "HIGH" | "ADVISORY"; code: string; summary: string; financialImpactInr?: number }> = [];
+    for (const lien of snapshot.activeLiens.slice(0, 4)) {
+      causalEdges.push({
+        edgeId: `DG-LIEN-${lien.holdId}`,
+        hop: lien.source === "OFFLINE_FIELD_NCR" ? 2 : 1,
+        sourceDomain: lien.source === "CLAUSE42_LEDGER" ? "MATERIAL_CLAUSE42" : lien.source === "OFFLINE_FIELD_NCR" ? "FIELD_INGRESS" : "QUALITY_NCR",
+        targetDomain: "COMMERCIAL_BILLING",
+        severity: "CRITICAL",
+        code: lien.source,
+        summary: lien.reason,
+        financialImpactInr: lien.amountInr,
+      });
+    }
+    if (defense.excludedExtraItemsInr > 0) {
+      causalEdges.push({ edgeId: "DG-EXTRA-ITEM-QUARANTINE", hop: 3, sourceDomain: "COMMERCIAL_BILLING", targetDomain: "DEFENSE_GATE", severity: "HIGH", code: "UNAPPROVED_EXTRA_ITEM_QUARANTINED", summary: "Unsanctioned / pending Extra Items quarantined prior to RTGS release.", financialImpactInr: defense.excludedExtraItemsInr });
+    }
+    if (defense.boqOverrunCount > 0) {
+      causalEdges.push({ edgeId: "DG-BOQ-OVERRUN", hop: 3, sourceDomain: "COMMERCIAL_BILLING", targetDomain: "DEFENSE_GATE", severity: "HIGH", code: "BOQ_QUANTITY_OVERRUN", summary: `${defense.boqOverrunCount} BOQ line(s) exceeded sanctioned contract quantity.` });
+    }
+    if (!defense.chainValid) {
+      causalEdges.push({ edgeId: "DG-CHAIN-FREEZE", hop: 3, sourceDomain: "DEFENSE_GATE", targetDomain: "COMMERCIAL_BILLING", severity: "CRITICAL", code: "HARD_FREEZE_TAMPER_OR_HOLD", summary: "SHA-256 ledger chain verification failed — payout hard-frozen." });
+    }
+    for (const r of crossSiteRipples.slice(0, 3)) {
+      causalEdges.push({ edgeId: `DG-X-${r.rippleId}`, hop: 4, sourceDomain: "DEFENSE_GATE", targetDomain: "PORTFOLIO_CONTAGION", severity: r.severity, code: r.code, summary: `${r.sourceProjectName} → ${r.targetProjectName}: ${r.summary}`, financialImpactInr: r.exposureInr > 0 ? r.exposureInr : undefined });
+    }
+
     return NextResponse.json(
       {
         ok: true,
@@ -59,6 +85,7 @@ export async function GET(req: NextRequest) {
         cumulativeBoqQty: snapshot.cumulativeBoqQty,
         recentEntries: snapshot.entries.slice(-12).reverse(),
         crossSiteRipples,
+        causalEdges,
         portfolioContext,
       },
       { headers: { "Cache-Control": "no-store" } }

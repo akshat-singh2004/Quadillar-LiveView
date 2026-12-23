@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AwsAecComputeWorkbench from "@/components/console/AwsAecComputeWorkbench";
@@ -104,6 +105,7 @@ interface LedgerDefensePulse {
     raBillCount: number;
     chainValid: boolean;
   };
+  causalEdges?: LiveCausalEdge[];
   crossSiteRipples?: Array<{
     rippleId: string;
     code: string;
@@ -358,6 +360,8 @@ export default function ProEngineeringCommandCenterPage() {
           </Link>
         </div>
       )}
+
+      <CausalRippleStrip edges={ledgerPulse?.causalEdges} compact />
 
       {/* Live Project KPI Strip (100% Real Data — Zero Mock Fallbacks) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

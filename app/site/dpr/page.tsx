@@ -40,6 +40,16 @@ export default function OfflineFirstFieldDprPage() {
   const [busy, setBusy] = useState<boolean>(false);
   const [hinglishText, setHinglishText] = useState<string>("Basement B2 Column C14 mein honeycombing mila hai, 95000 hold lagao");
   const [hinglishBusy, setHinglishBusy] = useState<boolean>(false);
+  const [lastIntake, setLastIntake] = useState<{
+    detectedLanguage?: string;
+    captureType?: string;
+    zoneRef?: string;
+    withholdingLienInr?: number;
+    scopeClassification?: string;
+    rippleTargets?: string[];
+    overcomeStrategy?: string | null;
+    ingressMode?: string;
+  } | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -122,6 +132,16 @@ export default function OfflineFirstFieldDprPage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) setError(json.error || `Vernacular intake failed (HTTP ${res.status})`);
       else {
+        setLastIntake({
+          detectedLanguage: json.parsed?.detectedLanguage,
+          captureType: json.parsed?.captureType,
+          zoneRef: json.parsed?.zoneRef,
+          withholdingLienInr: Number(json.parsed?.withholdingLienInr || 0),
+          scopeClassification: json.parsed?.scopeClassification || "IN_SCOPE",
+          rippleTargets: Array.isArray(json.parsed?.rippleTargets) ? json.parsed.rippleTargets : [],
+          overcomeStrategy: json.parsed?.overcomeStrategy || null,
+          ingressMode: json.ingressMode || json.parsed?.ingressMode || "DETERMINISTIC_OFFLINE",
+        });
         setStatusMsg(
           `Parsed [${json.parsed?.detectedLanguage} • ${json.parsed?.captureType} • ${json.parsed?.zoneRef}] & sealed to Supabase${
             json.parsed?.withholdingLienInr > 0 ? ` (₹${json.parsed.withholdingLienInr.toLocaleString("en-IN")} RA Bill lien active)` : ""
@@ -240,6 +260,53 @@ export default function OfflineFirstFieldDprPage() {
             {hinglishBusy ? "Sealing…" : "Parse & Seal Hinglish"}
           </button>
         </div>
+        {lastIntake && (
+          <div className="ql-stage-in rounded-xl bg-[#111113] border border-white/[0.07] p-3 space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+              <span className="px-2 py-0.5 rounded bg-white/[0.06] border border-white/[0.08] text-zinc-200">
+                {lastIntake.ingressMode === "SEMANTIC_GEMINI" ? "Semantic NLU" : "Offline Kernel"}
+              </span>
+              <span
+                className={`px-2 py-0.5 rounded border font-semibold ${
+                  lastIntake.scopeClassification && lastIntake.scopeClassification !== "IN_SCOPE"
+                    ? "bg-amber-500/15 border-amber-500/35 text-amber-200"
+                    : "bg-emerald-500/15 border-emerald-500/30 text-emerald-300"
+                }`}
+              >
+                {lastIntake.scopeClassification === "TEMPORARY_WORKS"
+                  ? "Out-of-Scope • Temp Works"
+                  : lastIntake.scopeClassification === "OUT_OF_SCOPE_RFI"
+                  ? "Out-of-Scope • Field RFI"
+                  : lastIntake.scopeClassification === "SPECIAL_STAKEHOLDER_REQUEST"
+                  ? "Out-of-Scope • Stakeholder Request"
+                  : "In-Scope"}
+              </span>
+              {lastIntake.zoneRef && (
+                <span className="px-2 py-0.5 rounded bg-white/[0.04] border border-white/[0.07] text-zinc-300">
+                  {lastIntake.zoneRef}
+                </span>
+              )}
+              {(lastIntake.withholdingLienInr || 0) > 0 && (
+                <span className="px-2 py-0.5 rounded bg-rose-500/15 border border-rose-500/35 text-rose-200 tabular-nums">
+                  Lien ₹{(lastIntake.withholdingLienInr || 0).toLocaleString("en-IN")}
+                </span>
+              )}
+            </div>
+            {(lastIntake.rippleTargets?.length || 0) > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] text-zinc-400">Ripples →</span>
+                {lastIntake.rippleTargets?.map((t) => (
+                  <span key={t} className="px-1.5 py-0.5 rounded bg-zinc-900 border border-white/[0.07] font-mono text-[10px] text-zinc-300">
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+            {lastIntake.overcomeStrategy && (
+              <p className="text-[11px] text-zinc-300 leading-snug">{lastIntake.overcomeStrategy}</p>
+            )}
+          </div>
+        )}
       </section>
 
       {/* Capture Composer */}
