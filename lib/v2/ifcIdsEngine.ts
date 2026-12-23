@@ -1,3 +1,4 @@
+import { sha256Canonical } from "./safeIngestion";
 import crypto from "node:crypto";
 
 export interface IfcElementRecord {
@@ -372,10 +373,7 @@ export function runIfcIdsAudit(ifcText: string, prevIfcText?: string): IfcIdsAud
     revisionDiff,
   };
 
-  const reportSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(reportPayload), "utf8")
-    .digest("hex");
+  const reportSha256 = sha256Canonical(reportPayload);
 
   return { ...reportPayload, reportSha256 };
 }

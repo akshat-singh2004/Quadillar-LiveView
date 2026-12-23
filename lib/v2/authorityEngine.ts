@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+import { sha256Canonical as canonicalSha256 } from "./safeIngestion";
 
 export type ScaleTier = "HOME_VILLA" | "COMMERCIAL_MIDRISE" | "MEGA_EPC";
 
@@ -147,7 +147,7 @@ export interface StageGateRecord {
 }
 
 export function sha256Canonical(payload: unknown): string {
-  return crypto.createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return canonicalSha256(payload);
 }
 
 export function buildDefaultStageGates(

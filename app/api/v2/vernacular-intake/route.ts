@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeProjectMemberCapability } from "@/lib/v2/rbacEngine";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
-import { parseVernacularFieldUpdate } from "@/lib/v2/vernacularFieldParser";
+import { analyzeFieldIngressSemantic } from "@/lib/v2/semanticFieldIntake";
 import {
   computeOfflineCaptureCanonicalHash,
   ingestOfflineFieldBatch,
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
       : `VERN-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
 
   try {
-    const parsedUpdate = parseVernacularFieldUpdate({ text, defaultZone });
+    const parsedUpdate = await analyzeFieldIngressSemantic({ text, defaultZone });
     if (commitToLedger && parsedUpdate.withholdingLienInr > 0 && !authz.authority.effectiveCapabilities.has("ISSUE_NCR_AND_LIEN")) {
       return NextResponse.json(
         { ok: false, code: "LIEN_CAPABILITY_FORBIDDEN", error: "Your account can log field updates, but lacks ISSUE_NCR_AND_LIEN to impose commercial holds." },
@@ -65,6 +65,9 @@ export async function POST(req: NextRequest) {
       severity: parsedUpdate.severity,
       indianCodeRef: parsedUpdate.indianCodeRef,
       confidenceScore: parsedUpdate.confidenceScore,
+      scopeClassification: parsedUpdate.scopeClassification || "IN_SCOPE",
+      ingressMode: parsedUpdate.ingressMode || "DETERMINISTIC_OFFLINE_FALLBACK",
+      rippleTargets: (parsedUpdate.rippleTargets || []).join(","),
     };
     if (parsedUpdate.workforceCount !== null) metrics.workforceCount = parsedUpdate.workforceCount;
     if (parsedUpdate.measuredQty !== null) metrics.measuredQty = parsedUpdate.measuredQty;

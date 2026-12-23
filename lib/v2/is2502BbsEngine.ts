@@ -1,3 +1,4 @@
+import { stripBom, parseCsvLine, parseIndianNumber, sha256Canonical } from "./safeIngestion";
 import crypto from "node:crypto";
 
 export type BbsShapeCode = "STRAIGHT" | "L_BEND" | "U_BAR" | "STIRRUP_RECT" | "CRANKED_SLAB";
@@ -69,14 +70,14 @@ function round4(n: number): number {
 }
 
 export function parseBbsCsv(csvText: string): RawBbsItem[] {
-  const lines = csvText
+  const lines = stripBom(csvText)
     .replace(/\r\n/g, "\n")
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
   if (lines.length < 2) return [];
 
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
   const idx = (names: string[]) => headers.findIndex((h) => names.includes(h));
 
   const iMark = idx(["bar_mark", "barmark", "mark", "id"]);
@@ -93,15 +94,15 @@ export function parseBbsCsv(csvText: string): RawBbsItem[] {
   const items: RawBbsItem[] = [];
 
   for (let r = 1; r < lines.length; r++) {
-    const cols = lines[r].split(",").map((c) => c.trim());
-    const rawShape = (iShape >= 0 ? cols[iShape] : "STRAIGHT").toUpperCase();
+    const cols = parseCsvLine(lines[r]);
+    const rawShape = (iShape >= 0 ? cols[iShape] || "STRAIGHT" : "STRAIGHT").toUpperCase();
     const shapeCode = (validShapes.has(rawShape) ? rawShape : "STRAIGHT") as BbsShapeCode;
-    const diaMm = Math.max(6, Number(iDia >= 0 ? cols[iDia] : "12") || 12);
-    const count = Math.max(1, Math.round(Number(iCount >= 0 ? cols[iCount] : "1") || 1));
-    const dimAMm = Math.max(50, Number(iA >= 0 ? cols[iA] : "1000") || 1000);
-    const dimBMm = iB >= 0 && cols[iB] ? Number(cols[iB]) : undefined;
-    const dimCMm = iC >= 0 && cols[iC] ? Number(cols[iC]) : undefined;
-    const coverMm = iCover >= 0 && cols[iCover] ? Number(cols[iCover]) : undefined;
+    const diaMm = Math.max(6, parseIndianNumber(iDia >= 0 ? cols[iDia] : "12", 12) || 12);
+    const count = Math.max(1, Math.round(parseIndianNumber(iCount >= 0 ? cols[iCount] : "1", 1) || 1));
+    const dimAMm = Math.max(50, parseIndianNumber(iA >= 0 ? cols[iA] : "1000", 1000) || 1000);
+    const dimBMm = iB >= 0 && cols[iB] ? parseIndianNumber(cols[iB], NaN) : undefined;
+    const dimCMm = iC >= 0 && cols[iC] ? parseIndianNumber(cols[iC], NaN) : undefined;
+    const coverMm = iCover >= 0 && cols[iCover] ? parseIndianNumber(cols[iCover], NaN) : undefined;
 
     items.push({
       barMark: (iMark >= 0 ? cols[iMark] : `B${r}`) || `B${r}`,
@@ -255,10 +256,7 @@ export function computeIs2502Bbs(
     },
   };
 
-  const scheduleSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const scheduleSha256 = sha256Canonical(payload);
 
   return { ...payload, scheduleSha256 };
 }

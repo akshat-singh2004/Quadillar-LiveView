@@ -148,7 +148,8 @@ export function canonicalizeJson(value: unknown): unknown {
 }
 
 export function sha256Hex(obj: unknown): string {
-  return crypto.createHash("sha256").update(JSON.stringify(canonicalizeJson(obj)), "utf8").digest("hex");
+  const serialized = JSON.stringify(canonicalizeJson(obj));
+  return crypto.createHash("sha256").update(serialized ?? "null", "utf8").digest("hex");
 }
 
 function round2(n: number): number {

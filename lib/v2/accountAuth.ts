@@ -36,14 +36,26 @@ function fromB64Url(str: string): Uint8Array {
   return out;
 }
 
-async function getHmacKey(): Promise<CryptoKey> {
-  const rawSecret =
-    process.env.V2_SESSION_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    "quadillar-v2-local-ephemeral-secret";
+let devEphemeralAccountSecret: string | null = null;
 
+function resolveServerAccountSecret(): string {
+  const secret =
+    process.env.V2_SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("SECURITY_MISCONFIG: V2_SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY is required in production.");
+  }
+  if (!devEphemeralAccountSecret) {
+    const rand = new Uint8Array(24);
+    crypto.getRandomValues(rand);
+    devEphemeralAccountSecret = `dev-ephemeral-acct-${toB64Url(rand)}`;
+  }
+  return devEphemeralAccountSecret;
+}
+
+async function getHmacKey(): Promise<CryptoKey> {
+  const rawSecret = resolveServerAccountSecret();
   const keyBytes = await crypto.subtle.digest("SHA-256", enc.encode(`qdl-account-v1:${rawSecret}`));
   return crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }

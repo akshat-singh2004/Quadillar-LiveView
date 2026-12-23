@@ -1,3 +1,4 @@
+import { parseIndianNumber, sha256Canonical } from "./safeIngestion";
 import crypto from "node:crypto";
 
 export interface Clause10CaItemInput {
@@ -186,11 +187,12 @@ export function computeCpwdEscalation(
   clause10CaItems: Clause10CaItemInput[],
   clause10Cc?: Clause10CcInput | null
 ): CpwdEscalationResult {
-  const computed10Ca: Clause10CaItemResult[] = (clause10CaItems || []).map((item) => {
-    const qty = Math.max(0, Number(item.quantity) || 0);
-    const baseRate = Math.max(0, Number(item.baseRateInr) || 0);
-    const ci0 = Number(item.baseIndex) || 0;
-    const ci = Number(item.currentIndex) || 0;
+  const safe10Ca = Array.isArray(clause10CaItems) ? clause10CaItems : [];
+  const computed10Ca: Clause10CaItemResult[] = safe10Ca.map((item) => {
+    const qty = Math.max(0, parseIndianNumber(item?.quantity, 0));
+    const baseRate = Math.max(0, parseIndianNumber(item?.baseRateInr, 0));
+    const ci0 = parseIndianNumber(item?.baseIndex, 0);
+    const ci = parseIndianNumber(item?.currentIndex, 0);
     const baseValueInr = round2(qty * baseRate);
     const ratio = ci0 > 0 ? (ci - ci0) / ci0 : 0;
     const escalationInr = round2(baseValueInr * ratio);
@@ -270,10 +272,7 @@ export function computeCpwdEscalation(
     grandTotalEscalationInr,
   };
 
-  const certificateSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const certificateSha256 = sha256Canonical(payload);
 
   return { ...payload, certificateSha256 };
 }
@@ -560,10 +559,7 @@ export function computeIs1200MbAndRaBill(input: RaBillCascadeInput): RaBillCasca
     },
   };
 
-  const certificateSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const certificateSha256 = sha256Canonical(payload);
 
   return { ...payload, certificateSha256 };
 }

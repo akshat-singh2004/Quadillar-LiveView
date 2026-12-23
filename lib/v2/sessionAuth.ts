@@ -16,12 +16,21 @@ export interface V2SessionPayload {
   exp: number;
 }
 
+let devEphemeralSessionSecret: string | null = null;
+
 function getSigningSecret(): string {
-  const s =
-    process.env.V2_SESSION_SECRET ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-    "quadillar-v2-local-ephemeral-secret";
+  let s =
+    process.env.V2_SESSION_SECRET?.trim() ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!s) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("SECURITY_MISCONFIG: V2_SESSION_SECRET or SUPABASE_SERVICE_ROLE_KEY is required in production.");
+    }
+    if (!devEphemeralSessionSecret) {
+      devEphemeralSessionSecret = crypto.randomBytes(32).toString("hex");
+    }
+    s = devEphemeralSessionSecret;
+  }
   return crypto.createHash("sha256").update(`qdl-v2-session-v1:${s}`).digest("hex");
 }
 

@@ -1,3 +1,4 @@
+import { sha256Canonical } from "./safeIngestion";
 import crypto from "node:crypto";
 
 export interface MaturityIntervalInput {
@@ -186,10 +187,7 @@ export function computeAstmC1074Maturity(input: ConcreteMaturityInput): Concrete
     gateVerdict,
   };
 
-  const certificateSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const certificateSha256 = sha256Canonical(payload);
 
   return { ...payload, certificateSha256 };
 }
@@ -304,10 +302,7 @@ export function computeIs6403GeotechSbc(input: GeotechSbcInput): GeotechSbcResul
     gateVerdict,
   };
 
-  const certificateSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const certificateSha256 = sha256Canonical(payload);
 
   return { ...payload, certificateSha256 };
 }
@@ -375,10 +370,7 @@ export function computeIs875WindCrane(input: WindCraneInput): WindCraneResult {
     craneGateStatus,
   };
 
-  const certificateSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const certificateSha256 = sha256Canonical(payload);
 
   return { ...payload, certificateSha256 };
 }

@@ -1,3 +1,4 @@
+import { stripBom, parseCsvLine, parseIndianNumber } from "./safeIngestion";
 export type PredType = "FS" | "SS" | "FF" | "SF";
 
 export interface SchedulePredecessor {
@@ -167,14 +168,14 @@ export function parsePrimaveraXer(xerText: string): RawScheduleTask[] {
 }
 
 export function parseScheduleCsv(csvText: string): RawScheduleTask[] {
-  const lines = csvText
+  const lines = stripBom(csvText)
     .replace(/\r\n/g, "\n")
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
   if (lines.length < 2) return [];
 
-  const headers = lines[0].split(",").map((h) => h.trim().toLowerCase());
+  const headers = parseCsvLine(lines[0]).map((h) => h.trim().toLowerCase());
   const idx = (names: string[]) => headers.findIndex((h) => names.includes(h));
 
   const iId = idx(["id", "code", "task_id", "task_code", "wbs"]);
@@ -187,21 +188,37 @@ export function parseScheduleCsv(csvText: string): RawScheduleTask[] {
 
   const tasks: RawScheduleTask[] = [];
   for (let r = 1; r < lines.length; r++) {
-    const cols = lines[r].split(",").map((c) => c.trim());
+    const cols = parseCsvLine(lines[r]);
     const id = (iId >= 0 ? cols[iId] : `T-${r}`) || `T-${r}`;
     const name = (iName >= 0 ? cols[iName] : `Task ${id}`) || `Task ${id}`;
-    const durationDays = Math.max(0, Number(iDur >= 0 ? cols[iDur] : "5") || 0);
+    const durationDays = Math.max(0, parseIndianNumber(iDur >= 0 ? cols[iDur] : "5", 0));
     const rawPred = iPred >= 0 ? cols[iPred] || "" : "";
     const predecessors: SchedulePredecessor[] = rawPred
-      .split(/[;| ]+/)
+      .split(/[;|,\s]+/)
       .map((s) => s.trim())
       .filter(Boolean)
       .map((token) => {
-        const m = token.match(/^([^:+-]+?)(?:(FS|SS|FF|SF))?(?:([+-]\d+))?$/i);
+        // Right-anchored match preserves hyphenated WBS IDs (e.g. UGC03-01FS+5, T-02SS-3, UGC03-01)
+        const relMatch = token.match(/^(.+?):?(FS|SS|FF|SF)(?:([+-]\d+))?$/i);
+        if (relMatch) {
+          return {
+            predId: relMatch[1].trim(),
+            type: relMatch[2].toUpperCase() as PredType,
+            lagDays: relMatch[3] ? Number(relMatch[3]) : 0,
+          };
+        }
+        const plusLag = token.match(/^(.+?)\+(\d+)$/);
+        if (plusLag) {
+          return {
+            predId: plusLag[1].trim(),
+            type: "FS" as PredType,
+            lagDays: Number(plusLag[2]),
+          };
+        }
         return {
-          predId: (m?.[1] || token).trim(),
-          type: ((m?.[2] || "FS").toUpperCase() as PredType),
-          lagDays: m?.[3] ? Number(m[3]) : 0,
+          predId: token.trim(),
+          type: "FS" as PredType,
+          lagDays: 0,
         };
       });
 
@@ -211,9 +228,9 @@ export function parseScheduleCsv(csvText: string): RawScheduleTask[] {
       name,
       durationDays,
       predecessors,
-      budgetInr: Math.max(0, Number(iBudget >= 0 ? cols[iBudget] : "0") || 0),
-      actualCostInr: Math.max(0, Number(iActual >= 0 ? cols[iActual] : "0") || 0),
-      percentComplete: clamp(Number(iPct >= 0 ? cols[iPct] : "0") || 0, 0, 100),
+      budgetInr: Math.max(0, parseIndianNumber(iBudget >= 0 ? cols[iBudget] : "0", 0)),
+      actualCostInr: Math.max(0, parseIndianNumber(iActual >= 0 ? cols[iActual] : "0", 0)),
+      percentComplete: clamp(parseIndianNumber(iPct >= 0 ? cols[iPct] : "0", 0), 0, 100),
     });
   }
   return tasks;

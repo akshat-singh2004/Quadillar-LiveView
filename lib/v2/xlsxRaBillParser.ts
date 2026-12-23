@@ -1,3 +1,4 @@
+import { parseIndianNumber } from "./safeIngestion";
 import zlib from "node:zlib";
 import type { ExtraItemInput, MbLineInput, RaBillCascadeInput } from "./cpwdBillingEngine";
 
@@ -177,8 +178,7 @@ function extractWorkbookSheets(buf: Buffer): Record<string, SheetCells> {
 function cellNum(sheet: SheetCells | undefined, ref: string, fallback = 0): number {
   const c = sheet?.[ref];
   if (!c || c.v === null || c.v === "") return fallback;
-  const n = Number(c.v);
-  return Number.isFinite(n) ? n : fallback;
+  return parseIndianNumber(c.v, fallback);
 }
 
 function cellText(sheet: SheetCells | undefined, ref: string): string {
@@ -225,9 +225,16 @@ export function parseTier1RaBillXlsx(buf: Buffer): ParsedXlsxRaBillBundle {
 
   // 1. Sum JMR entries by BOQ Code (IS 1200 dimensions)
   const jmrByBoq = new Map<string, number>();
-  for (let r = 5; r < 1000; r++) {
+  let jmrEmptyStreak = 0;
+  for (let r = 5; r < 5000; r++) {
     const code = cellText(mb, `B${r}`);
-    if (!code) break;
+    if (!code) {
+      jmrEmptyStreak++;
+      if (jmrEmptyStreak >= 15) break;
+      continue;
+    }
+    if (/^(?:GRAND\s+)?TOTAL$/i.test(code)) break;
+    jmrEmptyStreak = 0;
     const qty = round2(
       cellNum(mb, `D${r}`, 0) *
         cellNum(mb, `E${r}`, 1) *
@@ -242,9 +249,17 @@ export function parseTier1RaBillXlsx(buf: Buffer): ParsedXlsxRaBillBundle {
   const boqCumByRow = new Map<number, number>();
   let boqThisTotal = 0;
 
-  for (let r = 5; r < 1000; r++) {
+  let absEmptyStreak = 0;
+  for (let r = 5; r < 5000; r++) {
     const code = cellText(abs, `A${r}`);
-    if (!code || code.toUpperCase() === "TOTAL") break;
+    if (/^(?:GRAND\s+)?TOTAL$/i.test(code)) break;
+    if (!code) {
+      const hasSectionTitle = Boolean(cellText(abs, `B${r}`));
+      absEmptyStreak = hasSectionTitle ? 0 : absEmptyStreak + 1;
+      if (absEmptyStreak >= 15) break;
+      continue;
+    }
+    absEmptyStreak = 0;
     const desc = cellText(abs, `B${r}`) || code;
     const unit = cellText(abs, `C${r}`) || "Unit";
     const contractQty = cellNum(abs, `D${r}`, 0);

@@ -1,3 +1,4 @@
+import { parseIndianNumber, sha256Canonical } from "./safeIngestion";
 import crypto from "node:crypto";
 
 export type Clause42Category = "CEMENT" | "REBAR_STEEL" | "STRUCTURAL_STEEL" | "BITUMEN" | "OTHER";
@@ -146,9 +147,9 @@ export function computeClause42Reconciliation(rawItems: Clause42ItemInput[]): Cl
     const material = String(raw.material || `Material-${idx + 1}`).trim();
     const category = inferCategory(raw.category, material);
     const unit = String(raw.unit || "MT").trim();
-    const theoreticalQty = round3(Math.max(0, Number(raw.theoreticalQty) || 0));
-    const actualIssuedQty = round3(Math.max(0, Number(raw.actualIssuedQty) || 0));
-    const issueRateInr = round2(Math.max(0, Number(raw.issueRateInr) || 0));
+    const theoreticalQty = round3(Math.max(0, parseIndianNumber(raw.theoreticalQty, 0)));
+    const actualIssuedQty = round3(Math.max(0, parseIndianNumber(raw.actualIssuedQty, 0)));
+    const issueRateInr = round2(Math.max(0, parseIndianNumber(raw.issueRateInr, 0)));
     const permissibleVarPct =
       typeof raw.permissibleVarPct === "number" && Number.isFinite(raw.permissibleVarPct) && raw.permissibleVarPct >= 0
         ? round2(raw.permissibleVarPct)
@@ -161,7 +162,7 @@ export function computeClause42Reconciliation(rawItems: Clause42ItemInput[]): Cl
     const minAllowedQty = round3(theoreticalQty * (1 - permissibleVarPct / 100));
     const maxAllowedQty = round3(theoreticalQty * (1 + permissibleVarPct / 100));
     const varianceQty = round3(actualIssuedQty - theoreticalQty);
-    const variancePct = theoreticalQty > 0 ? round2((varianceQty / theoreticalQty) * 100) : 0;
+    const variancePct = theoreticalQty > 0 ? round2((varianceQty / theoreticalQty) * 100) : actualIssuedQty > 0 ? 100 : 0;
 
     let excessBeyondLimitQty = 0;
     let shortBeyondLimitQty = 0;
@@ -236,10 +237,7 @@ export function computeClause42Reconciliation(rawItems: Clause42ItemInput[]): Cl
     },
   };
 
-  const certificateSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const certificateSha256 = sha256Canonical(payload);
 
   return { ...payload, certificateSha256 };
 }
@@ -374,10 +372,7 @@ export function computeSclHindranceEot(input: EotCalculationInput): EotCalculati
     gateVerdict,
   };
 
-  const certificateSha256 = crypto
-    .createHash("sha256")
-    .update(JSON.stringify(payload), "utf8")
-    .digest("hex");
+  const certificateSha256 = sha256Canonical(payload);
 
   return { ...payload, certificateSha256 };
 }
