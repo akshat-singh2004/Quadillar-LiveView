@@ -25,6 +25,9 @@ export const SUPPORTED_IOT_CATEGORIES = [
   "BATCHING_PLANT_PLC",
   "CRANE_LMI",
   "CURING_MATURITY_WIRE",
+  // 2 v7.0.0 Choke-Point Signal Fusion Streams (Hot-Path Telemetry)
+  "MATERIAL_HOIST_COUNTER",
+  "POWER_CLAMP_SENSOR",
 ] as const;
 
 export type IotTelemetryCategory = (typeof SUPPORTED_IOT_CATEGORIES)[number];
@@ -202,6 +205,77 @@ export function evaluateHardwareBridge(
           ghostVolumeM3: report.derivedMetrics.ghostVolumeM3,
           trustScorePct: report.trustScorePct,
         },
+      };
+    }
+
+    case "MATERIAL_HOIST_COUNTER": {
+      const tripCount = numOr(payload.tripCount ?? payload.trips, 1);
+      const targetFloor = numOr(payload.targetFloor ?? payload.floor, 1);
+      const payloadKg = numOr(payload.payloadKg ?? payload.weightKg, 450);
+      const ratedCapacityKg = Math.max(100, numOr(payload.ratedCapacityKg, 1500));
+      const materialType = String(payload.materialType || "BRICKS_BLOCKS").trim().toUpperCase();
+      const faultReasons: string[] = [];
+      if (tripCount < 0 || tripCount > 500) faultReasons.push(`Hoist tripCount (${tripCount}) out of bounds [0..500].`);
+      if (targetFloor < -5 || targetFloor > 150) faultReasons.push(`Hoist targetFloor (${targetFloor}) out of bounds [-5..150].`);
+      if (payloadKg < 0 || payloadKg > 50000) faultReasons.push(`Hoist payloadKg (${payloadKg}) out of physical bounds.`);
+      if (faultReasons.length > 0) {
+        return {
+          routingTarget: "Signal Fusion / Hoist Choke-Point Quarantine",
+          interlockTripped: true,
+          sensorFaultQuarantined: true,
+          faultReasons,
+          governorPatch: null,
+          triangulationReport: null,
+          summary: `Quarantined impossible hoist sensor frame from ${deviceId}: ${faultReasons.join(" ")}`,
+          metrics: { tripCount, targetFloor, payloadKg, ratedCapacityKg, materialType, zoneId },
+        };
+      }
+      const overloaded = payloadKg > ratedCapacityKg;
+      return {
+        routingTarget: "Signal Fusion / Material Hoist Choke-Point",
+        interlockTripped: overloaded,
+        governorPatch: null,
+        triangulationReport: null,
+        summary: overloaded
+          ? `HOIST OVERLOAD LOCKOUT at ${zoneId} (Floor ${targetFloor}): ${payloadKg}kg exceeds ${ratedCapacityKg}kg rated capacity.`
+          : `Hot-path hoist activity sensed: ${tripCount} trip(s) of ${materialType} (${payloadKg}kg) to Floor ${targetFloor} (${zoneId}).`,
+        metrics: { tripCount, targetFloor, payloadKg, ratedCapacityKg, overloaded, materialType, zoneId },
+      };
+    }
+
+    case "POWER_CLAMP_SENSOR": {
+      const currentAmps = numOr(payload.currentAmps ?? payload.amps, 14.5);
+      const voltageV = numOr(payload.voltageV ?? payload.volts, 415);
+      const activeMinutes = numOr(payload.activeMinutes ?? payload.runtimeMin, 25);
+      const maxSafeAmps = Math.max(10, numOr(payload.maxSafeAmps, 65));
+      const equipmentType = String(payload.equipmentType || "CONCRETE_MIXER").trim().toUpperCase();
+      const faultReasons: string[] = [];
+      if (currentAmps < 0 || currentAmps > 600) faultReasons.push(`Power clamp currentAmps (${currentAmps}A) out of bounds [0..600].`);
+      if (voltageV < 0 || voltageV > 600) faultReasons.push(`Power clamp voltageV (${voltageV}V) out of bounds [0..600].`);
+      if (activeMinutes < 0 || activeMinutes > 1440) faultReasons.push(`activeMinutes (${activeMinutes}) out of bounds [0..1440].`);
+      if (faultReasons.length > 0) {
+        return {
+          routingTarget: "Signal Fusion / Power Clamp Quarantine",
+          interlockTripped: true,
+          sensorFaultQuarantined: true,
+          faultReasons,
+          governorPatch: null,
+          triangulationReport: null,
+          summary: `Quarantined impossible power sensor frame from ${deviceId}: ${faultReasons.join(" ")}`,
+          metrics: { currentAmps, voltageV, activeMinutes, maxSafeAmps, equipmentType, zoneId },
+        };
+      }
+      const overloadTrip = currentAmps > maxSafeAmps;
+      const estimatedKwh = Math.round(((currentAmps * voltageV * 1.732 * 0.85 * (activeMinutes / 60)) / 1000) * 100) / 100;
+      return {
+        routingTarget: "Signal Fusion / Equipment Power Choke-Point",
+        interlockTripped: overloadTrip,
+        governorPatch: null,
+        triangulationReport: null,
+        summary: overloadTrip
+          ? `ELECTRICAL OVERLOAD LOCKOUT on ${equipmentType} at ${zoneId}: ${currentAmps}A exceeds ${maxSafeAmps}A safety trip.`
+          : `Hot-path equipment power sensed: ${equipmentType} drew ${currentAmps}A for ${activeMinutes}m (~${estimatedKwh} kWh) at ${zoneId}.`,
+        metrics: { currentAmps, voltageV, activeMinutes, maxSafeAmps, estimatedKwh, overloadTrip, equipmentType, zoneId },
       };
     }
 

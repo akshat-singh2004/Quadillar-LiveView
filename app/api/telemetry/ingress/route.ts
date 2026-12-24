@@ -23,6 +23,7 @@ import { logAssetTelemetry } from "@/app/actions/fleet-actions";
 import { CouncilSynapse } from "@/lib/agents/synapse";
 import { SynapseDaemon } from "@/lib/agents/synapse-daemon";
 import { HermesAgent } from "@/lib/agents/hermes";
+import { appendProjectLedgerEntry } from "@/lib/v2/projectLedger";
 
 export const dynamic = "force-dynamic";
 
@@ -432,6 +433,37 @@ export async function POST(req: Request) {
         chainHash: appended.event.chainHash,
         storageMode: appended.storageMode,
       };
+      // v7.0.0 Cold-Path Transition Bridge: seal real hardware interlocks into v2 SHA-256 ledger + live broadcast pulse
+      if (!sensorFaultQuarantined && projectId) {
+        try {
+          const nowIso = new Date().toISOString();
+          const isCommercialFraud = Boolean(tri && (tri.recommendedEscrowHoldInr || 0) > 0);
+          await appendProjectLedgerEntry({
+            projectId,
+            actorId: `iot-device:${deviceId}`,
+            actorRole: "SUPERVISOR",
+            entryType: "FIELD_OFFLINE_CAPTURE",
+            payload: {
+              engine: "QUADILLAR_OFFLINE_PWA_SYNC_V1",
+              clientEventId: `IOT-${category}-${appended.event.seq}`,
+              captureType: isCommercialFraud ? "NCR_DEFECT" : "SAFETY_OBSERVATION",
+              capturedAtIso: nowIso,
+              syncedAtIso: nowIso,
+              offlineAgeHours: 0,
+              zoneRef: String(payload.zoneId || payload.bimZoneId || deviceId),
+              summary: bridge?.summary || `Hardware interlock tripped on ${deviceId} [${category}]`,
+              metrics: { category, deviceId, routingTarget, interlockTripped: true },
+              gpsLat: null,
+              gpsLng: null,
+              withholdingLienInr: isCommercialFraud ? Number(tri?.recommendedEscrowHoldInr || 0) : 0,
+              deviceId,
+              clientPayloadSha256: appended.event.chainHash,
+            },
+          });
+        } catch {
+          // Non-blocking when v2 ledger service credentials are absent in local dev
+        }
+      }
     }
 
     // 4. Non-blocking legacy Hermes notarization & raw stream archive
