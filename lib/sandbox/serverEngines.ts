@@ -31,6 +31,10 @@ import {
   isValidHardwareProbeType,
 } from "@/lib/domain/iotTelemetryBridge";
 import {
+  evaluateDynamicRippleCascade,
+  type DynamicRippleCascadeResult,
+} from "@/lib/v2/dynamicRippleOrchestrator";
+import {
   evaluateFieldSignalFusion,
   type FieldFusionSignal,
   type SubcontractScheduleTask,
@@ -798,3 +802,197 @@ export function handleSandboxSignalFusionPost(data: Record<string, unknown>) {
   );
 }
 
+
+
+export function buildSandboxRippleCascadeData(): DynamicRippleCascadeResult {
+  const projectId = SANDBOX_PROJECT_META.projectId;
+  const sharedContractor = {
+    actorId: "sbx-epc-contractor",
+    displayName: "Awadh Infra EPC Pvt. Ltd.",
+    role: "CONTRACTOR",
+    contactEmail: "epc@awadh-sandbox.invalid",
+  };
+
+  const fusionSignals: FieldFusionSignal[] = [
+    {
+      signalId: "SBX-PLC-01",
+      zoneRef: "HQ-PODIUM-SLAB-04",
+      signalType: "BATCHING_PLC",
+      recordedAtIso: "2026-12-24T05:10:00.000Z",
+      deviceId: "PLC-HQ-01",
+      summary: "On-site Batching PLC logged 38.0 cum M50 pour",
+      metrics: { volumeCum: 38.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-DPR-01",
+      zoneRef: "HQ-PODIUM-SLAB-04",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T06:25:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Podium Slab 04 M50 45 cum pour completed",
+      metrics: { claimedQtyCum: 45.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-HOIST-02",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      signalType: "HOIST_TRIP",
+      recordedAtIso: "2026-12-24T05:45:00.000Z",
+      deviceId: "HOIST-NORTH-01",
+      summary: "Material hoist logged 0 brick/block trips to Floor 9",
+      metrics: { tripCount: 0, targetFloor: 9, materialType: "AAC_BLOCKS" },
+    },
+    {
+      signalId: "SBX-DPR-02",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T07:00:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Floor 9 north masonry wall marked complete; block batch held 4 days",
+      metrics: { claimedComplete: true, slipDaysReported: 4 },
+    },
+    {
+      signalId: "SBX-WIND-ANEM-01",
+      zoneRef: "HQ-TOWER-CRANE-01",
+      signalType: "ANEMOMETER_WIND",
+      recordedAtIso: "2026-12-24T06:40:00.000Z",
+      deviceId: "ANEM-ROOF-01",
+      summary: "Roof anemometer logged 17.6 m/s gust (>=15 m/s IS 875 lockout)",
+      metrics: { windSpeedMs: 17.6 },
+    },
+    {
+      signalId: "SBX-WIND-DPR-01",
+      zoneRef: "HQ-TOWER-CRANE-01",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T06:45:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Tower crane lifting rebar cage to Floor 9",
+      metrics: { workerCount: 5 },
+    },
+  ];
+
+  const fusionRoleDirectory: Record<string, string> = {
+    SITE_ENGINEER: "Rohan Deshpande",
+    STORE_LOGISTICS_INCHARGE: "Manoj Tiwari",
+    MEP_PLANT_ENGINEER: "Vikram Nair",
+    HSE_OFFICER: "Ananya Verma",
+  };
+
+  const subcontractTasks: SubcontractScheduleTask[] = [
+    {
+      id: "SBX-T1",
+      code: "F9-MAS",
+      name: "Floor 9 AAC Masonry",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      subcontractorName: "Awadh Masonry Works",
+      trade: "Masonry",
+      durationDays: 6,
+      predecessors: [],
+      budgetInr: 1450000,
+      actualCostInr: 720000,
+      percentComplete: 50,
+    },
+    {
+      id: "SBX-T2",
+      code: "F9-PLS",
+      name: "Floor 9 Internal Plastering",
+      zoneRef: "HQ-TWR-F09-PLASTER",
+      subcontractorName: "Shreeji Finishes",
+      trade: "Plaster",
+      durationDays: 5,
+      predecessors: [{ predId: "SBX-T1", type: "FS", lagDays: 0 }],
+      budgetInr: 980000,
+      actualCostInr: 0,
+      percentComplete: 0,
+    },
+    {
+      id: "SBX-T3",
+      code: "F9-PNT",
+      name: "Floor 9 Primer & Emulsion",
+      zoneRef: "HQ-TWR-F09-PAINT",
+      subcontractorName: "Prism Coats",
+      trade: "Painting",
+      durationDays: 4,
+      predecessors: [{ predId: "SBX-T2", type: "FS", lagDays: 0 }],
+      budgetInr: 740000,
+      actualCostInr: 0,
+      percentComplete: 0,
+    },
+    {
+      id: "SBX-T4",
+      code: "POD-MEP",
+      name: "Podium Chiller Risers",
+      zoneRef: "HQ-PODIUM-MEP",
+      subcontractorName: "Voltas MEP",
+      trade: "MEP",
+      durationDays: 8,
+      predecessors: [],
+      budgetInr: 2500000,
+      actualCostInr: 1000000,
+      percentComplete: 40,
+    },
+  ];
+
+  const sisterPeerSnapshot = buildSandboxProjectLedgerSnapshot();
+  sisterPeerSnapshot.projectId = "qct-sister-package-02";
+
+  return evaluateDynamicRippleCascade({
+    projectId,
+    projectName: SANDBOX_PROJECT_META.name,
+    scaleTier: SANDBOX_PROJECT_META.scaleTier,
+    contractValueInr: SANDBOX_PROJECT_META.contractValueInr,
+    originalDurationDays: 365,
+    actualOrForecastDurationDays: 374,
+    shiftDay: 142,
+    windInput: {
+      siteLabel: "QCT HQ Roof Tower Crane",
+      basicWindSpeedMs: 47,
+      siteGustSpeedMs: 17.6,
+    },
+    existingLiens: [
+      {
+        source: "NCR_ESCROW_GATE",
+        holdId: "SBX-NCR-402",
+        reason: "Podium Slab 04 honeycomb & cover deficiency hold",
+        amountInr: 450000,
+      },
+    ],
+    fieldMessages: [
+      {
+        id: "SBX-NCR-402",
+        defaultZone: "HQ-PODIUM-SLAB-04",
+        text: "CRITICAL NCR honeycomb defect at HQ-PODIUM-SLAB-04 hold 4.5 lakh",
+      },
+      {
+        id: "SBX-NCR-402",
+        defaultZone: "HQ-PODIUM-SLAB-04",
+        text: "CRITICAL NCR honeycomb defect at HQ-PODIUM-SLAB-04 hold 4.5 lakh",
+      },
+    ],
+    fusionSignals,
+    fusionRoleDirectory,
+    subcontractTasks,
+    members: [sharedContractor],
+    portfolioPeers: [
+      {
+        projectId: "qct-sister-package-02",
+        projectName: "QCT Sister Package 02 (Sandbox Peer)",
+        scaleTier: "COMMERCIAL_MIDRISE",
+        contractValueInr: 310000000,
+        snapshot: {
+          ...sisterPeerSnapshot,
+          activeLiens: [],
+          totalActiveLienInr: 0,
+        },
+        members: [sharedContractor],
+      },
+    ],
+  });
+}
+
+export function buildSandboxRippleCascadeResponse() {
+  const cascade = buildSandboxRippleCascadeData();
+  return NextResponse.json(
+    { ok: true, sandbox: true, viewerRole: "OWNER_CLIENT", cascade },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}

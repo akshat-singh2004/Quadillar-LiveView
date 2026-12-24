@@ -377,7 +377,7 @@ export default function ProEngineeringCommandCenterPage() {
                 : "Manual Sync Mode"}
             </span>
           </div>
-          <CausalRippleStrip edges={ledgerPulse?.causalEdges} compact />
+          <CausalRippleStrip edges={ledgerPulse?.causalEdges} compact autoFetch refreshKey={liveSync.pulseCount} />
           <SignalFusionPanel refreshKey={liveSync.pulseCount} onResolved={() => loadLiveState({ silent: true })} />
         </>
 

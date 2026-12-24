@@ -24,11 +24,21 @@ export type ZoneConfidenceTier =
   | "CORROBORATED"
   | "ENGINEER_CERTIFIED";
 
+export interface FusionReversalEvent {
+  eventId: string;
+  targetSignalId: string;
+  action: "REVERSAL" | "REINSTATE";
+  recordedAtIso: string;
+  reasonCode?: string;
+}
+
 export interface FieldFusionSignal {
   signalId: string;
   zoneRef: string;
   signalType: FusionSignalType;
   recordedAtIso: string;
+  /** Optional explicit shift bucket (e.g. "2026-12-24-DAY"); defaults to IST (UTC+05:30) date */
+  shiftKey?: string;
   deviceId?: string;
   actorId?: string;
   actorName?: string;
@@ -70,6 +80,7 @@ export interface SingleDiscrepancyQuestion {
   sensorValue: string;
   humanValue: string;
   variancePct: number;
+  shiftKey?: string;
 }
 
 export interface ZoneFusionAssessment {
@@ -82,6 +93,9 @@ export interface ZoneFusionAssessment {
   chokePointSignalCount: number;
   humanSignalCount: number;
   deduplicatedSignalCount: number;
+  reversedSignalCount: number;
+  shiftBucketsEvaluated: string[];
+  isolatedShiftConflictKey: string | null;
   supersededConflictCount: number;
   postCertificationConflict: boolean;
   engineerCertified: boolean;
@@ -155,6 +169,46 @@ function parseIsoMs(iso: string | undefined): number {
   return Number.isFinite(ms) ? ms : 0;
 }
 
+const IST_OFFSET_MS = 330 * 60 * 1000;
+
+export function deriveShiftBucketKey(
+  recordedAtIso: string | undefined,
+  explicitShiftKey?: string
+): string {
+  const explicit = String(explicitShiftKey || "").trim();
+  if (explicit) return explicit.toUpperCase();
+  const ms = Date.parse(String(recordedAtIso || ""));
+  if (!Number.isFinite(ms)) return "UNKNOWN-SHIFT";
+  const ist = new Date(ms + IST_OFFSET_MS);
+  const y = ist.getUTCFullYear();
+  const m = String(ist.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(ist.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function computeEffectiveReversedSignalIds(
+  events?: FusionReversalEvent[],
+  explicitReversedIds?: string[]
+): Set<string> {
+  const reversed = new Set<string>();
+  for (const id of explicitReversedIds || []) {
+    const clean = String(id || "").trim();
+    if (clean) reversed.add(clean);
+  }
+  const ordered = [...(events || [])].sort((a, b) => {
+    const dt = parseIsoMs(a.recordedAtIso) - parseIsoMs(b.recordedAtIso);
+    if (dt !== 0) return dt;
+    return String(a.eventId || "").localeCompare(String(b.eventId || ""));
+  });
+  for (const ev of ordered) {
+    const target = String(ev?.targetSignalId || "").trim();
+    if (!target) continue;
+    if (ev.action === "REVERSAL") reversed.add(target);
+    else if (ev.action === "REINSTATE") reversed.delete(target);
+  }
+  return reversed;
+}
+
 function sha256Canonical(obj: unknown): string {
   const canonicalize = (v: unknown): unknown => {
     if (v === null || typeof v !== "object") return v;
@@ -226,34 +280,69 @@ function deduplicateAndSortZoneSignals(
 function evaluateConflictRules(
   subset: FieldFusionSignal[],
   zoneRef: string,
-  roleDirectory?: Record<string, string>
+  roleDirectory?: Record<string, string>,
+  zoneHasAnyPlc?: boolean
 ): { openQuestion: SingleDiscrepancyQuestion | null; conflictCount: number } {
-  const chokeSignals = subset.filter((s) => CHOKE_POINT_TYPES.has(s.signalType));
-  const voiceSignals = subset.filter((s) => s.signalType === "FOREMAN_VOICE_DPR");
+  const byShift = new Map<string, FieldFusionSignal[]>();
+  for (const s of subset) {
+    const key = deriveShiftBucketKey(s.recordedAtIso, s.shiftKey);
+    const list = byShift.get(key) || [];
+    list.push(s);
+    byShift.set(key, list);
+  }
 
-  const plcSignals = chokeSignals.filter(
-    (s) => s.signalType === "BATCHING_PLC" || s.signalType === "WEIGHBRIDGE_TICKET"
-  );
-  const hoistSignals = chokeSignals.filter((s) => s.signalType === "HOIST_TRIP");
-  const powerSignals = chokeSignals.filter((s) => s.signalType === "POWER_CLAMP");
-  const windSignals = chokeSignals.filter((s) => s.signalType === "ANEMOMETER_WIND");
-
-  const plcVolumeCum = plcSignals.reduce((s, x) => s + Math.max(0, Number(x.metrics?.volumeCum) || 0), 0);
-  const hoistTrips = hoistSignals.reduce((s, x) => s + Math.max(0, Number(x.metrics?.tripCount) || 0), 0);
-  const maxPowerAmps = powerSignals.reduce((m, x) => Math.max(m, Number(x.metrics?.currentAmps) || 0), 0);
-  const maxWindMs = windSignals.reduce((m, x) => Math.max(m, Number(x.metrics?.windSpeedMs) || 0), 0);
-
-  const dprClaimedCum = voiceSignals.reduce((s, x) => s + Math.max(0, Number(x.metrics?.claimedQtyCum) || 0), 0);
-  const dprClaimsComplete = voiceSignals.some((s) => Boolean(s.metrics?.claimedComplete));
-  const dprText = voiceSignals.map((s) => s.summary).join(" ");
+  // Evaluate newest shift first so the freshest unresolved discrepancy surfaces first
+  const shiftKeysDesc = Array.from(byShift.keys()).sort((a, b) => b.localeCompare(a));
+  const hasPlcAnywhereInZone =
+    Boolean(zoneHasAnyPlc) ||
+    subset.some((s) => s.signalType === "BATCHING_PLC" || s.signalType === "WEIGHBRIDGE_TICKET");
 
   const candidates: SingleDiscrepancyQuestion[] = [];
 
-  // 1. Batching PLC / Weighbridge vs Foreman DPR concrete volume mismatch (> 8% variance)
-  if (plcSignals.length > 0 && dprClaimedCum > 0 && plcVolumeCum > 0) {
-    const gap = Math.abs(dprClaimedCum - plcVolumeCum);
-    const variancePct = round1((gap / Math.max(plcVolumeCum, 1)) * 100);
-    if (variancePct > 8) {
+  for (const shiftKey of shiftKeysDesc) {
+    const bucket = byShift.get(shiftKey) || [];
+    const chokeSignals = bucket.filter((s) => CHOKE_POINT_TYPES.has(s.signalType));
+    const voiceSignals = bucket.filter((s) => s.signalType === "FOREMAN_VOICE_DPR");
+
+    const plcSignals = chokeSignals.filter(
+      (s) => s.signalType === "BATCHING_PLC" || s.signalType === "WEIGHBRIDGE_TICKET"
+    );
+    const hoistSignals = chokeSignals.filter((s) => s.signalType === "HOIST_TRIP");
+    const powerSignals = chokeSignals.filter((s) => s.signalType === "POWER_CLAMP");
+    const windSignals = chokeSignals.filter((s) => s.signalType === "ANEMOMETER_WIND");
+
+    const plcVolumeCum = plcSignals.reduce((s, x) => s + Math.max(0, Number(x.metrics?.volumeCum) || 0), 0);
+    const hoistTrips = hoistSignals.reduce((s, x) => s + Math.max(0, Number(x.metrics?.tripCount) || 0), 0);
+    const maxPowerAmps = powerSignals.reduce((m, x) => Math.max(m, Number(x.metrics?.currentAmps) || 0), 0);
+    const maxWindMs = windSignals.reduce((m, x) => Math.max(m, Number(x.metrics?.windSpeedMs) || 0), 0);
+
+    const dprClaimedCum = voiceSignals.reduce((s, x) => s + Math.max(0, Number(x.metrics?.claimedQtyCum) || 0), 0);
+    const dprClaimsComplete = voiceSignals.some((s) => Boolean(s.metrics?.claimedComplete));
+    const dprText = voiceSignals.map((s) => s.summary).join(" ");
+
+    // 1A. Shift-isolated Batching PLC / Weighbridge vs Foreman DPR concrete volume mismatch (> 8%)
+    if (plcSignals.length > 0 && dprClaimedCum > 0 && plcVolumeCum > 0) {
+      const gap = Math.abs(dprClaimedCum - plcVolumeCum);
+      const variancePct = round1((gap / Math.max(plcVolumeCum, 1)) * 100);
+      if (variancePct > 8) {
+        const targetRole = "SITE_ENGINEER";
+        const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Assigned Site Engineer");
+        candidates.push({
+          questionId: `Q-${zoneRef}-PLC-GAP`,
+          zoneRef,
+          discrepancyCode: "PLC_VS_DPR_VOLUME_GAP",
+          targetRole,
+          targetPersonName,
+          question: `Batching PLC/Weighbridge logged ${round1(plcVolumeCum)} cum at ${zoneRef} (shift ${shiftKey}), while Foreman DPR claims ${round1(dprClaimedCum)} cum (${variancePct}% gap). Upload missing TM challan or correct DPR qty?`,
+          expectedEvidence: "Signed Transit Mixer challan photo or corrected DPR measurement",
+          sensorValue: `${round1(plcVolumeCum)} cum (PLC/Weighbridge)`,
+          humanValue: `${round1(dprClaimedCum)} cum (Foreman DPR)`,
+          variancePct,
+          shiftKey,
+        });
+      }
+    } else if (dprClaimedCum > 0 && plcVolumeCum === 0 && hasPlcAnywhereInZone) {
+      // 1B. Cross-shift bleed guard: prior-day PLC volume cannot corroborate a newer shift's DPR with 0 shift PLC
       const targetRole = "SITE_ENGINEER";
       const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Assigned Site Engineer");
       candidates.push({
@@ -262,72 +351,76 @@ function evaluateConflictRules(
         discrepancyCode: "PLC_VS_DPR_VOLUME_GAP",
         targetRole,
         targetPersonName,
-        question: `Batching PLC/Weighbridge logged ${round1(plcVolumeCum)} cum at ${zoneRef}, while Foreman DPR claims ${round1(dprClaimedCum)} cum (${variancePct}% gap). Upload missing TM challan or correct DPR qty?`,
-        expectedEvidence: "Signed Transit Mixer challan photo or corrected DPR measurement",
-        sensorValue: `${round1(plcVolumeCum)} cum (PLC/Weighbridge)`,
+        question: `Batching PLC/Weighbridge logged 0 cum at ${zoneRef} in shift ${shiftKey}, while Foreman DPR claims ${round1(dprClaimedCum)} cum (100% unbacked by this shift's PLC). Upload shift TM challan or correct DPR?`,
+        expectedEvidence: "Shift-matched Transit Mixer challan photo or corrected DPR measurement",
+        sensorValue: `0 cum (PLC/Weighbridge in shift ${shiftKey})`,
         humanValue: `${round1(dprClaimedCum)} cum (Foreman DPR)`,
-        variancePct,
+        variancePct: 100,
+        shiftKey,
       });
     }
-  }
 
-  // 2. Claimed blockwork/masonry/material-heavy finish with zero hoist trips to that floor
-  if (
-    dprClaimsComplete &&
-    /\b(BRICK|BLOCK|MASONRY|TILE|PLASTER|WALL)\b/i.test(dprText) &&
-    hoistSignals.length > 0 &&
-    hoistTrips === 0
-  ) {
-    const targetRole = "STORE_LOGISTICS_INCHARGE";
-    const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Floor Logistics Supervisor");
-    candidates.push({
-      questionId: `Q-${zoneRef}-HOIST-GAP`,
-      zoneRef,
-      discrepancyCode: "HOIST_VS_CLAIMED_WORK_GAP",
-      targetRole,
-      targetPersonName,
-      question: `Foreman marked ${zoneRef} masonry complete, but Material Hoist recorded 0 brick/block trips to this zone. Was material pre-staged earlier or logged under another hoist?`,
-      expectedEvidence: "Pre-staging transfer slip or photo of completed wall front",
-      sensorValue: "0 hoist trips",
-      humanValue: "Masonry/wall marked complete",
-      variancePct: 100,
-    });
-  }
+    // 2. Claimed blockwork/masonry/material-heavy finish with zero hoist trips in shift
+    if (
+      dprClaimsComplete &&
+      /\b(BRICK|BLOCK|MASONRY|TILE|PLASTER|WALL)\b/i.test(dprText) &&
+      hoistSignals.length > 0 &&
+      hoistTrips === 0
+    ) {
+      const targetRole = "STORE_LOGISTICS_INCHARGE";
+      const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Floor Logistics Supervisor");
+      candidates.push({
+        questionId: `Q-${zoneRef}-HOIST-GAP`,
+        zoneRef,
+        discrepancyCode: "HOIST_VS_CLAIMED_WORK_GAP",
+        targetRole,
+        targetPersonName,
+        question: `Foreman marked ${zoneRef} masonry complete (shift ${shiftKey}), but Material Hoist recorded 0 brick/block trips to this zone. Was material pre-staged earlier or logged under another hoist?`,
+        expectedEvidence: "Pre-staging transfer slip or photo of completed wall front",
+        sensorValue: "0 hoist trips",
+        humanValue: "Masonry/wall marked complete",
+        variancePct: 100,
+        shiftKey,
+      });
+    }
 
-  // 3. Concrete pour / cutting claimed while equipment power clamp stayed idle (0A)
-  if (dprClaimedCum > 0 && powerSignals.length > 0 && maxPowerAmps < 1) {
-    const targetRole = "MEP_PLANT_ENGINEER";
-    const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Plant & Machinery Engineer");
-    candidates.push({
-      questionId: `Q-${zoneRef}-POWER-GAP`,
-      zoneRef,
-      discrepancyCode: "POWER_VS_POUR_ACTIVITY_GAP",
-      targetRole,
-      targetPersonName,
-      question: `Foreman logged ${round1(dprClaimedCum)} cum pour at ${zoneRef}, but mixer/pump power clamp read ${round1(maxPowerAmps)}A. Was an external RMC boom pump used or is the clamp disconnected?`,
-      expectedEvidence: "RMC boom-pump log or power-clamp photo",
-      sensorValue: `${round1(maxPowerAmps)}A active draw`,
-      humanValue: `${round1(dprClaimedCum)} cum pour logged`,
-      variancePct: 100,
-    });
-  }
+    // 3. Concrete pour / cutting claimed while equipment power clamp stayed idle (0A) in shift
+    if (dprClaimedCum > 0 && powerSignals.length > 0 && maxPowerAmps < 1) {
+      const targetRole = "MEP_PLANT_ENGINEER";
+      const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Plant & Machinery Engineer");
+      candidates.push({
+        questionId: `Q-${zoneRef}-POWER-GAP`,
+        zoneRef,
+        discrepancyCode: "POWER_VS_POUR_ACTIVITY_GAP",
+        targetRole,
+        targetPersonName,
+        question: `Foreman logged ${round1(dprClaimedCum)} cum pour at ${zoneRef} (shift ${shiftKey}), but mixer/pump power clamp read ${round1(maxPowerAmps)}A. Was an external RMC boom pump used or is the clamp disconnected?`,
+        expectedEvidence: "RMC boom-pump log or power-clamp photo",
+        sensorValue: `${round1(maxPowerAmps)}A active draw`,
+        humanValue: `${round1(dprClaimedCum)} cum pour logged`,
+        variancePct: 100,
+        shiftKey,
+      });
+    }
 
-  // 4. High wind lockout while crane/exterior work claimed
-  if (maxWindMs >= 15 && voiceSignals.length > 0) {
-    const targetRole = "HSE_OFFICER";
-    const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Site HSE Officer");
-    candidates.push({
-      questionId: `Q-${zoneRef}-WIND-CONFLICT`,
-      zoneRef,
-      discrepancyCode: "WIND_VS_WORK_CONFLICT",
-      targetRole,
-      targetPersonName,
-      question: `Anemometer logged ${round1(maxWindMs)} m/s (>=15 m/s lockout) at ${zoneRef} during reported work. Confirm crane/height PTW suspension and safe stand-down?`,
-      expectedEvidence: "Signed PTW suspension acknowledgement",
-      sensorValue: `${round1(maxWindMs)} m/s gust`,
-      humanValue: "Active work reported in zone",
-      variancePct: 100,
-    });
+    // 4. High wind lockout while crane/exterior work claimed in shift
+    if (maxWindMs >= 15 && voiceSignals.length > 0) {
+      const targetRole = "HSE_OFFICER";
+      const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Site HSE Officer");
+      candidates.push({
+        questionId: `Q-${zoneRef}-WIND-CONFLICT`,
+        zoneRef,
+        discrepancyCode: "WIND_VS_WORK_CONFLICT",
+        targetRole,
+        targetPersonName,
+        question: `Anemometer logged ${round1(maxWindMs)} m/s (>=15 m/s lockout) at ${zoneRef} during reported work (shift ${shiftKey}). Confirm crane/height PTW suspension and safe stand-down?`,
+        expectedEvidence: "Signed PTW suspension acknowledgement",
+        sensorValue: `${round1(maxWindMs)} m/s gust`,
+        humanValue: "Active work reported in zone",
+        variancePct: 100,
+        shiftKey,
+      });
+    }
   }
 
   return {
@@ -357,12 +450,32 @@ export function evaluateZoneFusion(params: {
   zoneRef: string;
   signals: FieldFusionSignal[];
   roleDirectory?: Record<string, string>;
+  reversedSignalIds?: string[];
+  reversalEvents?: FusionReversalEvent[];
 }): ZoneFusionAssessment {
   const zoneRef = normalizeZone(params.zoneRef);
+  const effectiveReversed = computeEffectiveReversedSignalIds(
+    params.reversalEvents,
+    params.reversedSignalIds
+  );
+  const matchedReversedIds = new Set<string>();
+  const activeRawSignals = (params.signals || []).filter((s) => {
+    const id = String(s?.signalId || "").trim();
+    if (id && effectiveReversed.has(id)) {
+      matchedReversedIds.add(id);
+      return false;
+    }
+    return true;
+  });
+  const reversedSignalCount = matchedReversedIds.size;
+
   const { signals, deduplicatedSignalCount } = deduplicateAndSortZoneSignals(
     zoneRef,
-    params.signals || []
+    activeRawSignals
   );
+  const shiftBucketsEvaluated = Array.from(
+    new Set(signals.map((s) => deriveShiftBucketKey(s.recordedAtIso, s.shiftKey)))
+  ).sort();
 
   const chokeSignals = signals.filter((s) => CHOKE_POINT_TYPES.has(s.signalType));
   const voiceSignals = signals.filter((s) => s.signalType === "FOREMAN_VOICE_DPR");
@@ -375,6 +488,9 @@ export function evaluateZoneFusion(params: {
     );
 
   const signalBreakdown: string[] = [];
+  if (reversedSignalCount > 0) {
+    signalBreakdown.push(`Reverse-ripple: ${reversedSignalCount} reversed signal(s) unwound`);
+  }
   if (deduplicatedSignalCount > 0) {
     signalBreakdown.push(`Replay-deduplicated: ${deduplicatedSignalCount} duplicate signal(s) dropped`);
   }
@@ -434,12 +550,16 @@ export function evaluateZoneFusion(params: {
   let supersededConflictCount = 0;
   let postCertificationConflict = false;
 
+  const zoneHasAnyPlc = signals.some(
+    (s) => s.signalType === "BATCHING_PLC" || s.signalType === "WEIGHBRIDGE_TICKET"
+  );
+
   if (validEngineerCert && latestValidCertMs !== null) {
     const nonCertSignals = signals.filter((s) => s.signalType !== "ENGINEER_CERTIFICATION");
     const preCertSignals = nonCertSignals.filter((s) => parseIsoMs(s.recordedAtIso) <= latestValidCertMs!);
     const postCertSignals = nonCertSignals.filter((s) => parseIsoMs(s.recordedAtIso) > latestValidCertMs!);
 
-    const preResult = evaluateConflictRules(preCertSignals, zoneRef, params.roleDirectory);
+    const preResult = evaluateConflictRules(preCertSignals, zoneRef, params.roleDirectory, zoneHasAnyPlc);
     supersededConflictCount = preResult.conflictCount;
     if (supersededConflictCount > 0) {
       signalBreakdown.push(
@@ -447,13 +567,13 @@ export function evaluateZoneFusion(params: {
       );
     }
 
-    const postResult = evaluateConflictRules(postCertSignals, zoneRef, params.roleDirectory);
+    const postResult = evaluateConflictRules(postCertSignals, zoneRef, params.roleDirectory, zoneHasAnyPlc);
     if (postResult.openQuestion) {
       openQuestion = postResult.openQuestion;
       postCertificationConflict = true;
       validEngineerCert = false;
     } else if (postCertSignals.length > 0 && preResult.conflictCount === 0) {
-      const combinedResult = evaluateConflictRules(nonCertSignals, zoneRef, params.roleDirectory);
+      const combinedResult = evaluateConflictRules(nonCertSignals, zoneRef, params.roleDirectory, zoneHasAnyPlc);
       if (
         combinedResult.openQuestion &&
         postSignalsParticipateInCode(postCertSignals, combinedResult.openQuestion.discrepancyCode)
@@ -464,9 +584,11 @@ export function evaluateZoneFusion(params: {
       }
     }
   } else {
-    const res = evaluateConflictRules(signals, zoneRef, params.roleDirectory);
+    const res = evaluateConflictRules(signals, zoneRef, params.roleDirectory, zoneHasAnyPlc);
     openQuestion = res.openQuestion;
   }
+
+  const isolatedShiftConflictKey = openQuestion?.shiftKey || null;
 
   // Compute confidence tier & strict payment eligibility
   if (signals.length === 0) {
@@ -480,6 +602,9 @@ export function evaluateZoneFusion(params: {
       chokePointSignalCount: 0,
       humanSignalCount: 0,
       deduplicatedSignalCount,
+      reversedSignalCount,
+      shiftBucketsEvaluated,
+      isolatedShiftConflictKey,
       supersededConflictCount: 0,
       postCertificationConflict: false,
       engineerCertified: false,
@@ -502,6 +627,9 @@ export function evaluateZoneFusion(params: {
       chokePointSignalCount: chokeSignals.length,
       humanSignalCount: voiceSignals.length + certSignals.length,
       deduplicatedSignalCount,
+      reversedSignalCount,
+      shiftBucketsEvaluated,
+      isolatedShiftConflictKey,
       supersededConflictCount,
       postCertificationConflict,
       engineerCertified: false,
@@ -523,6 +651,9 @@ export function evaluateZoneFusion(params: {
       chokePointSignalCount: chokeSignals.length,
       humanSignalCount: voiceSignals.length + certSignals.length,
       deduplicatedSignalCount,
+      reversedSignalCount,
+      shiftBucketsEvaluated,
+      isolatedShiftConflictKey,
       supersededConflictCount,
       postCertificationConflict: false,
       engineerCertified: true,
@@ -547,6 +678,9 @@ export function evaluateZoneFusion(params: {
       chokePointSignalCount: chokeSignals.length,
       humanSignalCount: voiceSignals.length + certSignals.length,
       deduplicatedSignalCount,
+      reversedSignalCount,
+      shiftBucketsEvaluated,
+      isolatedShiftConflictKey,
       supersededConflictCount,
       postCertificationConflict: false,
       engineerCertified: false,
@@ -571,6 +705,9 @@ export function evaluateZoneFusion(params: {
     chokePointSignalCount: chokeSignals.length,
     humanSignalCount: voiceSignals.length + certSignals.length,
     deduplicatedSignalCount,
+    reversedSignalCount,
+    shiftBucketsEvaluated,
+    isolatedShiftConflictKey,
     supersededConflictCount,
     postCertificationConflict: false,
     engineerCertified: false,
@@ -733,6 +870,8 @@ export function evaluateFieldSignalFusion(input: {
   projectId: string;
   signals: FieldFusionSignal[];
   roleDirectory?: Record<string, string>;
+  reversedSignalIds?: string[];
+  reversalEvents?: FusionReversalEvent[];
   scheduleTasks?: SubcontractScheduleTask[];
   explicitZoneSlips?: Array<{ zoneRef: string; slipDays: number }>;
   evaluatedAtIso?: string;
@@ -749,7 +888,13 @@ export function evaluateFieldSignalFusion(input: {
   const zones: ZoneFusionAssessment[] = Array.from(byZone.entries())
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([zoneRef, signals]) =>
-      evaluateZoneFusion({ zoneRef, signals, roleDirectory: input.roleDirectory })
+      evaluateZoneFusion({
+        zoneRef,
+        signals,
+        roleDirectory: input.roleDirectory,
+        reversedSignalIds: input.reversedSignalIds,
+        reversalEvents: input.reversalEvents,
+      })
     );
 
   const openQuestions = zones

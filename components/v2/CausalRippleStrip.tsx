@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowRight, ShieldAlert } from "lucide-react";
+import { Activity, ArrowRight, Lock, ShieldAlert } from "lucide-react";
 
 export interface LiveCausalEdge {
   edgeId: string;
@@ -13,6 +13,18 @@ export interface LiveCausalEdge {
   code: string;
   summary: string;
   financialImpactInr?: number;
+  scheduleImpactDays?: number;
+}
+
+export interface LiveRippleInterventions {
+  craneAndHeightPtwLocked: boolean;
+  craneLockoutCauses?: string[];
+  strippingPtwLocked: boolean;
+  strippingLockoutCauses?: string[];
+  deduplicatedFieldEvents?: number;
+  unresolvedFusionConflicts?: number;
+  hopsExecuted?: number;
+  cascadeSha256?: string;
 }
 
 const DOMAIN_LABEL: Record<string, string> = {
@@ -27,56 +39,207 @@ const DOMAIN_LABEL: Record<string, string> = {
   PORTFOLIO_CONTAGION: "Portfolio",
 };
 
-export function CausalRippleStrip({ edges, compact = false }: { edges?: LiveCausalEdge[]; compact?: boolean }) {
-  if (!edges || edges.length === 0) return null;
-  const visible = compact ? edges.slice(0, 3) : edges.slice(0, 8);
-  const criticalCount = edges.filter((e) => e.severity === "CRITICAL").length;
+function formatCauseCode(code: string): string {
+  return String(code || "")
+    .replace(/_/g, " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+export function CausalRippleStrip({
+  edges,
+  interventions,
+  compact = false,
+  autoFetch = false,
+  refreshKey = 0,
+}: {
+  edges?: LiveCausalEdge[];
+  interventions?: LiveRippleInterventions | null;
+  compact?: boolean;
+  autoFetch?: boolean;
+  refreshKey?: number;
+}) {
+  const [liveEdges, setLiveEdges] = useState<LiveCausalEdge[] | null>(null);
+  const [liveInterventions, setLiveInterventions] = useState<LiveRippleInterventions | null>(null);
+
+  useEffect(() => {
+    if (!autoFetch) return;
+    let active = true;
+    fetch("/api/v2/ripple-cascade", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (!active || !payload?.ok || !payload.cascade) return;
+        const c = payload.cascade;
+        if (Array.isArray(c.edges)) setLiveEdges(c.edges as LiveCausalEdge[]);
+        if (c.autoInterventions) {
+          setLiveInterventions({
+            craneAndHeightPtwLocked: Boolean(c.autoInterventions.craneAndHeightPtwLocked),
+            craneLockoutCauses: Array.isArray(c.autoInterventions.craneLockoutCauses)
+              ? c.autoInterventions.craneLockoutCauses
+              : [],
+            strippingPtwLocked: Boolean(c.autoInterventions.strippingPtwLocked),
+            strippingLockoutCauses: Array.isArray(c.autoInterventions.strippingLockoutCauses)
+              ? c.autoInterventions.strippingLockoutCauses
+              : [],
+            deduplicatedFieldEvents: Number(c.autoInterventions.deduplicatedFieldEvents || 0),
+            unresolvedFusionConflicts: Number(c.autoInterventions.unresolvedFusionConflicts || 0),
+            hopsExecuted: Number(c.hopsExecuted || 0),
+            cascadeSha256: typeof c.cascadeSha256 === "string" ? c.cascadeSha256 : undefined,
+          });
+        }
+      })
+      .catch(() => {
+        // Silent fail-open for unauthorized or offline preview states
+      });
+    return () => {
+      active = false;
+    };
+  }, [autoFetch, refreshKey]);
+
+  const effectiveEdges =
+    edges && edges.length > 0
+      ? edges
+      : liveEdges && liveEdges.length > 0
+      ? liveEdges
+      : [];
+  const effectiveInterventions = interventions ?? liveInterventions;
+
+  const craneCauses = effectiveInterventions?.craneLockoutCauses || [];
+  const strippingCauses = effectiveInterventions?.strippingLockoutCauses || [];
+  const hasLockoutBanner =
+    Boolean(effectiveInterventions?.craneAndHeightPtwLocked) ||
+    Boolean(effectiveInterventions?.strippingPtwLocked) ||
+    Number(effectiveInterventions?.unresolvedFusionConflicts || 0) > 0;
+
+  if (effectiveEdges.length === 0 && !hasLockoutBanner) return null;
+
+  const visible = compact ? effectiveEdges.slice(0, 3) : effectiveEdges.slice(0, 8);
+  const criticalCount = effectiveEdges.filter((e) => e.severity === "CRITICAL").length;
+  const hopCounts = [1, 2, 3, 4].map((h) => ({
+    hop: h,
+    count: effectiveEdges.filter((e) => e.hop === h).length,
+  }));
 
   return (
-    <section aria-label="Live 4-Hop Causal Ripple Trace" className="ql-stage-in rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-3">
+    <section
+      aria-label="Live 4-Hop Causal Ripple Trace"
+      className="ql-stage-in rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-3"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-100">
-          {criticalCount > 0 ? <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" /> : <Activity className="w-4 h-4 text-amber-400 shrink-0" />}
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-zinc-100">
+          {criticalCount > 0 || hasLockoutBanner ? (
+            <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0" />
+          ) : (
+            <Activity className="w-4 h-4 text-amber-400 shrink-0" />
+          )}
           <span>Causal Ripple Trace</span>
           <span className="px-2 py-0.5 rounded-full bg-white/[0.05] border border-white/[0.07] font-mono text-[10px] text-zinc-300 tabular-nums">
-            {edges.length} active edge{edges.length === 1 ? "" : "s"}
+            {effectiveEdges.length} active edge{effectiveEdges.length === 1 ? "" : "s"}
           </span>
+          <div className="hidden sm:flex items-center gap-1">
+            {hopCounts.map((item) => (
+              <span
+                key={item.hop}
+                className={`px-1.5 py-0.5 rounded font-mono text-[9px] tabular-nums border ${
+                  item.count > 0
+                    ? "bg-white/[0.06] text-zinc-200 border-white/[0.12]"
+                    : "bg-transparent text-zinc-500 border-white/[0.05]"
+                }`}
+              >
+                H{item.hop}:{item.count}
+              </span>
+            ))}
+          </div>
         </div>
         {compact && (
-          <Link href="/executive/war-room" className="text-[11px] font-medium text-zinc-300 hover:text-white inline-flex items-center gap-1">
+          <Link
+            href="/executive/war-room"
+            className="text-[11px] font-medium text-zinc-300 hover:text-white inline-flex items-center gap-1"
+          >
             Inspect full trace <ArrowRight className="w-3 h-3" />
           </Link>
         )}
       </div>
-      <div className={compact ? "space-y-1.5" : "grid grid-cols-1 md:grid-cols-2 gap-2"}>
-        {visible.map((edge) => {
-          const badgeTone =
-            edge.severity === "CRITICAL"
-              ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
-              : edge.severity === "HIGH"
-              ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
-              : "bg-cyan-500/15 text-cyan-300 border-cyan-500/30";
-          return (
-            <div key={edge.edgeId} className="rounded-xl bg-[#18181b]/90 border border-white/[0.07] px-3 py-2.5 flex items-start justify-between gap-3 text-xs">
-              <div className="min-w-0 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-zinc-400">
-                  <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeTone}`}>HOP {edge.hop}</span>
-                  <span className="text-zinc-300">{DOMAIN_LABEL[edge.sourceDomain] || edge.sourceDomain}</span>
-                  <span>→</span>
-                  <span className="text-zinc-200">{DOMAIN_LABEL[edge.targetDomain] || edge.targetDomain}</span>
-                  <span className="text-zinc-500">• {edge.code}</span>
+
+      {hasLockoutBanner && effectiveInterventions && (
+        <div className="flex flex-wrap items-center gap-2">
+          {effectiveInterventions.craneAndHeightPtwLocked && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono text-rose-200">
+              <Lock className="w-3 h-3 text-rose-400 shrink-0" />
+              <span>
+                Crane PTW Locked ({craneCauses.length || 1} cause{craneCauses.length === 1 ? "" : "s"}
+                {craneCauses.length > 0 ? `: ${craneCauses.map(formatCauseCode).join(" + ")}` : ""})
+              </span>
+            </span>
+          )}
+          {effectiveInterventions.strippingPtwLocked && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono text-rose-200">
+              <Lock className="w-3 h-3 text-rose-400 shrink-0" />
+              <span>
+                Stripping PTW Locked ({strippingCauses.length || 1} cause{strippingCauses.length === 1 ? "" : "s"}
+                {strippingCauses.length > 0 ? `: ${strippingCauses.map(formatCauseCode).join(" + ")}` : ""})
+              </span>
+            </span>
+          )}
+          {Number(effectiveInterventions.unresolvedFusionConflicts || 0) > 0 && (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[10px] font-mono text-amber-200 tabular-nums">
+              {effectiveInterventions.unresolvedFusionConflicts} Signal Fusion conflict
+              {effectiveInterventions.unresolvedFusionConflicts === 1 ? "" : "s"}
+            </span>
+          )}
+          {Number(effectiveInterventions.deduplicatedFieldEvents || 0) > 0 && (
+            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white/[0.04] border border-white/[0.08] text-[10px] font-mono text-zinc-300 tabular-nums">
+              {effectiveInterventions.deduplicatedFieldEvents} replay deduped
+            </span>
+          )}
+        </div>
+      )}
+
+      {visible.length > 0 && (
+        <div className={compact ? "space-y-1.5" : "grid grid-cols-1 md:grid-cols-2 gap-2"}>
+          {visible.map((edge) => {
+            const badgeTone =
+              edge.severity === "CRITICAL"
+                ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
+                : edge.severity === "HIGH"
+                ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                : "bg-cyan-500/15 text-cyan-300 border-cyan-500/30";
+            return (
+              <div
+                key={edge.edgeId}
+                className="rounded-xl bg-[#18181b]/90 border border-white/[0.07] px-3 py-2.5 flex items-start justify-between gap-3 text-xs"
+              >
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-zinc-400">
+                    <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeTone}`}>
+                      HOP {edge.hop}
+                    </span>
+                    <span className="text-zinc-300">
+                      {DOMAIN_LABEL[edge.sourceDomain] || edge.sourceDomain}
+                    </span>
+                    <span>→</span>
+                    <span className="text-zinc-200">
+                      {DOMAIN_LABEL[edge.targetDomain] || edge.targetDomain}
+                    </span>
+                    <span className="text-zinc-500">• {edge.code}</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-200 leading-snug">{edge.summary}</p>
                 </div>
-                <p className="text-[11px] text-zinc-200 leading-snug">{edge.summary}</p>
+                <div className="flex flex-col items-end gap-0.5 shrink-0 font-mono text-[11px] font-semibold tabular-nums">
+                  {typeof edge.financialImpactInr === "number" && edge.financialImpactInr > 0 && (
+                    <span className="text-zinc-100">
+                      ₹{edge.financialImpactInr.toLocaleString("en-IN")}
+                    </span>
+                  )}
+                  {typeof edge.scheduleImpactDays === "number" && edge.scheduleImpactDays > 0 && (
+                    <span className="text-amber-300 text-[10px]">+{edge.scheduleImpactDays}d</span>
+                  )}
+                </div>
               </div>
-              {typeof edge.financialImpactInr === "number" && edge.financialImpactInr > 0 && (
-                <div className="font-mono text-[11px] font-semibold text-zinc-100 shrink-0 tabular-nums">
-                  ₹{edge.financialImpactInr.toLocaleString("en-IN")}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import {
   appendProjectLedgerEntry,
+  computeEffectiveReversedEntryIds,
   loadProjectLedgerSnapshot,
   type FieldOfflineCapturePayload,
 } from "@/lib/v2/projectLedger";
@@ -92,8 +93,10 @@ function mapLedgerAndHotStreamToSignals(
     }
   }
 
+  const reversedEntryIds = computeEffectiveReversedEntryIds(ledgerEntries);
   for (const e of ledgerEntries) {
     if (e.entryType !== "FIELD_OFFLINE_CAPTURE") continue;
+    if (reversedEntryIds.has(e.entryId)) continue;
     const cap = e.payload as Partial<FieldOfflineCapturePayload>;
     if (!cap?.zoneRef) continue;
     const isCert = Boolean(cap.metrics?.engineerCertified === true || cap.metrics?.nablCubeRef || cap.metrics?.seorSignoffRef);

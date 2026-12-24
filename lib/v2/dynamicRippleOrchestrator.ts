@@ -60,6 +60,7 @@ import {
   evaluateFieldSignalFusion,
   type FieldFusionSignal,
   type FieldSignalFusionResult,
+  type FusionReversalEvent,
   type SubcontractScheduleTask,
 } from "@/lib/v2/signalFusionEngine";
 
@@ -121,6 +122,8 @@ export interface DynamicRippleCascadeInput {
   members?: PortfolioMemberRef[];
   fusionSignals?: FieldFusionSignal[];
   fusionRoleDirectory?: Record<string, string>;
+  fusionReversedSignalIds?: string[];
+  fusionReversalEvents?: FusionReversalEvent[];
   subcontractTasks?: SubcontractScheduleTask[];
   portfolioPeers?: PortfolioProjectInput[];
   simulateTamperAtSeq?: number | null;
@@ -224,6 +227,8 @@ export function evaluateDynamicRippleCascade(
           projectId,
           signals: input.fusionSignals,
           roleDirectory: input.fusionRoleDirectory,
+          reversedSignalIds: input.fusionReversedSignalIds,
+          reversalEvents: input.fusionReversalEvents,
           scheduleTasks: input.subcontractTasks,
           evaluatedAtIso,
         })

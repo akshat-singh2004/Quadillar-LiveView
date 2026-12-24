@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.6.0";
+export const PLATFORM_VERSION = "7.7.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 21,
-  phaseChecksCount: 73,
+  ciGateCount: 22,
+  phaseChecksCount: 83,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v77_reversal_fusion_shift_trace",
+    label: "Reversal-to-Fusion Reverse-Ripple, Shift Pour Isolation & Multi-Cause Trace UI",
+    status: "LIVE",
+    detail:
+      "Couples compensating ledger reversals into Signal Fusion (restoring questions & CPM slips), isolates concrete pours by IST shift boundary, and surfaces multi-cause lockout badges in War Room & Console across 22 CI gates (83 checks).",
+  },
   {
     id: "v76_deep_ripple_hardening",
     label: "Deep Causal Ripple-Wall Hardening (Replay Dedup, Cycle Trap & 1-Hop Damping)",
@@ -159,8 +166,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.6.0",
+    version: "v7.7.0",
     tag: "CURRENT • LIVE",
+    title: "Reversal-to-Fusion Reverse-Ripple, Shift Pour Isolation & Live Causal Trace Visualizer (22 Gates / 83 Checks)",
+    items: [
+      "Coupled Phase 4 compensating reversals into Signal Fusion and live /api/v2/signal-fusion + /api/v2/ripple-cascade APIs so reversing a mistaken certification immediately restores the discrepancy question, re-locks payout, and re-propagates the selective CPM slip (and reinstating unwinds cleanly).",
+      "Added IST shift-boundary & explicit shiftKey pour isolation preventing Day-1 PLC volumes from diluting or falsely corroborating Day-2 DPR claims, and upgraded CausalRippleStrip in War Room & Console with live multi-cause crane/stripping lockout badges and Hop 1-4 counters.",
+    ],
+  },
+  {
+    version: "v7.6.0",
+    tag: "STABLE • LIVE",
     title: "Deep Ripple-Wall Hardening & Phase 7 Adversarial Suite (21 Gates / 73 Checks)",
     items: [
       "Hardened Signal Fusion against out-of-order offline replay poisoning (signalId + content fingerprint dedup), added temporal superseding vs post-certification conflict invalidation, and added Kahn topological cycle detection with diamond concurrency verification.",
