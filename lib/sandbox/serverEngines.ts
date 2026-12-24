@@ -25,6 +25,12 @@ import {
 } from "@/lib/v2/projectLedger";
 import { SANDBOX_PROJECT_META } from "@/lib/sandbox/referenceProject";
 import {
+  buildHardwareProbePayload,
+  evaluateHardwareBridge,
+  HARDWARE_PROBE_CATALOG,
+  isValidHardwareProbeType,
+} from "@/lib/domain/iotTelemetryBridge";
+import {
   evaluateFieldSignalFusion,
   type FieldFusionSignal,
   type SubcontractScheduleTask,
@@ -676,8 +682,53 @@ export function buildSandboxSignalFusionResponse() {
   });
 }
 
+export function simulateSandboxHardwareProbe(probeTypeRaw: string) {
+  if (!isValidHardwareProbeType(probeTypeRaw)) {
+    return {
+      ok: false as const,
+      httpStatus: 400,
+      error: "Unsupported hardware probeType.",
+    };
+  }
+  const projectId = SANDBOX_PROJECT_META.projectId;
+  const payload = buildHardwareProbePayload(probeTypeRaw, projectId, true);
+  const category = String(payload.category || "");
+  const deviceId = String(payload.deviceId || "EDGE-SANDBOX");
+  const dataObj = (payload.data && typeof payload.data === "object" ? payload.data : {}) as Record<string, unknown>;
+  const evaluation = evaluateHardwareBridge(category, projectId, deviceId, dataObj);
+  const meta = HARDWARE_PROBE_CATALOG.find((p) => p.probeType === probeTypeRaw);
+  const httpStatus = evaluation?.interlockTripped ? 422 : 200;
+  const digest = sha256Hex(
+    JSON.stringify(canonicalizeJson({ projectId, probeType: probeTypeRaw, category, deviceId, dataObj, httpStatus }))
+  );
+  return {
+    ok: true as const,
+    sandbox: true,
+    action: "SIMULATE_PROBE" as const,
+    probeType: probeTypeRaw,
+    label: meta?.label || probeTypeRaw,
+    category,
+    deviceId,
+    httpStatus,
+    interlockTripped: Boolean(evaluation?.interlockTripped),
+    sensorFaultQuarantined: Boolean(evaluation?.sensorFaultQuarantined),
+    routingTarget: evaluation?.routingTarget || "Telemetry Ingress",
+    summary: evaluation?.summary || "Telemetry tick evaluated.",
+    metrics: evaluation?.metrics || {},
+    coldPathEscalated: Boolean(evaluation?.interlockTripped && !evaluation?.sensorFaultQuarantined),
+    probeDigestSha256: digest,
+  };
+}
+
 export function handleSandboxSignalFusionPost(data: Record<string, unknown>) {
   const action = String(data.action || "EVALUATE").trim().toUpperCase();
+  if (action === "SIMULATE_PROBE") {
+    const sim = simulateSandboxHardwareProbe(String(data.probeType || "").trim());
+    return NextResponse.json(sim, {
+      status: sim.ok ? 200 : sim.httpStatus,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
   if (action === "RESOLVE_QUESTION") {
     const questionId = String(data.questionId || "").trim();
     const zoneRef = String(data.zoneRef || "").trim().toUpperCase();

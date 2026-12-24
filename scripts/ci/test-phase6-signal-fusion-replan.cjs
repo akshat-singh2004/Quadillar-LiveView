@@ -25,8 +25,8 @@ require.extensions[".ts"] = function (mod, filename) {
   mod._compile(out.outputText, filename);
 };
 
-const { evaluateHardwareBridge, SUPPORTED_IOT_CATEGORIES, HARDWARE_PROBE_CATALOG, buildHardwareProbePayload } = require("@/lib/domain/iotTelemetryBridge");
-const { buildSandboxSignalFusionData } = require("@/lib/sandbox/serverEngines");
+const { evaluateHardwareBridge, SUPPORTED_IOT_CATEGORIES, HARDWARE_PROBE_CATALOG, buildHardwareProbePayload, verifyIotDeviceAuth } = require("@/lib/domain/iotTelemetryBridge");
+const { buildSandboxSignalFusionData, simulateSandboxHardwareProbe } = require("@/lib/sandbox/serverEngines");
 const { evaluateFieldSignalFusion } = require("@/lib/v2/signalFusionEngine");
 
 const results = [];
@@ -234,6 +234,55 @@ runCheck("P6.8", "Sandbox Signal Fusion Showcase (Zero-500 Demo) & Hoist/Power-C
   return {
     pass,
     detail: `sbxZones=${sbx.zones?.length} | openQ=${sbx.openQuestions?.length} | replan=+${sbx.replan?.projectSlipDays}d(3/5) | probes=${HARDWARE_PROBE_CATALOG.length} | routeGuard=${routeSafe}`,
+  };
+});
+
+runCheck("P6.9", "Edge Gateway HMAC Parity (Flush-Time Signing), Offline NDJSON Spool & Sandbox Probe Execution", () => {
+  const gwSrc = fs.readFileSync(path.join(ROOT, "scripts/edge/choke-point-gateway.mjs"), "utf8");
+  const hasFlushSigning =
+    gwSrc.includes("buildSignedIngressHeaders(rawBody, secret, flushNow)") &&
+    gwSrc.includes("offlineBufferedSec") &&
+    gwSrc.includes("res.status === 422");
+  const crypto = require("node:crypto");
+  const secret = "pilot-site-secret-2026";
+  const nowMs = Date.now();
+  const tsSec = Math.floor(nowMs / 1000);
+  const rawBody = JSON.stringify({
+    projectId: "mm3-cbs-ugc-03",
+    deviceId: "HOIST-NORTH-01",
+    category: "MATERIAL_HOIST_COUNTER",
+    data: { tripCount: 14, targetFloor: 9, payloadKg: 950, offlineBufferedSec: 14400 },
+  });
+  const sig = crypto.createHmac("sha256", secret).update(tsSec + "." + rawBody).digest("hex");
+  const auth = verifyIotDeviceAuth({
+    rawBody,
+    signatureHeader: "sha256=" + sig,
+    timestampHeader: String(tsSec),
+    nowMs,
+    overrideSecret: secret,
+  });
+  const nom = simulateSandboxHardwareProbe("HOIST_NOMINAL_TRIPS");
+  const over = simulateSandboxHardwareProbe("HOIST_OVERLOAD_LOCKOUT");
+  const pwr = simulateSandboxHardwareProbe("POWER_CLAMP_OVERLOAD");
+  const panelSrc = fs.readFileSync(path.join(ROOT, "components/v2/SignalFusionPanel.tsx"), "utf8");
+  const uiScopedToSandbox = panelSrc.includes("{data?.sandbox && (") && panelSrc.includes("SIMULATE_PROBE");
+  const pass = Boolean(
+    hasFlushSigning &&
+      auth.authorized &&
+      auth.authScheme === "hmac_sha256" &&
+      nom.ok &&
+      nom.httpStatus === 200 &&
+      !nom.coldPathEscalated &&
+      over.ok &&
+      over.httpStatus === 422 &&
+      over.coldPathEscalated &&
+      pwr.ok &&
+      pwr.httpStatus === 422 &&
+      uiScopedToSandbox
+  );
+  return {
+    pass,
+    detail: "hmacParity=" + auth.authorized + " | flushTimeSigning=" + hasFlushSigning + " | hoistNom=200 | hoistOver=422(coldPath) | pwrOver=422 | sandboxOnlyUI=" + uiScopedToSandbox,
   };
 });
 

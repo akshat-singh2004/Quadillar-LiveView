@@ -19,8 +19,29 @@ import type {
   ZoneFusionAssessment,
 } from "@/lib/v2/signalFusionEngine";
 
+interface SandboxProbeResult {
+  probeType: string;
+  label: string;
+  category: string;
+  deviceId: string;
+  httpStatus: number;
+  interlockTripped: boolean;
+  coldPathEscalated: boolean;
+  routingTarget: string;
+  summary: string;
+  probeDigestSha256: string;
+}
+
+const SANDBOX_QUICK_PROBES = [
+  { probeType: "HOIST_NOMINAL_TRIPS", label: "Hoist Nominal (14 Trips)", severity: "NOMINAL" as const },
+  { probeType: "HOIST_OVERLOAD_LOCKOUT", label: "Hoist Overload (2,100 kg)", severity: "CRITICAL" as const },
+  { probeType: "POWER_CLAMP_OVERLOAD", label: "Mixer Clamp Overload (82A)", severity: "CRITICAL" as const },
+  { probeType: "CRANE_GUST_22MS", label: "Crane Cyclone Gust (22.5 m/s)", severity: "CRITICAL" as const },
+];
+
 interface SignalFusionResponse {
   ok: boolean;
+  sandbox?: boolean;
   projectId?: string;
   signalCount?: number;
   evaluatedAtIso?: string;
@@ -75,6 +96,8 @@ export function SignalFusionPanel({
 
   const [activeQId, setActiveQId] = useState<string | null>(null);
   const [sandboxResolvedIds, setSandboxResolvedIds] = useState<string[]>([]);
+  const [probeBusy, setProbeBusy] = useState<string | null>(null);
+  const [probeResult, setProbeResult] = useState<SandboxProbeResult | null>(null);
   const [answerText, setAnswerText] = useState<string>("");
   const [evidenceRef, setEvidenceRef] = useState<string>("");
   const [nablRef, setNablRef] = useState<string>("");
@@ -158,6 +181,23 @@ export function SignalFusionPanel({
     }
   };
 
+  const fireSandboxProbe = async (probeType: string) => {
+    setProbeBusy(probeType);
+    try {
+      const res = await fetch("/api/v2/signal-fusion", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "SIMULATE_PROBE", probeType }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && json.ok) {
+        setProbeResult(json as SandboxProbeResult);
+      }
+    } finally {
+      setProbeBusy(null);
+    }
+  };
+
   const zones = data?.zones || [];
   const openQuestions = (data?.openQuestions || []).filter((q) => !sandboxResolvedIds.includes(q.questionId));
   const affected = data?.replan?.affectedSubcontracts || [];
@@ -221,6 +261,63 @@ export function SignalFusionPanel({
             <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
           )}
           <span>{submitFeedback.text}</span>
+        </div>
+      )}
+
+      {/* 0. Sandbox Choke-Point Hardware Probe Deck (Rendered Strictly in Sandbox Demo) */}
+      {data?.sandbox && (
+        <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-mono uppercase tracking-wider text-zinc-300">
+              Sandbox Choke-Point Hardware Probes (Hot-Path vs. Cold-Path Interlocks)
+            </span>
+            <span className="text-[10px] font-mono text-zinc-500">
+              Evaluates live evaluateHardwareBridge() • Zero prod DB writes
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {SANDBOX_QUICK_PROBES.map((p) => (
+              <button
+                key={p.probeType}
+                type="button"
+                disabled={probeBusy !== null}
+                onClick={() => void fireSandboxProbe(p.probeType)}
+                className={
+                  "rounded-lg border px-3 py-1.5 text-[11px] font-mono transition cursor-pointer disabled:opacity-50 " +
+                  (p.severity === "CRITICAL"
+                    ? "border-rose-500/35 bg-rose-500/10 text-rose-200 hover:bg-rose-500/20"
+                    : "border-emerald-500/35 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20")
+                }
+              >
+                {probeBusy === p.probeType ? "Firing…" : p.label}
+              </button>
+            ))}
+          </div>
+          {probeResult && (
+            <div
+              className={
+                "rounded-lg border px-3 py-2.5 text-xs space-y-1 " +
+                (probeResult.interlockTripped
+                  ? "border-rose-500/35 bg-rose-500/10 text-rose-100"
+                  : "border-emerald-500/35 bg-emerald-500/10 text-emerald-100")
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[10px]">
+                <span>
+                  HTTP {probeResult.httpStatus} • {probeResult.category} • {probeResult.deviceId}
+                </span>
+                <span>
+                  {probeResult.coldPathEscalated
+                    ? "COLD-PATH LEDGER INTERLOCK ESCALATED"
+                    : "HOT-PATH TELEMETRY ONLY (ZERO LEDGER BLOAT)"}
+                </span>
+              </div>
+              <div className="text-xs leading-snug">{probeResult.summary}</div>
+              <div className="font-mono text-[10px] text-zinc-400">
+                Target: {probeResult.routingTarget} • SHA-256: {probeResult.probeDigestSha256.slice(0, 16)}…
+              </div>
+            </div>
+          )}
         </div>
       )}
 

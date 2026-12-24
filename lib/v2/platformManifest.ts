@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.3.0";
+export const PLATFORM_VERSION = "7.4.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
   ciGateCount: 16,
-  phaseChecksCount: 61,
+  phaseChecksCount: 62,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v74_edge_gateway_and_probes",
+    label: "Offline-Buffered HMAC Choke-Point Edge Gateway & Sandbox Probe Deck",
+    status: "LIVE",
+    detail:
+      "Crash-safe NDJSON spooler with flush-time HMAC-SHA256 signing (survives basement drops past 300s replay guard) + live sandbox probe triggers.",
+  },
   {
     id: "v73_sandbox_fusion_probes",
     label: "Sandbox Signal-Fusion Showcase & Hoist/Power-Clamp Hardware Probes",
@@ -138,8 +145,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.3.0",
+    version: "v7.4.0",
     tag: "CURRENT • LIVE",
+    title: "Offline-Buffered HMAC Choke-Point Edge Gateway & Live Sandbox Probe Deck",
+    items: [
+      "Built zero-dependency scripts/edge/choke-point-gateway.mjs with local NDJSON disk spooling and flush-time HMAC-SHA256 signing so multi-hour site connectivity drops never trip the 300s anti-replay guard on reconnect.",
+      "Mounted interactive sandbox-only Choke-Point Hardware Probes (Hoist Nominal, Hoist Overload, Mixer Power Clamp Overload, Crane Cyclone Gust) inside SignalFusionPanel using live evaluateHardwareBridge() evaluation.",
+    ],
+  },
+  {
+    version: "v7.3.0",
+    tag: "STABLE • LIVE",
     title: "Sandbox Signal-Fusion Engine Fix & Choke-Point Hardware Probe Presets",
     items: [
       "Fixed HTTP 500 on demo.quadillarcontech.me /api/v2/signal-fusion by routing sandbox mode to a deterministic 5-zone Signal Fusion & selective CPM re-plan engine (zero prod DB writes; prod remains fail-closed 401).",
@@ -219,10 +235,10 @@ export const ACTIVE_ROADMAP_ITEMS: RoadmapWire[] = [
   },
   {
     phase: "EDGE TELEMETRY • HARDWARE BRIDGE",
-    status: "PLANNED",
-    title: "On-Site MQTT Edge Gateway to /api/telemetry/ingress Bridge",
+    status: "IN PROGRESS",
+    title: "Field Deployment of Offline-Buffered Choke-Point Edge Gateway (Raspberry Pi / Site Box)",
     detail:
-      "Deploy a lightweight site gateway (Modbus/RS-485/LoRaWAN -> HMAC-signed HTTPS) for continuous weighbridge, anemometer, and batching plant PLC streams without saturating the SHA-256 governance ledger.",
+      "Software collector (scripts/edge/choke-point-gateway.mjs) is live with crash-safe NDJSON spooling and flush-time HMAC signing; next step is pairing with physical hoist/CT-clamp Modbus adapters on a pilot floor.",
   },
   {
     phase: "DB OPS • PRODUCTION ROLLOUT",
