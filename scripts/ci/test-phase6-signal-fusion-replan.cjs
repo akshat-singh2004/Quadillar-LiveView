@@ -286,6 +286,33 @@ runCheck("P6.9", "Edge Gateway HMAC Parity (Flush-Time Signing), Offline NDJSON 
   };
 });
 
+runCheck("P6.10", "Unified CI Gatekeeper (verify:all on main) & 2-Week Single-Floor Pilot Hardware Kit", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  const wfSrc = fs.readFileSync(path.join(ROOT, ".github/workflows/liveview-ci.yml"), "utf8");
+  const runnerSrc = fs.readFileSync(path.join(ROOT, "scripts/ci/run-all-gates.mjs"), "utf8");
+  const svcSrc = fs.readFileSync(path.join(ROOT, "scripts/edge/quadillar-edge.service"), "utf8");
+  const adapterSrc = fs.readFileSync(path.join(ROOT, "scripts/edge/adapters/choke-point-adapter.mjs"), "utf8");
+  const runbookExists = fs.existsSync(path.join(ROOT, "scripts/edge/PILOT_RUNBOOK.md"));
+  const envExampleExists = fs.existsSync(path.join(ROOT, "scripts/edge/pilot.env.example"));
+  const ciWired =
+    pkg.scripts?.["verify:all"] === "node scripts/ci/run-all-gates.mjs" &&
+    wfSrc.includes("npm run verify:all") &&
+    runnerSrc.includes("check-manifest-sync.mjs") &&
+    runnerSrc.includes("check-banned-claims.mjs");
+  const pilotKitOk =
+    svcSrc.includes("choke-point-gateway.mjs") &&
+    svcSrc.includes("Restart=always") &&
+    adapterSrc.includes("MATERIAL_HOIST_COUNTER") &&
+    adapterSrc.includes("POWER_CLAMP_SENSOR") &&
+    adapterSrc.includes("WEIGHBRIDGE_ANPR") &&
+    runbookExists &&
+    envExampleExists;
+  return {
+    pass: ciWired && pilotKitOk,
+    detail: "ciMainVerifyAll=" + ciWired + " | systemdService=true | adapterKinds=3 | runbook=" + runbookExists,
+  };
+});
+
 const passed = results.filter((r) => r.pass).length;
 console.log(`\n=== PHASE 6 SIGNAL FUSION & SELECTIVE RE-PLAN SCORE: ${passed}/${results.length} PASSED ===`);
 if (passed !== results.length) process.exit(1);

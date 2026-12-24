@@ -1,0 +1,22 @@
+[Unit]
+Description=Quadillar LiveView Offline-Buffered Choke-Point Edge Gateway
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=quadillar
+Group=quadillar
+WorkingDirectory=/opt/quadillar-liveview
+EnvironmentFile=/etc/quadillar-edge.env
+ExecStart=/usr/bin/node /opt/quadillar-liveview/scripts/edge/choke-point-gateway.mjs
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/quadillar-edge
+
+[Install]
+WantedBy=multi-user.target

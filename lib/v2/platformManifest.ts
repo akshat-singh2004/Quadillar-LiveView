@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.4.0";
+export const PLATFORM_VERSION = "7.5.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 16,
-  phaseChecksCount: 62,
+  ciGateCount: 20,
+  phaseChecksCount: 63,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v75_unified_ci_and_pilot_kit",
+    label: "Automated 20-Gate Main-Branch CI & Single-Floor Pilot Hardware Kit",
+    status: "LIVE",
+    detail:
+      "GitHub Actions enforces npm run verify:all (tsc + 63 adversarial checks + guardrails) on every main push/PR; ships systemd edge service, sensor adapter & field runbook.",
+  },
   {
     id: "v74_edge_gateway_and_probes",
     label: "Offline-Buffered HMAC Choke-Point Edge Gateway & Sandbox Probe Deck",
@@ -145,8 +152,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.4.0",
+    version: "v7.5.0",
     tag: "CURRENT • LIVE",
+    title: "Automated 20-Gate Main-Branch CI & 2-Week Single-Floor Pilot Hardware Kit",
+    items: [
+      "Unified all 20 verification gates (tsc, Phases 1-6, scale/billing parity, edge outage spooling, ghost-data, banned-claims, and manifest-sync) into npm run verify:all and wired it into .github/workflows/liveview-ci.yml on main.",
+      "Added scripts/edge/adapters/choke-point-adapter.mjs (hoist/CT-clamp/weighbridge normalizer), quadillar-edge.service (systemd unit), pilot.env.example, and PILOT_RUNBOOK.md for single-floor field deployment.",
+    ],
+  },
+  {
+    version: "v7.4.0",
+    tag: "STABLE • LIVE",
     title: "Offline-Buffered HMAC Choke-Point Edge Gateway & Live Sandbox Probe Deck",
     items: [
       "Built zero-dependency scripts/edge/choke-point-gateway.mjs with local NDJSON disk spooling and flush-time HMAC-SHA256 signing so multi-hour site connectivity drops never trip the 300s anti-replay guard on reconnect.",

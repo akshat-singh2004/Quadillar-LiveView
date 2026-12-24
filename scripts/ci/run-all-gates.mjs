@@ -1,0 +1,88 @@
+#!/usr/bin/env node
+/**
+ * Quadillar LiveView — Canonical Verification Gatekeeper (v7.5.0)
+ * Executes TypeScript compilation, Edge Gateway resilience test,
+ * Phases 1-6 adversarial suites, scale/billing/security suites,
+ * and static UI/ghost-data/banned-claims/manifest-sync guardrails.
+ */
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+const nodeCmd = process.execPath;
+const tscBin = path.resolve("node_modules/typescript/bin/tsc");
+
+const GATES = [
+  { id: "G01", label: "TypeScript Zero-Error Compile", cmd: nodeCmd, args: [tscBin, "--noEmit"] },
+  { id: "G02", label: "Phase 1: Hostile Ingestion & Parsers", cmd: nodeCmd, args: ["scripts/ci/test-phase1-ugc03-hostile-ingestion.cjs"] },
+  { id: "G03", label: "Phase 2A: Auth, Espionage & Whole-Language Ingress", cmd: nodeCmd, args: ["scripts/ci/test-phase2a-ugc03-auth-espionage-rfi.cjs"] },
+  { id: "G04", label: "Phase 2B: 4-Hop Multi-Domain Ripple Storm", cmd: nodeCmd, args: ["scripts/ci/test-phase2b-ugc03-ripple-storm.cjs"] },
+  { id: "G05", label: "Phase 3: Remediation, BSA-63 ZIP & Handover", cmd: nodeCmd, args: ["scripts/ci/test-phase3-ugc03-remediation-handover.cjs"] },
+  { id: "G06", label: "Phase 4: Compensating Reversals & Maker-Checker", cmd: nodeCmd, args: ["scripts/ci/test-phase4-reversal-reverse-ripple.cjs"] },
+  { id: "G07", label: "Phase 5: Realtime Live Push & O(1) Ledger RPC", cmd: nodeCmd, args: ["scripts/ci/test-phase5-realtime-o1-ledger.cjs"] },
+  { id: "G08", label: "Phase 6: Signal Fusion, Edge Gateway & Pilot Kit", cmd: nodeCmd, args: ["scripts/ci/test-phase6-signal-fusion-replan.cjs"] },
+  { id: "G09", label: "Edge Gateway Pilot Shift Simulation", cmd: nodeCmd, args: ["scripts/edge/choke-point-gateway.mjs", "--pilot-sim", "--allow-demo-key"] },
+  { id: "G10", label: "Edge Choke-Point Adapter Dry-Run", cmd: nodeCmd, args: ["scripts/edge/adapters/choke-point-adapter.mjs", "--dry-run"] },
+  { id: "G11", label: "v5.9.6 Multi-Project Contagion & Ripple", cmd: nodeCmd, args: ["scripts/ci/test-v596-multi-project-ripple.mjs"] },
+  { id: "G12", label: "v5.9.5 10x Scale & DEFLATE BSA-63", cmd: nodeCmd, args: ["scripts/ci/test-v595-10x-scale.mjs"] },
+  { id: "G13", label: "v5.9.0 Reconciliation Grid Stress", cmd: nodeCmd, args: ["scripts/ci/test-v590-reconciliation-grid.mjs"] },
+  { id: "G14", label: "v5.9.3 Tier-1 RA Bill & Tally XML Parity", cmd: nodeCmd, args: ["scripts/ci/test-v592-ra-bill-backtest.mjs"] },
+  { id: "G15", label: "v5.7.0 RLS Immutability & Route Auth", cmd: nodeCmd, args: ["scripts/ci/test-v570-swarm-security.mjs"] },
+  { id: "G16", label: "UI-Trails Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-ui-trails.mjs"] },
+  { id: "G17", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
+  { id: "G18", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
+  { id: "G19", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
+];
+
+const startedAt = Date.now();
+console.log(`\n=== QUADILLAR LIVEVIEW UNIFIED VERIFICATION GATE (${GATES.length} GATES) ===`);
+
+for (const g of GATES) {
+  const t0 = Date.now();
+  const res = spawnSync(g.cmd, g.args, {
+    stdio: "inherit",
+    env: process.env,
+  });
+  const ms = Date.now() - t0;
+  if (res.status !== 0) {
+    console.error(`\n[FAIL] ${g.id} :: ${g.label} (exit=${res.status}, ${ms}ms)`);
+    process.exit(res.status || 1);
+  }
+  console.log(`[GATE PASS] ${g.id} :: ${g.label} (${ms}ms)`);
+}
+
+// Built-in Edge Gateway disk-spool outage survival test (503 retain -> 200+422 drain)
+const { appendToSpool, createSpoolRecord, flushSpoolOnce, readSpool } = await import(
+  "../edge/choke-point-gateway.mjs"
+);
+const spool = path.join(os.tmpdir(), `qdl-ci-spool-${Date.now()}.ndjson`);
+try {
+  appendToSpool(spool, createSpoolRecord({ deviceId: "HOIST-01", category: "MATERIAL_HOIST_COUNTER", data: { tripCount: 4, payloadKg: 900 } }, "ci-pilot"));
+  appendToSpool(spool, createSpoolRecord({ deviceId: "HOIST-01", category: "MATERIAL_HOIST_COUNTER", data: { tripCount: 1, payloadKg: 2100 } }, "ci-pilot"));
+  const outage = await flushSpoolOnce({
+    spoolPath: spool,
+    targetUrl: "https://example.invalid",
+    secret: "ci-secret",
+    fetchImpl: async () => ({ status: 503 }),
+  });
+  if (outage.retained !== 2 || readSpool(spool).length !== 2) {
+    throw new Error("Edge spool failed to retain frames during simulated 503 outage.");
+  }
+  let n = 0;
+  const drain = await flushSpoolOnce({
+    spoolPath: spool,
+    targetUrl: "https://example.invalid",
+    secret: "ci-secret",
+    fetchImpl: async () => ({ status: ++n === 1 ? 200 : 422 }),
+  });
+  if (drain.delivered !== 2 || drain.interlocks !== 1 || drain.retained !== 0) {
+    throw new Error(`Edge spool failed clean drain on reconnect: ${JSON.stringify(drain)}`);
+  }
+  console.log(`[GATE PASS] G20 :: Edge Spool Outage Survival & Reconnect Drain (503->2 retained, 200+422->0 retained)`);
+} finally {
+  fs.rmSync(spool, { force: true });
+}
+
+const totalSec = ((Date.now() - startedAt) / 1000).toFixed(1);
+console.log(`\n=== ALL ${GATES.length + 1}/${GATES.length + 1} VERIFICATION GATES PASSED IN ${totalSec}s ===\n`);

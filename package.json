@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "verify:all": "node scripts/ci/run-all-gates.mjs",
+    "edge:gateway": "node scripts/edge/choke-point-gateway.mjs",
+    "edge:sim": "node scripts/edge/choke-point-gateway.mjs --pilot-sim --allow-demo-key",
+    "edge:adapter:dry": "node scripts/edge/adapters/choke-point-adapter.mjs --dry-run"
   },
   "dependencies": {
     "@google-cloud/storage": "^9.0.0",

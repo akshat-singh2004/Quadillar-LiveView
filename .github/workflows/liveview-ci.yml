@@ -14,7 +14,7 @@ on:
 
 jobs:
   typecheck:
-    name: TypeScript Zero-Error Gate
+    name: Full Deterministic Verification Gate (tsc + 20 Suites)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -23,8 +23,7 @@ jobs:
           node-version: "22"
           cache: "npm"
       - run: npm ci
-      - run: npx tsc --noEmit
-
+      - run: npm run verify:all
   live_kpi_regression:
     name: Live Production Comparative KPI Audit (v4.1-v4.6)
     runs-on: ubuntu-latest
