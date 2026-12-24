@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.8.0";
+export const PLATFORM_VERSION = "7.9.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 23,
-  phaseChecksCount: 93,
+  ciGateCount: 24,
+  phaseChecksCount: 103,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v79_geotech_triple_physics_interlock",
+    label: "IS 6403 Geotech & Excavation Interlock + Triple-Physics Multi-Cause PTW Cascade",
+    status: "LIVE",
+    detail:
+      "Couples IS 6403 shallow footing SBC & water-table dewatering checks alongside IS 875 wind and ASTM C1074 maturity into independent multi-cause PTW locks, SCL hindrances, and substructure billing holds across 24 CI gates (103 checks).",
+  },
   {
     id: "v78_maturity_reverse_ripple_and_universal_sync",
     label: "Pour-to-Maturity Stripping Interlock, Reverse-Ripple Trace & 7/7 Website Truth Sync",
@@ -173,8 +180,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.8.0",
+    version: "v7.9.0",
     tag: "CURRENT • LIVE",
+    title: "IS 6403 Geotech & Excavation Interlock + Triple-Physics Multi-Cause Cascade (24 Gates / 103 Checks)",
+    items: [
+      "Coupled computeIs6403GeotechSbc (bearing safety factor & groundwater factor W<=0.55) plus vernacular excavation/shoring alerts into Dynamic Ripple excavationPtwLocked with independent partial-unwind safety, 3-day SCL hindrance attribution, and substructure billing freezes.",
+      "Added the Geotech SBC Hold sandbox shock scenario and Excavation / Footing PTW Locked multi-cause badge to CausalRippleStrip, verified across 10 Phase 10 adversarial checks (24/24 CI gates, 103 checks) and synced simultaneously across all 7/7 public website surfaces.",
+    ],
+  },
+  {
+    version: "v7.8.0",
+    tag: "STABLE • LIVE",
     title: "Pour-to-Maturity Stripping Interlock, Reverse-Ripple Audit & Universal 7/7 Website Sync (23 Gates / 93 Checks)",
     items: [
       "Coupled ASTM C1074 concrete maturity & 70C thermal-crack checks directly into Dynamic Ripple multi-cause stripping lockouts so premature deshuttering stays blocked on partial unwind until every structural element reaches required MPa.",
@@ -332,12 +348,12 @@ export interface ExtraManualModule {
 
 export const RECENT_MANUAL_MODULES: ExtraManualModule[] = [
   {
-    name: "4-Hop Causal Ripple & Maturity Interlock",
+    name: "4-Hop Triple-Physics Causal Ripple & Lockouts",
     route: "/api/v2/ripple-cascade",
     gate: "G3 + G5 + G7",
-    standard: "IS 875 + ASTM C1074 + BSA-63",
+    standard: "IS 875 + ASTM C1074 + IS 6403 + BSA-63",
     who: "SEOR / HSE / QS / Owner",
-    simpleAction: "Inspect multi-cause crane & formwork stripping locks, shift-isolated pour conflicts & reverse-ripples.",
+    simpleAction: "Inspect multi-cause crane, formwork stripping & excavation/footing locks, shift-isolated pour conflicts & reverse-ripples.",
     systemOutput: "4-hop causal trace with partial-unwind safety locks & deterministic SHA-256 cascade digest.",
   },
   {

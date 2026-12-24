@@ -22,6 +22,9 @@ export interface LiveRippleInterventions {
   strippingPtwLocked: boolean;
   strippingLockoutCauses?: string[];
   maturityHoldCount?: number;
+  excavationPtwLocked?: boolean;
+  excavationLockoutCauses?: string[];
+  geotechHoldCount?: number;
   deduplicatedFieldEvents?: number;
   unresolvedFusionConflicts?: number;
   reverseRippleEdgesCount?: number;
@@ -33,12 +36,14 @@ type SandboxScenarioKey =
   | "MULTI_CAUSE_CYCLONE"
   | "DAY2_SHORT_POUR_THEFT"
   | "SEOR_CERT_REVERSAL"
+  | "GEOTECH_BEARING_HOLD"
   | "POST_REMEDIATION_CLEAR";
 
 const SANDBOX_SCENARIOS: Array<{ id: SandboxScenarioKey; label: string }> = [
   { id: "MULTI_CAUSE_CYCLONE", label: "Cyclone + Maturity" },
   { id: "DAY2_SHORT_POUR_THEFT", label: "Day-2 Short Pour" },
   { id: "SEOR_CERT_REVERSAL", label: "SEOR Cert Reversal" },
+  { id: "GEOTECH_BEARING_HOLD", label: "Geotech SBC Hold" },
   { id: "POST_REMEDIATION_CLEAR", label: "All Clear" },
 ];
 
@@ -107,6 +112,11 @@ export function CausalRippleStrip({
               ? c.autoInterventions.strippingLockoutCauses
               : [],
             maturityHoldCount: Number(c.autoInterventions.maturityHoldCount || 0),
+            excavationPtwLocked: Boolean(c.autoInterventions.excavationPtwLocked),
+            excavationLockoutCauses: Array.isArray(c.autoInterventions.excavationLockoutCauses)
+              ? c.autoInterventions.excavationLockoutCauses
+              : [],
+            geotechHoldCount: Number(c.autoInterventions.geotechHoldCount || 0),
             deduplicatedFieldEvents: Number(c.autoInterventions.deduplicatedFieldEvents || 0),
             unresolvedFusionConflicts: Number(c.autoInterventions.unresolvedFusionConflicts || 0),
             reverseRippleEdgesCount: Number(c.autoInterventions.reverseRippleEdgesCount || 0),
@@ -138,9 +148,11 @@ export function CausalRippleStrip({
 
   const craneCauses = effectiveInterventions?.craneLockoutCauses || [];
   const strippingCauses = effectiveInterventions?.strippingLockoutCauses || [];
+  const excavationCauses = effectiveInterventions?.excavationLockoutCauses || [];
   const hasLockoutBanner =
     Boolean(effectiveInterventions?.craneAndHeightPtwLocked) ||
     Boolean(effectiveInterventions?.strippingPtwLocked) ||
+    Boolean(effectiveInterventions?.excavationPtwLocked) ||
     Number(effectiveInterventions?.unresolvedFusionConflicts || 0) > 0 ||
     Number(effectiveInterventions?.reverseRippleEdgesCount || 0) > 0;
 
@@ -242,6 +254,15 @@ export function CausalRippleStrip({
               </span>
             </span>
           )}
+          {effectiveInterventions.excavationPtwLocked && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono text-rose-200">
+              <Lock className="w-3 h-3 text-rose-400 shrink-0" />
+              <span>
+                Excavation / Footing PTW Locked ({excavationCauses.length || 1} cause{excavationCauses.length === 1 ? "" : "s"}
+                {excavationCauses.length > 0 ? `: ${excavationCauses.map(formatCauseCode).join(" + ")}` : ""})
+              </span>
+            </span>
+          )}
           {Number(effectiveInterventions.reverseRippleEdgesCount || 0) > 0 && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-violet-500/15 border border-violet-500/30 text-[10px] font-mono text-violet-200 tabular-nums">
               <RotateCcw className="w-3 h-3 text-violet-300 shrink-0" />
@@ -268,7 +289,7 @@ export function CausalRippleStrip({
       {visible.length === 0 && isSandboxTrace && (
         <div className="rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3 py-2 text-[11px] font-mono text-emerald-200 flex items-center gap-2">
           <Activity className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-          <span>Zero active causal locks — wind nominal, ASTM C1074 maturity cleared, SEOR+NABL certified.</span>
+          <span>Zero active causal locks — IS 875 wind nominal, ASTM C1074 maturity & IS 6403 geotech SBC cleared, SEOR+NABL certified.</span>
         </div>
       )}
 

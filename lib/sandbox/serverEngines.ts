@@ -808,12 +808,14 @@ export type SandboxRippleScenario =
   | "MULTI_CAUSE_CYCLONE"
   | "DAY2_SHORT_POUR_THEFT"
   | "SEOR_CERT_REVERSAL"
+  | "GEOTECH_BEARING_HOLD"
   | "POST_REMEDIATION_CLEAR";
 
 export function normalizeSandboxRippleScenario(raw?: string | null): SandboxRippleScenario {
   const s = String(raw || "").trim().toUpperCase();
   if (s === "DAY2_SHORT_POUR_THEFT") return "DAY2_SHORT_POUR_THEFT";
   if (s === "SEOR_CERT_REVERSAL") return "SEOR_CERT_REVERSAL";
+  if (s === "GEOTECH_BEARING_HOLD") return "GEOTECH_BEARING_HOLD";
   if (s === "POST_REMEDIATION_CLEAR") return "POST_REMEDIATION_CLEAR";
   return "MULTI_CAUSE_CYCLONE";
 }
@@ -998,6 +1000,45 @@ export function buildSandboxRippleCascadeData(
     });
   }
 
+  if (scenario === "GEOTECH_BEARING_HOLD") {
+    return evaluateDynamicRippleCascade({
+      projectId,
+      projectName: SANDBOX_PROJECT_META.name,
+      scaleTier: SANDBOX_PROJECT_META.scaleTier,
+      contractValueInr: SANDBOX_PROJECT_META.contractValueInr,
+      originalDurationDays: 365,
+      actualOrForecastDurationDays: 368,
+      shiftDay: 146,
+      geotechInputs: [
+        {
+          footingRef: "HQ-RAFT-F1",
+          footingShape: "SQUARE",
+          widthM: 2.0,
+          depthM: 1.5,
+          cohesionKpa: 12,
+          frictionAngleDeg: 22,
+          unitWeightKnM3: 18,
+          waterTableDepthM: 1.1,
+          factorOfSafety: 2.5,
+          appliedColumnLoadKn: 1650,
+        },
+        {
+          footingRef: "HQ-FOOTING-F2",
+          footingShape: "SQUARE",
+          widthM: 2.8,
+          depthM: 1.8,
+          cohesionKpa: 20,
+          frictionAngleDeg: 28,
+          unitWeightKnM3: 18.5,
+          waterTableDepthM: 7.5,
+          factorOfSafety: 2.5,
+          appliedColumnLoadKn: 800,
+        },
+      ],
+      fusionRoleDirectory,
+    });
+  }
+
   if (scenario === "POST_REMEDIATION_CLEAR") {
     return evaluateDynamicRippleCascade({
       projectId,
@@ -1017,6 +1058,20 @@ export function buildSandboxRippleCascadeData(
           elementRef: "HQ-PODIUM-SLAB-04",
           targetGradeMpa: 50,
           intervals: [{ tempC: 32, durationHours: 168 }],
+        },
+      ],
+      geotechInputs: [
+        {
+          footingRef: "HQ-RAFT-F1",
+          footingShape: "SQUARE",
+          widthM: 3.2,
+          depthM: 2.0,
+          cohesionKpa: 22,
+          frictionAngleDeg: 30,
+          unitWeightKnM3: 19,
+          waterTableDepthM: 8.5,
+          factorOfSafety: 2.5,
+          appliedColumnLoadKn: 950,
         },
       ],
       fusionSignals: [

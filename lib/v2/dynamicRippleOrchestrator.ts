@@ -27,9 +27,12 @@ import {
 } from "@/lib/v2/cpwdBillingEngine";
 import {
   computeAstmC1074Maturity,
+  computeIs6403GeotechSbc,
   computeIs875WindCrane,
   type ConcreteMaturityInput,
   type ConcreteMaturityResult,
+  type GeotechSbcInput,
+  type GeotechSbcResult,
   type WindCraneInput,
   type WindCraneResult,
 } from "@/lib/v2/sitePhysicsEngine";
@@ -113,6 +116,7 @@ export interface DynamicRippleCascadeInput {
   fieldMessages?: DynamicFieldEventInput[];
   windInput?: WindCraneInput;
   maturityInputs?: ConcreteMaturityInput[];
+  geotechInputs?: GeotechSbcInput[];
   molecularInput?: MolecularInput;
   reconciliationShards?: ReconciliationShardInput;
   clause42Items?: Clause42ItemInput[];
@@ -146,6 +150,9 @@ export interface DynamicRippleCascadeResult {
     strippingPtwLocked: boolean;
     strippingLockoutCauses: string[];
     maturityHoldCount: number;
+    excavationPtwLocked: boolean;
+    excavationLockoutCauses: string[];
+    geotechHoldCount: number;
     deduplicatedFieldEvents: number;
     unresolvedFusionConflicts: number;
     reverseRippleEdgesCount: number;
@@ -160,6 +167,7 @@ export interface DynamicRippleCascadeResult {
     parsedFieldUpdates: ParsedVernacularFieldUpdate[];
     wind: WindCraneResult | null;
     maturityResults: ConcreteMaturityResult[];
+    geotechResults: GeotechSbcResult[];
     molecular: GovernorSnapshot | null;
     reconciliation: ReconciliationGridReport | null;
     clause42: Clause42ReconciliationResult | null;
@@ -249,6 +257,10 @@ export function evaluateDynamicRippleCascade(
     .filter((m) => m && Array.isArray(m.intervals) && m.intervals.length > 0)
     .map((m) => computeAstmC1074Maturity(m));
 
+  const geotechResults: GeotechSbcResult[] = (input.geotechInputs || [])
+    .filter((g) => g && Number(g.widthM) > 0)
+    .map((g) => computeIs6403GeotechSbc(g));
+
   const molecular: GovernorSnapshot | null = input.molecularInput
     ? evaluateMolecularGovernor(input.molecularInput)
     : null;
@@ -277,6 +289,7 @@ export function evaluateDynamicRippleCascade(
   // =========================================================================
   const craneLockoutCauseSet = new Set<string>();
   const strippingLockoutCauseSet = new Set<string>();
+  const excavationLockoutCauseSet = new Set<string>();
   const synthesizedHindrances: HindranceEventInput[] = [];
   const bcfTopics: BcfTopicInput[] = [];
 
@@ -404,6 +417,88 @@ export function evaluateDynamicRippleCascade(
       code: "IS456_DESHUTTERING_PTW_LOCK",
       summary: `Concrete maturity / cube failure blocked formwork stripping PTW (${strippingLockoutCauses.join(", ")}).`,
     });
+  }
+
+  // 2B-bis. IS 6403 Geotech Bearing Capacity & Water-Table Excavation Interlock
+  let geotechHoldCount = 0;
+  for (const geo of geotechResults) {
+    const footingTag = String(geo.footingRef || "FOOTING")
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, "_");
+    if (geo.gateVerdict === "BEARING_FAILURE_HOLD") {
+      geotechHoldCount += 1;
+      excavationLockoutCauseSet.add(`IS6403_BEARING_FAILURE_${footingTag}`);
+      addEdge({
+        hop: 1,
+        sourceDomain: "SAFETY_PHYSICS",
+        targetDomain: "SAFETY_PHYSICS",
+        severity: "CRITICAL",
+        code: "IS6403_FOOTING_BEARING_FAILURE_HOLD",
+        summary: `${geo.footingRef} applied pressure ${geo.appliedPressureKpa} kPa exceeds gross safe bearing capacity ${geo.grossSafeKpa} kPa (utilization ${geo.utilizationPct}%, FoS ${geo.actualSafetyFactor}) — excavation & footing pour locked.`,
+      });
+    }
+    if (geo.factors.waterTableFactorW <= 0.55) {
+      excavationLockoutCauseSet.add(`IS6403_WATER_TABLE_DEWATERING_${footingTag}`);
+      addEdge({
+        hop: 1,
+        sourceDomain: "SAFETY_PHYSICS",
+        targetDomain: "SAFETY_PHYSICS",
+        severity: "HIGH",
+        code: "IS6403_HIGH_WATER_TABLE_DEWATERING_LOCK",
+        summary: `${geo.footingRef} groundwater factor W=${geo.factors.waterTableFactorW} indicates water table at/above founding depth — dewatering & shoring PTW hold enforced.`,
+      });
+    }
+  }
+  if (
+    parsedFieldUpdates.some(
+      (u) =>
+        u.captureType === "SAFETY_OBSERVATION" &&
+        /\b(excavation\s+collapse|shoring\s+slip|water\s+table\s+seep|soil\s+cave|pit\s+flood|dewatering\s+fail)\b/i.test(
+          u.rawText
+        )
+    )
+  ) {
+    excavationLockoutCauseSet.add("FIELD_EXCAVATION_SAFETY_ALERT");
+  }
+
+  const excavationLockoutCauses = Array.from(excavationLockoutCauseSet);
+  const excavationPtwLocked = excavationLockoutCauses.length > 0;
+  if (excavationPtwLocked) {
+    const hasBearingFailure = geotechHoldCount > 0;
+    const geoAttribution: HindranceEventInput["attribution"] = hasBearingFailure
+      ? "EMPLOYER_COMPENSABLE"
+      : "FORCE_MAJEURE_EXCUSABLE";
+    const autoGeoH: HindranceEventInput = {
+      id: `AUTO-GEOTECH-D${shiftDay}`,
+      title: hasBearingFailure
+        ? "Auto-Synthesized IS 6403 Subsurface Bearing Failure Redesign Hindrance"
+        : "Auto-Synthesized IS 6403 Dewatering / Excavation Safety Hindrance",
+      startDay: shiftDay,
+      endDay: shiftDay + 2,
+      attribution: geoAttribution,
+      onCriticalPath: true,
+    };
+    synthesizedHindrances.push(autoGeoH);
+    addEdge({
+      hop: 2,
+      sourceDomain: "SAFETY_PHYSICS",
+      targetDomain: "SCHEDULE_EOT",
+      severity: "HIGH",
+      code: "GEOTECH_LOCKOUT_TO_SCL_HINDRANCE",
+      summary: `Excavation/foundation lockout (${excavationLockoutCauses.join(", ")}) auto-logged 3-day ${geoAttribution} critical hindrance starting Day ${shiftDay}.`,
+      scheduleImpactDays: 3,
+    });
+    if (hasBearingFailure) {
+      addEdge({
+        hop: 2,
+        sourceDomain: "SAFETY_PHYSICS",
+        targetDomain: "COMMERCIAL_BILLING",
+        severity: "CRITICAL",
+        code: "IS6403_SUBSTRUCTURE_BILLING_HOLD",
+        summary: `${geotechHoldCount} shallow footing(s) breached IS 6403 safe bearing capacity — substructure billing frozen pending Geotech/SEOR redesign sign-off.`,
+      });
+    }
   }
 
   if (reconciliation) {
@@ -867,6 +962,9 @@ export function evaluateDynamicRippleCascade(
       strippingPtwLocked,
       strippingLockoutCauses,
       maturityHoldCount,
+      excavationPtwLocked,
+      excavationLockoutCauses,
+      geotechHoldCount,
       deduplicatedFieldEvents,
       unresolvedFusionConflicts,
       reverseRippleEdgesCount,
@@ -881,6 +979,7 @@ export function evaluateDynamicRippleCascade(
       parsedFieldUpdates,
       wind,
       maturityResults,
+      geotechResults,
       molecular,
       reconciliation,
       clause42,
