@@ -16,7 +16,7 @@ import {
 import type { CommercialDefenseGateResult } from "@/lib/v2/dossierBundleEngine";
 import type { ActiveLienItem, LedgerEntryMetadata } from "@/lib/v2/projectLedger";
 import type { CrossProjectRippleEvent } from "@/lib/v2/portfolioRippleEngine";
-import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
+import { CausalRippleStrip, type LiveCausalEdge, type LiveRippleInterventions } from "@/components/v2/CausalRippleStrip";
 import { LedgerReversalModal, type ReversalQueueItem } from "@/components/v2/LedgerReversalModal";
 import { useProjectLiveSync } from "@/hooks/useProjectLiveSync";
 import { SignalFusionPanel } from "@/components/v2/SignalFusionPanel";
@@ -30,6 +30,7 @@ interface DefenseGateApiResponse {
   recentEntries: LedgerEntryMetadata[];
   crossSiteRipples?: CrossProjectRippleEvent[];
   causalEdges?: LiveCausalEdge[];
+  interventions?: LiveRippleInterventions | null;
   reversedEntryIds?: string[];
   pendingCreditAdjustmentsInr?: number;
   reversalChurnAlert?: boolean;
@@ -50,17 +51,14 @@ export default function ZeroGhostExecutiveWarRoomPage() {
   const [error, setError] = useState<string | null>(null);
 
   const loadGate = useCallback(async (opts?: { silent?: boolean }) => {
-    if (isSandboxMode()) {
-      setBusy(false);
-      setError(null);
-      return;
-    }
     if (!opts?.silent) setBusy(true);
     setError(null);
     try {
       const [res, revRes] = await Promise.all([
         fetch("/api/v2/defense-gate", { cache: "no-store" }),
-        fetch("/api/v2/ledger-reversal", { cache: "no-store" }).catch(() => null),
+        isSandboxMode()
+          ? Promise.resolve(null)
+          : fetch("/api/v2/ledger-reversal", { cache: "no-store" }).catch(() => null),
       ]);
       if (revRes?.ok) {
         const rj = await revRes.json().catch(() => ({}));
@@ -133,12 +131,14 @@ export default function ZeroGhostExecutiveWarRoomPage() {
         <>
           {/* KPI Summary Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 tabular-nums">
-            <div className="rounded-2xl bg-zinc-900/80 border border-emerald-500/30 p-4">
+            <div className={`rounded-2xl bg-zinc-900/80 border p-4 ${def.rtgsReleaseBlocked ? "border-rose-500/40" : "border-emerald-500/30"}`}>
               <div className="text-[10px] text-zinc-400 uppercase">Defense Score</div>
-              <div className="text-2xl font-semibold text-emerald-400 mt-1">
+              <div className={`text-2xl font-semibold mt-1 ${def.rtgsReleaseBlocked ? "text-rose-400" : "text-emerald-400"}`}>
                 {def.defenseScore} / {def.maxScore}
               </div>
-              <div className="text-[10px] font-mono text-zinc-400 mt-1">{def.releaseDecision}</div>
+              <div className={`text-[10px] font-mono mt-1 ${def.rtgsReleaseBlocked ? "text-rose-300" : "text-zinc-400"}`}>
+                {def.effectiveReleaseDecision || def.releaseDecision}
+              </div>
             </div>
             <div className="rounded-2xl bg-zinc-900/80 border border-rose-500/25 p-4">
               <div className="text-[10px] text-zinc-400 uppercase">Active Escrow Liens</div>
@@ -173,7 +173,7 @@ export default function ZeroGhostExecutiveWarRoomPage() {
                 : "Manual Sync Mode"}
             </span>
           </div>
-          <CausalRippleStrip edges={data?.causalEdges} autoFetch refreshKey={liveSync.pulseCount} />
+          <CausalRippleStrip edges={data?.causalEdges} interventions={data?.interventions} autoFetch refreshKey={liveSync.pulseCount} />
           <SignalFusionPanel refreshKey={liveSync.pulseCount} onResolved={() => loadGate({ silent: true })} />
 
           {(data?.reversalChurnAlert || (data?.pendingCreditAdjustmentsInr || 0) > 0 || pendingReversals.length > 0) && (

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Quadillar LiveView — Canonical Verification Gatekeeper (v8.0.0)
+ * Quadillar LiveView — Canonical Verification Gatekeeper (v8.1.0)
  * Executes TypeScript compilation, Edge Gateway resilience test,
- * Phases 1-11 adversarial suites (113 checks), scale/billing/security suites,
+ * Phases 1-12 adversarial suites (123 checks), scale/billing/security suites,
  * and static UI/ghost-data/banned-claims/manifest-sync guardrails.
  */
 import { spawnSync } from "node:child_process";
@@ -27,17 +27,18 @@ const GATES = [
   { id: "G11", label: "Phase 9: Pour-to-Maturity Interlock, Reverse-Ripple & Universal Sync (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase9-maturity-reverse-universal-sync.cjs"] },
   { id: "G12", label: "Phase 10: IS 6403 Geotech Interlock & Triple-Physics Cascade (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase10-geotech-triple-physics-ripple.cjs"] },
   { id: "G13", label: "Phase 11: Hop-3 RTGS Hard-Freeze, Hostile Math Armor & 8/8 Sync (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase11-commercial-interlock-and-adversarial-math.cjs"] },
-  { id: "G14", label: "Edge Gateway Pilot Shift Simulation", cmd: nodeCmd, args: ["scripts/edge/choke-point-gateway.mjs", "--pilot-sim", "--allow-demo-key"] },
-  { id: "G15", label: "Edge Choke-Point Adapter Dry-Run", cmd: nodeCmd, args: ["scripts/edge/adapters/choke-point-adapter.mjs", "--dry-run"] },
-  { id: "G16", label: "v5.9.6 Multi-Project Contagion & Ripple", cmd: nodeCmd, args: ["scripts/ci/test-v596-multi-project-ripple.mjs"] },
-  { id: "G17", label: "v5.9.5 10x Scale & DEFLATE BSA-63", cmd: nodeCmd, args: ["scripts/ci/test-v595-10x-scale.mjs"] },
-  { id: "G18", label: "v5.9.0 Reconciliation Grid Stress", cmd: nodeCmd, args: ["scripts/ci/test-v590-reconciliation-grid.mjs"] },
-  { id: "G19", label: "v5.9.3 Tier-1 RA Bill & Tally XML Parity", cmd: nodeCmd, args: ["scripts/ci/test-v592-ra-bill-backtest.mjs"] },
-  { id: "G20", label: "v5.7.0 RLS Immutability & Route Auth", cmd: nodeCmd, args: ["scripts/ci/test-v570-swarm-security.mjs"] },
-  { id: "G21", label: "UI-Trails Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-ui-trails.mjs"] },
-  { id: "G22", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
-  { id: "G23", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
-  { id: "G24", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
+  { id: "G14", label: "Phase 12: Unified Live Interlock Parity (War Room, Defense Gate & BSA-63) (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase12-unified-live-interlock-parity.cjs"] },
+  { id: "G15", label: "Edge Gateway Pilot Shift Simulation", cmd: nodeCmd, args: ["scripts/edge/choke-point-gateway.mjs", "--pilot-sim", "--allow-demo-key"] },
+  { id: "G16", label: "Edge Choke-Point Adapter Dry-Run", cmd: nodeCmd, args: ["scripts/edge/adapters/choke-point-adapter.mjs", "--dry-run"] },
+  { id: "G17", label: "v5.9.6 Multi-Project Contagion & Ripple", cmd: nodeCmd, args: ["scripts/ci/test-v596-multi-project-ripple.mjs"] },
+  { id: "G18", label: "v5.9.5 10x Scale & DEFLATE BSA-63", cmd: nodeCmd, args: ["scripts/ci/test-v595-10x-scale.mjs"] },
+  { id: "G19", label: "v5.9.0 Reconciliation Grid Stress", cmd: nodeCmd, args: ["scripts/ci/test-v590-reconciliation-grid.mjs"] },
+  { id: "G20", label: "v5.9.3 Tier-1 RA Bill & Tally XML Parity", cmd: nodeCmd, args: ["scripts/ci/test-v592-ra-bill-backtest.mjs"] },
+  { id: "G21", label: "v5.7.0 RLS Immutability & Route Auth", cmd: nodeCmd, args: ["scripts/ci/test-v570-swarm-security.mjs"] },
+  { id: "G22", label: "UI-Trails Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-ui-trails.mjs"] },
+  { id: "G23", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
+  { id: "G24", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
+  { id: "G25", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
 ];
 
 const startedAt = Date.now();
@@ -84,7 +85,7 @@ try {
   if (drain.delivered !== 2 || drain.interlocks !== 1 || drain.retained !== 0) {
     throw new Error(`Edge spool failed clean drain on reconnect: ${JSON.stringify(drain)}`);
   }
-  console.log(`[GATE PASS] G25 :: Edge Spool Outage Survival & Reconnect Drain (503->2 retained, 200+422->0 retained)`);
+  console.log(`[GATE PASS] G26 :: Edge Spool Outage Survival & Reconnect Drain (503->2 retained, 200+422->0 retained)`);
 } finally {
   fs.rmSync(spool, { force: true });
 }

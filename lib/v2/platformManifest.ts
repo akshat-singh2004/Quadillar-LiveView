@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.0.0";
+export const PLATFORM_VERSION = "8.1.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 25,
-  phaseChecksCount: 113,
+  ciGateCount: 26,
+  phaseChecksCount: 123,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v81_unified_war_room_dossier_interlock_parity",
+    label: "Unified War Room, Defense Gate & BSA-63 Dossier Live Interlock Parity",
+    status: "LIVE",
+    detail:
+      "Unifies /api/v2/defense-gate, /api/v2/project-ledger/dossier, and /executive/war-room onto one reversal-filtered live physics+fusion interlock bridge (prod fail-closed 401; full live War Room showcase on sandbox) across 26 CI gates (123 checks).",
+  },
   {
     id: "v80_hop3_commercial_rtgs_freeze_and_math_armor",
     label: "Hop-3 Physics/Fusion RTGS Hard-Freeze, Hostile Math Armor & 8/8 Manifest Sync",
@@ -187,8 +194,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.0.0",
+    version: "v8.1.0",
     tag: "CURRENT • LIVE",
+    title: "Unified War Room, Defense Gate & BSA-63 Dossier Live Interlock Parity (26 Gates / 123 Checks)",
+    items: [
+      "Built lib/v2/liveInterlockBridge.ts and wired /api/v2/defense-gate + /api/v2/project-ledger/dossier so production Defense Scores, RTGS Freeze statuses, and BSA-63 statutory certificates reflect live reversal-filtered physics and Signal Fusion interlocks with zero divergence.",
+      "Enabled deterministic sandbox Defense Gate hydration on /executive/war-room (strictly behind isServerSandboxMode(); prod remains fail-closed 401) so sandbox visitors can inspect live RTGS Freeze badges, the 5-scenario CausalRippleStrip Shock Switcher, and SignalFusionPanel Hardware Probes end-to-end.",
+    ],
+  },
+  {
+    version: "v8.0.0",
+    tag: "STABLE • LIVE",
     title: "Hop-3 Physics/Fusion RTGS Hard-Freeze, Hostile Math Armor & 8/8 Universal Sync (25 Gates / 113 Checks)",
     items: [
       "Closed the structural-to-commercial seam: even zero-lien RA Bills now hard-freeze RTGS payout (HARD_FREEZE_LIFE_SAFETY_OR_CONFLICT) when IS 875 crane, ASTM C1074 maturity, IS 6403 bearing/dewatering, Signal Fusion conflicts, or CPM cycles are active, surfaced via the live RTGS Payout Frozen badge in CausalRippleStrip.",

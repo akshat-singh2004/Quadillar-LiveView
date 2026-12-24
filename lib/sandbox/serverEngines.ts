@@ -34,6 +34,8 @@ import {
   evaluateDynamicRippleCascade,
   type DynamicRippleCascadeResult,
 } from "@/lib/v2/dynamicRippleOrchestrator";
+import { evaluateCommercialDefenseGate } from "@/lib/v2/dossierBundleEngine";
+import { buildInterlockContextFromCascade } from "@/lib/v2/liveInterlockBridge";
 import {
   evaluateFieldSignalFusion,
   type FieldFusionSignal,
@@ -1231,4 +1233,58 @@ export function buildSandboxRippleCascadeResponse(scenarioRaw?: string | null) {
     { ok: true, sandbox: true, scenario, viewerRole: "OWNER_CLIENT", cascade },
     { headers: { "Cache-Control": "no-store" } }
   );
+}
+
+
+export function buildSandboxDefenseGateData() {
+  const snapshot = buildSandboxProjectLedgerSnapshot();
+  const cascade = buildSandboxRippleCascadeData("MULTI_CAUSE_CYCLONE");
+  const interlocks = buildInterlockContextFromCascade(cascade);
+  const defense = evaluateCommercialDefenseGate(snapshot, interlocks);
+  const crossSiteRipples = cascade.artifacts.portfolio?.crossProjectRipples || [];
+
+  return {
+    ok: true,
+    sandbox: true,
+    viewerRole: "OWNER_CLIENT",
+    dbQueryLatencyMs: 2,
+    defense,
+    activeLiens: snapshot.activeLiens,
+    cumulativeBoqQty: snapshot.cumulativeBoqQty,
+    recentEntries: snapshot.entries.slice(-12).reverse(),
+    reversedEntryIds: snapshot.reversedEntryIds || [],
+    pendingCreditAdjustmentsInr: snapshot.pendingCreditAdjustmentsInr || 0,
+    reversalChurnAlert: Boolean(snapshot.reversalChurnAlert),
+    crossSiteRipples,
+    causalEdges: cascade.edges,
+    interventions: {
+      craneAndHeightPtwLocked: cascade.autoInterventions.craneAndHeightPtwLocked,
+      craneLockoutCauses: cascade.autoInterventions.craneLockoutCauses,
+      strippingPtwLocked: cascade.autoInterventions.strippingPtwLocked,
+      strippingLockoutCauses: cascade.autoInterventions.strippingLockoutCauses,
+      maturityHoldCount: cascade.autoInterventions.maturityHoldCount,
+      excavationPtwLocked: cascade.autoInterventions.excavationPtwLocked,
+      excavationLockoutCauses: cascade.autoInterventions.excavationLockoutCauses,
+      geotechHoldCount: cascade.autoInterventions.geotechHoldCount,
+      deduplicatedFieldEvents: cascade.autoInterventions.deduplicatedFieldEvents,
+      unresolvedFusionConflicts: cascade.autoInterventions.unresolvedFusionConflicts,
+      reverseRippleEdgesCount: cascade.autoInterventions.reverseRippleEdgesCount,
+      effectiveReleaseDecision: cascade.autoInterventions.effectiveReleaseDecision,
+      rtgsReleaseBlocked: cascade.autoInterventions.rtgsReleaseBlocked,
+      commercialBlockingInterlocksCount: cascade.autoInterventions.commercialBlockingInterlocks.length,
+      hopsExecuted: cascade.hopsExecuted,
+      cascadeSha256: cascade.cascadeSha256,
+    },
+    portfolioContext: {
+      projectCount: cascade.artifacts.portfolio?.totals.projectCount || 2,
+      totalActiveLiensInr: snapshot.totalActiveLienInr,
+      totalCertifiedSpendInr: defense.cumulativeCertifiedWorkInr,
+    },
+  };
+}
+
+export function buildSandboxDefenseGateResponse() {
+  return NextResponse.json(buildSandboxDefenseGateData(), {
+    headers: { "Cache-Control": "no-store" },
+  });
 }

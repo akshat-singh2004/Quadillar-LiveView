@@ -267,12 +267,15 @@ export function evaluateCommercialDefenseGate(
   };
 }
 
-export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
+export function buildBsa63DossierZip(
+  snapshot: ProjectLedgerSnapshot,
+  interlocks?: CommercialInterlockContext | null
+): {
   zipBuffer: Buffer;
   fileNames: string[];
   defense: CommercialDefenseGateResult;
 } {
-  const defense = evaluateCommercialDefenseGate(snapshot);
+  const defense = evaluateCommercialDefenseGate(snapshot, interlocks);
   const reversedSet = new Set(snapshot.reversedEntryIds || []);
   const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL" && !reversedSet.has(e.entryId));
   const latestRaEntry: LedgerEntryMetadata | null = raEntries.length > 0 ? raEntries[raEntries.length - 1] : null;
@@ -288,7 +291,10 @@ export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
     `Ledger Entries    : ${snapshot.entryCount}`,
     `Chain Integrity   : ${snapshot.chainVerification.valid ? "VERIFIED (100% CANONICAL SHA-256 MATCH)" : "INTEGRITY VIOLATION"}`,
     `Head Chain Digest : ${snapshot.chainVerification.headSha256}`,
-    `Defense Decision  : ${defense.releaseDecision} (${defense.defenseScore}/100)`,
+    `Defense Decision  : ${defense.effectiveReleaseDecision || defense.releaseDecision} (${defense.defenseScore}/100)`,
+    ...(defense.blockingInterlocks && defense.blockingInterlocks.length > 0
+      ? [`Active Interlocks : ${defense.blockingInterlocks.length} (${defense.blockingInterlocks.map((b) => b.code).join(", ")})`]
+      : []),
     `Active Lien Total : INR ${snapshot.totalActiveLienInr.toFixed(2)} (${snapshot.activeLiens.length} active hold(s))`,
     `Remediated Holds  : ${remediatedCount} (REMEDIATED_FIXED)`,
     `Reversed Entries  : ${reversedCount} (REVERSED_MISTAKE — append-only compensating record, never deleted)`,
