@@ -1,6 +1,13 @@
 import { FLAGS } from "@/lib/flags";
 import { getEnvSafetyWarnings } from "@/lib/env";
 import { NextResponse } from "next/server";
+import {
+  OPERATIONAL_TRUTHS,
+  PLATFORM_METRICS,
+  PLATFORM_VERSION,
+  RECENT_CORE_RAILS,
+} from "@/lib/v2/platformManifest";
+import { SUPPORTED_IOT_CATEGORIES } from "@/lib/domain/iotTelemetryBridge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -9,6 +16,7 @@ export async function GET() {
   const has = (key: string) => Boolean(process.env[key] && process.env[key]!.trim().length > 0);
 
   const rails = [
+    ...RECENT_CORE_RAILS,
     {
       id: "v49_delegated_authority",
       label: "3-Layer Delegated Authority, Custom Team Permissions & Live Revocation",
@@ -196,7 +204,11 @@ export async function GET() {
 
   const liveCount = rails.filter((r) => r.status === "LIVE").length;
   return NextResponse.json(
-    { ok: true, apiVersion: "7.0.0",
+    { ok: true, apiVersion: PLATFORM_VERSION,
+    iotStreamCount: SUPPORTED_IOT_CATEGORIES.length,
+    iotCategories: SUPPORTED_IOT_CATEGORIES,
+    operationalTruths: OPERATIONAL_TRUTHS,
+    platformMetrics: PLATFORM_METRICS,
     appMode: process.env.NEXT_PUBLIC_APP_MODE === "sandbox" ? "sandbox" : "production",
     shellZeroGhost: true,
     repoZeroGhost: true,

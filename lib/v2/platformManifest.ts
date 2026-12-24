@@ -1,0 +1,240 @@
+/**
+ * Single client-safe source of truth for Quadillar LiveView's version,
+ * live capability rails, verified releases, active roadmap, and honest
+ * engineering boundaries. Consumed by /api/v2/readiness, Sidebar, /sandbox,
+ * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
+ */
+
+export const PLATFORM_VERSION = "7.1.0";
+
+export const PLATFORM_METRICS = {
+  iotStreamCount: 13,
+  ciGateCount: 16,
+  phaseChecksCount: 59,
+  offlineSurvivalHours: 168,
+  maxBimPayloadMb: 2048,
+  connectedPushLatency: "1–3s connected push",
+  reconciliationLagNote: "Eliminates 3–14 day manual spreadsheet reconciliation lag",
+} as const;
+
+export interface OperationalTruthItem {
+  id: string;
+  label: string;
+  reality: string;
+  boundary: string;
+}
+
+/**
+ * Honest engineering boundaries displayed publicly so clients, engineers,
+ * and investors know both what the software proves and where physical/human limits stay enforced.
+ */
+export const OPERATIONAL_TRUTHS: OperationalTruthItem[] = [
+  {
+    id: "event_driven_push",
+    label: "Event-Driven Live Push (1–3s Connected)",
+    reality:
+      "Open War Room and Console dashboards receive zero-PII Realtime invalidation pulses within 1–3 seconds of a committed API event, backed by atomic O(1) Postgres ledger appends.",
+    boundary:
+      "No software bypasses basement RF physics: dead zones queue locally in IndexedDB for up to 168 hours and sync deterministically once signal returns.",
+  },
+  {
+    id: "activity_vs_completion",
+    label: "Choke-Point Signal Fusion (Activity ≠ Completion)",
+    reality:
+      "Material hoist counters, power clamps, weighbridges, batching PLCs, and Hindi/Hinglish voice notes detect site activity and route a single targeted question when signals disagree.",
+    boundary:
+      "Sensor activity alone never unlocks structural payments. Licensed SEOR verification and physical NABL cube/core tests remain hard-locked before payout release.",
+  },
+  {
+    id: "human_maker_checker",
+    label: "Deterministic Interlocks + Maker-Checker Control",
+    reality:
+      "CPWD Clause 42, IS 1200 e-MB, IS 875 crane wind lockouts, and SHA-256 hash chains run deterministically with selective downstream CPM re-planning across affected subcontracts.",
+    boundary:
+      "Quadillar enforces math, role separation, and compensating reversal audit trails—it never replaces licensed engineers or alters signed RA Bills retroactively.",
+  },
+  {
+    id: "hardware_light_pilots",
+    label: "Hardware-Light Choke Points First",
+    reality:
+      "Day-1 adoption starts with existing Excel BOQ/RA Bills, WhatsApp/voice notes, and choke-point sensors (weighbridge, batching PLC, hoist/power clamps) without requiring BIM or fragile cameras.",
+    boundary:
+      "Concrete strength testing still follows physical 7/28-day curing clocks (maturity wires provide early advisory estimates only); fixed cameras are deferred unless specifically commissioned.",
+  },
+];
+
+export interface ManifestRail {
+  id: string;
+  label: string;
+  status: "LIVE" | "STANDBY" | "SANDBOX" | "FALLBACK";
+  detail: string;
+}
+
+export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v71_dynamic_truth_manifest",
+    label: "Dynamic Website Truth Manifest & Anti-Overpromise CI Guard",
+    status: "LIVE",
+    detail:
+      "Single manifest drives live version, rail counts, releases, and operational boundaries across public surfaces with CI drift protection.",
+  },
+  {
+    id: "v70_signal_fusion_replan",
+    label: "Choke-Point Signal Fusion, Single-Question Router & Selective CPM Re-Plan",
+    status: "LIVE",
+    detail:
+      "Hot-path Hoist/Power Clamp/PLC telemetry + Hinglish voice -> tiered zone confidence (SEOR-locked), 1-person discrepancy questions & affected-subcontract re-planning.",
+  },
+  {
+    id: "v69_realtime_o1_ledger",
+    label: "Zero-PII Realtime Dashboard Push & Atomic O(1) Postgres Ledger RPC",
+    status: "LIVE",
+    detail:
+      "REST Broadcast invalidation updates War Room & Console in <2s without server WebSockets; row-locked head-pointer RPC eliminates full-ledger scans.",
+  },
+  {
+    id: "v68_compensating_reversals",
+    label: "Maker-Checker Compensating Reversals, Reverse-Ripple & One-Time RA Credits",
+    status: "LIVE",
+    detail:
+      "Append-only error correction with Life-Safety SEOR locks, 24h escalation, anti-coercion churn alerts, and balanced Tally credit settlement.",
+  },
+  {
+    id: "v596_cross_site_contagion",
+    label: "Multi-Project Portfolio Ripple & Shared-Contractor Contagion Engine",
+    status: "LIVE",
+    detail:
+      "Detects shared-contractor liens, BOQ drift, and tamper freezes across sister sites in <5ms with strict rival-tenant isolation.",
+  },
+  {
+    id: "v595_scale_and_ra_parity",
+    label: "Tier-1 IS 1200 RA Bill Parity, .XLSX Importer & 10x Scale Hardening",
+    status: "LIVE",
+    detail:
+      "Day-1 Excel RA Bill audits (part-rate releases, Form 26A advances, Clause 42 recoveries) + DEFLATE BSA-63 ZIPs verified at 30k BOQ / 25k recon rows.",
+  },
+];
+
+export interface ShippedReleaseNote {
+  version: string;
+  tag: string;
+  title: string;
+  items: string[];
+}
+
+export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v7.1.0",
+    tag: "CURRENT • LIVE",
+    title: "Dynamic Website Truth System & Honest Operational Boundaries",
+    items: [
+      "Unified all public surfaces (/sandbox, /deck, /changelog, /manual, Sidebar, and /api/v2/readiness) onto a single platform manifest so version numbers, rail counts, and capabilities never drift stale.",
+      "Published explicit engineering boundaries (1–3s connected push, 168h offline basement queue, activity ≠ structural completion, SEOR/NABL mandatory) and added automated CI checks blocking overpromises and stale versions.",
+    ],
+  },
+  {
+    version: "v7.0.0",
+    tag: "STABLE • LIVE",
+    title: "Choke-Point Signal Fusion, Single-Question Discrepancy Router & Selective CPM Re-Plan",
+    items: [
+      "Added MATERIAL_HOIST_COUNTER and POWER_CLAMP_SENSOR streams (13 total IoT categories) with hot-path telemetry ingestion and cold-path ledger escalation only on material interlocks.",
+      "Built lib/v2/signalFusionEngine.ts and /api/v2/signal-fusion to score zones (ACTIVITY_SENSED -> CORROBORATED -> ENGINEER_CERTIFIED), hard-lock structural payments to SEOR+NABL, route 1 targeted question per conflict, and re-plan only affected downstream subcontracts via deterministic CPM.",
+    ],
+  },
+  {
+    version: "v6.9.0",
+    tag: "STABLE • LIVE",
+    title: "Zero-PII Supabase Realtime Live Push & Atomic O(1) Postgres Ledger RPC",
+    items: [
+      "Added REST-only Supabase Broadcast pulse publisher (zero serverless WebSocket connections) with unguessable per-project HMAC topics and live-sync status indicators in /executive/war-room and /console.",
+      "Shipped atomic O(1) Postgres head-pointer migration (project_ledger_heads + append_project_ledger_atomic) with advisory + row locks and byte-for-byte SHA-256 parity with Node verification.",
+    ],
+  },
+  {
+    version: "v6.8.0",
+    tag: "STABLE • LIVE",
+    title: "Compensating Ledger Reversals, Maker-Checker Co-Sign & Selective Reverse-Ripple",
+    items: [
+      "Built append-only reversal and reinstatement workflows with separation of duties, SEOR Life-Safety Locks, 24-hour dual-sign escalation, anti-coercion churn alerts, and one-time post-certification RA Bill credit carry-forward.",
+      "Verified end-to-end across a 48-check adversarial gauntlet covering hostile CSV/XLSX ingestion, Mumbai Hinglish slang, espionage attempts, 4-hop ripple storms, and balanced Tally Prime XML exports.",
+    ],
+  },
+  {
+    version: "v5.9.6",
+    tag: "STABLE • LIVE",
+    title: "Multi-Project Ripple Orchestration, Day-1 Ungating & 10x Scale Hardening",
+    items: [
+      "Ungated /materials/reconciliation and /quality/ncr for Day-1 use without requiring BIM uploads first, and added portfolio-wide cross-site contractor contagion detection.",
+      "Added DEFLATE compression for BSA-63 dossier ZIPs (28 MB -> 0.36 MB) and verified 30,000 BOQ rows, 10,000 CPM/BBS rows, and 25,000 reconciliation rows under sub-second budgets.",
+    ],
+  },
+];
+
+export interface RoadmapWire {
+  phase: string;
+  status: "IN PROGRESS" | "PLANNED" | "PILOT-GATED";
+  title: string;
+  detail: string;
+}
+
+export const ACTIVE_ROADMAP_ITEMS: RoadmapWire[] = [
+  {
+    phase: "PILOT VALIDATION • FIELD TRUTH",
+    status: "IN PROGRESS",
+    title: "Two-Week Single-Floor Choke-Point Pilot (Hoist + Voice vs. Engineer Record)",
+    detail:
+      "Validate hoist trip counters, mixer/cutter power clamps, and Hindi/Hinglish voice notes against daily site engineer records on one active floor before commissioning additional sensor hardware.",
+  },
+  {
+    phase: "EDGE TELEMETRY • HARDWARE BRIDGE",
+    status: "PLANNED",
+    title: "On-Site MQTT Edge Gateway to /api/telemetry/ingress Bridge",
+    detail:
+      "Deploy a lightweight site gateway (Modbus/RS-485/LoRaWAN -> HMAC-signed HTTPS) for continuous weighbridge, anemometer, and batching plant PLC streams without saturating the SHA-256 governance ledger.",
+  },
+  {
+    phase: "DB OPS • PRODUCTION ROLLOUT",
+    status: "IN PROGRESS",
+    title: "Live Postgres Activation of O(1) Atomic Head-Pointer RPC & Multi-Site Stress Audits",
+    detail:
+      "Run 20261224_v690_atomic_ledger_head_rpc.sql on production Supabase to switch concurrent ledger appends from bounded tail-retry fallback to single-round-trip row-locked RPC.",
+  },
+  {
+    phase: "COMMERCIAL SETTLEMENT • LIVE CUTOVER",
+    status: "PILOT-GATED",
+    title: "Controlled RazorpayX Live Escrow & eMudhra RFC 3161 Cutover",
+    detail:
+      "Keep MONEY_ACTIONS=false during pilot onboarding; activate live NEFT/IMPS escrow release and Indian CCA eMudhra timestamping only after signed client & lender sign-off.",
+  },
+];
+
+export interface ExtraManualModule {
+  name: string;
+  route: string;
+  gate: string;
+  standard: string;
+  who: string;
+  simpleAction: string;
+  systemOutput: string;
+}
+
+export const RECENT_MANUAL_MODULES: ExtraManualModule[] = [
+  {
+    name: "Signal Fusion & Discrepancy Router",
+    route: "/api/v2/signal-fusion",
+    gate: "G5 + G7",
+    standard: "Hot/Cold Telemetry + CPM",
+    who: "Site Eng / Planner / SEOR",
+    simpleAction: "Fuse hoist, power clamp, PLC & voice notes; answer single discrepancy question.",
+    systemOutput: "Tiered zone confidence, SEOR payment lock & affected-subcontract re-plan.",
+  },
+  {
+    name: "Executive Defense War Room & Reversals",
+    route: "/executive/war-room",
+    gate: "G0",
+    standard: "Maker-Checker + Live Push",
+    who: "Owner / QS / SEOR / Lender",
+    simpleAction: "Monitor live defense score, cross-site contagion & co-sign compensating reversals.",
+    systemOutput: "1–3s connected push updates & audit-sealed credit carry-forward.",
+  },
+];

@@ -176,7 +176,7 @@ const SCENARIOS: GovernanceScenario[] = [
     },
     govern: {
       title: "Permit Automatically Suspended",
-      detail: "Active Permit-to-Work locks instantaneously across site mobile and executive control surfaces.",
+      detail: "Active Permit-to-Work locks across site mobile and executive control surfaces via live push (~1–3s when connected; queued offline in dead zones).",
       outcome: "Preventive Stop-Work",
     },
     seal: {

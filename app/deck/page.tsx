@@ -26,6 +26,7 @@ import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
 import { ProjectLifecycleTimelapse } from "@/components/demo/ProjectLifecycleTimelapse";
 import { isSandboxMode, SANDBOX_PUBLIC_URL } from "@/lib/sandbox/mode";
+import { PLATFORM_METRICS, PLATFORM_VERSION } from "@/lib/v2/platformManifest";
 
 interface ReadinessRail {
   id: string;
@@ -49,7 +50,7 @@ const SLIDE_TITLES = [
   "03 • 6-Role OS",
   "04 • G0–G7 Gates",
   "05 • Live Engines",
-  "06 • 26-Rail Atlas",
+  "06 • Live Rail Atlas",
   "07 • Security",
   "08 • Pilot & Launch",
   "09 • Live Time-Lapse",
@@ -330,8 +331,8 @@ export default function InteractiveDeckPage() {
               Quadillar LiveView
             </div>
             <div className="text-[10px] font-mono text-zinc-400">
-              {readiness?.apiVersion ? `v${readiness.apiVersion}` : "v5.6.2"} •{" "}
-              {readiness?.liveCount ?? 22}/{readiness?.totalRails ?? 26} Rails Live
+              v{readiness?.apiVersion || PLATFORM_VERSION} •{" "}
+              {readiness ? `${readiness.liveCount}/${readiness.totalRails} Rails Live` : "Live Telemetry"}
             </div>
           </div>
         </div>
@@ -883,7 +884,7 @@ export default function InteractiveDeckPage() {
                   </h2>
                 </div>
                 <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-mono text-emerald-300">
-                  {readiness?.liveCount ?? 22} LIVE / {readiness?.totalRails ?? 26} TOTAL RAILS
+                  {readiness ? `${readiness.liveCount} LIVE / ${readiness.totalRails} TOTAL RAILS` : "SYNCING LIVE RAILS…"}
                 </span>
               </div>
 
@@ -922,7 +923,7 @@ export default function InteractiveDeckPage() {
                   07 • Verified Security & Governance Boundary
                 </div>
                 <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight">
-                  21 automated live red-team checks pass on every deployment.
+                  {PLATFORM_METRICS.phaseChecksCount} automated adversarial, security & engineering checks pass across {PLATFORM_METRICS.ciGateCount} CI gates.
                 </h2>
               </div>
 

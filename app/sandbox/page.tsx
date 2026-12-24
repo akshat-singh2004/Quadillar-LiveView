@@ -37,6 +37,11 @@ import {
   WebsiteScrollBackground,
 } from "@/components/website/ScrollConstructionChoreography";
 import { PRODUCTION_PUBLIC_URL } from "@/lib/sandbox/mode";
+import {
+  OPERATIONAL_TRUTHS,
+  PLATFORM_METRICS,
+  PLATFORM_VERSION,
+} from "@/lib/v2/platformManifest";
 
 type StakeholderKey = "owners" | "execution" | "design" | "commercial";
 
@@ -131,7 +136,7 @@ const STAKEHOLDER_VIEWS: Record<
     summary:
       "Monitor structural health, schedule velocity, and certified cashflow across single or multi-site portfolios from one executive surface.",
     points: [
-      "Real-time Defense Score reflecting verified physical progress and open quality holds.",
+      "Event-driven Defense Score (1–3s connected push) reflecting verified physical progress and open quality holds.",
       "Cross-site contractor risk visibility before releasing milestone payments.",
       "Earned Value S-Curves and tamper-evident audit archives ready for boards and lenders.",
     ],
@@ -247,6 +252,17 @@ export default function QuadillarFlagshipWebsite() {
   const [isLight, setIsLight] = useState<boolean>(false);
   const [scrolled, setScrolled] = useState<boolean>(false);
   const [mobileNavOpen, setMobileNavOpen] = useState<boolean>(false);
+  const [liveMeta, setLiveMeta] = useState<{
+    apiVersion: string;
+    liveCount: number | null;
+    totalRails: number | null;
+    iotStreamCount: number;
+  }>({
+    apiVersion: PLATFORM_VERSION,
+    liveCount: null,
+    totalRails: null,
+    iotStreamCount: PLATFORM_METRICS.iotStreamCount,
+  });
 
   useEffect(() => {
     const syncTheme = () =>
@@ -258,6 +274,19 @@ export default function QuadillarFlagshipWebsite() {
     const onScroll = () => setScrolled(window.scrollY > 12);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
+    fetch("/api/v2/readiness", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) return;
+        setLiveMeta({
+          apiVersion: d.apiVersion || PLATFORM_VERSION,
+          liveCount: typeof d.liveCount === "number" ? d.liveCount : null,
+          totalRails: typeof d.totalRails === "number" ? d.totalRails : null,
+          iotStreamCount: typeof d.iotStreamCount === "number" ? d.iotStreamCount : PLATFORM_METRICS.iotStreamCount,
+        });
+      })
+      .catch(() => {});
+
     return () => {
       obs.disconnect();
       window.removeEventListener("scroll", onScroll);
@@ -427,7 +456,13 @@ export default function QuadillarFlagshipWebsite() {
                 <Reveal delayMs={0}>
                   <div className="ql-mkt-pill inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-[11px] font-mono">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    <span>Construction Governance Operating System</span>
+                    <span>
+                      Construction Governance OS • v{liveMeta.apiVersion}
+                      {liveMeta.liveCount !== null && liveMeta.totalRails !== null
+                        ? ` • ${liveMeta.liveCount}/${liveMeta.totalRails} Rails Live`
+                        : ""}
+                      {` • ${liveMeta.iotStreamCount} IoT Streams`}
+                    </span>
                   </div>
                 </Reveal>
 
@@ -744,6 +779,36 @@ export default function QuadillarFlagshipWebsite() {
             </Reveal>
 
             <LazyCinemaStage />
+          </div>
+        </section>
+
+        {/* 6B. Engineering Scope & Honest Operational Boundaries (Dynamic Manifest) */}
+        <section id="operational-truth" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 space-y-10">
+            <div className="max-w-2xl space-y-3">
+              <div className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-500">
+                Engineering Transparency • v{liveMeta.apiVersion}
+              </div>
+              <h2 className="ql-mkt-ink text-3xl sm:text-4xl font-semibold tracking-[-0.03em] leading-tight">
+                What the software enforces — and where physical reality stays in charge.
+              </h2>
+              <p className="ql-mkt-muted text-sm sm:text-base leading-relaxed">
+                {PLATFORM_METRICS.reconciliationLagNote}. Every capability below is verified across{" "}
+                {PLATFORM_METRICS.phaseChecksCount} automated checks ({PLATFORM_METRICS.ciGateCount} CI gates) with explicit physical boundaries.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {OPERATIONAL_TRUTHS.map((item) => (
+                <SpotlightCard key={item.id} className="ql-mkt-card rounded-2xl border p-6 space-y-3">
+                  <div className="text-sm font-semibold ql-mkt-ink">{item.label}</div>
+                  <p className="text-xs sm:text-sm ql-mkt-muted leading-relaxed">{item.reality}</p>
+                  <p className="text-xs ql-mkt-muted leading-relaxed pt-3 ql-mkt-border-t">
+                    <span className="font-mono uppercase tracking-wider text-emerald-500 mr-1.5">Boundary:</span>
+                    {item.boundary}
+                  </p>
+                </SpotlightCard>
+              ))}
+            </div>
           </div>
         </section>
 

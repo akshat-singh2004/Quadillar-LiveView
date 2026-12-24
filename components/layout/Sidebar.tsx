@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { PLATFORM_VERSION } from "@/lib/v2/platformManifest";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
@@ -189,7 +190,7 @@ export function Sidebar() {
                 </div>
                 <div className="min-w-0">
                   <div className="text-xs font-semibold text-zinc-100 truncate">Quadillar LiveView</div>
-                  <div className="text-[10px] font-mono text-zinc-500">v5.9.4</div>
+                  <div className="text-[10px] font-mono text-zinc-500">v{PLATFORM_VERSION}</div>
                 </div>
               </div>
               <button
@@ -270,7 +271,7 @@ export function Sidebar() {
               <div className="text-xs font-semibold tracking-tight text-zinc-100 truncate">
                 Quadillar LiveView
               </div>
-              <div className="text-[10px] font-mono text-zinc-500">v5.9.4</div>
+              <div className="text-[10px] font-mono text-zinc-500">v{PLATFORM_VERSION}</div>
             </div>
           )}
         </div>

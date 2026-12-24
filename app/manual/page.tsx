@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
+import { PLATFORM_VERSION, RECENT_MANUAL_MODULES } from "@/lib/v2/platformManifest";
 
 interface ModuleGuide {
   name: string;
@@ -102,6 +103,7 @@ const GATE_TABLE = [
 ];
 
 const MODULES: ModuleGuide[] = [
+  ...RECENT_MANUAL_MODULES,
   { name: "Universal Workspace", route: "/", gate: "G0", standard: "Role-Locked OS", who: "All Roles", simpleAction: "View stage gates, team roster, and upload evidence.", systemOutput: "Live project status & SHA-256 event chain." },
   { name: "3D BIM Digital Twin", route: "/site/digital-twin", gate: "G1_bim", standard: "IFC2x3 / IFC4 / SVF2", who: "Arch / SEOR / Owner", simpleAction: "Upload project BIM and inspect storeys/layers.", systemOutput: "Interactive 3D spatial workspace." },
   { name: "LiDAR Scan vs BIM", route: "/quality/scan-vs-bim", gate: "G1_bim + G1_lidar", standard: "IS 456 Tolerance", who: "QA / SEOR", simpleAction: "Upload point cloud against uploaded BIM.", systemOutput: "Millimeter deviation heatmap." },
@@ -180,7 +182,7 @@ export default function OperatorManualPage() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-0.5 text-[11px] font-mono uppercase text-sky-300">
-              <BookOpen className="h-3 w-3" /> Standard Operating Manual • Production & Sandbox
+              <BookOpen className="h-3 w-3" /> Standard Operating Manual • v{PLATFORM_VERSION} • Production & Sandbox
             </div>
             <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
               Role-Based Operating Procedures & Module Reference

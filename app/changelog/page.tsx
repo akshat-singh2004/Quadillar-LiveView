@@ -13,8 +13,15 @@ import {
 } from "lucide-react";
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
 import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
+import {
+  ACTIVE_ROADMAP_ITEMS,
+  OPERATIONAL_TRUTHS,
+  PLATFORM_VERSION,
+  RECENT_SHIPPED_RELEASES,
+} from "@/lib/v2/platformManifest";
 
 const SHIPPED_RELEASES = [
+  ...RECENT_SHIPPED_RELEASES,
   {
     version: "v5.9.4",
     tag: "STABLE • LIVE",
@@ -113,7 +120,7 @@ const SHIPPED_RELEASES = [
     title: "Background Voice Director, Live Word-by-Word Transcriptions & Dual Multilingual Audio Ingress",
     items: [
       "Added glitch-free CinemaAudioDirector with monotonic utterance guards, live word-by-word highlighted captions, volume/mute/replay controls, and acoustic cue chimes that narrate the entire 540-day build and verbally prompt interactive checkpoints.",
-      "Added /api/v2/cinema-narration backend multilingual parser and 2 live English/Hindi/Hinglish Audio Ingress checkpoints (Basement B1 leak hold & North Gate 560kg steel deduction) with real-time 3D site shockwaves and optional live microphone capture.",
+      "Added /api/v2/cinema-narration backend multilingual parser and 2 live English/Hindi/Hinglish Audio Ingress checkpoints (Basement B1 leak hold & North Gate 560kg steel deduction) with live 3D site shockwaves and optional live microphone capture.",
     ],
   },
   {
@@ -503,39 +510,10 @@ const SHIPPED_RELEASES = [
   },
 ];
 
-const UPCOMING_WIRES = [
-  {
-    phase: "v5.0.1 • NEXT SPRINT",
-    status: "SHIPPED IN v5.0.1",
-    title: "Dual-Mode Sandbox Deployment (demo.quadillarcontech.me)",
-    detail:
-      "Single GitHub repo powering both strict zero-ghost Production and an auto-synced Interactive Sandbox pre-loaded with one mathematically consistent reference project for investor & builder demos.",
-  },
-  {
-    phase: "v5.1 • STRUCTURAL WIRE",
-    status: "PLANNED",
-    title: "Cross-Device Supabase Persistence for Field Registers + Auto NCR-to-Escrow Link",
-    detail:
-      "Move the 5 rebuilt field registers (NCR, Pour Cards, PTW, Weighbridge, NDT) from browser storage to unified Supabase APIs so mobile site entries sync instantaneously to desktop and automatically freeze RA Bill liens in ncr_escrow_gates.",
-  },
-  {
-    phase: "v5.2 • SPATIAL PIPELINE",
-    status: "PLANNED",
-    title: "2 GB Signed Direct-to-Storage Uploads & Native IFC/GLB 3D Parser",
-    detail:
-      "Bypass the 4.5 MB serverless body limit via direct signed storage URLs and mount uploaded .glb/.ifc/.rvt models directly into Three.js / Autodesk APS SVF2 with automatic storey & element extraction.",
-  },
-  {
-    phase: "v5.3 • LIVE INTEGRATIONS",
-    status: "EXPERIMENTAL",
-    title: "Live Meta WhatsApp HMAC, LoRaWAN Maturity Streams & RazorpayX Live Cutover",
-    detail:
-      "Activate live WhatsApp Cloud API field intake, physical wireless concrete temperature nodes, Upstash distributed rate limiting, and controlled live escrow settlement after pilot validation.",
-  },
-];
+const UPCOMING_WIRES = ACTIVE_ROADMAP_ITEMS;
 
 export default function ChangelogRoadmapPage() {
-  const [apiVersion, setApiVersion] = useState<string>("5.0.0");
+  const [apiVersion, setApiVersion] = useState<string>(PLATFORM_VERSION);
 
   useEffect(() => {
     fetch("/api/v2/readiness", { cache: "no-store" })
@@ -590,6 +568,25 @@ export default function ChangelogRoadmapPage() {
             Full engineering transparency: what is live and verified today, and the exact architectural wires queued next.
           </p>
         </div>
+
+        {/* Honest Engineering Scope & Operational Realities */}
+        <section className="space-y-4">
+          <div className="flex items-center gap-2 text-xs font-mono uppercase tracking-wider text-sky-300">
+            <CheckCircle2 className="h-4 w-4" /> Engineering Scope & Honest Operational Boundaries
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {OPERATIONAL_TRUTHS.map((t) => (
+              <div key={t.id} className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
+                <h2 className="text-sm font-semibold text-white">{t.label}</h2>
+                <p className="text-xs text-zinc-300 leading-relaxed">{t.reality}</p>
+                <p className="text-[11px] text-zinc-400 leading-relaxed border-t border-zinc-800/80 pt-2">
+                  <span className="font-mono text-zinc-500 uppercase mr-1.5">Boundary:</span>
+                  {t.boundary}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Upcoming Structural Upgrades */}
         <section className="space-y-4">

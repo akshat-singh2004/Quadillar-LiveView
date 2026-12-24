@@ -12,8 +12,24 @@
     "AI-verified",
     "AI certified",
     "structurally safe",
-    "zero cross-tenant"
+    "zero cross-tenant",
+    "zero-lag",
+    "zero lag",
+    "instantaneous",
+    "instantaneously",
+    "100% automated",
+    "replaces engineers",
+    "real-time 3d",
+    "guaranteed zero"
   ],
-  "ignoreIdentifiers": ["immutable_audit_logs", "trg_v2_commercial_ledger_immutable"],
-  "allowInFiles": ["docs/BIBLE.md", "docs/claims-policy.md", "config/claims-banned.json", "scripts/ci/check-banned-claims.mjs"]
+  "ignoreIdentifiers": [
+    "immutable_audit_logs",
+    "trg_v2_commercial_ledger_immutable"
+  ],
+  "allowInFiles": [
+    "docs/BIBLE.md",
+    "docs/claims-policy.md",
+    "config/claims-banned.json",
+    "scripts/ci/check-banned-claims.mjs"
+  ]
 }
