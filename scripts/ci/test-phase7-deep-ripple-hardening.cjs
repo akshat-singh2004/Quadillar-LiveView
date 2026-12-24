@@ -136,10 +136,10 @@ runCheck("P7.2", "Temporal Superseding vs Post-Certification Invalidation & slip
 // P7.3: CPM Cycle Trap via Kahn topological sort
 runCheck("P7.3", "Selective CPM Cycle Trap: Circular Subcontract Graph Intercepted Safely via Kahn Sort", () => {
   const cyclicTasks = [
-    { id: "T1", code: "T1", name: "Rebar A", zoneRef: "Z1", durationDays: 4, predecessors: [{ taskId: "T3", type: "FS", lagDays: 0 }] },
-    { id: "T2", code: "T2", name: "Pour B", zoneRef: "Z2", durationDays: 3, predecessors: [{ taskId: "T1", type: "FS", lagDays: 0 }] },
-    { id: "T3", code: "T3", name: "Strip C", zoneRef: "Z3", durationDays: 5, predecessors: [{ taskId: "T2", type: "FS", lagDays: 0 }] },
-    { id: "T4", code: "T4", name: "Independent Finishes", zoneRef: "Z4", durationDays: 6, predecessors: [] },
+    { id: "T1", code: "T1", name: "Rebar A", zoneRef: "Z1", durationDays: 4, predecessors: [{ predId: "T3", type: "FS", lagDays: 0 }], budgetInr: 500000, actualCostInr: 0, percentComplete: 0 },
+    { id: "T2", code: "T2", name: "Pour B", zoneRef: "Z2", durationDays: 3, predecessors: [{ predId: "T1", type: "FS", lagDays: 0 }], budgetInr: 500000, actualCostInr: 0, percentComplete: 0 },
+    { id: "T3", code: "T3", name: "Strip C", zoneRef: "Z3", durationDays: 5, predecessors: [{ predId: "T2", type: "FS", lagDays: 0 }], budgetInr: 500000, actualCostInr: 0, percentComplete: 0 },
+    { id: "T4", code: "T4", name: "Independent Finishes", zoneRef: "Z4", durationDays: 6, predecessors: [], budgetInr: 500000, actualCostInr: 0, percentComplete: 0 },
   ];
   const cyc = detectSubcontractCycle(cyclicTasks);
   const replan = computeSelectiveSubcontractReplan(cyclicTasks, [{ zoneRef: "Z1", slipDays: 2 }]);
@@ -161,11 +161,11 @@ runCheck("P7.3", "Selective CPM Cycle Trap: Circular Subcontract Graph Intercept
 // P7.4: Diamond concurrency yields max(slipA, slipB), never slipA + slipB
 runCheck("P7.4", "Diamond CPM Concurrency: Parallel Slips Merge as max(3, 5) = 5d (Never 8d), Unrelated Stays Unaffected", () => {
   const diamondTasks = [
-    { id: "S0", code: "S0", name: "Slab Mobilization", zoneRef: "Z-START", durationDays: 2, predecessors: [] },
-    { id: "A1", code: "A1", name: "Electrical First Fix", zoneRef: "Z-A", durationDays: 6, predecessors: [{ taskId: "S0", type: "FS", lagDays: 0 }] },
-    { id: "B1", code: "B1", name: "Plumbing Riser", zoneRef: "Z-B", durationDays: 6, predecessors: [{ taskId: "S0", type: "FS", lagDays: 0 }] },
-    { id: "M1", code: "M1", name: "False Ceiling Closeout", zoneRef: "Z-MERGE", durationDays: 4, predecessors: [{ taskId: "A1", type: "FS", lagDays: 0 }, { taskId: "B1", type: "FS", lagDays: 0 }] },
-    { id: "U1", code: "U1", name: "External Boundary Wall", zoneRef: "Z-IND", durationDays: 5, predecessors: [] },
+    { id: "S0", code: "S0", name: "Slab Mobilization", zoneRef: "Z-START", durationDays: 2, predecessors: [], budgetInr: 400000, actualCostInr: 200000, percentComplete: 50 },
+    { id: "A1", code: "A1", name: "Electrical First Fix", zoneRef: "Z-A", durationDays: 6, predecessors: [{ predId: "S0", type: "FS", lagDays: 0 }], budgetInr: 800000, actualCostInr: 0, percentComplete: 0 },
+    { id: "B1", code: "B1", name: "Plumbing Riser", zoneRef: "Z-B", durationDays: 6, predecessors: [{ predId: "S0", type: "FS", lagDays: 0 }], budgetInr: 800000, actualCostInr: 0, percentComplete: 0 },
+    { id: "M1", code: "M1", name: "False Ceiling Closeout", zoneRef: "Z-MERGE", durationDays: 4, predecessors: [{ predId: "A1", type: "FS", lagDays: 0 }, { predId: "B1", type: "FS", lagDays: 0 }], budgetInr: 600000, actualCostInr: 0, percentComplete: 0 },
+    { id: "U1", code: "U1", name: "External Boundary Wall", zoneRef: "Z-IND", durationDays: 5, predecessors: [], budgetInr: 500000, actualCostInr: 100000, percentComplete: 20 },
   ];
   const replan = computeSelectiveSubcontractReplan(diamondTasks, [
     { zoneRef: "Z-A", slipDays: 3 },
@@ -275,8 +275,8 @@ runCheck("P7.7", "Signal Fusion -> Dynamic Ripple Hop 2 Coupling: Conflict Hold 
       { signalId: "F-DPR-1", zoneRef: "Z-CORE", signalType: "FOREMAN_VOICE_DPR", recordedAtIso: "2026-12-24T07:30:00Z", summary: "DPR 45 cum + 4d slip", metrics: { claimedQtyCum: 45, slipDaysReported: 4, isStructural: true } },
     ],
     subcontractTasks: [
-      { id: "C1", code: "C1", name: "Core Wall", zoneRef: "Z-CORE", durationDays: 5, predecessors: [] },
-      { id: "C2", code: "C2", name: "Deck Slab", zoneRef: "Z-DECK", durationDays: 6, predecessors: [{ taskId: "C1", type: "FS", lagDays: 0 }] },
+      { id: "C1", code: "C1", name: "Core Wall", zoneRef: "Z-CORE", durationDays: 5, predecessors: [], budgetInr: 1500000, actualCostInr: 500000, percentComplete: 30 },
+      { id: "C2", code: "C2", name: "Deck Slab", zoneRef: "Z-DECK", durationDays: 6, predecessors: [{ predId: "C1", type: "FS", lagDays: 0 }], budgetInr: 2000000, actualCostInr: 0, percentComplete: 0 },
     ],
   });
   const hasConflictEdge = res.edges.some((e) => e.hop === 2 && e.code === "SIGNAL_FUSION_CONFLICT_HOLD");

@@ -600,7 +600,7 @@ export function detectSubcontractCycle(tasks: SubcontractScheduleTask[]): {
   for (const t of tasks || []) {
     if (!t || !t.id) continue;
     for (const p of t.predecessors || []) {
-      const pid = String((p as unknown as Record<string, unknown>)?.taskId || "").trim();
+      const pid = String(p?.predId || "").trim();
       if (!pid || !idSet.has(pid)) continue;
       if (!outAdj.get(pid)!.has(t.id)) {
         outAdj.get(pid)!.add(t.id);
