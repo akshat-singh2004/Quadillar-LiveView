@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.7.0";
+export const PLATFORM_VERSION = "7.8.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 22,
-  phaseChecksCount: 83,
+  ciGateCount: 23,
+  phaseChecksCount: 93,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v78_maturity_reverse_ripple_and_universal_sync",
+    label: "Pour-to-Maturity Stripping Interlock, Reverse-Ripple Trace & 7/7 Website Truth Sync",
+    status: "LIVE",
+    detail:
+      "Couples ASTM C1074 maturity & thermal-crack ceilings into multi-cause stripping locks, emits explicit REVERSE_RIPPLE audit edges, mounts a sandbox-only shock switcher, and locks all 7/7 public surfaces to one manifest (23 gates / 93 checks).",
+  },
   {
     id: "v77_reversal_fusion_shift_trace",
     label: "Reversal-to-Fusion Reverse-Ripple, Shift Pour Isolation & Multi-Cause Trace UI",
@@ -166,8 +173,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.7.0",
+    version: "v7.8.0",
     tag: "CURRENT • LIVE",
+    title: "Pour-to-Maturity Stripping Interlock, Reverse-Ripple Audit & Universal 7/7 Website Sync (23 Gates / 93 Checks)",
+    items: [
+      "Coupled ASTM C1074 concrete maturity & 70C thermal-crack checks directly into Dynamic Ripple multi-cause stripping lockouts so premature deshuttering stays blocked on partial unwind until every structural element reaches required MPa.",
+      "Added explicit Hop-2 REVERSE_RIPPLE audit edges, a sandbox-only CausalRippleStrip shock switcher (Cyclone+Maturity, Day-2 Short Pour, SEOR Cert Reversal, All Clear), and expanded check-manifest-sync.mjs to enforce 7/7 public surface binding (including /) and live CI gate-count parity.",
+    ],
+  },
+  {
+    version: "v7.7.0",
+    tag: "STABLE • LIVE",
     title: "Reversal-to-Fusion Reverse-Ripple, Shift Pour Isolation & Live Causal Trace Visualizer (22 Gates / 83 Checks)",
     items: [
       "Coupled Phase 4 compensating reversals into Signal Fusion and live /api/v2/signal-fusion + /api/v2/ripple-cascade APIs so reversing a mistaken certification immediately restores the discrepancy question, re-locks payout, and re-propagates the selective CPM slip (and reinstating unwinds cleanly).",
@@ -315,6 +331,15 @@ export interface ExtraManualModule {
 }
 
 export const RECENT_MANUAL_MODULES: ExtraManualModule[] = [
+  {
+    name: "4-Hop Causal Ripple & Maturity Interlock",
+    route: "/api/v2/ripple-cascade",
+    gate: "G3 + G5 + G7",
+    standard: "IS 875 + ASTM C1074 + BSA-63",
+    who: "SEOR / HSE / QS / Owner",
+    simpleAction: "Inspect multi-cause crane & formwork stripping locks, shift-isolated pour conflicts & reverse-ripples.",
+    systemOutput: "4-hop causal trace with partial-unwind safety locks & deterministic SHA-256 cascade digest.",
+  },
   {
     name: "Signal Fusion & Discrepancy Router",
     route: "/api/v2/signal-fusion",

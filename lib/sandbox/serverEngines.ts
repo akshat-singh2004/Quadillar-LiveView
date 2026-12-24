@@ -804,7 +804,23 @@ export function handleSandboxSignalFusionPost(data: Record<string, unknown>) {
 
 
 
-export function buildSandboxRippleCascadeData(): DynamicRippleCascadeResult {
+export type SandboxRippleScenario =
+  | "MULTI_CAUSE_CYCLONE"
+  | "DAY2_SHORT_POUR_THEFT"
+  | "SEOR_CERT_REVERSAL"
+  | "POST_REMEDIATION_CLEAR";
+
+export function normalizeSandboxRippleScenario(raw?: string | null): SandboxRippleScenario {
+  const s = String(raw || "").trim().toUpperCase();
+  if (s === "DAY2_SHORT_POUR_THEFT") return "DAY2_SHORT_POUR_THEFT";
+  if (s === "SEOR_CERT_REVERSAL") return "SEOR_CERT_REVERSAL";
+  if (s === "POST_REMEDIATION_CLEAR") return "POST_REMEDIATION_CLEAR";
+  return "MULTI_CAUSE_CYCLONE";
+}
+
+export function buildSandboxRippleCascadeData(
+  scenario: SandboxRippleScenario = "MULTI_CAUSE_CYCLONE"
+): DynamicRippleCascadeResult {
   const projectId = SANDBOX_PROJECT_META.projectId;
   const sharedContractor = {
     actorId: "sbx-epc-contractor",
@@ -812,63 +828,6 @@ export function buildSandboxRippleCascadeData(): DynamicRippleCascadeResult {
     role: "CONTRACTOR",
     contactEmail: "epc@awadh-sandbox.invalid",
   };
-
-  const fusionSignals: FieldFusionSignal[] = [
-    {
-      signalId: "SBX-PLC-01",
-      zoneRef: "HQ-PODIUM-SLAB-04",
-      signalType: "BATCHING_PLC",
-      recordedAtIso: "2026-12-24T05:10:00.000Z",
-      deviceId: "PLC-HQ-01",
-      summary: "On-site Batching PLC logged 38.0 cum M50 pour",
-      metrics: { volumeCum: 38.0, isStructural: true },
-    },
-    {
-      signalId: "SBX-DPR-01",
-      zoneRef: "HQ-PODIUM-SLAB-04",
-      signalType: "FOREMAN_VOICE_DPR",
-      recordedAtIso: "2026-12-24T06:25:00.000Z",
-      actorRole: "SUPERVISOR",
-      summary: "Podium Slab 04 M50 45 cum pour completed",
-      metrics: { claimedQtyCum: 45.0, isStructural: true },
-    },
-    {
-      signalId: "SBX-HOIST-02",
-      zoneRef: "HQ-TWR-F09-MASONRY",
-      signalType: "HOIST_TRIP",
-      recordedAtIso: "2026-12-24T05:45:00.000Z",
-      deviceId: "HOIST-NORTH-01",
-      summary: "Material hoist logged 0 brick/block trips to Floor 9",
-      metrics: { tripCount: 0, targetFloor: 9, materialType: "AAC_BLOCKS" },
-    },
-    {
-      signalId: "SBX-DPR-02",
-      zoneRef: "HQ-TWR-F09-MASONRY",
-      signalType: "FOREMAN_VOICE_DPR",
-      recordedAtIso: "2026-12-24T07:00:00.000Z",
-      actorRole: "SUPERVISOR",
-      summary: "Floor 9 north masonry wall marked complete; block batch held 4 days",
-      metrics: { claimedComplete: true, slipDaysReported: 4 },
-    },
-    {
-      signalId: "SBX-WIND-ANEM-01",
-      zoneRef: "HQ-TOWER-CRANE-01",
-      signalType: "ANEMOMETER_WIND",
-      recordedAtIso: "2026-12-24T06:40:00.000Z",
-      deviceId: "ANEM-ROOF-01",
-      summary: "Roof anemometer logged 17.6 m/s gust (>=15 m/s IS 875 lockout)",
-      metrics: { windSpeedMs: 17.6 },
-    },
-    {
-      signalId: "SBX-WIND-DPR-01",
-      zoneRef: "HQ-TOWER-CRANE-01",
-      signalType: "FOREMAN_VOICE_DPR",
-      recordedAtIso: "2026-12-24T06:45:00.000Z",
-      actorRole: "SUPERVISOR",
-      summary: "Tower crane lifting rebar cage to Floor 9",
-      metrics: { workerCount: 5 },
-    },
-  ];
 
   const fusionRoleDirectory: Record<string, string> = {
     SITE_ENGINEER: "Rohan Deshpande",
@@ -935,6 +894,220 @@ export function buildSandboxRippleCascadeData(): DynamicRippleCascadeResult {
   const sisterPeerSnapshot = buildSandboxProjectLedgerSnapshot();
   sisterPeerSnapshot.projectId = "qct-sister-package-02";
 
+  if (scenario === "DAY2_SHORT_POUR_THEFT") {
+    return evaluateDynamicRippleCascade({
+      projectId,
+      projectName: SANDBOX_PROJECT_META.name,
+      scaleTier: SANDBOX_PROJECT_META.scaleTier,
+      contractValueInr: SANDBOX_PROJECT_META.contractValueInr,
+      originalDurationDays: 365,
+      actualOrForecastDurationDays: 365,
+      shiftDay: 143,
+      maturityInputs: [
+        {
+          elementRef: "HQ-PODIUM-SLAB-04",
+          targetGradeMpa: 50,
+          intervals: [{ tempC: 26, durationHours: 30 }],
+        },
+      ],
+      fusionSignals: [
+        {
+          signalId: "SBX-D1-PLC",
+          zoneRef: "HQ-PODIUM-SLAB-04",
+          signalType: "BATCHING_PLC",
+          recordedAtIso: "2026-12-23T06:00:00.000Z",
+          summary: "Day-1 Shift PLC 100.0 cum M50 pour",
+          metrics: { volumeCum: 100, isStructural: true },
+        },
+        {
+          signalId: "SBX-D1-DPR",
+          zoneRef: "HQ-PODIUM-SLAB-04",
+          signalType: "FOREMAN_VOICE_DPR",
+          recordedAtIso: "2026-12-23T08:00:00.000Z",
+          summary: "Day-1 Shift DPR 100.0 cum verified",
+          metrics: { claimedQtyCum: 100, isStructural: true },
+        },
+        {
+          signalId: "SBX-D2-PLC",
+          zoneRef: "HQ-PODIUM-SLAB-04",
+          signalType: "BATCHING_PLC",
+          recordedAtIso: "2026-12-24T06:00:00.000Z",
+          summary: "Day-2 Shift PLC 10.0 cum M50 pour",
+          metrics: { volumeCum: 10, isStructural: true },
+        },
+        {
+          signalId: "SBX-D2-DPR",
+          zoneRef: "HQ-PODIUM-SLAB-04",
+          signalType: "FOREMAN_VOICE_DPR",
+          recordedAtIso: "2026-12-24T08:00:00.000Z",
+          summary: "Day-2 Shift DPR claims 15.0 cum (50% shift gap)",
+          metrics: { claimedQtyCum: 15, isStructural: true },
+        },
+      ],
+      fusionRoleDirectory,
+    });
+  }
+
+  if (scenario === "SEOR_CERT_REVERSAL") {
+    return evaluateDynamicRippleCascade({
+      projectId,
+      projectName: SANDBOX_PROJECT_META.name,
+      scaleTier: SANDBOX_PROJECT_META.scaleTier,
+      contractValueInr: SANDBOX_PROJECT_META.contractValueInr,
+      originalDurationDays: 365,
+      actualOrForecastDurationDays: 369,
+      shiftDay: 144,
+      fusionSignals: [
+        {
+          signalId: "SBX-REV-PLC",
+          zoneRef: "HQ-TWR-F09-MASONRY",
+          signalType: "BATCHING_PLC",
+          recordedAtIso: "2026-12-24T05:00:00.000Z",
+          summary: "Batching PLC 30.0 cum",
+          metrics: { volumeCum: 30, isStructural: true },
+        },
+        {
+          signalId: "SBX-REV-DPR",
+          zoneRef: "HQ-TWR-F09-MASONRY",
+          signalType: "FOREMAN_VOICE_DPR",
+          recordedAtIso: "2026-12-24T05:30:00.000Z",
+          summary: "Foreman DPR 46.0 cum + 4d hold",
+          metrics: { claimedQtyCum: 46, slipDaysReported: 4, isStructural: true },
+        },
+        {
+          signalId: "SBX-REV-CERT",
+          zoneRef: "HQ-TWR-F09-MASONRY",
+          signalType: "ENGINEER_CERTIFICATION",
+          recordedAtIso: "2026-12-24T08:30:00.000Z",
+          actorRole: "SEOR",
+          summary: "Mistaken SEOR cert later reversed via Maker-Checker",
+          metrics: { isStructural: true, nablCubeRef: "NABL-ERR-09", slipCleared: true },
+        },
+      ],
+      fusionReversalEvents: [
+        {
+          eventId: "SBX-COMP-REV-01",
+          targetSignalId: "SBX-REV-CERT",
+          action: "REVERSAL",
+          recordedAtIso: "2026-12-24T10:15:00.000Z",
+          reasonCode: "WRONG_ZONE_CERT",
+        },
+      ],
+      fusionRoleDirectory,
+      subcontractTasks,
+    });
+  }
+
+  if (scenario === "POST_REMEDIATION_CLEAR") {
+    return evaluateDynamicRippleCascade({
+      projectId,
+      projectName: SANDBOX_PROJECT_META.name,
+      scaleTier: SANDBOX_PROJECT_META.scaleTier,
+      contractValueInr: SANDBOX_PROJECT_META.contractValueInr,
+      originalDurationDays: 365,
+      actualOrForecastDurationDays: 365,
+      shiftDay: 150,
+      windInput: {
+        siteLabel: "QCT HQ Roof Tower Crane",
+        basicWindSpeedMs: 47,
+        siteGustSpeedMs: 7.2,
+      },
+      maturityInputs: [
+        {
+          elementRef: "HQ-PODIUM-SLAB-04",
+          targetGradeMpa: 50,
+          intervals: [{ tempC: 32, durationHours: 168 }],
+        },
+      ],
+      fusionSignals: [
+        {
+          signalId: "SBX-CLR-PLC",
+          zoneRef: "HQ-PODIUM-SLAB-04",
+          signalType: "BATCHING_PLC",
+          recordedAtIso: "2026-12-24T05:00:00.000Z",
+          summary: "Batching PLC 40.0 cum verified",
+          metrics: { volumeCum: 40, isStructural: true },
+        },
+        {
+          signalId: "SBX-CLR-DPR",
+          zoneRef: "HQ-PODIUM-SLAB-04",
+          signalType: "FOREMAN_VOICE_DPR",
+          recordedAtIso: "2026-12-24T06:00:00.000Z",
+          summary: "Foreman DPR 40.0 cum matched",
+          metrics: { claimedQtyCum: 40, isStructural: true },
+        },
+        {
+          signalId: "SBX-CLR-CERT",
+          zoneRef: "HQ-PODIUM-SLAB-04",
+          signalType: "ENGINEER_CERTIFICATION",
+          recordedAtIso: "2026-12-24T09:00:00.000Z",
+          actorRole: "SEOR",
+          summary: "SEOR certified after 7d NABL core pass",
+          metrics: { isStructural: true, nablCubeRef: "NABL-M50-PASS-88" },
+        },
+      ],
+      fusionRoleDirectory,
+    });
+  }
+
+  // Default: MULTI_CAUSE_CYCLONE (4 hops, 2 crane lockout causes, ASTM C1074 maturity stripping lock, dedup=1)
+  const fusionSignals: FieldFusionSignal[] = [
+    {
+      signalId: "SBX-PLC-01",
+      zoneRef: "HQ-PODIUM-SLAB-04",
+      signalType: "BATCHING_PLC",
+      recordedAtIso: "2026-12-24T05:10:00.000Z",
+      deviceId: "PLC-HQ-01",
+      summary: "On-site Batching PLC logged 38.0 cum M50 pour",
+      metrics: { volumeCum: 38.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-DPR-01",
+      zoneRef: "HQ-PODIUM-SLAB-04",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T06:25:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Podium Slab 04 M50 45 cum pour completed",
+      metrics: { claimedQtyCum: 45.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-HOIST-02",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      signalType: "HOIST_TRIP",
+      recordedAtIso: "2026-12-24T05:45:00.000Z",
+      deviceId: "HOIST-NORTH-01",
+      summary: "Material hoist logged 0 brick/block trips to Floor 9",
+      metrics: { tripCount: 0, targetFloor: 9, materialType: "AAC_BLOCKS" },
+    },
+    {
+      signalId: "SBX-DPR-02",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T07:00:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Floor 9 north masonry wall marked complete; block batch held 4 days",
+      metrics: { claimedComplete: true, slipDaysReported: 4 },
+    },
+    {
+      signalId: "SBX-WIND-ANEM-01",
+      zoneRef: "HQ-TOWER-CRANE-01",
+      signalType: "ANEMOMETER_WIND",
+      recordedAtIso: "2026-12-24T06:40:00.000Z",
+      deviceId: "ANEM-ROOF-01",
+      summary: "Roof anemometer logged 17.6 m/s gust (>=15 m/s IS 875 lockout)",
+      metrics: { windSpeedMs: 17.6 },
+    },
+    {
+      signalId: "SBX-WIND-DPR-01",
+      zoneRef: "HQ-TOWER-CRANE-01",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T06:45:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Tower crane lifting rebar cage to Floor 9",
+      metrics: { workerCount: 5 },
+    },
+  ];
+
   return evaluateDynamicRippleCascade({
     projectId,
     projectName: SANDBOX_PROJECT_META.name,
@@ -948,6 +1121,13 @@ export function buildSandboxRippleCascadeData(): DynamicRippleCascadeResult {
       basicWindSpeedMs: 47,
       siteGustSpeedMs: 17.6,
     },
+    maturityInputs: [
+      {
+        elementRef: "HQ-PODIUM-SLAB-04",
+        targetGradeMpa: 50,
+        intervals: [{ tempC: 27, durationHours: 36 }],
+      },
+    ],
     existingLiens: [
       {
         source: "NCR_ESCROW_GATE",
@@ -989,10 +1169,11 @@ export function buildSandboxRippleCascadeData(): DynamicRippleCascadeResult {
   });
 }
 
-export function buildSandboxRippleCascadeResponse() {
-  const cascade = buildSandboxRippleCascadeData();
+export function buildSandboxRippleCascadeResponse(scenarioRaw?: string | null) {
+  const scenario = normalizeSandboxRippleScenario(scenarioRaw);
+  const cascade = buildSandboxRippleCascadeData(scenario);
   return NextResponse.json(
-    { ok: true, sandbox: true, viewerRole: "OWNER_CLIENT", cascade },
+    { ok: true, sandbox: true, scenario, viewerRole: "OWNER_CLIENT", cascade },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

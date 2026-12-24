@@ -46,6 +46,7 @@ import VisualProofLightbox, { FaultPin, MediaAssetItem } from "@/components/v2/V
 import InspectionCertificateModal from "@/components/v2/InspectionCertificateModal";
 import { STAKEHOLDER_DESIGNATIONS, STAKEHOLDER_GROUPS } from "@/lib/v2/stakeholderRegistry";
 import { useAdaptiveViewport } from "@/lib/v2/useAdaptiveViewport";
+import { PLATFORM_METRICS, PLATFORM_VERSION, RECENT_CORE_RAILS } from "@/lib/v2/platformManifest";
 
 type ScaleTier = "HOME_VILLA" | "COMMERCIAL_MIDRISE" | "MEGA_EPC";
 type Role =
@@ -802,7 +803,7 @@ export default function LiveViewV2OperatingSystemPage() {
                     className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1.5 cursor-pointer"
                   >
                     <Activity className="w-3.5 h-3.5 text-emerald-600" />
-                    Rails ({railsStatus.filter((r) => r.status === "LIVE").length}/{railsStatus.length || 5})
+                    Rails ({railsStatus.filter((r) => r.status === "LIVE").length}/{railsStatus.length || RECENT_CORE_RAILS.length})
                   </button>
                   <Link
                     href="/console"
@@ -899,7 +900,7 @@ export default function LiveViewV2OperatingSystemPage() {
                     className="min-h-[44px] px-3 rounded-2xl bg-[#F5F5F7] text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Activity className="w-3.5 h-3.5 text-emerald-600" />
-                    Rails ({railsStatus.filter((r) => r.status === "LIVE").length}/{railsStatus.length || 5})
+                    Rails ({railsStatus.filter((r) => r.status === "LIVE").length}/{railsStatus.length || RECENT_CORE_RAILS.length})
                   </button>
                   <Link
                     href="/console"
@@ -944,7 +945,7 @@ export default function LiveViewV2OperatingSystemPage() {
           <section className="rounded-3xl bg-white/95 border border-black/[0.08] p-4 sm:p-5 shadow-sm space-y-3">
             <div className="flex items-center justify-between">
               <div className="text-sm font-semibold flex items-center gap-2">
-                <Activity className="w-4 h-4 text-emerald-600" /> External Production Rails
+                <Activity className="w-4 h-4 text-emerald-600" /> External Production Rails <span className="ml-1.5 text-[10px] font-mono text-black/50">v{PLATFORM_VERSION} • {PLATFORM_METRICS.ciGateCount} CI gates • {PLATFORM_METRICS.phaseChecksCount} checks</span>
               </div>
               <button onClick={() => setShowRailsPanel(false)} className="text-xs text-black/50 hover:text-black cursor-pointer">
                 Close

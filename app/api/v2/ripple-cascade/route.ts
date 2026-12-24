@@ -121,7 +121,9 @@ function buildLiveFusionSignalsFromLedger(
 
 export async function GET(req: NextRequest) {
   if (isServerSandboxMode()) {
-    return buildSandboxRippleCascadeResponse();
+    const scenario = req.nextUrl.searchParams.get("scenario");
+    if (!scenario) return buildSandboxRippleCascadeResponse();
+    return buildSandboxRippleCascadeResponse(scenario);
   }
   const session = readV2SessionFromRequest(req);
   if (!session) {
