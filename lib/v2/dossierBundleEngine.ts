@@ -1,4 +1,5 @@
 import type { RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
+import { PLATFORM_VERSION } from "@/lib/v2/platformManifest";
 import {
   buildRaBillPdf,
   buildRaBillTallyXml,
@@ -11,13 +12,36 @@ import type {
   ProjectLedgerSnapshot,
 } from "@/lib/v2/projectLedger";
 
+export interface CommercialBlockingInterlock {
+  code:
+    | "LIFE_SAFETY_CRANE_LOCK"
+    | "LIFE_SAFETY_STRIPPING_LOCK"
+    | "LIFE_SAFETY_EXCAVATION_LOCK"
+    | "SIGNAL_FUSION_UNRESOLVED_CONFLICT"
+    | "CPM_DEPENDENCY_CYCLE_TRAP";
+  domain: "SAFETY_PHYSICS" | "QUALITY_NCR" | "FIELD_INGRESS" | "SCHEDULE_EOT";
+  severity: "CRITICAL" | "HIGH";
+  summary: string;
+  clearsWith: string;
+}
+
+export interface CommercialInterlockContext {
+  craneLockoutCauses?: string[];
+  strippingLockoutCauses?: string[];
+  excavationLockoutCauses?: string[];
+  unresolvedFusionConflicts?: number;
+  cpmCycleDetected?: boolean;
+  cpmCycleTaskIds?: string[];
+}
+
 export interface CommercialDefenseVector {
   vector:
     | "CHAIN_INTEGRITY"
     | "ACTIVE_LIEN_EXPOSURE"
     | "BILLING_DRIFT_GUARD"
     | "OFFLINE_RESILIENCE_PROOF"
-    | "STATUTORY_EXPORT_READINESS";
+    | "STATUTORY_EXPORT_READINESS"
+    | "LIFE_SAFETY_AND_FUSION_INTERLOCK";
   status: "PASS" | "HOLD_DEDUCTION" | "BLOCK";
   pointsEarned: number;
   maxPoints: number;
@@ -34,6 +58,13 @@ export interface CommercialDefenseGateResult {
     | "CLEAR_FOR_RTGS_RELEASE"
     | "CONDITIONAL_RELEASE_WITH_LIEN_DEDUCTION"
     | "HARD_FREEZE_TAMPER_OR_HOLD";
+  effectiveReleaseDecision?:
+    | "CLEAR_FOR_RTGS_RELEASE"
+    | "CONDITIONAL_RELEASE_WITH_LIEN_DEDUCTION"
+    | "HARD_FREEZE_LIFE_SAFETY_OR_CONFLICT"
+    | "HARD_FREEZE_TAMPER_OR_HOLD";
+  rtgsReleaseBlocked?: boolean;
+  blockingInterlocks?: CommercialBlockingInterlock[];
   entryCount: number;
   raBillCount: number;
   offlineCaptureCount: number;
@@ -50,7 +81,10 @@ export interface CommercialDefenseGateResult {
   vectors: CommercialDefenseVector[];
 }
 
-export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): CommercialDefenseGateResult {
+export function evaluateCommercialDefenseGate(
+  snapshot: ProjectLedgerSnapshot,
+  interlocks?: CommercialInterlockContext | null
+): CommercialDefenseGateResult {
   const reversedSet = new Set(snapshot.reversedEntryIds || []);
   const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL" && !reversedSet.has(e.entryId));
   const offlineEntries = snapshot.entries.filter((e) => e.entryType === "FIELD_OFFLINE_CAPTURE" && !reversedSet.has(e.entryId));
@@ -121,12 +155,90 @@ export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): 
     },
   ];
 
-  const defenseScore = vectors.reduce((s, v) => s + v.pointsEarned, 0);
-  const releaseDecision: CommercialDefenseGateResult["releaseDecision"] = !chainValid
+  const blockingInterlocks: CommercialBlockingInterlock[] = [];
+  if (interlocks) {
+    const craneCauses = interlocks.craneLockoutCauses || [];
+    const stripCauses = interlocks.strippingLockoutCauses || [];
+    const excavCauses = interlocks.excavationLockoutCauses || [];
+    const conflicts = Math.max(0, Number(interlocks.unresolvedFusionConflicts) || 0);
+
+    if (craneCauses.length > 0) {
+      blockingInterlocks.push({
+        code: "LIFE_SAFETY_CRANE_LOCK",
+        domain: "SAFETY_PHYSICS",
+        severity: "CRITICAL",
+        summary: `Crane/height PTW locked (${craneCauses.join(", ")})`,
+        clearsWith: "Safe wind telemetry (<15 m/s) + HSE stand-down clearance",
+      });
+    }
+    if (stripCauses.length > 0) {
+      blockingInterlocks.push({
+        code: "LIFE_SAFETY_STRIPPING_LOCK",
+        domain: "QUALITY_NCR",
+        severity: "CRITICAL",
+        summary: `Formwork stripping PTW locked (${stripCauses.join(", ")})`,
+        clearsWith: "ASTM C1074 maturity >=70% target MPa & SEOR + NABL verification",
+      });
+    }
+    if (excavCauses.length > 0) {
+      blockingInterlocks.push({
+        code: "LIFE_SAFETY_EXCAVATION_LOCK",
+        domain: "SAFETY_PHYSICS",
+        severity: "CRITICAL",
+        summary: `Excavation/footing PTW locked (${excavCauses.join(", ")})`,
+        clearsWith: "IS 6403 footing redesign / dewatering & SEOR sign-off",
+      });
+    }
+    if (conflicts > 0) {
+      blockingInterlocks.push({
+        code: "SIGNAL_FUSION_UNRESOLVED_CONFLICT",
+        domain: "FIELD_INGRESS",
+        severity: "CRITICAL",
+        summary: `${conflicts} unresolved sensor-vs-DPR Signal Fusion discrepancy question(s)`,
+        clearsWith: "Named Site Engineer / SEOR evidence upload & resolution",
+      });
+    }
+    if (interlocks.cpmCycleDetected) {
+      blockingInterlocks.push({
+        code: "CPM_DEPENDENCY_CYCLE_TRAP",
+        domain: "SCHEDULE_EOT",
+        severity: "HIGH",
+        summary: `Circular CPM schedule dependency detected (${(interlocks.cpmCycleTaskIds || []).join(", ")})`,
+        clearsWith: "Planner removal of circular task predecessor link",
+      });
+    }
+
+    if (blockingInterlocks.length > 0) {
+      vectors.push({
+        vector: "LIFE_SAFETY_AND_FUSION_INTERLOCK",
+        status: "BLOCK",
+        pointsEarned: 0,
+        maxPoints: 0,
+        detail: `${blockingInterlocks.length} upstream physics/fusion interlock(s) hard-freezing RTGS release: ${blockingInterlocks.map((b) => b.code).join(", ")}.`,
+      });
+    }
+  }
+
+  const baseScore = vectors.reduce((s, v) => s + v.pointsEarned, 0);
+  const interlockPenalty = blockingInterlocks.length > 0 ? Math.min(40, blockingInterlocks.length * 15) : 0;
+  const defenseScore = Math.max(0, baseScore - interlockPenalty);
+
+  const releaseDecision: CommercialDefenseGateResult["releaseDecision"] =
+    !chainValid || blockingInterlocks.length > 0
+      ? "HARD_FREEZE_TAMPER_OR_HOLD"
+      : hasLiens || hasCommercialDrift
+      ? "CONDITIONAL_RELEASE_WITH_LIEN_DEDUCTION"
+      : "CLEAR_FOR_RTGS_RELEASE";
+
+  const effectiveReleaseDecision: CommercialDefenseGateResult["effectiveReleaseDecision"] = !chainValid
     ? "HARD_FREEZE_TAMPER_OR_HOLD"
+    : blockingInterlocks.length > 0
+    ? "HARD_FREEZE_LIFE_SAFETY_OR_CONFLICT"
     : hasLiens || hasCommercialDrift
     ? "CONDITIONAL_RELEASE_WITH_LIEN_DEDUCTION"
     : "CLEAR_FOR_RTGS_RELEASE";
+
+  const rtgsReleaseBlocked = !chainValid || blockingInterlocks.length > 0;
 
   return {
     engine: "QUADILLAR_COMMERCIAL_DEFENSE_GATE_V1",
@@ -135,6 +247,9 @@ export function evaluateCommercialDefenseGate(snapshot: ProjectLedgerSnapshot): 
     defenseScore,
     maxScore: 100,
     releaseDecision,
+    effectiveReleaseDecision,
+    rtgsReleaseBlocked,
+    blockingInterlocks,
     entryCount: snapshot.entryCount,
     raBillCount: raEntries.length,
     offlineCaptureCount: offlineEntries.length,
@@ -167,7 +282,7 @@ export function buildBsa63DossierZip(snapshot: ProjectLedgerSnapshot): {
   const certLines = [
     "CERTIFICATE UNDER SECTION 63 OF THE BHARATIYA SAKSHYA ADHINIYAM, 2023 (BSA-63)",
     "==============================================================================",
-    `Platform          : Quadillar LiveView Governance OS (v5.9.6)`,
+    `Platform          : Quadillar LiveView Governance OS (v${PLATFORM_VERSION})`,
     `Project ID        : ${snapshot.projectId}`,
     `Generated At UTC  : ${defense.evaluatedAtIso}`,
     `Ledger Entries    : ${snapshot.entryCount}`,

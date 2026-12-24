@@ -60,6 +60,7 @@ const boundFiles = [
   "app/changelog/page.tsx",
   "app/manual/page.tsx",
   "app/sandbox/page.tsx",
+  "lib/v2/dossierBundleEngine.ts",
 ];
 
 const errors = [];

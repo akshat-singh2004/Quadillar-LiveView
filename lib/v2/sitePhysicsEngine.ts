@@ -132,7 +132,11 @@ export function computeAstmC1074Maturity(input: ConcreteMaturityInput): Concrete
     throw new Error("Provide at least one temperature-duration reading under 'intervals[]'.");
   }
 
-  const targetGradeMpa = Math.max(10, Number(input.targetGradeMpa) || 30);
+  const safeFinite = (v: unknown, fallback: number): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const targetGradeMpa = Math.max(10, Math.min(120, safeFinite(input.targetGradeMpa, 30)));
   const datumTempC = typeof input.datumTempC === "number" && Number.isFinite(input.datumTempC) ? input.datumTempC : 0;
   const su =
     typeof input.ultimateStrengthMpa === "number" && input.ultimateStrengthMpa > 0
@@ -152,8 +156,8 @@ export function computeAstmC1074Maturity(input: ConcreteMaturityInput): Concrete
   let peakTempC = -Infinity;
 
   for (const row of intervals) {
-    const temp = Number(row.tempC) || 0;
-    const hrs = Math.max(0, Number(row.durationHours) || 0);
+    const temp = Math.max(-40, Math.min(150, safeFinite(row?.tempC, 0)));
+    const hrs = Math.max(0, Math.min(8760, safeFinite(row?.durationHours, 0)));
     if (temp > peakTempC) peakTempC = temp;
     totalHours += hrs;
     maturityIndex += Math.max(0, temp - datumTempC) * hrs;
@@ -194,12 +198,16 @@ export function computeAstmC1074Maturity(input: ConcreteMaturityInput): Concrete
 
 export function computeIs6403GeotechSbc(input: GeotechSbcInput): GeotechSbcResult {
   const shape = String(input.footingShape || "SQUARE").toUpperCase() as FootingShape;
-  const B = Math.max(0.2, Number(input.widthM) || 2);
-  const L = shape === "RECTANGULAR" ? Math.max(B, Number(input.lengthM) || B * 1.5) : B;
-  const Df = Math.max(0, Number(input.depthM) || 1.5);
-  const c = Math.max(0, Number(input.cohesionKpa) || 0);
-  const phiDeg = Math.min(45, Math.max(0, Number(input.frictionAngleDeg) || 0));
-  const gamma = Math.max(10, Number(input.unitWeightKnM3) || 18);
+  const safeNum = (v: unknown, fallback: number): number => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fallback;
+  };
+  const B = Math.max(0.2, Math.min(100, safeNum(input.widthM, 2)));
+  const L = shape === "RECTANGULAR" ? Math.max(B, Math.min(200, safeNum(input.lengthM, B * 1.5))) : B;
+  const Df = Math.max(0, Math.min(50, safeNum(input.depthM, 1.5)));
+  const c = Math.max(0, Math.min(2000, safeNum(input.cohesionKpa, 0)));
+  const phiDeg = Math.min(45, Math.max(0, safeNum(input.frictionAngleDeg, 0)));
+  const gamma = Math.max(10, Math.min(35, safeNum(input.unitWeightKnM3, 18)));
   const fos = typeof input.factorOfSafety === "number" && input.factorOfSafety >= 1 ? input.factorOfSafety : 2.5;
   const Dw =
     typeof input.waterTableDepthM === "number" && Number.isFinite(input.waterTableDepthM)
@@ -263,7 +271,7 @@ export function computeIs6403GeotechSbc(input: GeotechSbcInput): GeotechSbcResul
   let actualSafetyFactor: number | null = null;
   let gateVerdict: GeotechSbcResult["gateVerdict"] = "SBC_CERTIFIED";
 
-  if (typeof input.appliedColumnLoadKn === "number" && input.appliedColumnLoadKn > 0) {
+  if (typeof input.appliedColumnLoadKn === "number" && Number.isFinite(input.appliedColumnLoadKn) && input.appliedColumnLoadKn > 0) {
     const denomArea = footingAreaM2 || B; // per meter run for STRIP
     appliedPressureKpa = round2(input.appliedColumnLoadKn / denomArea);
     utilizationPct = grossSafeRaw > 0 ? round2((appliedPressureKpa / grossSafeRaw) * 100) : 999;
@@ -308,15 +316,18 @@ export function computeIs6403GeotechSbc(input: GeotechSbcInput): GeotechSbcResul
 }
 
 export function computeIs875WindCrane(input: WindCraneInput): WindCraneResult {
-  const vb = Math.max(10, Number(input.basicWindSpeedMs) || 47);
-  const k1 = typeof input.k1 === "number" && input.k1 > 0 ? input.k1 : 1.0;
-  const k2 = typeof input.k2 === "number" && input.k2 > 0 ? input.k2 : 1.0;
-  const k3 = typeof input.k3 === "number" && input.k3 > 0 ? input.k3 : 1.0;
-  const k4 = typeof input.k4 === "number" && input.k4 > 0 ? input.k4 : 1.0;
-  const kd = typeof input.kd === "number" && input.kd > 0 ? input.kd : 0.9;
-  const ka = typeof input.ka === "number" && input.ka > 0 ? input.ka : 0.9;
-  const kc = typeof input.kc === "number" && input.kc > 0 ? input.kc : 0.9;
-  const siteGustSpeedMs = Math.max(0, Number(input.siteGustSpeedMs) || 0);
+  const finitePos = (v: unknown, fallback: number): number =>
+    typeof v === "number" && Number.isFinite(v) && v > 0 ? v : fallback;
+  const vb = Math.max(10, Math.min(120, finitePos(input.basicWindSpeedMs, 47)));
+  const k1 = finitePos(input.k1, 1.0);
+  const k2 = finitePos(input.k2, 1.0);
+  const k3 = finitePos(input.k3, 1.0);
+  const k4 = finitePos(input.k4, 1.0);
+  const kd = finitePos(input.kd, 0.9);
+  const ka = finitePos(input.ka, 0.9);
+  const kc = finitePos(input.kc, 0.9);
+  const rawGust = Number(input.siteGustSpeedMs);
+  const siteGustSpeedMs = Number.isFinite(rawGust) ? Math.max(0, Math.min(150, rawGust)) : 0;
 
   const vz = vb * k1 * k2 * k3 * k4;
   const pz = 0.6 * vz * vz;

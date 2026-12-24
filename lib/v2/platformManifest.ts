@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.9.0";
+export const PLATFORM_VERSION = "8.0.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 24,
-  phaseChecksCount: 103,
+  ciGateCount: 25,
+  phaseChecksCount: 113,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v80_hop3_commercial_rtgs_freeze_and_math_armor",
+    label: "Hop-3 Physics/Fusion RTGS Hard-Freeze, Hostile Math Armor & 8/8 Manifest Sync",
+    status: "LIVE",
+    detail:
+      "Hard-freezes clean zero-lien RA Bill RTGS payouts whenever upstream IS 875/ASTM C1074/IS 6403 safety locks, Signal Fusion conflicts, or CPM cycles remain open; hardens NaN/Infinity physics inputs and binds BSA-63 legal certificates to the universal manifest (25 CI gates / 113 checks).",
+  },
   {
     id: "v79_geotech_triple_physics_interlock",
     label: "IS 6403 Geotech & Excavation Interlock + Triple-Physics Multi-Cause PTW Cascade",
@@ -180,8 +187,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.9.0",
+    version: "v8.0.0",
     tag: "CURRENT • LIVE",
+    title: "Hop-3 Physics/Fusion RTGS Hard-Freeze, Hostile Math Armor & 8/8 Universal Sync (25 Gates / 113 Checks)",
+    items: [
+      "Closed the structural-to-commercial seam: even zero-lien RA Bills now hard-freeze RTGS payout (HARD_FREEZE_LIFE_SAFETY_OR_CONFLICT) when IS 875 crane, ASTM C1074 maturity, IS 6403 bearing/dewatering, Signal Fusion conflicts, or CPM cycles are active, surfaced via the live RTGS Payout Frozen badge in CausalRippleStrip.",
+      "Hardened all three site-physics engines against hostile NaN/Infinity/negative inputs, eliminated the last hardcoded v5.9.6 stamp inside BSA-63 statutory certificates, and expanded CI manifest-sync enforcement to 8/8 surfaces across 25 gates and 113 adversarial checks.",
+    ],
+  },
+  {
+    version: "v7.9.0",
+    tag: "STABLE • LIVE",
     title: "IS 6403 Geotech & Excavation Interlock + Triple-Physics Multi-Cause Cascade (24 Gates / 103 Checks)",
     items: [
       "Coupled computeIs6403GeotechSbc (bearing safety factor & groundwater factor W<=0.55) plus vernacular excavation/shoring alerts into Dynamic Ripple excavationPtwLocked with independent partial-unwind safety, 3-day SCL hindrance attribution, and substructure billing freezes.",

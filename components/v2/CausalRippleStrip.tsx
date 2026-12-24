@@ -28,6 +28,9 @@ export interface LiveRippleInterventions {
   deduplicatedFieldEvents?: number;
   unresolvedFusionConflicts?: number;
   reverseRippleEdgesCount?: number;
+  effectiveReleaseDecision?: string;
+  rtgsReleaseBlocked?: boolean;
+  commercialBlockingInterlocksCount?: number;
   hopsExecuted?: number;
   cascadeSha256?: string;
 }
@@ -120,6 +123,13 @@ export function CausalRippleStrip({
             deduplicatedFieldEvents: Number(c.autoInterventions.deduplicatedFieldEvents || 0),
             unresolvedFusionConflicts: Number(c.autoInterventions.unresolvedFusionConflicts || 0),
             reverseRippleEdgesCount: Number(c.autoInterventions.reverseRippleEdgesCount || 0),
+            effectiveReleaseDecision: typeof c.autoInterventions.effectiveReleaseDecision === "string"
+              ? c.autoInterventions.effectiveReleaseDecision
+              : undefined,
+            rtgsReleaseBlocked: Boolean(c.autoInterventions.rtgsReleaseBlocked),
+            commercialBlockingInterlocksCount: Array.isArray(c.autoInterventions.commercialBlockingInterlocks)
+              ? c.autoInterventions.commercialBlockingInterlocks.length
+              : 0,
             hopsExecuted: Number(c.hopsExecuted || 0),
             cascadeSha256: typeof c.cascadeSha256 === "string" ? c.cascadeSha256 : undefined,
           });
@@ -154,7 +164,8 @@ export function CausalRippleStrip({
     Boolean(effectiveInterventions?.strippingPtwLocked) ||
     Boolean(effectiveInterventions?.excavationPtwLocked) ||
     Number(effectiveInterventions?.unresolvedFusionConflicts || 0) > 0 ||
-    Number(effectiveInterventions?.reverseRippleEdgesCount || 0) > 0;
+    Number(effectiveInterventions?.reverseRippleEdgesCount || 0) > 0 ||
+    Boolean(effectiveInterventions?.rtgsReleaseBlocked);
 
   if (effectiveEdges.length === 0 && !hasLockoutBanner && !isSandboxTrace) return null;
 
@@ -236,6 +247,15 @@ export function CausalRippleStrip({
 
       {hasLockoutBanner && effectiveInterventions && (
         <div className="flex flex-wrap items-center gap-2">
+          {effectiveInterventions.rtgsReleaseBlocked && (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-600/20 border border-rose-500/45 text-[10px] font-mono font-semibold text-rose-100">
+              <ShieldAlert className="w-3 h-3 text-rose-400 shrink-0" />
+              <span>
+                RTGS Payout Frozen ({effectiveInterventions.commercialBlockingInterlocksCount || 1} interlock
+                {effectiveInterventions.commercialBlockingInterlocksCount === 1 ? "" : "s"})
+              </span>
+            </span>
+          )}
           {effectiveInterventions.craneAndHeightPtwLocked && (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-[10px] font-mono text-rose-200">
               <Lock className="w-3 h-3 text-rose-400 shrink-0" />
