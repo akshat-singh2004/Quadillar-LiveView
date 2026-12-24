@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { deriveProjectPulseTopic } from "@/lib/v2/realtimePush";
 import { readAccountSessionFromRequest } from "@/lib/v2/accountAuth";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
 import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
@@ -87,6 +88,7 @@ export async function GET(req: NextRequest) {
         reversedEntryIds: snapshot.reversedEntryIds || [],
         pendingCreditAdjustmentsInr: snapshot.pendingCreditAdjustmentsInr || 0,
         reversalChurnAlert: Boolean(snapshot.reversalChurnAlert),
+        pulseTopic: deriveProjectPulseTopic(session.projectId),
         crossSiteRipples,
         causalEdges,
         portfolioContext,

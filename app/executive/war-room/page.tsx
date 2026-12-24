@@ -18,6 +18,7 @@ import type { ActiveLienItem, LedgerEntryMetadata } from "@/lib/v2/projectLedger
 import type { CrossProjectRippleEvent } from "@/lib/v2/portfolioRippleEngine";
 import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
 import { LedgerReversalModal, type ReversalQueueItem } from "@/components/v2/LedgerReversalModal";
+import { useProjectLiveSync } from "@/hooks/useProjectLiveSync";
 
 interface DefenseGateApiResponse {
   ok: boolean;
@@ -31,6 +32,7 @@ interface DefenseGateApiResponse {
   reversedEntryIds?: string[];
   pendingCreditAdjustmentsInr?: number;
   reversalChurnAlert?: boolean;
+  pulseTopic?: string;
   portfolioContext?: {
     projectCount: number;
     totalActiveLiensInr: number;
@@ -46,13 +48,13 @@ export default function ZeroGhostExecutiveWarRoomPage() {
   const [cosignMsg, setCosignMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const loadGate = useCallback(async () => {
+  const loadGate = useCallback(async (opts?: { silent?: boolean }) => {
     if (isSandboxMode()) {
       setBusy(false);
       setError(null);
       return;
     }
-    setBusy(true);
+    if (!opts?.silent) setBusy(true);
     setError(null);
     try {
       const [res, revRes] = await Promise.all([
@@ -77,6 +79,8 @@ export default function ZeroGhostExecutiveWarRoomPage() {
   useEffect(() => {
     void loadGate();
   }, [loadGate]);
+
+  const liveSync = useProjectLiveSync(data?.pulseTopic, () => loadGate({ silent: true }));
 
   const def = data?.defense;
 
@@ -158,6 +162,16 @@ export default function ZeroGhostExecutiveWarRoomPage() {
             </div>
           </div>
 
+          <div className="flex items-center justify-end gap-2 font-mono text-[10px] text-zinc-400">
+            <span className={`inline-block w-2 h-2 rounded-full ${liveSync.status === "LIVE" ? "bg-emerald-400" : liveSync.status === "CONNECTING" ? "bg-amber-400" : "bg-zinc-600"}`} />
+            <span>
+              {liveSync.status === "LIVE"
+                ? `Live Push Active${liveSync.pulseCount > 0 ? ` • ${liveSync.pulseCount} sync(s)` : ""}`
+                : liveSync.status === "CONNECTING"
+                ? "Connecting Live Push…"
+                : "Manual Sync Mode"}
+            </span>
+          </div>
           <CausalRippleStrip edges={data?.causalEdges} />
 
           {(data?.reversalChurnAlert || (data?.pendingCreditAdjustmentsInr || 0) > 0 || pendingReversals.length > 0) && (

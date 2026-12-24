@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { publishProjectLedgerPulse } from "@/lib/v2/realtimePush";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
@@ -212,6 +213,7 @@ export async function POST(req: NextRequest) {
       });
       if (error) throw new Error(`Failed to queue reversal request: ${error.message}`);
 
+      await publishProjectLedgerPulse(session.projectId, { kind: "REVERSAL_REQUEST", entryId: record.targetEntryId });
       return NextResponse.json({ ok: true, mode: "REQUEST", request: record }, { headers: { "Cache-Control": "no-store" } });
     }
 
@@ -294,6 +296,7 @@ export async function POST(req: NextRequest) {
         .update({ metadata: updatedReq })
         .eq("namespace", REVERSAL_QUEUE_NS)
         .eq("claim_key", claimKey);
+      await publishProjectLedgerPulse(session.projectId, { kind: "REVERSAL_COSIGN", entryId: pending.targetEntryId });
       return NextResponse.json(
         { ok: true, mode: "COSIGN", status: "AWAITING_SECOND_SIGNER", request: updatedReq, policy: evaluation.policy, preview: evaluation.preview },
         { headers: { "Cache-Control": "no-store" } }

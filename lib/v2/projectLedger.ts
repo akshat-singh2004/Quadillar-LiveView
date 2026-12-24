@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Clause42ReconciliationResult } from "@/lib/v2/clause42EotEngine";
 import type { CpwdEscalationResult, RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import type { BbsCalculationResult } from "@/lib/v2/is2502BbsEngine";
+import { publishProjectLedgerPulse } from "@/lib/v2/realtimePush";
 
 export type LedgerEntryType = "CLAUSE42_AUDIT" | "ESCALATION_CERT" | "REBAR_BBS" | "RA_BILL" | "HOLD_RESOLUTION" | "BIM_MODEL_UPLOAD" | "FIELD_OFFLINE_CAPTURE" | "AUTHORITY_DELEGATION" | "REVERSAL_ENTRY" | "REINSTATE_ENTRY";
 
@@ -435,51 +436,108 @@ export async function appendProjectLedgerEntry(params: {
   interlockSummary?: LedgerEntryMetadata["interlockSummary"];
 }): Promise<{ entry: LedgerEntryMetadata; conflict?: boolean }> {
   const supabase = getAdminSupabase();
-  const { snapshot } = await loadProjectLedgerSnapshot(params.projectId);
-  const nextSeq = snapshot.entries.length > 0 ? snapshot.entries[snapshot.entries.length - 1].seq + 1 : 1;
-  const prevHash = snapshot.chainVerification.headSha256;
   const payloadSha256 = sha256Hex(params.payload);
-  const chainSha256 = sha256Hex({
-    projectId: params.projectId,
-    seq: nextSeq,
-    entryType: params.entryType,
-    prevChainSha256: prevHash,
-    payloadSha256,
+
+  // Fast Path (O(1)): Single-round-trip Postgres atomic RPC with per-project row lock (zero 409 collisions)
+  const { data: rpcEntry, error: rpcErr } = await supabase.rpc("append_project_ledger_atomic", {
+    p_project_id: params.projectId,
+    p_actor_id: params.actorId,
+    p_actor_role: params.actorRole,
+    p_entry_type: params.entryType,
+    p_payload: params.payload,
+    p_payload_sha256: payloadSha256,
+    p_interlock_summary: params.interlockSummary ?? null,
   });
 
-  const entryId = `LDG-${String(nextSeq).padStart(4, "0")}-${chainSha256.slice(0, 8).toUpperCase()}`;
-  const entry: LedgerEntryMetadata = {
-    entryId,
-    projectId: params.projectId,
-    seq: nextSeq,
-    entryType: params.entryType,
-    recordedAt: new Date().toISOString(),
-    recordedByActorId: params.actorId,
-    recordedByRole: params.actorRole,
-    prevChainSha256: prevHash,
-    payloadSha256,
-    chainSha256,
-    payload: params.payload,
-    ...(params.interlockSummary ? { interlockSummary: params.interlockSummary } : {}),
-  };
+  if (!rpcErr && rpcEntry && typeof (rpcEntry as LedgerEntryMetadata).seq === "number") {
+    const committed = rpcEntry as LedgerEntryMetadata;
+    await publishProjectLedgerPulse(params.projectId, {
+      kind: params.entryType === "REVERSAL_ENTRY" ? "REVERSAL_COMMIT" : "LEDGER_APPEND",
+      seq: committed.seq,
+      entryType: committed.entryType,
+      entryId: committed.entryId,
+    });
+    return { entry: committed };
+  }
 
-  // Unique claim_key guarantees atomic sequence locking (concurrent writes collide with 23505)
-  const claimKey = `${params.projectId.toLowerCase()}:ledger:${String(nextSeq).padStart(6, "0")}`;
-  const { error } = await supabase.from("v2_document_claims").insert({
-    namespace: LEDGER_NAMESPACE,
-    claim_key: claimKey,
-    owner_signature: `${params.actorId}:${params.actorRole}:${chainSha256.slice(0, 16)}`,
-    metadata: entry,
-  });
+  // Only fall back when the v6.9.0 RPC migration has not yet been applied in Supabase
+  const rpcMissing =
+    rpcErr &&
+    (rpcErr.code === "42883" ||
+      rpcErr.code === "PGRST202" ||
+      /could not find the function|does not exist/i.test(rpcErr.message || ""));
+  if (rpcErr && !rpcMissing) {
+    throw new Error(`Atomic ledger RPC failed: ${rpcErr.message}`);
+  }
 
-  if (error) {
+  // Fallback Path (O(1) tail lookup + bounded 3-attempt optimistic retry)
+  const prefix = `${params.projectId.toLowerCase()}:ledger:%`;
+  let lastAttemptEntry: LedgerEntryMetadata | null = null;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: tailRows, error: tailErr } = await supabase
+      .from("v2_document_claims")
+      .select("metadata")
+      .eq("namespace", LEDGER_NAMESPACE)
+      .like("claim_key", prefix)
+      .order("claim_key", { ascending: false })
+      .limit(1);
+
+    if (tailErr) throw new Error(`Ledger tail lookup failed: ${tailErr.message}`);
+
+    const tailMeta = (tailRows?.[0]?.metadata as LedgerEntryMetadata | undefined) || null;
+    const nextSeq = tailMeta && typeof tailMeta.seq === "number" ? tailMeta.seq + 1 : 1;
+    const prevHash = tailMeta?.chainSha256 || GENESIS_HASH;
+    const chainSha256 = sha256Hex({
+      projectId: params.projectId,
+      seq: nextSeq,
+      entryType: params.entryType,
+      prevChainSha256: prevHash,
+      payloadSha256,
+    });
+
+    const entryId = `LDG-${String(nextSeq).padStart(4, "0")}-${chainSha256.slice(0, 8).toUpperCase()}`;
+    const entry: LedgerEntryMetadata = {
+      entryId,
+      projectId: params.projectId,
+      seq: nextSeq,
+      entryType: params.entryType,
+      recordedAt: new Date().toISOString(),
+      recordedByActorId: params.actorId,
+      recordedByRole: params.actorRole,
+      prevChainSha256: prevHash,
+      payloadSha256,
+      chainSha256,
+      payload: params.payload,
+      ...(params.interlockSummary ? { interlockSummary: params.interlockSummary } : {}),
+    };
+    lastAttemptEntry = entry;
+
+    const claimKey = `${params.projectId.toLowerCase()}:ledger:${String(nextSeq).padStart(6, "0")}`;
+    const { error } = await supabase.from("v2_document_claims").insert({
+      namespace: LEDGER_NAMESPACE,
+      claim_key: claimKey,
+      owner_signature: `${params.actorId}:${params.actorRole}:${chainSha256.slice(0, 16)}`,
+      metadata: entry,
+    });
+
+    if (!error) {
+      await publishProjectLedgerPulse(params.projectId, {
+        kind: params.entryType === "REVERSAL_ENTRY" ? "REVERSAL_COMMIT" : "LEDGER_APPEND",
+        seq: entry.seq,
+        entryType: entry.entryType,
+        entryId: entry.entryId,
+      });
+      return { entry };
+    }
+
     if (error.code === "23505" || /duplicate key|unique constraint/i.test(error.message || "")) {
-      return { entry, conflict: true };
+      await new Promise((r) => setTimeout(r, 25 + attempt * 35));
+      continue;
     }
     throw new Error(`Ledger persist failed: ${error.message}`);
   }
 
-  return { entry };
+  return { entry: lastAttemptEntry!, conflict: true };
 }
 
 export async function getLedgerEntryById(projectId: string, entryId: string): Promise<LedgerEntryMetadata | null> {

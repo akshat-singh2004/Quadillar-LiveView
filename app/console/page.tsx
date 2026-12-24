@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
+import { useProjectLiveSync } from "@/hooks/useProjectLiveSync";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AwsAecComputeWorkbench from "@/components/console/AwsAecComputeWorkbench";
@@ -106,6 +107,7 @@ interface LedgerDefensePulse {
     chainValid: boolean;
   };
   causalEdges?: LiveCausalEdge[];
+  pulseTopic?: string;
   crossSiteRipples?: Array<{
     rippleId: string;
     code: string;
@@ -133,8 +135,8 @@ export default function ProEngineeringCommandCenterPage() {
   const [ledgerPulse, setLedgerPulse] = useState<LedgerDefensePulse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
-  const loadLiveState = useCallback(async () => {
-    setLoading(true);
+  const loadLiveState = useCallback(async (opts?: { silent?: boolean }) => {
+    if (!opts?.silent) setLoading(true);
     try {
       const [wsRes, railRes, defRes] = await Promise.all([
         fetch("/api/v2/governance", { cache: "no-store" }),
@@ -168,6 +170,8 @@ export default function ProEngineeringCommandCenterPage() {
   useEffect(() => {
     void loadLiveState();
   }, [loadLiveState]);
+
+  const liveSync = useProjectLiveSync(ledgerPulse?.pulseTopic, () => loadLiveState({ silent: true }));
 
   const metrics = useMemo(() => {
     const gates = workspace?.gates || [];
@@ -361,7 +365,19 @@ export default function ProEngineeringCommandCenterPage() {
         </div>
       )}
 
-      <CausalRippleStrip edges={ledgerPulse?.causalEdges} compact />
+      <>
+          <div className="flex items-center justify-end gap-2 font-mono text-[10px] text-zinc-400">
+            <span className={`inline-block w-2 h-2 rounded-full ${liveSync.status === "LIVE" ? "bg-emerald-400" : liveSync.status === "CONNECTING" ? "bg-amber-400" : "bg-zinc-600"}`} />
+            <span>
+              {liveSync.status === "LIVE"
+                ? `Live Push Active${liveSync.pulseCount > 0 ? ` • ${liveSync.pulseCount} sync(s)` : ""}`
+                : liveSync.status === "CONNECTING"
+                ? "Connecting Live Push…"
+                : "Manual Sync Mode"}
+            </span>
+          </div>
+          <CausalRippleStrip edges={ledgerPulse?.causalEdges} compact />
+        </>
 
       {/* Live Project KPI Strip (100% Real Data — Zero Mock Fallbacks) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
