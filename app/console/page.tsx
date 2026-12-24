@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
 import { useProjectLiveSync } from "@/hooks/useProjectLiveSync";
+import { SignalFusionPanel } from "@/components/v2/SignalFusionPanel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AwsAecComputeWorkbench from "@/components/console/AwsAecComputeWorkbench";
@@ -377,6 +378,7 @@ export default function ProEngineeringCommandCenterPage() {
             </span>
           </div>
           <CausalRippleStrip edges={ledgerPulse?.causalEdges} compact />
+          <SignalFusionPanel refreshKey={liveSync.pulseCount} onResolved={() => loadLiveState({ silent: true })} />
         </>
 
       {/* Live Project KPI Strip (100% Real Data — Zero Mock Fallbacks) */}

@@ -19,6 +19,7 @@ import type { CrossProjectRippleEvent } from "@/lib/v2/portfolioRippleEngine";
 import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
 import { LedgerReversalModal, type ReversalQueueItem } from "@/components/v2/LedgerReversalModal";
 import { useProjectLiveSync } from "@/hooks/useProjectLiveSync";
+import { SignalFusionPanel } from "@/components/v2/SignalFusionPanel";
 
 interface DefenseGateApiResponse {
   ok: boolean;
@@ -173,6 +174,7 @@ export default function ZeroGhostExecutiveWarRoomPage() {
             </span>
           </div>
           <CausalRippleStrip edges={data?.causalEdges} />
+          <SignalFusionPanel refreshKey={liveSync.pulseCount} onResolved={() => loadGate({ silent: true })} />
 
           {(data?.reversalChurnAlert || (data?.pendingCreditAdjustmentsInr || 0) > 0 || pendingReversals.length > 0) && (
             <section className="ql-stage-in rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-2.5 text-xs">

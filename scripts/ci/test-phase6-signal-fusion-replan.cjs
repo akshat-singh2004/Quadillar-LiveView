@@ -187,6 +187,24 @@ runCheck("P6.6", "Cold-Path Telemetry Escalation & /api/v2/signal-fusion Fail-Cl
   };
 });
 
+runCheck("P6.7", "Signal Fusion & Discrepancy Inbox UI Mounted in War Room & Console with Live-Push Refresh", () => {
+  const panelSrc = fs.readFileSync(path.join(ROOT, "components/v2/SignalFusionPanel.tsx"), "utf8");
+  const warSrc = fs.readFileSync(path.join(ROOT, "app/executive/war-room/page.tsx"), "utf8");
+  const conSrc = fs.readFileSync(path.join(ROOT, "app/console/page.tsx"), "utf8");
+  const hasTiers =
+    panelSrc.includes("ACTIVITY_SENSED") &&
+    panelSrc.includes("CORROBORATED") &&
+    panelSrc.includes("ENGINEER_CERTIFIED") &&
+    panelSrc.includes("CONFLICT_PENDING_QUESTION");
+  const callsApi = panelSrc.includes("/api/v2/signal-fusion") && panelSrc.includes("RESOLVE_QUESTION");
+  const mountedWar = warSrc.includes("<SignalFusionPanel") && warSrc.includes("refreshKey={liveSync.pulseCount}");
+  const mountedCon = conSrc.includes("<SignalFusionPanel") && conSrc.includes("refreshKey={liveSync.pulseCount}");
+  return {
+    pass: hasTiers && callsApi && mountedWar && mountedCon,
+    detail: `tiersRendered=${hasTiers} | resolveWired=${callsApi} | warRoomLive=${mountedWar} | consoleLive=${mountedCon}`,
+  };
+});
+
 const passed = results.filter((r) => r.pass).length;
 console.log(`\n=== PHASE 6 SIGNAL FUSION & SELECTIVE RE-PLAN SCORE: ${passed}/${results.length} PASSED ===`);
 if (passed !== results.length) process.exit(1);

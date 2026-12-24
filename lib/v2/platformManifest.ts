@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.1.0";
+export const PLATFORM_VERSION = "7.2.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
   ciGateCount: 16,
-  phaseChecksCount: 59,
+  phaseChecksCount: 60,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -72,6 +72,13 @@ export interface ManifestRail {
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
   {
+    id: "v72_signal_fusion_ui",
+    label: "Live Signal Fusion & Single-Question Discrepancy Inbox UI",
+    status: "LIVE",
+    detail:
+      "Mounts tiered zone confidence cards, 1-person discrepancy Q&A with SHA-256 ledger sealing, and live-push auto-refresh in War Room & Console.",
+  },
+  {
     id: "v71_dynamic_truth_manifest",
     label: "Dynamic Website Truth Manifest & Anti-Overpromise CI Guard",
     status: "LIVE",
@@ -124,8 +131,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.1.0",
+    version: "v7.2.0",
     tag: "CURRENT • LIVE",
+    title: "Live Signal Fusion & Single-Question Discrepancy Inbox in War Room & Console",
+    items: [
+      "Built components/v2/SignalFusionPanel.tsx displaying tiered zone confidence (ACTIVITY_SENSED -> CORROBORATED -> ENGINEER_CERTIFIED), SEOR/NABL payout lock badges, and selective subcontract CPM re-plan deltas.",
+      "Mounted the live-push auto-refreshing discrepancy inbox directly in /executive/war-room and /console so named roles can answer sensor-vs-DPR conflicts and seal proof straight into the SHA-256 ledger.",
+    ],
+  },
+  {
+    version: "v7.1.0",
+    tag: "STABLE • LIVE",
     title: "Dynamic Website Truth System & Honest Operational Boundaries",
     items: [
       "Unified all public surfaces (/sandbox, /deck, /changelog, /manual, Sidebar, and /api/v2/readiness) onto a single platform manifest so version numbers, rail counts, and capabilities never drift stale.",
