@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.5.0";
+export const PLATFORM_VERSION = "7.6.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 20,
-  phaseChecksCount: 63,
+  ciGateCount: 21,
+  phaseChecksCount: 73,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v76_deep_ripple_hardening",
+    label: "Deep Causal Ripple-Wall Hardening (Replay Dedup, Cycle Trap & 1-Hop Damping)",
+    status: "LIVE",
+    detail:
+      "Hardens out-of-order offline replay dedup, temporal superseding vs post-cert invalidation, Kahn CPM cycle detection, diamond lien dedup, multi-cause safety locks, and 1-hop portfolio damping across 21 CI gates (73 checks).",
+  },
   {
     id: "v75_unified_ci_and_pilot_kit",
     label: "Automated 20-Gate Main-Branch CI & Single-Floor Pilot Hardware Kit",
@@ -152,8 +159,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.5.0",
+    version: "v7.6.0",
     tag: "CURRENT • LIVE",
+    title: "Deep Ripple-Wall Hardening & Phase 7 Adversarial Suite (21 Gates / 73 Checks)",
+    items: [
+      "Hardened Signal Fusion against out-of-order offline replay poisoning (signalId + content fingerprint dedup), added temporal superseding vs post-certification conflict invalidation, and added Kahn topological cycle detection with diamond concurrency verification.",
+      "Hardened Dynamic Ripple Orchestrator with diamond NCR lien dedup, explicit multi-cause crane/stripping safety lockout tracking for partial-unwind safety, Signal Fusion Hop-2 coupling, and 1-hop input-order-invariant portfolio contagion damping.",
+    ],
+  },
+  {
+    version: "v7.5.0",
+    tag: "STABLE • LIVE",
     title: "Automated 20-Gate Main-Branch CI & 2-Week Single-Floor Pilot Hardware Kit",
     items: [
       "Unified all 20 verification gates (tsc, Phases 1-6, scale/billing parity, edge outage spooling, ghost-data, banned-claims, and manifest-sync) into npm run verify:all and wired it into .github/workflows/liveview-ci.yml on main.",

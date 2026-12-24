@@ -51,6 +51,7 @@ export interface FieldFusionSignal {
     seorSignoffRef?: string;
     claimedComplete?: boolean;
     slipDaysReported?: number;
+    slipCleared?: boolean;
   };
 }
 
@@ -80,6 +81,9 @@ export interface ZoneFusionAssessment {
   paymentBlockReason: string | null;
   chokePointSignalCount: number;
   humanSignalCount: number;
+  deduplicatedSignalCount: number;
+  supersededConflictCount: number;
+  postCertificationConflict: boolean;
   engineerCertified: boolean;
   openQuestion: SingleDiscrepancyQuestion | null;
   inferredSlipDays: number;
@@ -115,6 +119,8 @@ export interface SelectiveReplanResult {
   projectSlipDays: number;
   affectedSubcontracts: SubcontractReplanDelta[];
   unaffectedSubcontracts: SubcontractReplanDelta[];
+  cycleDetected: boolean;
+  cycleTaskIds: string[];
 }
 
 export interface FieldSignalFusionResult {
@@ -144,6 +150,11 @@ function round1(n: number): number {
   return Math.round((Number.isFinite(n) ? n : 0) * 10) / 10;
 }
 
+function parseIsoMs(iso: string | undefined): number {
+  const ms = Date.parse(String(iso || ""));
+  return Number.isFinite(ms) ? ms : 0;
+}
+
 function sha256Canonical(obj: unknown): string {
   const canonicalize = (v: unknown): unknown => {
     if (v === null || typeof v !== "object") return v;
@@ -170,26 +181,59 @@ function resolveNamedPerson(
   return roleDirectory[role] || roleDirectory[role.toUpperCase()] || fallback;
 }
 
-export function evaluateZoneFusion(params: {
-  zoneRef: string;
-  signals: FieldFusionSignal[];
-  roleDirectory?: Record<string, string>;
-}): ZoneFusionAssessment {
-  const zoneRef = normalizeZone(params.zoneRef);
-  const signals = params.signals || [];
+function deduplicateAndSortZoneSignals(
+  zoneRef: string,
+  rawSignals: FieldFusionSignal[]
+): { signals: FieldFusionSignal[]; deduplicatedSignalCount: number } {
+  const seenIds = new Set<string>();
+  const seenFingerprints = new Set<string>();
+  const unique: FieldFusionSignal[] = [];
 
-  const chokeSignals = signals.filter((s) => CHOKE_POINT_TYPES.has(s.signalType));
-  const voiceSignals = signals.filter((s) => s.signalType === "FOREMAN_VOICE_DPR");
-  const certSignals = signals.filter((s) => s.signalType === "ENGINEER_CERTIFICATION");
+  for (const sig of rawSignals || []) {
+    if (!sig) continue;
+    const idKey = String(sig.signalId || "").trim();
+    const fp = sha256Canonical({
+      zoneRef: normalizeZone(sig.zoneRef || zoneRef),
+      signalType: sig.signalType,
+      recordedAtIso: String(sig.recordedAtIso || "").trim(),
+      deviceId: sig.deviceId ? String(sig.deviceId).trim() : null,
+      actorId: sig.actorId ? String(sig.actorId).trim() : null,
+      actorRole: sig.actorRole ? String(sig.actorRole).trim().toUpperCase() : null,
+      summary: String(sig.summary || "").trim().replace(/\s+/g, " "),
+      metrics: sig.metrics || {},
+    });
 
-  const isStructural =
-    signals.some((s) => Boolean(s.metrics?.isStructural)) ||
-    /\b(D-WALL|SLAB|COLUMN|GIRDER|BEAM|PILE|RAFT|M[3-9]0|STRUCTURAL)\b/i.test(
-      `${zoneRef} ${signals.map((s) => s.summary).join(" ")}`
-    );
+    if ((idKey && seenIds.has(idKey)) || seenFingerprints.has(fp)) {
+      continue;
+    }
+    if (idKey) seenIds.add(idKey);
+    seenFingerprints.add(fp);
+    unique.push(sig);
+  }
 
-  const signalBreakdown: string[] = [];
-  const plcSignals = chokeSignals.filter((s) => s.signalType === "BATCHING_PLC" || s.signalType === "WEIGHBRIDGE_TICKET");
+  unique.sort((a, b) => {
+    const dt = parseIsoMs(a.recordedAtIso) - parseIsoMs(b.recordedAtIso);
+    if (dt !== 0) return dt;
+    return String(a.signalId || "").localeCompare(String(b.signalId || ""));
+  });
+
+  return {
+    signals: unique,
+    deduplicatedSignalCount: Math.max(0, (rawSignals || []).length - unique.length),
+  };
+}
+
+function evaluateConflictRules(
+  subset: FieldFusionSignal[],
+  zoneRef: string,
+  roleDirectory?: Record<string, string>
+): { openQuestion: SingleDiscrepancyQuestion | null; conflictCount: number } {
+  const chokeSignals = subset.filter((s) => CHOKE_POINT_TYPES.has(s.signalType));
+  const voiceSignals = subset.filter((s) => s.signalType === "FOREMAN_VOICE_DPR");
+
+  const plcSignals = chokeSignals.filter(
+    (s) => s.signalType === "BATCHING_PLC" || s.signalType === "WEIGHBRIDGE_TICKET"
+  );
   const hoistSignals = chokeSignals.filter((s) => s.signalType === "HOIST_TRIP");
   const powerSignals = chokeSignals.filter((s) => s.signalType === "POWER_CLAMP");
   const windSignals = chokeSignals.filter((s) => s.signalType === "ANEMOMETER_WIND");
@@ -202,19 +246,8 @@ export function evaluateZoneFusion(params: {
   const dprClaimedCum = voiceSignals.reduce((s, x) => s + Math.max(0, Number(x.metrics?.claimedQtyCum) || 0), 0);
   const dprClaimsComplete = voiceSignals.some((s) => Boolean(s.metrics?.claimedComplete));
   const dprText = voiceSignals.map((s) => s.summary).join(" ");
-  const inferredSlipDays = signals.reduce((m, s) => Math.max(m, Math.max(0, Number(s.metrics?.slipDaysReported) || 0)), 0);
 
-  if (chokeSignals.length > 0) {
-    signalBreakdown.push(
-      `Choke-points: ${chokeSignals.map((s) => s.signalType).join(", ")}`
-    );
-  }
-  if (voiceSignals.length > 0) {
-    signalBreakdown.push(`Foreman Voice/DPR: ${voiceSignals.length} entry(s)`);
-  }
-
-  // Single-Question Discrepancy Router: pick the highest-impact conflict (1 question, 1 named person)
-  let openQuestion: SingleDiscrepancyQuestion | null = null;
+  const candidates: SingleDiscrepancyQuestion[] = [];
 
   // 1. Batching PLC / Weighbridge vs Foreman DPR concrete volume mismatch (> 8% variance)
   if (plcSignals.length > 0 && dprClaimedCum > 0 && plcVolumeCum > 0) {
@@ -222,8 +255,8 @@ export function evaluateZoneFusion(params: {
     const variancePct = round1((gap / Math.max(plcVolumeCum, 1)) * 100);
     if (variancePct > 8) {
       const targetRole = "SITE_ENGINEER";
-      const targetPersonName = resolveNamedPerson(params.roleDirectory, targetRole, "Assigned Site Engineer");
-      openQuestion = {
+      const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Assigned Site Engineer");
+      candidates.push({
         questionId: `Q-${zoneRef}-PLC-GAP`,
         zoneRef,
         discrepancyCode: "PLC_VS_DPR_VOLUME_GAP",
@@ -234,21 +267,20 @@ export function evaluateZoneFusion(params: {
         sensorValue: `${round1(plcVolumeCum)} cum (PLC/Weighbridge)`,
         humanValue: `${round1(dprClaimedCum)} cum (Foreman DPR)`,
         variancePct,
-      };
+      });
     }
   }
 
   // 2. Claimed blockwork/masonry/material-heavy finish with zero hoist trips to that floor
   if (
-    !openQuestion &&
     dprClaimsComplete &&
     /\b(BRICK|BLOCK|MASONRY|TILE|PLASTER|WALL)\b/i.test(dprText) &&
     hoistSignals.length > 0 &&
     hoistTrips === 0
   ) {
     const targetRole = "STORE_LOGISTICS_INCHARGE";
-    const targetPersonName = resolveNamedPerson(params.roleDirectory, targetRole, "Floor Logistics Supervisor");
-    openQuestion = {
+    const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Floor Logistics Supervisor");
+    candidates.push({
       questionId: `Q-${zoneRef}-HOIST-GAP`,
       zoneRef,
       discrepancyCode: "HOIST_VS_CLAIMED_WORK_GAP",
@@ -259,19 +291,14 @@ export function evaluateZoneFusion(params: {
       sensorValue: "0 hoist trips",
       humanValue: "Masonry/wall marked complete",
       variancePct: 100,
-    };
+    });
   }
 
   // 3. Concrete pour / cutting claimed while equipment power clamp stayed idle (0A)
-  if (
-    !openQuestion &&
-    dprClaimedCum > 0 &&
-    powerSignals.length > 0 &&
-    maxPowerAmps < 1
-  ) {
+  if (dprClaimedCum > 0 && powerSignals.length > 0 && maxPowerAmps < 1) {
     const targetRole = "MEP_PLANT_ENGINEER";
-    const targetPersonName = resolveNamedPerson(params.roleDirectory, targetRole, "Plant & Machinery Engineer");
-    openQuestion = {
+    const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Plant & Machinery Engineer");
+    candidates.push({
       questionId: `Q-${zoneRef}-POWER-GAP`,
       zoneRef,
       discrepancyCode: "POWER_VS_POUR_ACTIVITY_GAP",
@@ -282,14 +309,14 @@ export function evaluateZoneFusion(params: {
       sensorValue: `${round1(maxPowerAmps)}A active draw`,
       humanValue: `${round1(dprClaimedCum)} cum pour logged`,
       variancePct: 100,
-    };
+    });
   }
 
   // 4. High wind lockout while crane/exterior work claimed
-  if (!openQuestion && maxWindMs >= 15 && voiceSignals.length > 0) {
+  if (maxWindMs >= 15 && voiceSignals.length > 0) {
     const targetRole = "HSE_OFFICER";
-    const targetPersonName = resolveNamedPerson(params.roleDirectory, targetRole, "Site HSE Officer");
-    openQuestion = {
+    const targetPersonName = resolveNamedPerson(roleDirectory, targetRole, "Site HSE Officer");
+    candidates.push({
       questionId: `Q-${zoneRef}-WIND-CONFLICT`,
       zoneRef,
       discrepancyCode: "WIND_VS_WORK_CONFLICT",
@@ -300,30 +327,145 @@ export function evaluateZoneFusion(params: {
       sensorValue: `${round1(maxWindMs)} m/s gust`,
       humanValue: "Active work reported in zone",
       variancePct: 100,
-    };
+    });
+  }
+
+  return {
+    openQuestion: candidates[0] || null,
+    conflictCount: candidates.length,
+  };
+}
+
+function postSignalsParticipateInCode(
+  postSignals: FieldFusionSignal[],
+  code: SingleDiscrepancyQuestion["discrepancyCode"]
+): boolean {
+  const types = new Set(postSignals.map((s) => s.signalType));
+  if (code === "PLC_VS_DPR_VOLUME_GAP") {
+    return types.has("BATCHING_PLC") || types.has("WEIGHBRIDGE_TICKET") || types.has("FOREMAN_VOICE_DPR");
+  }
+  if (code === "HOIST_VS_CLAIMED_WORK_GAP") {
+    return types.has("HOIST_TRIP") || types.has("FOREMAN_VOICE_DPR");
+  }
+  if (code === "POWER_VS_POUR_ACTIVITY_GAP") {
+    return types.has("POWER_CLAMP") || types.has("FOREMAN_VOICE_DPR");
+  }
+  return types.has("ANEMOMETER_WIND") || types.has("FOREMAN_VOICE_DPR");
+}
+
+export function evaluateZoneFusion(params: {
+  zoneRef: string;
+  signals: FieldFusionSignal[];
+  roleDirectory?: Record<string, string>;
+}): ZoneFusionAssessment {
+  const zoneRef = normalizeZone(params.zoneRef);
+  const { signals, deduplicatedSignalCount } = deduplicateAndSortZoneSignals(
+    zoneRef,
+    params.signals || []
+  );
+
+  const chokeSignals = signals.filter((s) => CHOKE_POINT_TYPES.has(s.signalType));
+  const voiceSignals = signals.filter((s) => s.signalType === "FOREMAN_VOICE_DPR");
+  const certSignals = signals.filter((s) => s.signalType === "ENGINEER_CERTIFICATION");
+
+  const isStructural =
+    signals.some((s) => Boolean(s.metrics?.isStructural)) ||
+    /\b(D-WALL|SLAB|COLUMN|GIRDER|BEAM|PILE|RAFT|M[3-9]0|STRUCTURAL)\b/i.test(
+      `${zoneRef} ${signals.map((s) => s.summary).join(" ")}`
+    );
+
+  const signalBreakdown: string[] = [];
+  if (deduplicatedSignalCount > 0) {
+    signalBreakdown.push(`Replay-deduplicated: ${deduplicatedSignalCount} duplicate signal(s) dropped`);
+  }
+
+  // Chronological slip tracking: newer slipCleared clears older reported slips
+  let inferredSlipDays = 0;
+  for (const s of signals) {
+    if (s.metrics?.slipCleared) {
+      inferredSlipDays = 0;
+    }
+    const reported = Math.max(0, Number(s.metrics?.slipDaysReported) || 0);
+    if (reported > 0) {
+      inferredSlipDays = Math.max(inferredSlipDays, reported);
+    }
+  }
+
+  if (chokeSignals.length > 0) {
+    signalBreakdown.push(
+      `Choke-points: ${chokeSignals.map((s) => s.signalType).join(", ")}`
+    );
+  }
+  if (voiceSignals.length > 0) {
+    signalBreakdown.push(`Foreman Voice/DPR: ${voiceSignals.length} entry(s)`);
   }
 
   // Check Engineer / SEOR certification with hard Life-Safety Lock on structural zones
   let validEngineerCert = false;
+  let latestValidCertMs: number | null = null;
   let lifeSafetyMissingReason: string | null = null;
   for (const cert of certSignals) {
     const role = String(cert.actorRole || "").trim().toUpperCase();
     const hasNabl = Boolean(cert.metrics?.nablCubeRef && String(cert.metrics.nablCubeRef).trim());
     const hasSeorRef = Boolean(cert.metrics?.seorSignoffRef && String(cert.metrics.seorSignoffRef).trim());
+    const certMs = parseIsoMs(cert.recordedAtIso);
     if (isStructural) {
       if (role === "SEOR" && (hasNabl || hasSeorRef)) {
         validEngineerCert = true;
-        signalBreakdown.push(`SEOR Structural Certification (${cert.metrics?.nablCubeRef || cert.metrics?.seorSignoffRef})`);
-        break;
+        latestValidCertMs = latestValidCertMs === null ? certMs : Math.max(latestValidCertMs, certMs);
+        signalBreakdown.push(
+          `SEOR Structural Certification (${cert.metrics?.nablCubeRef || cert.metrics?.seorSignoffRef})`
+        );
       } else {
         lifeSafetyMissingReason =
           "LIFE_SAFETY_LOCK: Structural zone requires SEOR certification with NABL cube/core test or SEOR sign-off reference before payment eligibility.";
       }
     } else if (["SEOR", "ARCHITECT", "MEP_ENGINEER", "QS_FINANCE"].includes(role)) {
       validEngineerCert = true;
+      latestValidCertMs = latestValidCertMs === null ? certMs : Math.max(latestValidCertMs, certMs);
       signalBreakdown.push(`Engineer Certification (${role})`);
-      break;
     }
+  }
+
+  // Temporal Discrepancy Router:
+  // - Delayed offline conflicts recorded BEFORE a valid certification are superseded.
+  // - New conflicts recorded AFTER certification invalidate the stale cert and re-lock payment.
+  let openQuestion: SingleDiscrepancyQuestion | null = null;
+  let supersededConflictCount = 0;
+  let postCertificationConflict = false;
+
+  if (validEngineerCert && latestValidCertMs !== null) {
+    const nonCertSignals = signals.filter((s) => s.signalType !== "ENGINEER_CERTIFICATION");
+    const preCertSignals = nonCertSignals.filter((s) => parseIsoMs(s.recordedAtIso) <= latestValidCertMs!);
+    const postCertSignals = nonCertSignals.filter((s) => parseIsoMs(s.recordedAtIso) > latestValidCertMs!);
+
+    const preResult = evaluateConflictRules(preCertSignals, zoneRef, params.roleDirectory);
+    supersededConflictCount = preResult.conflictCount;
+    if (supersededConflictCount > 0) {
+      signalBreakdown.push(
+        `Temporal superseding: ${supersededConflictCount} pre-certification conflict(s) cleared by newer certification`
+      );
+    }
+
+    const postResult = evaluateConflictRules(postCertSignals, zoneRef, params.roleDirectory);
+    if (postResult.openQuestion) {
+      openQuestion = postResult.openQuestion;
+      postCertificationConflict = true;
+      validEngineerCert = false;
+    } else if (postCertSignals.length > 0 && preResult.conflictCount === 0) {
+      const combinedResult = evaluateConflictRules(nonCertSignals, zoneRef, params.roleDirectory);
+      if (
+        combinedResult.openQuestion &&
+        postSignalsParticipateInCode(postCertSignals, combinedResult.openQuestion.discrepancyCode)
+      ) {
+        openQuestion = combinedResult.openQuestion;
+        postCertificationConflict = true;
+        validEngineerCert = false;
+      }
+    }
+  } else {
+    const res = evaluateConflictRules(signals, zoneRef, params.roleDirectory);
+    openQuestion = res.openQuestion;
   }
 
   // Compute confidence tier & strict payment eligibility
@@ -337,6 +479,9 @@ export function evaluateZoneFusion(params: {
       paymentBlockReason: "No telemetry or field signal recorded for this zone.",
       chokePointSignalCount: 0,
       humanSignalCount: 0,
+      deduplicatedSignalCount,
+      supersededConflictCount: 0,
+      postCertificationConflict: false,
       engineerCertified: false,
       openQuestion: null,
       inferredSlipDays,
@@ -351,9 +496,14 @@ export function evaluateZoneFusion(params: {
       confidenceScore: 35,
       tier: "CONFLICT_PENDING_QUESTION",
       paymentEligible: false,
-      paymentBlockReason: `Signal conflict (${openQuestion.discrepancyCode}): awaiting answer from ${openQuestion.targetPersonName} (${openQuestion.targetRole}).`,
+      paymentBlockReason: postCertificationConflict
+        ? `Post-certification signal conflict (${openQuestion.discrepancyCode}) invalidated prior certification: awaiting answer from ${openQuestion.targetPersonName} (${openQuestion.targetRole}).`
+        : `Signal conflict (${openQuestion.discrepancyCode}): awaiting answer from ${openQuestion.targetPersonName} (${openQuestion.targetRole}).`,
       chokePointSignalCount: chokeSignals.length,
       humanSignalCount: voiceSignals.length + certSignals.length,
+      deduplicatedSignalCount,
+      supersededConflictCount,
+      postCertificationConflict,
       engineerCertified: false,
       openQuestion,
       inferredSlipDays,
@@ -372,6 +522,9 @@ export function evaluateZoneFusion(params: {
       paymentBlockReason: null,
       chokePointSignalCount: chokeSignals.length,
       humanSignalCount: voiceSignals.length + certSignals.length,
+      deduplicatedSignalCount,
+      supersededConflictCount,
+      postCertificationConflict: false,
       engineerCertified: true,
       openQuestion: null,
       inferredSlipDays,
@@ -393,6 +546,9 @@ export function evaluateZoneFusion(params: {
         "Corroborated field activity cannot unlock RA Bill payment without Engineer/SEOR verification.",
       chokePointSignalCount: chokeSignals.length,
       humanSignalCount: voiceSignals.length + certSignals.length,
+      deduplicatedSignalCount,
+      supersededConflictCount,
+      postCertificationConflict: false,
       engineerCertified: false,
       openQuestion: null,
       inferredSlipDays,
@@ -411,9 +567,12 @@ export function evaluateZoneFusion(params: {
     paymentEligible: false,
     paymentBlockReason:
       lifeSafetyMissingReason ||
-      "Activity sensed via choke-point telemetry/voice only — activity is not completion or quality.",
+      "Activity sensed via choke-point telemetry/voice only \u2014 activity is not completion or quality.",
     chokePointSignalCount: chokeSignals.length,
     humanSignalCount: voiceSignals.length + certSignals.length,
+    deduplicatedSignalCount,
+    supersededConflictCount,
+    postCertificationConflict: false,
     engineerCertified: false,
     openQuestion: null,
     inferredSlipDays,
@@ -421,10 +580,91 @@ export function evaluateZoneFusion(params: {
   };
 }
 
+export function detectSubcontractCycle(tasks: SubcontractScheduleTask[]): {
+  hasCycle: boolean;
+  cycleTaskIds: string[];
+} {
+  const idSet = new Set<string>();
+  const inDegree = new Map<string, number>();
+  const outAdj = new Map<string, Set<string>>();
+  const inAdj = new Map<string, Set<string>>();
+
+  for (const t of tasks || []) {
+    if (!t || !t.id) continue;
+    idSet.add(t.id);
+    inDegree.set(t.id, 0);
+    outAdj.set(t.id, new Set());
+    inAdj.set(t.id, new Set());
+  }
+
+  for (const t of tasks || []) {
+    if (!t || !t.id) continue;
+    for (const p of t.predecessors || []) {
+      const pid = String((p as unknown as Record<string, unknown>)?.taskId || "").trim();
+      if (!pid || !idSet.has(pid)) continue;
+      if (!outAdj.get(pid)!.has(t.id)) {
+        outAdj.get(pid)!.add(t.id);
+        inAdj.get(t.id)!.add(pid);
+        inDegree.set(t.id, (inDegree.get(t.id) || 0) + 1);
+      }
+    }
+  }
+
+  // Kahn's topological sort
+  const queue: string[] = [];
+  for (const [id, deg] of inDegree.entries()) {
+    if (deg === 0) queue.push(id);
+  }
+  const visited = new Set<string>();
+  while (queue.length > 0) {
+    const cur = queue.shift()!;
+    visited.add(cur);
+    for (const nxt of outAdj.get(cur) || []) {
+      const nd = (inDegree.get(nxt) || 0) - 1;
+      inDegree.set(nxt, nd);
+      if (nd === 0) queue.push(nxt);
+    }
+  }
+
+  if (visited.size === idSet.size) {
+    return { hasCycle: false, cycleTaskIds: [] };
+  }
+
+  // Prune pure downstream tails outside actual cycle(s)
+  const remaining = new Set<string>(Array.from(idSet).filter((id) => !visited.has(id)));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const id of Array.from(remaining)) {
+      const hasRemainingOut = Array.from(outAdj.get(id) || []).some((n) => remaining.has(n));
+      if (!hasRemainingOut) {
+        remaining.delete(id);
+        changed = true;
+      }
+    }
+  }
+
+  const cycleTaskIds = Array.from(remaining.size > 0 ? remaining : Array.from(idSet).filter((id) => !visited.has(id))).sort();
+  return { hasCycle: true, cycleTaskIds };
+}
+
 export function computeSelectiveSubcontractReplan(
   baselineTasks: SubcontractScheduleTask[],
   zoneSlips: Array<{ zoneRef: string; slipDays: number }>
 ): SelectiveReplanResult {
+  const cycle = detectSubcontractCycle(baselineTasks);
+  if (cycle.hasCycle) {
+    return {
+      baselineDurationDays: 0,
+      revisedDurationDays: 0,
+      projectSlipDays: 0,
+      affectedSubcontracts: [],
+      unaffectedSubcontracts: [],
+      cycleDetected: true,
+      cycleTaskIds: cycle.cycleTaskIds,
+    };
+  }
+
   const slipByZone = new Map<string, number>();
   for (const s of zoneSlips) {
     const z = normalizeZone(s.zoneRef);
@@ -484,6 +724,8 @@ export function computeSelectiveSubcontractReplan(
     projectSlipDays: revisedCpm.dcma.projectDurationDays - baselineCpm.dcma.projectDurationDays,
     affectedSubcontracts,
     unaffectedSubcontracts,
+    cycleDetected: false,
+    cycleTaskIds: [],
   };
 }
 

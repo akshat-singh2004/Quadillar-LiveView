@@ -44,6 +44,8 @@ export interface CrossProjectRippleEvent {
   sharedActorRole: string;
   exposureInr: number;
   summary: string;
+  hopDepth: 1;
+  dampedNoRepropagation: true;
 }
 
 export interface PortfolioProjectSummary {
@@ -117,7 +119,20 @@ export function computePortfolioRippleMatrix(inputs: PortfolioProjectInput[]): P
     Array<{ projectId: string; displayName: string; role: string }>
   >();
 
-  for (const item of inputs) {
+  // Deduplicate duplicate projectId inputs (keep snapshot with highest entryCount)
+  const dedupedByProjectId = new Map<string, PortfolioProjectInput>();
+  for (const rawItem of inputs || []) {
+    if (!rawItem || !rawItem.projectId) continue;
+    const prev = dedupedByProjectId.get(rawItem.projectId);
+    const incomingCount = Number(rawItem.snapshot?.entryCount ?? rawItem.snapshot?.entries?.length ?? 0);
+    const prevCount = prev ? Number(prev.snapshot?.entryCount ?? prev.snapshot?.entries?.length ?? 0) : -1;
+    if (!prev || incomingCount > prevCount) {
+      dedupedByProjectId.set(rawItem.projectId, rawItem);
+    }
+  }
+  const uniqueInputs = Array.from(dedupedByProjectId.values());
+
+  for (const item of uniqueInputs) {
     const def = evaluateCommercialDefenseGate(item.snapshot);
     const contractVal = round2(Math.max(0, Number(item.contractValueInr) || 0));
     const utilizationPct =
@@ -163,12 +178,12 @@ export function computePortfolioRippleMatrix(inputs: PortfolioProjectInput[]): P
   const crossProjectRipples: CrossProjectRippleEvent[] = [];
   const rippleDedupe = new Set<string>();
 
-  const pushRipple = (ev: Omit<CrossProjectRippleEvent, "rippleId">) => {
+  const pushRipple = (ev: Omit<CrossProjectRippleEvent, "rippleId" | "hopDepth" | "dampedNoRepropagation">) => {
     const key = `${ev.code}|${ev.sourceProjectId}|${ev.targetProjectId}|${ev.sharedActorName}`;
     if (rippleDedupe.has(key)) return;
     rippleDedupe.add(key);
     const rippleId = `RPL-${crypto.createHash("sha256").update(key).digest("hex").slice(0, 10).toUpperCase()}`;
-    crossProjectRipples.push({ rippleId, ...ev });
+    crossProjectRipples.push({ rippleId, ...ev, hopDepth: 1, dampedNoRepropagation: true });
     const target = projectMap.get(ev.targetProjectId);
     if (target) target.incomingRippleCount += 1;
   };
@@ -251,7 +266,20 @@ export function computePortfolioRippleMatrix(inputs: PortfolioProjectInput[]): P
     }
   }
 
-  const projects = Array.from(projectMap.values()).sort((a, b) => a.defenseScore - b.defenseScore);
+  const SEVERITY_RANK: Record<CrossProjectRippleEvent["severity"], number> = {
+    CRITICAL: 0,
+    HIGH: 1,
+    ADVISORY: 2,
+  };
+  crossProjectRipples.sort((a, b) => {
+    const sr = SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity];
+    if (sr !== 0) return sr;
+    return a.rippleId.localeCompare(b.rippleId);
+  });
+
+  const projects = Array.from(projectMap.values()).sort(
+    (a, b) => a.defenseScore - b.defenseScore || a.projectId.localeCompare(b.projectId)
+  );
   const projectCount = projects.length;
   const totalContractValueInr = round2(projects.reduce((s, p) => s + p.contractValueInr, 0));
   const totalCertifiedSpendInr = round2(projects.reduce((s, p) => s + p.cumulativeCertifiedWorkInr, 0));
