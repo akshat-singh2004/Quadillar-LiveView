@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CausalRippleStrip, type LiveCausalEdge } from "@/components/v2/CausalRippleStrip";
+import { CausalRippleStrip, type LiveCausalEdge, type LiveRippleInterventions } from "@/components/v2/CausalRippleStrip";
 import { useProjectLiveSync } from "@/hooks/useProjectLiveSync";
 import { SignalFusionPanel } from "@/components/v2/SignalFusionPanel";
 import Link from "next/link";
@@ -98,6 +98,8 @@ interface LedgerDefensePulse {
     defenseScore: number;
     maxScore: number;
     releaseDecision: string;
+    effectiveReleaseDecision?: string;
+    rtgsReleaseBlocked?: boolean;
     totalActiveLienInr: number;
     activeLienCount: number;
     cumulativeCertifiedWorkInr: number;
@@ -108,6 +110,7 @@ interface LedgerDefensePulse {
     chainValid: boolean;
   };
   causalEdges?: LiveCausalEdge[];
+  interventions?: LiveRippleInterventions | null;
   pulseTopic?: string;
   crossSiteRipples?: Array<{
     rippleId: string;
@@ -377,7 +380,7 @@ export default function ProEngineeringCommandCenterPage() {
                 : "Manual Sync Mode"}
             </span>
           </div>
-          <CausalRippleStrip edges={ledgerPulse?.causalEdges} compact autoFetch refreshKey={liveSync.pulseCount} />
+          <CausalRippleStrip edges={ledgerPulse?.causalEdges} interventions={ledgerPulse?.interventions} compact autoFetch refreshKey={liveSync.pulseCount} />
           <SignalFusionPanel refreshKey={liveSync.pulseCount} onResolved={() => loadLiveState({ silent: true })} />
         </>
 

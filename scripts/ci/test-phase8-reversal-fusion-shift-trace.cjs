@@ -282,7 +282,12 @@ runCheck("P8.9", "Live API Reversal Hygiene: signal-fusion & ripple-cascade Excl
   const sfRoute = fs.readFileSync(path.join(ROOT, "app/api/v2/signal-fusion/route.ts"), "utf8");
   const rcRoute = fs.readFileSync(path.join(ROOT, "app/api/v2/ripple-cascade/route.ts"), "utf8");
   const sfUses = sfRoute.includes("computeEffectiveReversedEntryIds") && sfRoute.includes("reversedEntryIds.has(e.entryId)");
-  const rcUses = rcRoute.includes("computeEffectiveReversedEntryIds") && rcRoute.includes("reversedEntryIds.has(e.entryId)");
+  const bridgeSrc = fs.readFileSync(path.join(ROOT, "lib/v2/liveInterlockBridge.ts"), "utf8");
+  const rcUses =
+    (rcRoute.includes("computeEffectiveReversedEntryIds") && rcRoute.includes("reversedEntryIds.has(e.entryId)")) ||
+    (rcRoute.includes("evaluateLiveProjectInterlocks") &&
+      bridgeSrc.includes("computeEffectiveReversedEntryIds") &&
+      bridgeSrc.includes("reversedEntryIds.has(e.entryId)"));
   const pass = sfUses && rcUses;
   return {
     pass,

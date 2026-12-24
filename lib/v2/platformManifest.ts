@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.1.0";
+export const PLATFORM_VERSION = "8.2.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 26,
-  phaseChecksCount: 123,
+  ciGateCount: 27,
+  phaseChecksCount: 133,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v82_dry_interlock_console_and_live_verifier",
+    label: "DRY Live Interlock Bridge, Console Parity & Automated Live-Site Verifier",
+    status: "LIVE",
+    detail:
+      "Unifies /api/v2/ripple-cascade, /api/v2/defense-gate, /api/v2/project-ledger/dossier & /console onto one reversal-filtered interlock bridge and adds npm run verify:live to audit all public pages + fail-closed prod APIs after deploy (27 CI gates / 133 checks).",
+  },
   {
     id: "v81_unified_war_room_dossier_interlock_parity",
     label: "Unified War Room, Defense Gate & BSA-63 Dossier Live Interlock Parity",
@@ -194,8 +201,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.1.0",
+    version: "v8.2.0",
     tag: "CURRENT • LIVE",
+    title: "DRY Interlock Bridge, Console Parity & Automated Live-Surface Verifier (27 Gates / 133 Checks)",
+    items: [
+      "Refactored /api/v2/ripple-cascade onto lib/v2/liveInterlockBridge.ts so all three live governance endpoints share one reversal-filtered telemetry evaluator, and wired live interventions & RTGS Freeze status directly into /console.",
+      "Added scripts/ci/verify-live-surfaces.mjs (npm run verify:live) to verify HTTP 200 public rendering, exact manifest lockstep, and sandbox-200 vs prod-401 security parity across both demo and production deployments (27/27 CI gates, 133 checks).",
+    ],
+  },
+  {
+    version: "v8.1.0",
+    tag: "STABLE • LIVE",
     title: "Unified War Room, Defense Gate & BSA-63 Dossier Live Interlock Parity (26 Gates / 123 Checks)",
     items: [
       "Built lib/v2/liveInterlockBridge.ts and wired /api/v2/defense-gate + /api/v2/project-ledger/dossier so production Defense Scores, RTGS Freeze statuses, and BSA-63 statutory certificates reflect live reversal-filtered physics and Signal Fusion interlocks with zero divergence.",
