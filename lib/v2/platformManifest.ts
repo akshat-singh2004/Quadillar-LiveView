@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "7.2.0";
+export const PLATFORM_VERSION = "7.3.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
   ciGateCount: 16,
-  phaseChecksCount: 60,
+  phaseChecksCount: 61,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -72,6 +72,13 @@ export interface ManifestRail {
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
   {
+    id: "v73_sandbox_fusion_probes",
+    label: "Sandbox Signal-Fusion Showcase & Hoist/Power-Clamp Hardware Probes",
+    status: "LIVE",
+    detail:
+      "Deterministic 5-zone sandbox signal fusion & selective CPM re-plan on demo (zero prod DB writes) + Hoist/Power Clamp probe presets.",
+  },
+  {
     id: "v72_signal_fusion_ui",
     label: "Live Signal Fusion & Single-Question Discrepancy Inbox UI",
     status: "LIVE",
@@ -131,8 +138,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v7.2.0",
+    version: "v7.3.0",
     tag: "CURRENT • LIVE",
+    title: "Sandbox Signal-Fusion Engine Fix & Choke-Point Hardware Probe Presets",
+    items: [
+      "Fixed HTTP 500 on demo.quadillarcontech.me /api/v2/signal-fusion by routing sandbox mode to a deterministic 5-zone Signal Fusion & selective CPM re-plan engine (zero prod DB writes; prod remains fail-closed 401).",
+      "Added Hoist Overload Lockout, Hoist Nominal Trips, and Mixer Power Clamp Overload presets to HARDWARE_PROBE_CATALOG and interactive stateless Q&A resolution in SignalFusionPanel.",
+    ],
+  },
+  {
+    version: "v7.2.0",
+    tag: "STABLE • LIVE",
     title: "Live Signal Fusion & Single-Question Discrepancy Inbox in War Room & Console",
     items: [
       "Built components/v2/SignalFusionPanel.tsx displaying tiered zone confidence (ACTIVITY_SENSED -> CORROBORATED -> ENGINEER_CERTIFIED), SEOR/NABL payout lock badges, and selective subcontract CPM re-plan deltas.",

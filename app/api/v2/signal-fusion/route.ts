@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
-import { isServerSandboxMode } from "@/lib/sandbox/serverEngines";
+import {
+  buildSandboxSignalFusionResponse,
+  handleSandboxSignalFusionPost,
+  isServerSandboxMode,
+} from "@/lib/sandbox/serverEngines";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import {
@@ -115,12 +119,10 @@ function mapLedgerAndHotStreamToSignals(
 }
 
 export async function GET(req: NextRequest) {
-  const rawSession = readV2SessionFromRequest(req);
-  const session =
-    rawSession ||
-    (isServerSandboxMode()
-      ? { projectId: "QCT-HQ-01", role: "SEOR", actorId: "sandbox-director" }
-      : null);
+  if (isServerSandboxMode()) {
+    return buildSandboxSignalFusionResponse();
+  }
+  const session = readV2SessionFromRequest(req);
 
   if (!session) {
     return NextResponse.json(
@@ -162,12 +164,12 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const rawSession = readV2SessionFromRequest(req);
-  const session =
-    rawSession ||
-    (isServerSandboxMode()
-      ? { projectId: "QCT-HQ-01", role: "SEOR", actorId: "sandbox-director" }
-      : null);
+  if (isServerSandboxMode()) {
+    const parsedSandbox = await parseJsonObject(req);
+    if (!parsedSandbox.ok) return parsedSandbox.response;
+    return handleSandboxSignalFusionPost(parsedSandbox.data);
+  }
+  const session = readV2SessionFromRequest(req);
 
   if (!session) {
     return NextResponse.json(

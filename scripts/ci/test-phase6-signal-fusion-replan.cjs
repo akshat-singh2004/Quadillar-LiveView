@@ -25,7 +25,8 @@ require.extensions[".ts"] = function (mod, filename) {
   mod._compile(out.outputText, filename);
 };
 
-const { evaluateHardwareBridge, SUPPORTED_IOT_CATEGORIES } = require("@/lib/domain/iotTelemetryBridge");
+const { evaluateHardwareBridge, SUPPORTED_IOT_CATEGORIES, HARDWARE_PROBE_CATALOG, buildHardwareProbePayload } = require("@/lib/domain/iotTelemetryBridge");
+const { buildSandboxSignalFusionData } = require("@/lib/sandbox/serverEngines");
 const { evaluateFieldSignalFusion } = require("@/lib/v2/signalFusionEngine");
 
 const results = [];
@@ -202,6 +203,37 @@ runCheck("P6.7", "Signal Fusion & Discrepancy Inbox UI Mounted in War Room & Con
   return {
     pass: hasTiers && callsApi && mountedWar && mountedCon,
     detail: `tiersRendered=${hasTiers} | resolveWired=${callsApi} | warRoomLive=${mountedWar} | consoleLive=${mountedCon}`,
+  };
+});
+
+runCheck("P6.8", "Sandbox Signal Fusion Showcase (Zero-500 Demo) & Hoist/Power-Clamp Hardware Probes", () => {
+  const sbx = buildSandboxSignalFusionData();
+  const routeSrc = fs.readFileSync(path.join(ROOT, "app/api/v2/signal-fusion/route.ts"), "utf8");
+  const tiers = new Set((sbx.zones || []).map((z) => z.tier));
+  const hasAllTiers =
+    tiers.has("CONFLICT_PENDING_QUESTION") &&
+    tiers.has("ACTIVITY_SENSED") &&
+    tiers.has("CORROBORATED") &&
+    tiers.has("ENGINEER_CERTIFIED");
+  const replanOk =
+    sbx.replan?.projectSlipDays === 4 &&
+    sbx.replan?.affectedSubcontracts?.length === 3 &&
+    sbx.replan?.unaffectedSubcontracts?.length === 2;
+  const routeSafe =
+    routeSrc.includes("if (isServerSandboxMode())") &&
+    routeSrc.includes("buildSandboxSignalFusionResponse()") &&
+    routeSrc.includes("handleSandboxSignalFusionPost(");
+  const probeTypes = new Set(HARDWARE_PROBE_CATALOG.map((p) => p.probeType));
+  const probesOk =
+    probeTypes.has("HOIST_OVERLOAD_LOCKOUT") &&
+    probeTypes.has("HOIST_NOMINAL_TRIPS") &&
+    probeTypes.has("POWER_CLAMP_OVERLOAD") &&
+    buildHardwareProbePayload("HOIST_OVERLOAD_LOCKOUT", "QCT-HQ-01").category === "MATERIAL_HOIST_COUNTER" &&
+    buildHardwareProbePayload("POWER_CLAMP_OVERLOAD", "QCT-HQ-01").category === "POWER_CLAMP_SENSOR";
+  const pass = Boolean(sbx.ok && sbx.sandbox && sbx.openQuestions.length === 2 && hasAllTiers && replanOk && routeSafe && probesOk);
+  return {
+    pass,
+    detail: `sbxZones=${sbx.zones?.length} | openQ=${sbx.openQuestions?.length} | replan=+${sbx.replan?.projectSlipDays}d(3/5) | probes=${HARDWARE_PROBE_CATALOG.length} | routeGuard=${routeSafe}`,
   };
 });
 

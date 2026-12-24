@@ -439,7 +439,10 @@ export type HardwareProbeType =
   | "CRANE_GUST_22MS"
   | "WEIGHBRIDGE_FRAUD_POUR"
   | "BATCHING_PLC_CEMENT_SHORTAGE"
-  | "CRANE_NOMINAL_HEARTBEAT";
+  | "CRANE_NOMINAL_HEARTBEAT"
+  | "HOIST_OVERLOAD_LOCKOUT"
+  | "HOIST_NOMINAL_TRIPS"
+  | "POWER_CLAMP_OVERLOAD";
 
 export interface HardwareProbePresetMeta {
   probeType: HardwareProbeType;
@@ -482,6 +485,30 @@ export const HARDWARE_PROBE_CATALOG: HardwareProbePresetMeta[] = [
     deviceId: "TC-LMI-WARROOM-01",
     expectedOutcome: "Verifies signed HMAC ingress with zero interlock trip (HTTP 200)",
     severity: "NOMINAL",
+  },
+  {
+    probeType: "HOIST_OVERLOAD_LOCKOUT",
+    label: "Material Hoist Overload Lockout (2,100 kg / 1,500 kg)",
+    category: "MATERIAL_HOIST_COUNTER",
+    deviceId: "HOIST-NORTH-01",
+    expectedOutcome: "Trips hoist overload interlock (HTTP 422) & escalates cold-path ledger pulse",
+    severity: "CRITICAL",
+  },
+  {
+    probeType: "HOIST_NOMINAL_TRIPS",
+    label: "Material Hoist Hot-Path Activity (14 AAC Block Trips)",
+    category: "MATERIAL_HOIST_COUNTER",
+    deviceId: "HOIST-NORTH-01",
+    expectedOutcome: "Logs hot-path floor activity (HTTP 200) without bloating SHA-256 ledger",
+    severity: "NOMINAL",
+  },
+  {
+    probeType: "POWER_CLAMP_OVERLOAD",
+    label: "Mixer Power Clamp Electrical Overload (82A / 65A)",
+    category: "POWER_CLAMP_SENSOR",
+    deviceId: "CLAMP-MIXER-03",
+    expectedOutcome: "Trips electrical overload lockout (HTTP 422) & alerts plant engineer",
+    severity: "CRITICAL",
   },
 ];
 
@@ -546,6 +573,54 @@ export function buildHardwareProbePayload(
         category: "CRANE_LMI",
         applyToGovernor: false,
         data: { windSpeedMs: 4.5, swlLoadPct: 44, boomRadiusM: 22 },
+      };
+    case "HOIST_OVERLOAD_LOCKOUT":
+      return {
+        projectId,
+        deviceId: "HOIST-NORTH-01",
+        protocol: "MQTT_BRIDGE",
+        category: "MATERIAL_HOIST_COUNTER",
+        applyToGovernor,
+        data: {
+          zoneId: "HQ-TWR-F09-MASONRY",
+          tripCount: 1,
+          targetFloor: 9,
+          payloadKg: 2100,
+          ratedCapacityKg: 1500,
+          materialType: "AAC_BLOCKS",
+        },
+      };
+    case "HOIST_NOMINAL_TRIPS":
+      return {
+        projectId,
+        deviceId: "HOIST-NORTH-01",
+        protocol: "MQTT_BRIDGE",
+        category: "MATERIAL_HOIST_COUNTER",
+        applyToGovernor: false,
+        data: {
+          zoneId: "HQ-FITOUT-L03",
+          tripCount: 14,
+          targetFloor: 3,
+          payloadKg: 950,
+          ratedCapacityKg: 1500,
+          materialType: "AAC_BLOCKS",
+        },
+      };
+    case "POWER_CLAMP_OVERLOAD":
+      return {
+        projectId,
+        deviceId: "CLAMP-MIXER-03",
+        protocol: "MODBUS_TCP",
+        category: "POWER_CLAMP_SENSOR",
+        applyToGovernor,
+        data: {
+          zoneId: "HQ-FITOUT-L03",
+          equipmentType: "CONCRETE_MIXER",
+          currentAmps: 82,
+          voltageV: 415,
+          activeMinutes: 35,
+          maxSafeAmps: 65,
+        },
       };
   }
 }

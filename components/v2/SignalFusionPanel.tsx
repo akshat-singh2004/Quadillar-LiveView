@@ -74,6 +74,7 @@ export function SignalFusionPanel({
   const [error, setError] = useState<string | null>(null);
 
   const [activeQId, setActiveQId] = useState<string | null>(null);
+  const [sandboxResolvedIds, setSandboxResolvedIds] = useState<string[]>([]);
   const [answerText, setAnswerText] = useState<string>("");
   const [evidenceRef, setEvidenceRef] = useState<string>("");
   const [nablRef, setNablRef] = useState<string>("");
@@ -134,6 +135,9 @@ export function SignalFusionPanel({
         });
         return;
       }
+      if (json.sandbox) {
+        setSandboxResolvedIds((prev) => (prev.includes(q.questionId) ? prev : [...prev, q.questionId]));
+      }
       setSubmitFeedback({
         type: "ok",
         text: `Sealed ${q.questionId} to SHA-256 ledger (${json.entry?.entryId || "committed"}).`,
@@ -155,7 +159,7 @@ export function SignalFusionPanel({
   };
 
   const zones = data?.zones || [];
-  const openQuestions = data?.openQuestions || [];
+  const openQuestions = (data?.openQuestions || []).filter((q) => !sandboxResolvedIds.includes(q.questionId));
   const affected = data?.replan?.affectedSubcontracts || [];
 
   return (

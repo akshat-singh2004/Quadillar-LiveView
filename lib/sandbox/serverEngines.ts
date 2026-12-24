@@ -24,6 +24,11 @@ import {
   type ProjectLedgerSnapshot,
 } from "@/lib/v2/projectLedger";
 import { SANDBOX_PROJECT_META } from "@/lib/sandbox/referenceProject";
+import {
+  evaluateFieldSignalFusion,
+  type FieldFusionSignal,
+  type SubcontractScheduleTask,
+} from "@/lib/v2/signalFusionEngine";
 
 const GENESIS_HASH = "0".repeat(64);
 
@@ -466,3 +471,279 @@ export function handleSandboxLedgerPost(data: Record<string, unknown>) {
 
   return NextResponse.json({ ok: false, error: "Unsupported ledger action." }, { status: 400 });
 }
+
+export function buildSandboxSignalFusionData() {
+  const projectId = SANDBOX_PROJECT_META.projectId;
+  const signals: FieldFusionSignal[] = [
+    // Zone 1: Conflict — Batching PLC (38 cum) vs Foreman DPR (45 cum) on Structural Podium Slab
+    {
+      signalId: "SBX-PLC-01",
+      zoneRef: "HQ-PODIUM-SLAB-04",
+      signalType: "BATCHING_PLC",
+      recordedAtIso: "2026-12-24T05:10:00.000Z",
+      deviceId: "PLC-HQ-01",
+      summary: "On-site Batching PLC logged 38.0 cum M50 pour",
+      metrics: { volumeCum: 38.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-DPR-01",
+      zoneRef: "HQ-PODIUM-SLAB-04",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T06:25:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Podium Slab 04 M50 45 cum pour completed",
+      metrics: { claimedQtyCum: 45.0, isStructural: true },
+    },
+    // Zone 2: Conflict — Zero Hoist trips vs claimed Floor 9 Masonry completion (+4d block delivery slip)
+    {
+      signalId: "SBX-HOIST-02",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      signalType: "HOIST_TRIP",
+      recordedAtIso: "2026-12-24T05:45:00.000Z",
+      deviceId: "HOIST-NORTH-01",
+      summary: "Material hoist logged 0 brick/block trips to Floor 9",
+      metrics: { tripCount: 0, targetFloor: 9, materialType: "AAC_BLOCKS" },
+    },
+    {
+      signalId: "SBX-DPR-02",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T07:00:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Floor 9 north masonry wall marked complete; block batch held 4 days",
+      metrics: { claimedComplete: true, slipDaysReported: 4 },
+    },
+    // Zone 3: Corroborated (Payment Locked — Structural needs SEOR + NABL)
+    {
+      signalId: "SBX-PLC-03",
+      zoneRef: "HQ-CORE-WALL-L07",
+      signalType: "BATCHING_PLC",
+      recordedAtIso: "2026-12-24T04:20:00.000Z",
+      deviceId: "PLC-HQ-01",
+      summary: "Batching PLC logged 42.0 cum M50 core wall pour",
+      metrics: { volumeCum: 42.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-DPR-03",
+      zoneRef: "HQ-CORE-WALL-L07",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-24T05:50:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "Core Wall L07 42 cum pour finished cleanly",
+      metrics: { claimedQtyCum: 42.0, isStructural: true },
+    },
+    // Zone 4: Activity Sensed Only (Hoist + Power Clamp — proves Activity != Completion)
+    {
+      signalId: "SBX-HOIST-04",
+      zoneRef: "HQ-FITOUT-L03",
+      signalType: "HOIST_TRIP",
+      recordedAtIso: "2026-12-24T06:00:00.000Z",
+      deviceId: "HOIST-NORTH-01",
+      summary: "11 AAC block & mortar trips lifted to Level 3",
+      metrics: { tripCount: 11, targetFloor: 3, payloadKg: 940, materialType: "AAC_BLOCKS" },
+    },
+    {
+      signalId: "SBX-PWR-04",
+      zoneRef: "HQ-FITOUT-L03",
+      signalType: "POWER_CLAMP",
+      recordedAtIso: "2026-12-24T06:20:00.000Z",
+      deviceId: "CLAMP-MIXER-03",
+      summary: "Mortar mixer drew 19.5A for 40 min on Level 3",
+      metrics: { currentAmps: 19.5, activeMinutes: 40 },
+    },
+    // Zone 5: Engineer Certified (SEOR + NABL unlocked)
+    {
+      signalId: "SBX-PLC-05",
+      zoneRef: "HQ-3DCP-BAY-01",
+      signalType: "BATCHING_PLC",
+      recordedAtIso: "2026-12-23T09:00:00.000Z",
+      deviceId: "PLC-HQ-01",
+      summary: "3DCP Bay M50 batch 30.0 cum verified",
+      metrics: { volumeCum: 30.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-DPR-05",
+      zoneRef: "HQ-3DCP-BAY-01",
+      signalType: "FOREMAN_VOICE_DPR",
+      recordedAtIso: "2026-12-23T11:30:00.000Z",
+      actorRole: "SUPERVISOR",
+      summary: "3DCP Bay 01 30 cum pour cured and verified",
+      metrics: { claimedQtyCum: 30.0, isStructural: true },
+    },
+    {
+      signalId: "SBX-CERT-05",
+      zoneRef: "HQ-3DCP-BAY-01",
+      signalType: "ENGINEER_CERTIFICATION",
+      recordedAtIso: "2026-12-24T04:00:00.000Z",
+      actorId: "sandbox-seor",
+      actorRole: "SEOR",
+      summary: "SEOR cleared 3DCP Bay 01 after 7-day NABL cube verification",
+      metrics: { isStructural: true, nablCubeRef: "NABL-M50-HQ712" },
+    },
+  ];
+
+  const scheduleTasks: SubcontractScheduleTask[] = [
+    {
+      id: "SBX-T1",
+      code: "F9-MAS",
+      name: "Floor 9 AAC Masonry",
+      zoneRef: "HQ-TWR-F09-MASONRY",
+      subcontractorName: "Awadh Masonry Works",
+      trade: "Masonry",
+      durationDays: 6,
+      predecessors: [],
+      budgetInr: 1450000,
+      actualCostInr: 720000,
+      percentComplete: 50,
+    },
+    {
+      id: "SBX-T2",
+      code: "F9-PLS",
+      name: "Floor 9 Internal Plastering",
+      zoneRef: "HQ-TWR-F09-PLASTER",
+      subcontractorName: "Shreeji Finishes",
+      trade: "Plaster",
+      durationDays: 5,
+      predecessors: [{ predId: "SBX-T1", type: "FS", lagDays: 0 }],
+      budgetInr: 980000,
+      actualCostInr: 0,
+      percentComplete: 0,
+    },
+    {
+      id: "SBX-T3",
+      code: "F9-PNT",
+      name: "Floor 9 Primer & Emulsion",
+      zoneRef: "HQ-TWR-F09-PAINT",
+      subcontractorName: "Prism Coats",
+      trade: "Painting",
+      durationDays: 4,
+      predecessors: [{ predId: "SBX-T2", type: "FS", lagDays: 0 }],
+      budgetInr: 740000,
+      actualCostInr: 0,
+      percentComplete: 0,
+    },
+    {
+      id: "SBX-T4",
+      code: "POD-MEP",
+      name: "Podium Chiller & Fire Risers",
+      zoneRef: "HQ-PODIUM-MEP",
+      subcontractorName: "Sterling MEP Services",
+      trade: "MEP",
+      durationDays: 8,
+      predecessors: [],
+      budgetInr: 2600000,
+      actualCostInr: 1200000,
+      percentComplete: 45,
+    },
+    {
+      id: "SBX-T5",
+      code: "3DCP-FIN",
+      name: "3DCP R&D Bay Gantry Commissioning",
+      zoneRef: "HQ-3DCP-BAY-01",
+      subcontractorName: "Quadillar Robotics Cell",
+      trade: "3DCP",
+      durationDays: 7,
+      predecessors: [],
+      budgetInr: 1900000,
+      actualCostInr: 1100000,
+      percentComplete: 60,
+    },
+  ];
+
+  const fusion = evaluateFieldSignalFusion({
+    projectId,
+    signals,
+    roleDirectory: {
+      SITE_ENGINEER: "Rohan Deshpande",
+      STORE_LOGISTICS_INCHARGE: "Manoj Tiwari",
+      MEP_PLANT_ENGINEER: "Vikram Nair",
+      HSE_OFFICER: "Ananya Verma",
+    },
+    scheduleTasks,
+  });
+
+  return {
+    ok: true,
+    sandbox: true,
+    signalCount: signals.length,
+    ...fusion,
+  };
+}
+
+export function buildSandboxSignalFusionResponse() {
+  return NextResponse.json(buildSandboxSignalFusionData(), {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
+
+export function handleSandboxSignalFusionPost(data: Record<string, unknown>) {
+  const action = String(data.action || "EVALUATE").trim().toUpperCase();
+  if (action === "RESOLVE_QUESTION") {
+    const questionId = String(data.questionId || "").trim();
+    const zoneRef = String(data.zoneRef || "").trim().toUpperCase();
+    const resolutionAnswer = String(data.answer || "").trim();
+    const evidenceRef = String(data.evidenceRef || "").trim();
+    if (!questionId || !zoneRef || !resolutionAnswer) {
+      return NextResponse.json(
+        { ok: false, error: "Provide questionId, zoneRef, and resolution answer." },
+        { status: 400 }
+      );
+    }
+    const nowIso = new Date().toISOString();
+    const entry = buildChainedEntry({
+      seq: 99,
+      entryType: "FIELD_OFFLINE_CAPTURE",
+      recordedAt: nowIso,
+      prevChainSha256: GENESIS_HASH,
+      payload: {
+        engine: "QUADILLAR_OFFLINE_PWA_SYNC_V1",
+        clientEventId: `SBX-FUSION-RES-${questionId}-${Date.now()}`,
+        captureType: "DPR_SHIFT",
+        capturedAtIso: nowIso,
+        syncedAtIso: nowIso,
+        offlineAgeHours: 0,
+        zoneRef,
+        summary: `Sandbox discrepancy ${questionId} resolved: ${resolutionAnswer}`,
+        metrics: {
+          questionId,
+          evidenceRef: evidenceRef || "SANDBOX_ENGINEER_ATTESTATION",
+          engineerCertified: true,
+          ...(data.nablCubeRef ? { nablCubeRef: String(data.nablCubeRef) } : {}),
+        },
+        gpsLat: null,
+        gpsLng: null,
+        withholdingLienInr: 0,
+        deviceId: "SANDBOX-WEB-SEOR",
+        clientPayloadSha256: GENESIS_HASH,
+      },
+    });
+    return NextResponse.json(
+      { ok: true, sandbox: true, action: "RESOLVE_QUESTION", entry },
+      { headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
+  const signals = Array.isArray(data.signals) ? (data.signals as FieldFusionSignal[]) : [];
+  if (signals.length === 0) return buildSandboxSignalFusionResponse();
+
+  const fusion = evaluateFieldSignalFusion({
+    projectId: SANDBOX_PROJECT_META.projectId,
+    signals,
+    roleDirectory:
+      data.roleDirectory && typeof data.roleDirectory === "object"
+        ? (data.roleDirectory as Record<string, string>)
+        : undefined,
+    scheduleTasks: Array.isArray(data.scheduleTasks)
+      ? (data.scheduleTasks as SubcontractScheduleTask[])
+      : undefined,
+    explicitZoneSlips: Array.isArray(data.explicitZoneSlips)
+      ? (data.explicitZoneSlips as Array<{ zoneRef: string; slipDays: number }>)
+      : undefined,
+  });
+
+  return NextResponse.json(
+    { ok: true, sandbox: true, signalCount: signals.length, ...fusion },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}
+
