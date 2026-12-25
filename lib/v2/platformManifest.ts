@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.3.0";
+export const PLATFORM_VERSION = "8.4.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 28,
-  phaseChecksCount: 143,
+  ciGateCount: 29,
+  phaseChecksCount: 153,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v84_o1_rpc_live_and_triple_physics_billing_ui",
+    label: "Live Prod O(1) Atomic Ledger RPC, Canonical Triple-Physics Telemetry & HTTP 423 Billing UI",
+    status: "LIVE",
+    detail:
+      "Activates row-locked O(1) Postgres append_project_ledger_atomic RPC (RLS-enabled project_ledger_heads) in production, aligns live CURING_MATURITY_WIRE/THERMOCOUPLE_RTD + IS 6403 geotech hydration, and renders HTTP 423 write-freeze remediation in RA Bill & XLSX UIs (29 CI gates / 153 checks).",
+  },
   {
     id: "v83_write_time_ra_bill_freeze_and_maturity_telemetry",
     label: "Write-Time RA Bill Interlock Freeze (HTTP 423) & Live Curing-Wire Maturity Ingestion",
@@ -208,8 +215,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.3.0",
+    version: "v8.4.0",
     tag: "CURRENT • LIVE",
+    title: "Prod O(1) Atomic Ledger RPC Activated, Canonical Triple-Physics Telemetry & HTTP 423 Billing UI (29 Gates / 153 Checks)",
+    items: [
+      "Graduated production Supabase O(1) Atomic Ledger Head-Pointer RPC (project_ledger_heads with RLS + append_project_ledger_atomic) from Roadmap IN PROGRESS to LIVE across all 8/8 public & statutory surfaces.",
+      "Aligned live maturity hydration with canonical CURING_MATURITY_WIRE & THERMOCOUPLE_RTD streams, added live IS 6403 geotech hydration from telemetry & reversal-filtered ledger entries, and mounted actionable HTTP 423 write-freeze & clearsWith guidance in Measurement Book and Excel RA Bill Importer UIs (29/29 CI gates, 153 checks).",
+    ],
+  },
+  {
+    version: "v8.3.0",
+    tag: "STABLE • LIVE",
     title: "Write-Time RA Bill Interlock Freeze (HTTP 423) & Live Curing-Wire Maturity Telemetry (28 Gates / 143 Checks)",
     items: [
       "Closed the write-time commercial seam: POST /api/v2/project-ledger (PERSIST_RA_BILL) now runs evaluateRaBillWriteGate() before certification and fails closed with HTTP 423 (LEDGER_TAMPER_FREEZE_BLOCKED / RA_BILL_WRITE_INTERLOCK_FROZEN) whenever chain tamper, triple-physics locks, or Signal Fusion conflicts are open.",
@@ -383,13 +399,6 @@ export const ACTIVE_ROADMAP_ITEMS: RoadmapWire[] = [
     title: "Field Deployment of Offline-Buffered Choke-Point Edge Gateway (Raspberry Pi / Site Box)",
     detail:
       "Software collector (scripts/edge/choke-point-gateway.mjs) is live with crash-safe NDJSON spooling and flush-time HMAC signing; next step is pairing with physical hoist/CT-clamp Modbus adapters on a pilot floor.",
-  },
-  {
-    phase: "DB OPS • PRODUCTION ROLLOUT",
-    status: "IN PROGRESS",
-    title: "Live Postgres Activation of O(1) Atomic Head-Pointer RPC & Multi-Site Stress Audits",
-    detail:
-      "Run 20261224_v690_atomic_ledger_head_rpc.sql on production Supabase to switch concurrent ledger appends from bounded tail-retry fallback to single-round-trip row-locked RPC.",
   },
   {
     phase: "COMMERCIAL SETTLEMENT • LIVE CUTOVER",

@@ -43,6 +43,13 @@ export default function PersistedMeasurementBookPage() {
   const [ncrHoldInr, setNcrHoldInr] = useState<string>("0");
 
   const [ledger, setLedger] = useState<ProjectLedgerSnapshot | null>(null);
+  const [writeGate, setWriteGate] = useState<{
+    allowed: boolean;
+    httpStatus: number;
+    code: string;
+    effectiveReleaseDecision?: string;
+    blockingInterlocks: Array<{ code: string; domain: string; severity: string; summary: string; clearsWith: string }>;
+  } | null>(null);
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [latestEntry, setLatestEntry] = useState<LedgerEntryMetadata | null>(null);
@@ -51,9 +58,19 @@ export default function PersistedMeasurementBookPage() {
     try {
       const res = await fetch("/api/v2/project-ledger", { cache: "no-store" });
       if (!res.ok) return;
-      const snap = (await res.json()) as ProjectLedgerSnapshot & { ok?: boolean };
+      const snap = (await res.json()) as ProjectLedgerSnapshot & {
+        ok?: boolean;
+        writeGate?: {
+          allowed: boolean;
+          httpStatus: number;
+          code: string;
+          effectiveReleaseDecision?: string;
+          blockingInterlocks: Array<{ code: string; domain: string; severity: string; summary: string; clearsWith: string }>;
+        };
+      };
       if (!snap.ok) return;
       setLedger(snap);
+      setWriteGate(snap.writeGate || null);
       const raCount = snap.entries.filter((e) => e.entryType === "RA_BILL").length;
       setRaBillNumber(isSandboxMode() ? "RA-BILL-07" : `RA-BILL-${String(raCount + 1).padStart(2, "0")}`);
       if (snap.totalActiveLienInr > 0) {
@@ -107,6 +124,15 @@ export default function PersistedMeasurementBookPage() {
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 423 && Array.isArray(json.blockingInterlocks)) {
+          setWriteGate({
+            allowed: false,
+            httpStatus: 423,
+            code: String(json.code || "RA_BILL_WRITE_INTERLOCK_FROZEN"),
+            effectiveReleaseDecision: typeof json.effectiveReleaseDecision === "string" ? json.effectiveReleaseDecision : undefined,
+            blockingInterlocks: json.blockingInterlocks,
+          });
+        }
         setError(json.error || `RA Bill certification failed (HTTP ${res.status})`);
       } else {
         const created = json.entry as LedgerEntryMetadata;
@@ -173,6 +199,42 @@ export default function PersistedMeasurementBookPage() {
           </button>
         </div>
       </div>
+
+      {/* Write-Time Physics / Fusion Freeze Banner (HTTP 423) */}
+      {writeGate && !writeGate.allowed && (
+        <div className="rounded-2xl bg-rose-600/15 border border-rose-500/45 p-4 space-y-2.5 text-xs text-rose-100">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-semibold">
+              <Lock className="w-4 h-4 text-rose-400 shrink-0" />
+              <span>
+                Write-Time RA Bill Freeze (HTTP 423): {writeGate.effectiveReleaseDecision || writeGate.code}
+              </span>
+            </div>
+            <Link
+              href="/executive/war-room"
+              className="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] font-semibold text-rose-100"
+            >
+              Resolve in War Room
+            </Link>
+          </div>
+          {writeGate.blockingInterlocks.length > 0 && (
+            <div className="space-y-1.5">
+              {writeGate.blockingInterlocks.map((b) => (
+                <div
+                  key={b.code}
+                  className="rounded-xl bg-zinc-950/60 border border-rose-500/25 px-3 py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1"
+                >
+                  <div>
+                    <span className="font-mono text-[10px] font-semibold text-rose-300 mr-2">{b.code}</span>
+                    <span className="text-zinc-200">{b.summary}</span>
+                  </div>
+                  <span className="text-[11px] text-amber-200 shrink-0">Clears with: {b.clearsWith}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Live Interlock Banner */}
       {ledger && ledger.totalActiveLienInr > 0 && (

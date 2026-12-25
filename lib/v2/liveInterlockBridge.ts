@@ -13,7 +13,7 @@ import {
   type CommercialInterlockContext,
 } from "@/lib/v2/dossierBundleEngine";
 import type { FieldFusionSignal } from "@/lib/v2/signalFusionEngine";
-import type { ConcreteMaturityInput, GeotechSbcInput } from "@/lib/v2/sitePhysicsEngine";
+import type { ConcreteMaturityInput, FootingShape, GeotechSbcInput } from "@/lib/v2/sitePhysicsEngine";
 
 export interface HotTelemetryRow {
   id?: string;
@@ -41,11 +41,68 @@ export interface RaBillWriteGateResult {
   error?: string;
 }
 
+const MATURITY_CATEGORIES = new Set([
+  "CURING_MATURITY_WIRE",
+  "CONCRETE_MATURITY_WIRE",
+  "THERMOCOUPLE_RTD",
+]);
+
+const GEOTECH_CATEGORIES = new Set([
+  "MULTI_RAY_SPATIAL_SENSOR",
+  "GEOTECH_PIEZOMETER",
+  "GEOTECH_SBC_SENSOR",
+]);
+
+function parseGeotechRecord(
+  rec: Record<string, unknown> | undefined | null,
+  fallbackRef: string
+): GeotechSbcInput | null {
+  if (!rec || typeof rec !== "object") return null;
+  const widthM = Number(rec.widthM ?? rec.footingWidthM);
+  const depthM = Number(rec.depthM ?? rec.footingDepthM);
+  const frictionAngleDeg = Number(rec.frictionAngleDeg ?? rec.phiDeg);
+  const cohesionKpa = Number(rec.cohesionKpa ?? 0);
+  const unitWeightKnM3 = Number(rec.unitWeightKnM3 ?? 18);
+
+  if (!Number.isFinite(widthM) || widthM <= 0 || !Number.isFinite(depthM) || depthM < 0) {
+    return null;
+  }
+  if (!Number.isFinite(frictionAngleDeg) && !Number.isFinite(cohesionKpa)) {
+    return null;
+  }
+
+  const rawShape = String(rec.footingShape || "SQUARE").trim().toUpperCase();
+  const footingShape: FootingShape =
+    rawShape === "STRIP" || rawShape === "RECTANGULAR" || rawShape === "CIRCULAR"
+      ? rawShape
+      : "SQUARE";
+
+  const lengthM = Number(rec.lengthM);
+  const waterTableDepthM = Number(rec.waterTableDepthM ?? rec.piezometerDepthM);
+  const factorOfSafety = Number(rec.factorOfSafety);
+  const appliedColumnLoadKn = Number(rec.appliedColumnLoadKn ?? rec.columnLoadKn);
+
+  return {
+    footingRef: String(rec.footingRef || rec.zoneId || rec.bimZoneId || fallbackRef).trim(),
+    footingShape,
+    widthM,
+    lengthM: Number.isFinite(lengthM) && lengthM > 0 ? lengthM : undefined,
+    depthM,
+    cohesionKpa: Number.isFinite(cohesionKpa) ? cohesionKpa : 0,
+    frictionAngleDeg: Number.isFinite(frictionAngleDeg) ? frictionAngleDeg : 0,
+    unitWeightKnM3: Number.isFinite(unitWeightKnM3) && unitWeightKnM3 > 0 ? unitWeightKnM3 : 18,
+    waterTableDepthM: Number.isFinite(waterTableDepthM) ? waterTableDepthM : undefined,
+    factorOfSafety: Number.isFinite(factorOfSafety) && factorOfSafety >= 1 ? factorOfSafety : undefined,
+    appliedColumnLoadKn:
+      Number.isFinite(appliedColumnLoadKn) && appliedColumnLoadKn > 0 ? appliedColumnLoadKn : undefined,
+  };
+}
+
 export function extractLiveMaturityInputs(hotRows: HotTelemetryRow[]): ConcreteMaturityInput[] {
   const out: ConcreteMaturityInput[] = [];
   for (const row of hotRows || []) {
     const cat = String(row.telemetry_category || "").toUpperCase();
-    if (cat !== "CONCRETE_MATURITY_WIRE") continue;
+    if (!MATURITY_CATEGORIES.has(cat)) continue;
     const p = row.raw_payload || {};
     const elementRef = String(p.elementRef || p.zoneId || p.bimZoneId || row.device_id || "RCC-ELEMENT").trim();
     const targetGradeMpa = Number(p.targetGradeMpa ?? p.gradeMpa ?? 40);
@@ -73,6 +130,45 @@ export function extractLiveMaturityInputs(hotRows: HotTelemetryRow[]): ConcreteM
       });
     }
   }
+  return out;
+}
+
+export function extractLiveGeotechInputs(
+  snapshot: ProjectLedgerSnapshot,
+  hotRows: HotTelemetryRow[]
+): GeotechSbcInput[] {
+  const out: GeotechSbcInput[] = [];
+
+  for (const row of hotRows || []) {
+    const cat = String(row.telemetry_category || "").toUpperCase();
+    if (!GEOTECH_CATEGORIES.has(cat)) continue;
+    const p = row.raw_payload || {};
+    const nested = p.geotechSbc && typeof p.geotechSbc === "object"
+      ? (p.geotechSbc as Record<string, unknown>)
+      : p;
+    const parsed = parseGeotechRecord(nested, row.device_id || "FOOTING-F1");
+    if (parsed) out.push(parsed);
+  }
+
+  const reversedEntryIds = computeEffectiveReversedEntryIds(snapshot.entries);
+  for (const rid of snapshot.reversedEntryIds || []) {
+    if (rid) reversedEntryIds.add(rid);
+  }
+
+  for (const e of snapshot.entries) {
+    if (e.entryType !== "FIELD_OFFLINE_CAPTURE") continue;
+    if (reversedEntryIds.has(e.entryId)) continue;
+    const cap = e.payload as Partial<FieldOfflineCapturePayload>;
+    const metrics = cap?.metrics as Record<string, unknown> | undefined;
+    if (!metrics) continue;
+    const nested =
+      metrics.geotechSbc && typeof metrics.geotechSbc === "object"
+        ? (metrics.geotechSbc as Record<string, unknown>)
+        : metrics;
+    const parsed = parseGeotechRecord(nested, cap.zoneRef || e.entryId);
+    if (parsed) out.push(parsed);
+  }
+
   return out;
 }
 
@@ -200,13 +296,17 @@ export function evaluateLiveProjectInterlocks(
   interlocks: CommercialInterlockContext;
   signalCount: number;
   maturityCount: number;
+  geotechCount: number;
 } {
   const fusionSignals = extractLiveFusionSignals(snapshot, hotRows);
   const maturityInputs = [
     ...extractLiveMaturityInputs(hotRows),
     ...(extraPhysics?.maturityInputs || []),
   ];
-  const geotechInputs = extraPhysics?.geotechInputs || [];
+  const geotechInputs = [
+    ...extractLiveGeotechInputs(snapshot, hotRows),
+    ...(extraPhysics?.geotechInputs || []),
+  ];
 
   const maxWindMs = fusionSignals
     .filter((s) => s.signalType === "ANEMOMETER_WIND")
@@ -232,6 +332,7 @@ export function evaluateLiveProjectInterlocks(
     interlocks: buildInterlockContextFromCascade(cascade),
     signalCount: fusionSignals.length,
     maturityCount: maturityInputs.length,
+    geotechCount: geotechInputs.length,
   };
 }
 

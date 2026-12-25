@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import React, { useState } from "react";
 import { AlertTriangle, CheckCircle2, FileSpreadsheet, ShieldCheck, Upload } from "lucide-react";
 
@@ -62,6 +64,9 @@ export function XlsxRaBillImporter() {
   const [busy, setBusy] = useState(false);
   const [persisting, setPersisting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [blockingInterlocks, setBlockingInterlocks] = useState<
+    Array<{ code: string; summary: string; clearsWith: string }>
+  >([]);
   const [result, setResult] = useState<ParsedResult | null>(null);
   const [persistedId, setPersistedId] = useState<string | null>(null);
 
@@ -96,6 +101,7 @@ export function XlsxRaBillImporter() {
     if (!result) return;
     setPersisting(true);
     setError(null);
+    setBlockingInterlocks([]);
     try {
       const res = await fetch("/api/v2/project-ledger", {
         method: "POST",
@@ -108,6 +114,9 @@ export function XlsxRaBillImporter() {
       });
       const json = await res.json();
       if (!res.ok || !json.ok) {
+        if (res.status === 423 && Array.isArray(json.blockingInterlocks)) {
+          setBlockingInterlocks(json.blockingInterlocks);
+        }
         throw new Error(json.error || `HTTP ${res.status}`);
       }
       setPersistedId(json.entry?.entryId || "SEALED");
@@ -140,6 +149,30 @@ export function XlsxRaBillImporter() {
           <input type="file" accept=".xlsx" className="hidden" disabled={busy} onChange={handleFileChange} />
         </label>
       </div>
+
+      {blockingInterlocks.length > 0 && (
+        <div className="rounded-xl bg-rose-600/15 border border-rose-500/40 p-3.5 space-y-2 text-xs text-rose-100">
+          <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+            <span className="inline-flex items-center gap-1.5">
+              <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+              Certification Locked by Active Physics / Fusion Interlocks (HTTP 423)
+            </span>
+            <Link
+              href="/executive/war-room"
+              className="px-2.5 py-1 rounded-lg bg-rose-500/25 hover:bg-rose-500/35 border border-rose-400/35 text-[11px] font-semibold text-rose-100"
+            >
+              Inspect in War Room
+            </Link>
+          </div>
+          {blockingInterlocks.map((b) => (
+            <div key={b.code} className="rounded-lg bg-zinc-950/60 border border-rose-500/20 px-3 py-2 space-y-0.5">
+              <div className="font-mono text-[10px] font-semibold text-rose-300">{b.code}</div>
+              <div className="text-zinc-200">{b.summary}</div>
+              <div className="text-[11px] text-amber-200">Clears with: {b.clearsWith}</div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {error && (
         <div className="rounded-xl bg-red-500/10 border border-red-500/30 px-4 py-3 text-xs text-red-200">
