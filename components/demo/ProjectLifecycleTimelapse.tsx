@@ -35,7 +35,6 @@ import {
   HINGLISH_EXTRA_LINES,
   SIMPLE_CHAPTER_BUTTONS,
   VOICE_INGRESS_BY_BEAT,
-  type DeviceSiteAction,
   type StoryDialogueBeat,
 } from "@/lib/demo/cinemaStoryBeats";
 import {
@@ -775,133 +774,6 @@ export function ProjectLifecycleTimelapse({
     }
   };
 
-  const handleManualVoiceIngress = useCallback(
-    (useRealMic: boolean) => {
-      audioRef.current?.unlockFromUserGesture();
-      const spec = VOICE_INGRESS_BY_BEAT[beat.id];
-      if (!spec || !audioRef.current) return;
-
-      const token = ++sequenceTokenRef.current;
-      beatBusyRef.current = true;
-      setIngressRecording(true);
-      setParsedIngressSummary(null);
-      setAutoTapTarget("PHONE");
-
-      const sampleText = spec.samples[ingressLang];
-
-      const runDictation = async () => {
-        setIngressRealMic(false);
-        audioRef.current?.playCue("mic_start");
-        setIngressLiveText("");
-        const ok = await playStudioStep(token, {
-          audioUrl: getIngressAudioUrl(beat.id, ingressLang),
-          displayText: sampleText,
-          language: ingressLang,
-          source: "INGRESS",
-          phaseStart: beatPhaseProgressRef.current,
-          phaseEnd: 0.95,
-          onWord: (ev) => setIngressLiveText(ev.words.slice(0, ev.activeWordIndex + 1).join(" ")),
-        });
-        if (!ok) return;
-        setIngressRecording(false);
-        setAutoTapTarget(null);
-        await applyParsedVoiceIngress(sampleText, ingressLang, beat.id);
-        if (token === sequenceTokenRef.current) beatBusyRef.current = false;
-      };
-
-      if (useRealMic) {
-        setIngressRealMic(true);
-        setIngressLiveText("Speak now in English, Hindi, or Hinglish...");
-        const started = audioRef.current.startLiveMic({
-          language: ingressLang,
-          onInterim: (txt) => {
-            setIngressLiveText(txt);
-            const words = txt.split(/\s+/).filter(Boolean);
-            setLiveTranscript({
-              text: txt,
-              words,
-              activeWordIndex: Math.max(0, words.length - 1),
-              speaking: true,
-              progress01: 0.5,
-              source: "INGRESS",
-              language: ingressLang,
-            });
-          },
-          onFinal: (txt) => {
-            setIngressLiveText(txt);
-            setIngressRecording(false);
-            setIngressRealMic(false);
-            setAutoTapTarget(null);
-            void applyParsedVoiceIngress(txt, ingressLang, beat.id).then(() => {
-              if (token === sequenceTokenRef.current) beatBusyRef.current = false;
-            });
-          },
-          onError: () => {
-            void runDictation();
-          },
-        });
-        if (!started) void runDictation();
-      } else {
-        void runDictation();
-      }
-    },
-    [beat.id, ingressLang, playStudioStep, applyParsedVoiceIngress]
-  );
-
-  const handleManualDeviceAction = useCallback(
-    (_source: "PHONE" | "WATCH", action: DeviceSiteAction) => {
-      audioRef.current?.unlockFromUserGesture();
-      let nextCrane = craneLocked;
-      let nextDefect = defectCleared;
-      let nextGate = gateFlagged;
-      let nextNonce = droneBoostNonce;
-      let pulseTarget: "CRANE" | "L5" | "B1" | "GATE" | "DRONE" = "DRONE";
-      let msg = action.bannerOn;
-
-      if (action.kind === "TOGGLE_CRANE_LOCK") {
-        const currentlyLocked = craneLocked !== null ? craneLocked : beat.id === "beat-06-wind-lock";
-        nextCrane = !currentlyLocked;
-        setCraneLocked(nextCrane);
-        pulseTarget = "CRANE";
-        msg = nextCrane ? action.bannerOn : action.bannerOff;
-        audioRef.current?.playCue(nextCrane ? "alert" : "ingress_done");
-      } else if (action.kind === "TOGGLE_DEFECT_CLEAR") {
-        const currentlyCleared = defectCleared === true;
-        nextDefect = !currentlyCleared;
-        setDefectCleared(nextDefect);
-        if (nextDefect) setB1VoiceHold(false);
-        pulseTarget = beat.id === "beat-03-b1-halt" ? "B1" : "L5";
-        msg = nextDefect ? action.bannerOn : action.bannerOff;
-        audioRef.current?.playCue(nextDefect ? "ingress_done" : "alert");
-      } else if (action.kind === "FLAG_GATE") {
-        const currentlyFlagged = gateFlagged === true;
-        nextGate = !currentlyFlagged;
-        setGateFlagged(nextGate);
-        pulseTarget = "GATE";
-        msg = nextGate ? action.bannerOn : action.bannerOff;
-        audioRef.current?.playCue(nextGate ? "alert" : "ingress_done");
-      } else {
-        nextNonce = droneBoostNonce + 1;
-        setDroneBoostNonce(nextNonce);
-        setDroneBoostActive(true);
-        pulseTarget = "DRONE";
-        audioRef.current?.playCue("mic_start");
-        scheduleTimer(() => setDroneBoostActive(false), 7500);
-      }
-
-      engineRef.current?.setSiteOverrides({
-        craneLocked: nextCrane,
-        defectCleared: nextDefect,
-        gateFlagged: nextGate,
-        b1VoiceHold: nextDefect ? false : b1VoiceHold,
-        droneBoostNonce: nextNonce,
-        pulseTarget,
-      });
-      showToast(msg);
-    },
-    [craneLocked, defectCleared, gateFlagged, b1VoiceHold, droneBoostNonce, beat.id, scheduleTimer, showToast]
-  );
-
   const jumpToChapter = useCallback(
     (idx: number) => {
       audioRef.current?.unlockFromUserGesture();
@@ -976,8 +848,8 @@ export function ProjectLifecycleTimelapse({
     : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
 
   const mainGridCls = fullscreen
-    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_470px] xl:grid-cols-[minmax(0,1fr)_490px] gap-4 items-stretch flex-1 min-h-0"
-    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_464px] 2xl:grid-cols-[minmax(0,1fr)_480px] gap-3.5 items-stretch";
+    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_424px] xl:grid-cols-[minmax(0,1fr)_440px] gap-4 items-stretch flex-1 min-h-0"
+    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_418px] 2xl:grid-cols-[minmax(0,1fr)_434px] gap-3.5 items-stretch";
 
   const stageMinHeight = fullscreen
     ? "min-h-[320px] lg:min-h-0"
@@ -1413,12 +1285,6 @@ export function ProjectLifecycleTimelapse({
               parsedSummary: parsedIngressSummary,
             }}
             quadmaxState={quadmaxState}
-            onSelectIngressLang={(lg) => {
-              setIngressLang(lg);
-              setIngressLiveText("");
-            }}
-            onTriggerVoiceIngress={handleManualVoiceIngress}
-            onTriggerAction={handleManualDeviceAction}
           />
         </div>
       </div>

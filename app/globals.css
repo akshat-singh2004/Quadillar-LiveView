@@ -1236,3 +1236,51 @@ html.ql-theme-light .ql-mkt-card:hover {
     max-width: 1680px !important;
   }
 }
+
+/* === QUADILLAR KEYNOTE CINEMA HARDWARE & MICRO-MOTION (v9.2.0) === */
+@keyframes ql-cinema-beat-in {
+  0% { opacity: 0; transform: translateY(6px) scale(0.992); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.ql-cinema-beat-in {
+  animation: ql-cinema-beat-in 420ms var(--ql-ease-apple) both;
+}
+@keyframes ql-auto-tap-ring {
+  0% { opacity: 0.92; transform: translate(-50%, -50%) scale(0.45); }
+  65% { opacity: 0.45; transform: translate(-50%, -50%) scale(1.65); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.1); }
+}
+.ql-auto-tap-ring {
+  animation: ql-auto-tap-ring 780ms var(--ql-ease-apple) infinite;
+}
+@keyframes ql-haptic-ring {
+  0% { opacity: 0.72; transform: scale(0.92); }
+  100% { opacity: 0; transform: scale(1.22); }
+}
+.ql-haptic-ring {
+  animation: ql-haptic-ring 1.1s var(--ql-ease-apple) infinite;
+}
+@keyframes ql-wave-bar {
+  0%, 100% { transform: scaleY(0.28); }
+  50% { transform: scaleY(1); }
+}
+.ql-wave-bar {
+  transform-origin: bottom center;
+  animation: ql-wave-bar 760ms ease-in-out infinite;
+}
+.ql-titanium-phone {
+  background: linear-gradient(145deg, #4b4b53 0%, #18181b 28%, #27272a 66%, #52525b 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), inset 0 -1px 0 rgba(0, 0, 0, 0.65), 0 20px 44px rgba(0, 0, 0, 0.34);
+}
+.ql-titanium-watch {
+  background: linear-gradient(150deg, #52525b 0%, #18181b 34%, #27272a 72%, #3f3f46 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(0, 0, 0, 0.7), 0 18px 36px rgba(0, 0, 0, 0.36);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ql-cinema-beat-in,
+  .ql-auto-tap-ring,
+  .ql-haptic-ring,
+  .ql-wave-bar {
+    animation: none !important;
+  }
+}

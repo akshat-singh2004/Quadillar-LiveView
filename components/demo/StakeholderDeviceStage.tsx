@@ -3,11 +3,9 @@
 import React from "react";
 import Link from "next/link";
 import {
-  ArrowDown,
   ArrowRight,
   Camera,
   CheckCircle2,
-  Hand,
   MessageSquare,
   Mic,
   Radio,
@@ -19,7 +17,6 @@ import {
 } from "lucide-react";
 import {
   VOICE_INGRESS_BY_BEAT,
-  type DeviceSiteAction,
   type StoryDialogueBeat,
 } from "@/lib/demo/cinemaStoryBeats";
 import type { SpokenLang } from "@/lib/demo/cinemaAudioDirector";
@@ -29,7 +26,7 @@ export interface ActiveSiteEffectState {
   defectCleared: boolean | null;
   gateFlagged: boolean | null;
   b1VoiceHold: boolean | null;
-  droneBoostActive: boolean;
+  droneBoostActive?: boolean;
 }
 
 export interface VoiceIngressLiveState {
@@ -60,25 +57,48 @@ interface StakeholderDeviceStageProps {
   autoTapTarget: "PHONE" | "WATCH" | "QUADMAX" | null;
   voiceIngressState: VoiceIngressLiveState;
   quadmaxState: QuadmaxLiveDemoState;
-  onSelectIngressLang: (lang: SpokenLang) => void;
-  onTriggerVoiceIngress: (useRealMic: boolean) => void;
-  onTriggerAction: (source: "PHONE" | "WATCH", action: DeviceSiteAction) => void;
 }
 
 function accentHex(tone: "info" | "warn" | "hold" | "ok"): string {
   switch (tone) {
     case "hold":
-      return "#dc2626";
+      return "#ef4444";
     case "warn":
-      return "#d97706";
+      return "#f59e0b";
     case "ok":
-      return "#059669";
+      return "#10b981";
     default:
-      return "#0284c7";
+      return "#38bdf8";
   }
 }
 
-function softBgHex(tone: "info" | "warn" | "hold" | "ok"): string {
+function accentTextHex(tone: "info" | "warn" | "hold" | "ok", isLight: boolean): string {
+  if (!isLight) return accentHex(tone);
+  switch (tone) {
+    case "hold":
+      return "#b91c1c";
+    case "warn":
+      return "#b45309";
+    case "ok":
+      return "#047857";
+    default:
+      return "#0369a1";
+  }
+}
+
+function softBgHex(tone: "info" | "warn" | "hold" | "ok", isLight: boolean): string {
+  if (!isLight) {
+    switch (tone) {
+      case "hold":
+        return "rgba(239, 68, 68, 0.14)";
+      case "warn":
+        return "rgba(245, 158, 11, 0.14)";
+      case "ok":
+        return "rgba(16, 185, 129, 0.14)";
+      default:
+        return "rgba(56, 189, 248, 0.14)";
+    }
+  }
   switch (tone) {
     case "hold":
       return "#fef2f2";
@@ -91,25 +111,20 @@ function softBgHex(tone: "info" | "warn" | "hold" | "ok"): string {
   }
 }
 
-function valueHex(tone: "ok" | "warn" | "hold" | "neutral" | undefined): string {
+function rowValColor(tone: "ok" | "warn" | "hold" | "neutral" | undefined, isLight: boolean): string {
   switch (tone) {
     case "hold":
-      return "#b91c1c";
+      return isLight ? "#b91c1c" : "#fca5a5";
     case "warn":
-      return "#b45309";
+      return isLight ? "#b45309" : "#fcd34d";
     case "ok":
-      return "#047857";
+      return isLight ? "#047857" : "#6ee7b7";
     default:
-      return "#18181b";
+      return isLight ? "#0f172a" : "#f4f4f5";
   }
 }
 
-function isActionActive(action: DeviceSiteAction, effects: ActiveSiteEffectState): boolean {
-  if (action.kind === "TOGGLE_CRANE_LOCK") return effects.craneLocked === true;
-  if (action.kind === "TOGGLE_DEFECT_CLEAR") return effects.defectCleared === true;
-  if (action.kind === "FLAG_GATE") return effects.gateFlagged === true;
-  return effects.droneBoostActive;
-}
+const WAVE_HEIGHTS = [32, 68, 92, 50, 86, 62, 98, 44, 78, 90, 56, 40, 74, 58];
 
 export function StakeholderDeviceStage({
   beat,
@@ -120,9 +135,6 @@ export function StakeholderDeviceStage({
   autoTapTarget,
   voiceIngressState,
   quadmaxState,
-  onSelectIngressLang,
-  onTriggerVoiceIngress,
-  onTriggerAction,
 }: StakeholderDeviceStageProps) {
   const d = beat.desktopScreen;
   const p = beat.phoneScreen;
@@ -153,43 +165,39 @@ export function StakeholderDeviceStage({
         : d.tone;
 
   const effectiveDesktopChip = userClearedHoldHere
-    ? "SAFE TO PAY ✓"
+    ? "RA-06 CERTIFIED ✓"
     : voiceB1LockedHere
-      ? "POUR LOCKED BY VOICE"
+      ? "B1 POUR HELD"
       : voiceGateLockedHere
-        ? "₹72.8K CUT BY VOICE"
+        ? "₹72.8K CLAUSE 42"
         : userResumedCraneHere
           ? "CRANE RESUMED"
           : userLockedCraneHere
-            ? "CRANE LOCKED"
+            ? "IS 875 LOCKED"
             : d.statusChip;
 
   const effectiveDesktopHeadline = userClearedHoldHere
-    ? "Repairs Verified by Phone — Hold Lifted & Safe to Pay!"
+    ? "SEOR + NABL Proof Verified — Floor 5 Hold Lifted & RA-06 Ready"
     : voiceB1LockedHere
-      ? "Hinglish Voice Parsed → Basement B1 Pour Locked in 3D!"
+      ? "Hinglish Voice Parsed → Basement B1 Pour Held Before Concrete"
       : voiceGateLockedHere
-        ? "Hindi Voice Parsed → ₹72,800 Deducted & Truck Held!"
-        : userLockedCraneHere && beat.id !== "beat-06-wind-lock"
-          ? "Crane TC-01 Frozen Immediately From Owner Watch"
+        ? "Hindi Voice Parsed → ₹72,800 Clause 42 Recovery Posted to RA-06"
+        : userLockedCraneHere
+          ? "IS 875 Wind Interlock Active — Tower Crane TC-01 PTW Suspended"
           : d.headline;
 
   const effectiveDesktopPct = userClearedHoldHere ? 100 : d.barPct;
-
-  const phoneActionActive = isActionActive(beat.phoneAction, siteEffects);
-  const watchActionActive = isActionActive(beat.watchAction, siteEffects);
 
   const tappingPhone = autoTapTarget === "PHONE";
   const tappingWatch = autoTapTarget === "WATCH";
   const tappingQuadmax = autoTapTarget === "QUADMAX";
 
-  const desktopActive = beat.primaryDevice === "DESKTOP" || showQuadmaxPanel;
-  const phoneActive = beat.primaryDevice === "PHONE" || tappingPhone || Boolean(ingressSpec);
-  const watchActive = beat.primaryDevice === "WATCH" || tappingWatch;
+  const phoneTone: "info" | "warn" | "hold" | "ok" = userClearedHoldHere
+    ? "ok"
+    : voiceIngressState.recording
+      ? "hold"
+      : p.tone;
 
-  const isOffline = p.statusChip.includes("OFFLINE");
-  const ringRadius = 32;
-  const ringCirc = 2 * Math.PI * ringRadius;
   const watchTone: "info" | "warn" | "hold" | "ok" = userClearedHoldHere
     ? "ok"
     : userResumedCraneHere
@@ -197,88 +205,121 @@ export function StakeholderDeviceStage({
       : voiceB1LockedHere || voiceGateLockedHere || userLockedCraneHere
         ? "hold"
         : w.tone;
-  const ringOffset = ringCirc * (1 - (userClearedHoldHere ? 100 : w.ringPct) / 100);
+
+  const phoneActive = beat.primaryDevice === "PHONE" || tappingPhone || Boolean(ingressSpec);
+  const watchActive = beat.primaryDevice === "WATCH" || tappingWatch;
+  const isOffline = p.statusChip.includes("OFFLINE");
+
+  const ringRadius = 30;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringPct = userClearedHoldHere ? 100 : w.ringPct;
+  const ringOffset = ringCirc * (1 - ringPct / 100);
+
+  const busActive = tappingPhone || tappingWatch || tappingQuadmax || voiceIngressState.recording;
+  const busLabel = tappingPhone
+    ? ingressSpec
+      ? `AUTO VOICE INGRESS (${voiceIngressState.language.toUpperCase()}) → LEDGER & 3D SYNC`
+      : "SEOR VERIFICATION → CLEARING HOLD & UNLOCKING RA-06"
+    : tappingWatch
+      ? "IS 875 ANEMOMETER → CRANE PTW LOCK & HTTP 423"
+      : tappingQuadmax || quadmaxState.phase === "ANSWERING"
+        ? "QUADMAX AI → READING LIVE LEDGER & ACTIVE HOLDS"
+        : "AUTONOMOUS HARDWARE SYNC • 3D SITE ↔ LEDGER ↔ DEVICES";
+
+  const phoneStatusCapsule = ingressSpec
+    ? voiceIngressState.recording
+      ? "Listening & Parsing..."
+      : ingressCompletedHere
+        ? "Voice Event Sealed ✓"
+        : "Standby for Field Note"
+    : userClearedHoldHere
+      ? "SEOR Proof Verified ✓"
+      : tappingPhone
+        ? "Signing Verification..."
+        : beat.phoneAction.idleLabel.replace(/^Tap\s*→\s*/i, "");
+
+  const watchStatusCapsule = userLockedCraneHere
+    ? "PTW Locked • HTTP 423"
+    : userClearedHoldHere
+      ? "Hold Cleared ✓"
+      : tappingWatch
+        ? "Interlock Firing..."
+        : w.subMetric;
+
+  const phoneSurfaceBg = isLight ? "#fcfcfd" : "#0b0d12";
+  const phoneCardBg = isLight ? "#f4f6f8" : "#131720";
+  const phoneBorder = isLight ? "rgba(15, 23, 42, 0.08)" : "rgba(255, 255, 255, 0.08)";
+  const phoneInk = isLight ? "#0f172a" : "#f4f4f5";
+  const phoneMuted = isLight ? "#64748b" : "#94a3b8";
 
   return (
-    <div className="flex-1 flex flex-col justify-start gap-3">
-      {/* FIXED TOP: Office / Owner Desktop Screen — Switches smoothly into Live Quadmax AI Panel on Step 10! */}
+    <div className="flex-1 flex flex-col justify-between gap-2.5 min-w-0">
+      {/* 1. FIXED-HEIGHT MAC COMMAND DISPLAY (Zero Layout Shift across all 12 beats) */}
       {showQuadmaxPanel && beat.quadmaxSpotlight ? (
         <div
-          className="rounded-xl overflow-hidden transition-all duration-300"
+          key="quadmax-panel"
+          className="ql-cinema-beat-in rounded-2xl overflow-hidden h-[186px] flex flex-col justify-between transition-all duration-300"
           style={{
-            backgroundColor: "#0f172a",
+            backgroundColor: "#0a0e17",
             color: "#f8fafc",
-            border: tappingQuadmax || quadmaxState.phase !== "IDLE" ? "2px solid #38bdf8" : "2px solid #0284c7",
-            boxShadow: "0 10px 28px rgba(2,132,199,0.25)",
+            border:
+              tappingQuadmax || quadmaxState.phase !== "IDLE"
+                ? "1.5px solid rgba(56, 189, 248, 0.85)"
+                : "1px solid rgba(56, 189, 248, 0.35)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 28px rgba(2, 132, 199, 0.2)",
           }}
         >
           <div
-            className="px-3 py-1.5 flex items-center justify-between gap-2"
-            style={{ backgroundColor: "#1e293b", borderBottom: "1px solid #334155" }}
+            className="px-3 py-1.5 flex items-center justify-between gap-2 shrink-0"
+            style={{ backgroundColor: "rgba(255,255,255,0.04)", borderBottom: "1px solid rgba(255,255,255,0.08)" }}
           >
-            <div className="flex items-center gap-1.5 text-[10px] font-mono font-bold" style={{ color: "#38bdf8" }}>
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>QUADMAX AI • LIVE PROJECT ASSISTANT</span>
+            <div className="flex items-center gap-1.5 text-[10px] font-mono font-semibold tracking-tight text-sky-400">
+              <Sparkles className="h-3 w-3 shrink-0" />
+              <span>QUADMAX AI • LEDGER INTELLIGENCE</span>
             </div>
             <span
-              className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full"
+              className="tabular-nums text-[9px] font-mono font-semibold px-2 py-0.5 rounded-full"
               style={{
                 backgroundColor: quadmaxState.phase === "ANSWERING" ? "#0284c7" : "#059669",
                 color: "#ffffff",
               }}
             >
               {quadmaxState.phase === "ASKING"
-                ? "LISTENING..."
+                ? "LISTENING"
                 : quadmaxState.phase === "ANSWERING"
-                  ? "SPEAKING LIVE"
+                  ? "SPEAKING"
                   : "GROUNDED ✓"}
             </span>
           </div>
 
-          <div className="p-3 space-y-2">
-            {/* Owner Voice Question Bubble */}
+          <div className="p-2.5 flex-1 flex flex-col justify-between gap-1.5 min-h-0">
             <div
-              className="rounded-lg px-2.5 py-1.5 text-[10.5px] flex items-start gap-2"
-              style={{ backgroundColor: "#1e293b", border: "1px solid #334155" }}
+              className="rounded-xl px-2.5 py-1.5 text-[10px] flex items-start gap-2"
+              style={{ backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
             >
-              <MessageSquare className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: "#38bdf8" }} />
-              <div>
-                <div className="text-[8px] font-mono uppercase" style={{ color: "#94a3b8" }}>
-                  Owner Voice Prompt
-                </div>
-                <div className="font-medium leading-snug" style={{ color: "#ffffff" }}>
-                  “{quadmaxState.questionText || beat.quadmaxSpotlight.ownerQuestion}”
-                </div>
+              <MessageSquare className="h-3 w-3 shrink-0 mt-0.5 text-sky-400" />
+              <div className="line-clamp-2 font-medium leading-snug text-white">
+                “{quadmaxState.questionText || beat.quadmaxSpotlight.ownerQuestion}”
               </div>
             </div>
 
-            {/* Quadmax Grounded Live Answer */}
             <div
-              className="rounded-lg px-2.5 py-2 text-[10.5px] leading-snug space-y-1.5"
-              style={{ backgroundColor: "#0b1120", border: "1px solid #0284c766" }}
+              className="rounded-xl px-2.5 py-1.5 text-[10px] leading-snug line-clamp-2 text-zinc-200"
+              style={{ backgroundColor: "rgba(14, 165, 233, 0.08)", border: "1px solid rgba(56, 189, 248, 0.22)" }}
             >
-              <div className="flex items-center justify-between text-[8px] font-mono" style={{ color: "#38bdf8" }}>
-                <span>QUADMAX AI RESPONSE (VERIFIED LEDGER + 3D TWIN)</span>
-                <span>Ctrl+J</span>
-              </div>
-              <div style={{ color: "#e2e8f0" }}>
-                {quadmaxState.answerText || beat.quadmaxSpotlight.quadmaxReply}
-              </div>
+              {quadmaxState.answerText || beat.quadmaxSpotlight.quadmaxReply}
             </div>
 
-            {/* 3 Verified Proof Chips */}
             <div className="grid grid-cols-3 gap-1.5">
               {beat.quadmaxSpotlight.bullets.map((b) => (
                 <div
                   key={b.label}
                   className="rounded-lg px-2 py-1 min-w-0"
-                  style={{ backgroundColor: "#1e293b", border: "1px solid #334155" }}
+                  style={{ backgroundColor: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}
                 >
-                  <div className="text-[8px] font-mono truncate" style={{ color: "#94a3b8" }}>
-                    {b.label}
-                  </div>
+                  <div className="text-[8px] font-mono truncate text-zinc-400">{b.label}</div>
                   <div
-                    className="text-[9.5px] font-mono font-bold truncate"
+                    className="tabular-nums text-[9.5px] font-mono font-bold truncate"
                     style={{
                       color: b.tone === "hold" ? "#f87171" : b.tone === "warn" ? "#fbbf24" : "#34d399",
                     }}
@@ -292,63 +333,67 @@ export function StakeholderDeviceStage({
         </div>
       ) : (
         <div
-          className="rounded-xl overflow-hidden transition-all duration-300"
+          key={`desk-${beat.id}`}
+          className="ql-cinema-beat-in rounded-2xl overflow-hidden h-[186px] flex flex-col justify-between transition-all duration-300"
           style={{
-            backgroundColor: isLight ? "#ffffff" : "#11141a",
+            backgroundColor: isLight ? "#ffffff" : "#0e1117",
             color: isLight ? "#0f172a" : "#f4f4f5",
             border:
-              desktopActive || userClearedHoldHere || voiceB1LockedHere || voiceGateLockedHere
-                ? `2px solid ${accentHex(effectiveDesktopTone)}`
-                : `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-            boxShadow: "0 2px 10px rgba(15,23,42,0.06)",
+              beat.primaryDevice === "DESKTOP" || userClearedHoldHere || voiceB1LockedHere || voiceGateLockedHere
+                ? `1.5px solid ${accentHex(effectiveDesktopTone)}88`
+                : `1px solid ${isLight ? "rgba(15,23,42,0.09)" : "rgba(255,255,255,0.08)"}`,
+            boxShadow: isLight
+              ? "0 4px 16px rgba(15,23,42,0.05)"
+              : "inset 0 1px 0 rgba(255,255,255,0.06), 0 10px 24px rgba(0,0,0,0.28)",
           }}
         >
+          {/* macOS Window Bar */}
           <div
-            className="px-3 py-1.5 flex items-center justify-between gap-2"
+            className="px-3 py-1.5 flex items-center justify-between gap-2 shrink-0"
             style={{
-              backgroundColor: isLight ? "#f8fafc" : "#181c24",
-              borderBottom: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              backgroundColor: isLight ? "#f8fafc" : "rgba(255,255,255,0.03)",
+              borderBottom: `1px solid ${isLight ? "rgba(15,23,42,0.07)" : "rgba(255,255,255,0.06)"}`,
             }}
           >
             <div className="flex items-center gap-1.5 min-w-0">
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "#cbd5e1" }} />
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "#cbd5e1" }} />
-              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: "#cbd5e1" }} />
+              <span className="h-2 w-2 rounded-full bg-[#ff5f57]/80" />
+              <span className="h-2 w-2 rounded-full bg-[#febc2e]/80" />
+              <span className="h-2 w-2 rounded-full bg-[#28c840]/80" />
               <span
-                className="ml-1 text-[10px] font-mono truncate"
+                className="ml-1.5 text-[10px] font-mono truncate"
                 style={{ color: isLight ? "#475569" : "#a1a1aa" }}
               >
-                {d.roleTitle}
+                {d.roleTitle} • {d.routeBadge}
               </span>
             </div>
             <span
-              className="text-[9px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
+              className="tabular-nums text-[9px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
               style={{
-                backgroundColor: softBgHex(effectiveDesktopTone),
-                color: accentHex(effectiveDesktopTone),
-                border: `1px solid ${accentHex(effectiveDesktopTone)}33`,
+                backgroundColor: softBgHex(effectiveDesktopTone, isLight),
+                color: accentTextHex(effectiveDesktopTone, isLight),
+                border: `1px solid ${accentHex(effectiveDesktopTone)}38`,
               }}
             >
               {effectiveDesktopChip}
             </span>
           </div>
 
-          <div className="p-2.5 space-y-2">
+          <div className="p-3 flex-1 flex flex-col justify-between gap-2 min-h-0">
             <div className="flex items-start justify-between gap-2">
-              <div className="flex items-start gap-1.5 min-w-0">
+              <div className="flex items-start gap-2 min-w-0">
                 {effectiveDesktopTone === "hold" ? (
-                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" style={{ color: "#dc2626" }} />
+                  <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5 text-red-500" />
                 ) : (
                   <CheckCircle2
                     className="h-4 w-4 shrink-0 mt-0.5"
-                    style={{ color: accentHex(effectiveDesktopTone) }}
+                    style={{ color: accentTextHex(effectiveDesktopTone, isLight) }}
                   />
                 )}
-                <div className="text-xs font-semibold leading-snug">{effectiveDesktopHeadline}</div>
+                <div className="text-xs font-semibold leading-snug line-clamp-2">{effectiveDesktopHeadline}</div>
               </div>
               <Link
                 href={d.href}
-                className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[10px] font-mono font-semibold shrink-0"
+                className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[10px] font-mono font-semibold shrink-0 transition hover:opacity-85"
                 style={{
                   backgroundColor: isLight ? "#0f172a" : "#f4f4f5",
                   color: isLight ? "#ffffff" : "#09090b",
@@ -360,11 +405,15 @@ export function StakeholderDeviceStage({
 
             <div
               className="h-1.5 w-full rounded-full overflow-hidden"
-              style={{ backgroundColor: isLight ? "#e2e8f0" : "#27272a" }}
+              style={{ backgroundColor: isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)" }}
             >
               <div
-                className="h-full rounded-full transition-all duration-500"
-                style={{ width: `${effectiveDesktopPct}%`, backgroundColor: accentHex(effectiveDesktopTone) }}
+                className="h-full rounded-full transition-all duration-700"
+                style={{
+                  width: `${effectiveDesktopPct}%`,
+                  backgroundColor: accentHex(effectiveDesktopTone),
+                  transitionTimingFunction: "var(--ql-ease-apple)",
+                }}
               />
             </div>
 
@@ -372,19 +421,19 @@ export function StakeholderDeviceStage({
               {d.rows.map((r) => (
                 <div
                   key={r.k}
-                  className="rounded-lg px-2 py-1 min-w-0"
+                  className="rounded-xl px-2 py-1.5 min-w-0"
                   style={{
-                    backgroundColor: isLight ? "#f8fafc" : "#181c24",
-                    border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+                    backgroundColor: isLight ? "#f8fafc" : "rgba(255,255,255,0.03)",
+                    border: `1px solid ${isLight ? "rgba(15,23,42,0.07)" : "rgba(255,255,255,0.06)"}`,
                   }}
                 >
-                  <div className="text-[9px] truncate" style={{ color: isLight ? "#64748b" : "#94a3b8" }}>
+                  <div className="text-[8.5px] font-mono uppercase truncate" style={{ color: phoneMuted }}>
                     {r.k}
                   </div>
                   <div
-                    className="text-[10px] font-mono font-semibold truncate"
+                    className="tabular-nums text-[10px] font-mono font-semibold truncate mt-0.5"
                     style={{
-                      color: userClearedHoldHere ? "#059669" : isLight ? valueHex(r.tone) : "#f4f4f5",
+                      color: userClearedHoldHere ? "#10b981" : rowValColor(r.tone, isLight),
                     }}
                   >
                     {userClearedHoldHere && r.tone === "hold" ? "Cleared ✓" : r.v}
@@ -396,455 +445,485 @@ export function StakeholderDeviceStage({
         </div>
       )}
 
-      {/* DIRECTLY ABOVE PHONE & WATCH: Clear Auto-Demo Status OR Interactive Click Hint */}
-      {tappingPhone || tappingWatch ? (
-        <div
-          className="rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px] font-mono font-bold shadow-sm"
-          style={{
-            backgroundColor: "#0f172a",
-            color: "#ffffff",
-            border: "2px solid #38bdf8",
-          }}
-        >
-          <span className="inline-flex items-center gap-1.5">
-            <Hand className="h-3.5 w-3.5 animate-bounce" style={{ color: "#38bdf8" }} />
-            <span>
-              {tappingPhone
-                ? ingressSpec
-                  ? `Tapping Phone Mic → Dictating in ${voiceIngressState.language === "hi" ? "Hindi" : "Hinglish"}...`
-                  : "Tapping Phone Screen → Applying live fix on 3D site..."
-                : "Tapping Owner Watch → Controlling Tower Crane in 3D..."}
-            </span>
-          </span>
-          <ArrowDown className="h-3.5 w-3.5 shrink-0" style={{ color: "#38bdf8" }} />
-        </div>
-      ) : (
-        <div
-          className="rounded-xl px-3 py-1.5 flex items-center justify-between gap-2 text-[10.5px]"
-          style={{
-            backgroundColor: isLight ? "#e0f2fe" : "#172554",
-            color: isLight ? "#0369a1" : "#bae6fd",
-            border: `1px solid ${isLight ? "#7dd3fc" : "#1d4ed8"}`,
-          }}
-        >
-          <span className="inline-flex items-center gap-1.5 font-medium">
-            <Hand className="h-3.5 w-3.5 shrink-0" />
-            <span>Hands-free demo active — or click any Phone / Watch button yourself anytime</span>
-          </span>
-          <ArrowDown className="h-3.5 w-3.5 shrink-0" />
-        </div>
-      )}
-
-      {/* FIXED BOTTOM ROW: TRUE TALL PORTRAIT PHONE (Left) + CRISP OLED WATCH (Right) */}
-      <div className="flex-1 flex flex-wrap sm:flex-nowrap items-center justify-center gap-4 py-0.5">
-        {/* TALL PORTRAIT SMARTPHONE */}
-        <div
-          className={`shrink-0 rounded-[2rem] p-1.5 transition-all duration-300 ${
-            fullscreen ? "w-[242px]" : "w-[228px]"
-          }`}
-          style={{
-            backgroundColor: "#111318",
-            border:
-              tappingPhone || voiceIngressState.recording
-                ? "3px solid #38bdf8"
-                : phoneActive || phoneActionActive
-                  ? `2px solid ${accentHex(userClearedHoldHere ? "ok" : p.tone)}`
-                  : "2px solid #27272a",
-            boxShadow:
-              tappingPhone || voiceIngressState.recording
-                ? "0 0 0 4px rgba(56,189,248,0.32), 0 14px 30px rgba(15,23,42,0.22)"
-                : "0 10px 24px rgba(15,23,42,0.16)",
-          }}
-        >
-          <div
-            className={`rounded-[1.6rem] overflow-hidden flex flex-col justify-between ${
-              fullscreen ? "min-h-[382px]" : "min-h-[342px]"
-            }`}
-            style={{ backgroundColor: "#ffffff", color: "#0f172a" }}
-          >
-            <div>
-              {/* Status Bar + True Black Dynamic Island */}
-              <div
-                className="px-3.5 pt-2 pb-1.5 flex items-center justify-between text-[9px] font-mono"
-                style={{ backgroundColor: "#f8fafc", color: "#475569" }}
-              >
-                <span>09:41</span>
-                <div className="h-3 w-14 rounded-full" style={{ backgroundColor: "#09090b" }} />
-                <span className="inline-flex items-center gap-0.5">
-                  {isOffline ? (
-                    <WifiOff className="h-2.5 w-2.5" style={{ color: "#d97706" }} />
-                  ) : (
-                    <Wifi className="h-2.5 w-2.5" style={{ color: "#059669" }} />
-                  )}
-                  <span>{isOffline ? "OFF" : "5G"}</span>
-                </span>
-              </div>
-
-              {/* App Header */}
-              <div
-                className="px-3 py-1.5 flex items-center justify-between gap-1.5"
-                style={{ borderBottom: "1px solid #e2e8f0", backgroundColor: "#ffffff" }}
-              >
-                <div className="min-w-0">
-                  <div className="text-[8px] font-mono font-bold uppercase truncate" style={{ color: "#0284c7" }}>
-                    {ingressSpec ? `Voice Ingress #${ingressSpec.ingressNumber}` : p.roleTitle}
-                  </div>
-                  <div className="text-xs font-bold truncate" style={{ color: "#0f172a" }}>
-                    {ingressSpec ? "Audio Field Capture" : p.appTitle}
-                  </div>
-                </div>
-                <span
-                  className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded shrink-0"
-                  style={{
-                    backgroundColor: voiceIngressState.recording
-                      ? "#fef2f2"
-                      : softBgHex(userClearedHoldHere ? "ok" : p.tone),
-                    color: voiceIngressState.recording
-                      ? "#dc2626"
-                      : accentHex(userClearedHoldHere ? "ok" : p.tone),
-                  }}
-                >
-                  {voiceIngressState.recording
-                    ? "REC ●"
-                    : ingressCompletedHere
-                      ? "LOGGED ✓"
-                      : userClearedHoldHere
-                        ? "FIXED ✓"
-                        : p.statusChip}
-                </span>
-              </div>
-
-              {/* Phone Body */}
-              {ingressSpec ? (
-                <div className="p-2.5 space-y-2">
-                  <div className="grid grid-cols-3 gap-1">
-                    {(
-                      [
-                        { id: "hinglish", label: "Hinglish" },
-                        { id: "hi", label: "हिन्दी" },
-                        { id: "en", label: "English" },
-                      ] as const
-                    ).map((lg) => {
-                      const sel = voiceIngressState.language === lg.id;
-                      return (
-                        <button
-                          key={lg.id}
-                          type="button"
-                          onClick={() => onSelectIngressLang(lg.id)}
-                          className="rounded-lg py-1 text-[9px] font-mono font-bold cursor-pointer transition"
-                          style={{
-                            backgroundColor: sel ? "#0f172a" : "#f1f5f9",
-                            color: sel ? "#ffffff" : "#475569",
-                            border: `1px solid ${sel ? "#0f172a" : "#cbd5e1"}`,
-                          }}
-                        >
-                          {lg.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div
-                    className="rounded-xl p-2 space-y-1.5"
-                    style={{
-                      backgroundColor: voiceIngressState.recording ? "#0f172a" : "#f8fafc",
-                      border: `1px solid ${voiceIngressState.recording ? "#38bdf8" : "#cbd5e1"}`,
-                    }}
-                  >
-                    <div className="flex items-center justify-between text-[8px] font-mono">
-                      <span
-                        className="inline-flex items-center gap-1 font-bold"
-                        style={{ color: voiceIngressState.recording ? "#38bdf8" : "#64748b" }}
-                      >
-                        <Radio className={`h-2.5 w-2.5 ${voiceIngressState.recording ? "animate-pulse" : ""}`} />
-                        <span>
-                          {voiceIngressState.listeningRealMic
-                            ? "LISTENING MIC..."
-                            : voiceIngressState.recording
-                              ? "SPEAKING & LOGGING..."
-                              : "VOICE READY"}
-                        </span>
-                      </span>
-                      <span style={{ color: voiceIngressState.recording ? "#f8fafc" : "#0284c7" }}>
-                        {voiceIngressState.language.toUpperCase()}
-                      </span>
-                    </div>
-
-                    <div className="flex items-end gap-0.5 h-5">
-                      {[34, 72, 94, 52, 88, 66, 96, 44, 78, 90, 58, 42, 76, 60].map((h, i) => (
-                        <span
-                          key={i}
-                          className={`flex-1 rounded-full transition-all ${
-                            voiceIngressState.recording ? "animate-pulse" : ""
-                          }`}
-                          style={{
-                            height: `${voiceIngressState.recording ? h : Math.round(h * 0.35)}%`,
-                            backgroundColor: voiceIngressState.recording ? "#38bdf8" : "#94a3b8",
-                          }}
-                        />
-                      ))}
-                    </div>
-
-                    <div
-                      className="text-[9.5px] leading-snug min-h-[52px]"
-                      style={{ color: voiceIngressState.recording ? "#f8fafc" : "#334155" }}
-                    >
-                      “{voiceIngressState.liveText || ingressSpec.samples[voiceIngressState.language]}”
-                    </div>
-                  </div>
-
-                  <div
-                    className="rounded-lg px-2 py-1.5 text-[9px] space-y-0.5"
-                    style={{
-                      backgroundColor: ingressCompletedHere ? "#ecfdf5" : "#fffbeb",
-                      border: `1px solid ${ingressCompletedHere ? "#10b981" : "#f59e0b55"}`,
-                      color: ingressCompletedHere ? "#047857" : "#92400e",
-                    }}
-                  >
-                    <div className="font-mono font-bold uppercase text-[8px]">
-                      {ingressCompletedHere ? "✓ Live 3D & Bill Updated" : "Impact on Site"}
-                    </div>
-                    <div className="leading-tight font-medium">
-                      {voiceIngressState.parsedSummary?.impact || ingressSpec.impactSummary}
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="p-3 space-y-2.5">
-                  <div className="text-[11px] font-semibold leading-snug" style={{ color: "#0f172a" }}>
-                    {userClearedHoldHere ? "Repair verified — Hold lifted on 3D site!" : p.headline}
-                  </div>
-
-                  <div
-                    className="rounded-xl p-2.5 space-y-1.5"
-                    style={{
-                      backgroundColor: p.visualType === "DRONE_SCAN" && !userClearedHoldHere ? "#0f172a" : "#f8fafc",
-                      border: `1px solid ${p.visualType === "DRONE_SCAN" && !userClearedHoldHere ? "#dc2626" : "#e2e8f0"}`,
-                    }}
-                  >
-                    <div className="flex items-center justify-between text-[8px] font-mono">
-                      <span
-                        className="inline-flex items-center gap-1"
-                        style={{ color: p.visualType === "DRONE_SCAN" && !userClearedHoldHere ? "#f87171" : "#64748b" }}
-                      >
-                        {p.visualType === "VOICE_WAVE" ? (
-                          <Mic className="h-3 w-3" style={{ color: "#0284c7" }} />
-                        ) : p.visualType === "DRONE_SCAN" ? (
-                          <Camera className="h-3 w-3" style={{ color: userClearedHoldHere ? "#059669" : "#f87171" }} />
-                        ) : p.visualType === "GATE_SLIP" ? (
-                          <Truck className="h-3 w-3" style={{ color: "#d97706" }} />
-                        ) : (
-                          <Sparkles className="h-3 w-3" style={{ color: "#0284c7" }} />
-                        )}
-                        <span>{p.visualType === "DRONE_SCAN" ? "SIMULATED 3D" : "LEDGER DATA"}</span>
-                      </span>
-                      <span
-                        className="font-bold"
-                        style={{
-                          color: userClearedHoldHere
-                            ? "#059669"
-                            : p.visualType === "DRONE_SCAN"
-                              ? "#fca5a5"
-                              : accentHex(p.tone),
-                        }}
-                      >
-                        {userClearedHoldHere ? "ALL GREEN" : p.visualMetric}
-                      </span>
-                    </div>
-
-                    <div
-                      className="text-[10px] leading-snug"
-                      style={{ color: p.visualType === "DRONE_SCAN" && !userClearedHoldHere ? "#e2e8f0" : "#475569" }}
-                    >
-                      {p.visualCaption}
-                    </div>
-                  </div>
-
-                  <div className="space-y-1.5">
-                    {p.rows.map((r) => (
-                      <div
-                        key={r.k}
-                        className="rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2"
-                        style={{ backgroundColor: "#f8fafc", border: "1px solid #e2e8f0" }}
-                      >
-                        <span className="text-[9px] font-mono uppercase" style={{ color: "#64748b" }}>
-                          {r.k}
-                        </span>
-                        <span
-                          className="text-[10px] font-mono font-bold"
-                          style={{ color: userClearedHoldHere ? "#059669" : valueHex(r.tone) }}
-                        >
-                          {userClearedHoldHere ? "Fixed ✓" : r.v}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Bottom Phone Controls with Live Auto-Tap Ripple */}
-            <div className="px-2.5 pb-2 space-y-1.5">
-              {ingressSpec ? (
-                <div className="space-y-1">
-                  <button
-                    type="button"
-                    disabled={voiceIngressState.recording}
-                    onClick={() => onTriggerVoiceIngress(false)}
-                    className={`w-full rounded-xl py-2 px-2 inline-flex items-center justify-center gap-1.5 text-[10px] font-mono font-bold cursor-pointer transition shadow-sm disabled:opacity-75 ${
-                      tappingPhone ? "scale-95 ring-4 ring-sky-400" : ""
-                    }`}
-                    style={{
-                      backgroundColor: voiceIngressState.recording
-                        ? "#dc2626"
-                        : ingressCompletedHere
-                          ? "#059669"
-                          : "#0284c7",
-                      color: "#ffffff",
-                    }}
-                  >
-                    <Mic className="h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      {voiceIngressState.recording
-                        ? "Dictating Live..."
-                        : ingressCompletedHere
-                          ? "Replay Voice Note"
-                          : "Record Voice Note"}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={voiceIngressState.recording}
-                    onClick={() => onTriggerVoiceIngress(true)}
-                    className="w-full rounded-lg py-1 text-[9px] font-mono font-semibold cursor-pointer transition disabled:opacity-50"
-                    style={{
-                      backgroundColor: "#f1f5f9",
-                      color: "#334155",
-                      border: "1px solid #cbd5e1",
-                    }}
-                  >
-                    Or Try Your Real Mic
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => onTriggerAction("PHONE", beat.phoneAction)}
-                  className={`w-full rounded-xl py-2.5 px-2 text-[10px] font-mono font-bold cursor-pointer transition shadow-sm ${
-                    tappingPhone ? "scale-95 ring-4 ring-sky-400" : ""
-                  }`}
-                  style={{
-                    backgroundColor: phoneActionActive ? "#059669" : tappingPhone ? "#0284c7" : "#0f172a",
-                    color: "#ffffff",
-                  }}
-                >
-                  {phoneActionActive ? beat.phoneAction.activeLabel : `Tap → ${beat.phoneAction.idleLabel}`}
-                </button>
-              )}
-              <div className="flex justify-center">
-                <div className="h-1 w-16 rounded-full" style={{ backgroundColor: "#cbd5e1" }} />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* SMARTWATCH (Crisp OLED Frame + Auto-Tap Ripple) */}
-        <div className="w-[170px] shrink-0 flex flex-col items-center justify-center">
-          <div
-            className="w-16 h-3.5 rounded-t-md"
-            style={{ backgroundColor: "#334155", border: "1px solid #475569", borderBottom: "none" }}
+      {/* 2. WHISPER-QUIET AUTONOMOUS SIGNAL BUS (Zero click-bait banner) */}
+      <div
+        className="h-7 rounded-full px-3 flex items-center justify-between gap-2 text-[9.5px] font-mono transition-all duration-300 select-none"
+        style={{
+          backgroundColor: busActive
+            ? isLight
+              ? "#0f172a"
+              : "rgba(56, 189, 248, 0.12)"
+            : isLight
+              ? "#f1f5f9"
+              : "rgba(255, 255, 255, 0.035)",
+          color: busActive
+            ? isLight
+              ? "#ffffff"
+              : "#7dd3fc"
+            : phoneMuted,
+          border: `1px solid ${
+            busActive
+              ? "rgba(56, 189, 248, 0.45)"
+              : isLight
+                ? "rgba(15, 23, 42, 0.08)"
+                : "rgba(255, 255, 255, 0.07)"
+          }`,
+        }}
+      >
+        <span className="inline-flex items-center gap-1.5 min-w-0 truncate font-semibold">
+          <span
+            className={`h-1.5 w-1.5 rounded-full shrink-0 ${busActive ? "animate-ping" : ""}`}
+            style={{ backgroundColor: busActive ? "#38bdf8" : "#10b981" }}
           />
-          <div className="relative flex items-center">
+          <span className="truncate">{busLabel}</span>
+        </span>
+        <span className="shrink-0 opacity-75">AUTO</span>
+      </div>
+
+      {/* 3. AUTONOMOUS HARDWARE SHOWCASE (True Titanium iPhone Pro + Sculpted 45mm Watch — Pure Display, Zero Manual Buttons) */}
+      <div
+        aria-label="Synchronized field phone and executive watch simulation displays"
+        className="pointer-events-none select-none flex-1 flex flex-wrap sm:flex-nowrap items-center justify-center gap-3.5 sm:gap-4 py-1"
+      >
+        {/* TITANIUM iPHONE PRO (Exact 1:2.01 Aspect Ratio) */}
+        <div className="relative shrink-0 flex items-center">
+          {/* Left titanium side buttons */}
+          <div className="hidden sm:flex flex-col gap-1.5 -mr-[2px] z-0">
+            <span className="block w-[2px] h-4 rounded-l bg-zinc-500/80" />
+            <span className="block w-[2px] h-7 rounded-l bg-zinc-500/80" />
+            <span className="block w-[2px] h-7 rounded-l bg-zinc-500/80" />
+          </div>
+
+          <div
+            className={`ql-titanium-phone relative z-10 rounded-[2.35rem] p-[5px] transition-all duration-500 ${
+              fullscreen ? "w-[208px] h-[418px]" : "w-[196px] h-[394px]"
+            }`}
+            style={{
+              boxShadow:
+                tappingPhone || voiceIngressState.recording
+                  ? "0 0 0 2px rgba(56, 189, 248, 0.7), 0 20px 44px rgba(2, 132, 199, 0.28)"
+                  : phoneActive
+                    ? `0 0 0 1.5px ${accentHex(phoneTone)}77, 0 20px 44px rgba(0, 0, 0, 0.34)`
+                    : undefined,
+            }}
+          >
+            {/* OLED Inner Screen */}
             <div
-              className="w-[164px] rounded-[2.1rem] p-3 flex flex-col items-center text-center gap-2 transition-all duration-300"
+              className="h-full w-full rounded-[2rem] overflow-hidden flex flex-col justify-between"
               style={{
-                backgroundColor: "#09090b",
-                color: "#f8fafc",
-                border: tappingWatch
-                  ? "3px solid #38bdf8"
-                  : watchActive || watchActionActive
-                    ? `3px solid ${accentHex(watchTone)}`
-                    : "3px solid #3f3f46",
-                boxShadow: tappingWatch
-                  ? "0 0 0 4px rgba(56,189,248,0.32), 0 14px 30px rgba(15,23,42,0.3)"
-                  : "0 10px 24px rgba(15,23,42,0.22)",
+                backgroundColor: phoneSurfaceBg,
+                color: phoneInk,
+                border: "1px solid rgba(0, 0, 0, 0.55)",
               }}
             >
-              <div className="w-full flex items-center justify-between text-[8px] font-mono" style={{ color: "#a1a1aa" }}>
-                <span className="truncate">{w.roleTitle}</span>
-                <span>{dateLabel.slice(0, 6)}</span>
-              </div>
+              {/* Top Section: Status Bar + Dynamic Island + App Header */}
+              <div>
+                <div
+                  className="px-3.5 pt-2 pb-1.5 flex items-center justify-between text-[8.5px] font-mono tabular-nums"
+                  style={{ color: phoneMuted }}
+                >
+                  <span className="font-semibold" style={{ color: phoneInk }}>
+                    09:41
+                  </span>
+                  <div
+                    className={`h-[14px] rounded-full bg-black flex items-center justify-center gap-1 transition-all duration-300 ${
+                      voiceIngressState.recording ? "w-[72px] px-2" : "w-[54px]"
+                    }`}
+                  >
+                    {voiceIngressState.recording && (
+                      <>
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
+                        <span className="text-[7px] font-mono font-bold text-sky-400">MIC</span>
+                      </>
+                    )}
+                  </div>
+                  <span className="inline-flex items-center gap-0.5">
+                    {isOffline ? (
+                      <WifiOff className="h-2.5 w-2.5 text-amber-500" />
+                    ) : (
+                      <Wifi className="h-2.5 w-2.5 text-emerald-500" />
+                    )}
+                    <span>{isOffline ? "OFF" : "5G"}</span>
+                  </span>
+                </div>
 
-              <div className="relative flex items-center justify-center">
-                <svg width={82} height={82} viewBox="0 0 84 84">
-                  <circle cx="42" cy="42" r={ringRadius} fill="none" stroke="#27272a" strokeWidth="6" />
-                  <circle
-                    cx="42"
-                    cy="42"
-                    r={ringRadius}
-                    fill="none"
-                    stroke={accentHex(watchTone)}
-                    strokeWidth="6"
-                    strokeLinecap="round"
-                    strokeDasharray={ringCirc}
-                    strokeDashoffset={ringOffset}
-                    transform="rotate(-90 42 42)"
-                  />
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-1">
-                  <span className="text-xs font-mono font-bold leading-none" style={{ color: "#ffffff" }}>
-                    {userClearedHoldHere
-                      ? "CERTIFIED"
-                      : voiceB1LockedHere
-                        ? "HELD"
-                        : voiceGateLockedHere
-                          ? "SAVED"
-                          : userResumedCraneHere
-                            ? "LIVE"
-                            : userLockedCraneHere
-                              ? "LOCKED"
-                              : w.bigMetric}
+                {/* App Title Bar */}
+                <div
+                  className="px-3 py-1.5 flex items-center justify-between gap-1.5"
+                  style={{ borderBottom: `1px solid ${phoneBorder}` }}
+                >
+                  <div className="min-w-0">
+                    <div className="text-[7.5px] font-mono font-semibold uppercase tracking-wider text-sky-500 truncate">
+                      {ingressSpec ? `Voice Ingress #${ingressSpec.ingressNumber}` : p.roleTitle}
+                    </div>
+                    <div className="text-[11px] font-semibold tracking-tight truncate">
+                      {ingressSpec ? "Field Voice Capture" : p.appTitle}
+                    </div>
+                  </div>
+                  <span
+                    className="text-[7.5px] font-mono font-bold px-1.5 py-0.5 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: softBgHex(phoneTone, isLight),
+                      color: accentTextHex(phoneTone, isLight),
+                    }}
+                  >
+                    {voiceIngressState.recording
+                      ? "REC ●"
+                      : ingressCompletedHere
+                        ? "SEALED ✓"
+                        : userClearedHoldHere
+                          ? "CLEARED ✓"
+                          : p.statusChip}
                   </span>
-                  <span className="text-[7px] font-mono mt-0.5 truncate max-w-[58px]" style={{ color: "#a1a1aa" }}>
-                    {w.title}
-                  </span>
+                </div>
+
+                {/* Animated Screen Body */}
+                <div key={`phone-${beat.id}`} className="ql-cinema-beat-in p-2.5 space-y-2">
+                  {ingressSpec ? (
+                    <>
+                      {/* Language Indicator Strip (Read-Only Autonomous State) */}
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            { id: "hinglish", label: "Hinglish" },
+                            { id: "hi", label: "हिन्दी" },
+                            { id: "en", label: "English" },
+                          ] as const
+                        ).map((lg) => {
+                          const active = voiceIngressState.language === lg.id;
+                          return (
+                            <div
+                              key={lg.id}
+                              className="rounded-lg py-0.5 text-center text-[8px] font-mono font-semibold"
+                              style={{
+                                backgroundColor: active ? "#0284c7" : phoneCardBg,
+                                color: active ? "#ffffff" : phoneMuted,
+                                border: `1px solid ${active ? "#0284c7" : phoneBorder}`,
+                              }}
+                            >
+                              {lg.label}
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Staggered Audio Equalizer & Live Transcription */}
+                      <div
+                        className="rounded-xl p-2 space-y-1.5"
+                        style={{
+                          backgroundColor: voiceIngressState.recording
+                            ? "rgba(2, 132, 199, 0.14)"
+                            : phoneCardBg,
+                          border: `1px solid ${
+                            voiceIngressState.recording ? "rgba(56, 189, 248, 0.55)" : phoneBorder
+                          }`,
+                        }}
+                      >
+                        <div className="flex items-center justify-between text-[7.5px] font-mono">
+                          <span className="inline-flex items-center gap-1 font-semibold text-sky-400">
+                            <Radio className="h-2.5 w-2.5" />
+                            <span>{voiceIngressState.recording ? "PARSING SPEECH" : "FIELD AUDIO"}</span>
+                          </span>
+                          <span style={{ color: phoneMuted }}>{voiceIngressState.language.toUpperCase()}</span>
+                        </div>
+
+                        <div className="flex items-end gap-[2px] h-5 px-0.5">
+                          {WAVE_HEIGHTS.map((h, i) => (
+                            <span
+                              key={i}
+                              className={`flex-1 rounded-full ${voiceIngressState.recording ? "ql-wave-bar" : ""}`}
+                              style={{
+                                height: `${voiceIngressState.recording ? h : Math.round(h * 0.34)}%`,
+                                backgroundColor: voiceIngressState.recording ? "#38bdf8" : "#64748b",
+                                animationDelay: `${i * 55}ms`,
+                              }}
+                            />
+                          ))}
+                        </div>
+
+                        <div
+                          className="text-[9px] leading-snug line-clamp-3 min-h-[38px]"
+                          style={{ color: phoneInk }}
+                        >
+                          “{voiceIngressState.liveText || ingressSpec.samples[voiceIngressState.language]}”
+                        </div>
+                      </div>
+
+                      {/* Parsed Ledger Impact */}
+                      <div
+                        className="rounded-xl px-2 py-1.5 text-[8.5px] space-y-0.5"
+                        style={{
+                          backgroundColor: softBgHex(ingressCompletedHere ? "ok" : "warn", isLight),
+                          border: `1px solid ${accentHex(ingressCompletedHere ? "ok" : "warn")}44`,
+                          color: accentTextHex(ingressCompletedHere ? "ok" : "warn", isLight),
+                        }}
+                      >
+                        <div className="font-mono font-bold uppercase text-[7.5px]">
+                          {ingressCompletedHere ? "✓ Ledger & 3D Updated" : "Triggered Interlock"}
+                        </div>
+                        <div className="leading-tight font-medium line-clamp-2">
+                          {voiceIngressState.parsedSummary?.impact || ingressSpec.impactSummary}
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="text-[10.5px] font-semibold leading-snug line-clamp-2">
+                        {userClearedHoldHere ? "SEOR + NABL verified — Hold lifted" : p.headline}
+                      </div>
+
+                      <div
+                        className="rounded-xl p-2 space-y-1"
+                        style={{
+                          backgroundColor:
+                            p.visualType === "DRONE_SCAN" && !userClearedHoldHere
+                              ? "rgba(239, 68, 68, 0.1)"
+                              : phoneCardBg,
+                          border: `1px solid ${
+                            p.visualType === "DRONE_SCAN" && !userClearedHoldHere
+                              ? "rgba(239, 68, 68, 0.45)"
+                              : phoneBorder
+                          }`,
+                        }}
+                      >
+                        <div className="flex items-center justify-between text-[7.5px] font-mono">
+                          <span className="inline-flex items-center gap-1" style={{ color: phoneMuted }}>
+                            {p.visualType === "VOICE_WAVE" ? (
+                              <Mic className="h-2.5 w-2.5 text-sky-400" />
+                            ) : p.visualType === "DRONE_SCAN" ? (
+                              <Camera
+                                className="h-2.5 w-2.5"
+                                style={{ color: userClearedHoldHere ? "#10b981" : "#f87171" }}
+                              />
+                            ) : p.visualType === "GATE_SLIP" ? (
+                              <Truck className="h-2.5 w-2.5 text-amber-400" />
+                            ) : (
+                              <Sparkles className="h-2.5 w-2.5 text-sky-400" />
+                            )}
+                            <span>{p.visualType === "DRONE_SCAN" ? "SIMULATED 3D" : "LEDGER DATA"}</span>
+                          </span>
+                          <span
+                            className="tabular-nums font-bold"
+                            style={{
+                              color: userClearedHoldHere ? "#10b981" : accentTextHex(phoneTone, isLight),
+                            }}
+                          >
+                            {userClearedHoldHere ? "ALL GREEN" : p.visualMetric}
+                          </span>
+                        </div>
+                        <div className="text-[9px] leading-snug line-clamp-2" style={{ color: phoneMuted }}>
+                          {p.visualCaption}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        {p.rows.map((r) => (
+                          <div
+                            key={r.k}
+                            className="rounded-lg px-2 py-1 flex items-center justify-between gap-2"
+                            style={{ backgroundColor: phoneCardBg, border: `1px solid ${phoneBorder}` }}
+                          >
+                            <span className="text-[8px] font-mono uppercase truncate" style={{ color: phoneMuted }}>
+                              {r.k}
+                            </span>
+                            <span
+                              className="tabular-nums text-[9px] font-mono font-bold truncate"
+                              style={{ color: userClearedHoldHere ? "#10b981" : rowValColor(r.tone, isLight) }}
+                            >
+                              {userClearedHoldHere ? "Verified ✓" : r.v}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
 
-              <div className="text-[9px] leading-tight truncate w-full" style={{ color: "#e4e4e7" }}>
-                {userClearedHoldHere
-                  ? "All Holds Cleared"
-                  : voiceB1LockedHere
-                    ? "B1 Pour Held"
-                    : voiceGateLockedHere
-                      ? "₹72.8K Deducted"
-                      : userResumedCraneHere
-                        ? "Crane Resumed"
-                        : w.subMetric}
+              {/* Bottom Autonomous Status Capsule + Choreographed Touch Ripple (Zero Manual Buttons) */}
+              <div className="px-2.5 pb-2 space-y-1.5">
+                <div className="relative">
+                  {tappingPhone && (
+                    <span
+                      className="ql-auto-tap-ring pointer-events-none absolute left-1/2 top-1/2 h-9 w-9 rounded-full border-2 border-sky-400 bg-sky-400/20 z-20"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div
+                    className={`w-full rounded-xl py-1.5 px-2.5 flex items-center justify-center gap-1.5 text-[9px] font-mono font-semibold transition-all duration-300 ${
+                      tappingPhone ? "scale-[0.96]" : ""
+                    }`}
+                    style={{
+                      backgroundColor:
+                        voiceIngressState.recording
+                          ? "#dc2626"
+                          : userClearedHoldHere || ingressCompletedHere
+                            ? "#059669"
+                            : tappingPhone
+                              ? "#0284c7"
+                              : isLight
+                                ? "#0f172a"
+                                : "rgba(255,255,255,0.08)",
+                      color: "#ffffff",
+                      border: `1px solid ${
+                        tappingPhone ? "#38bdf8" : "rgba(255,255,255,0.1)"
+                      }`,
+                    }}
+                  >
+                    {ingressSpec && <Mic className="h-3 w-3 shrink-0" />}
+                    <span className="truncate">{phoneStatusCapsule}</span>
+                  </div>
+                </div>
+                <div className="flex justify-center">
+                  <div
+                    className="h-[3px] w-14 rounded-full"
+                    style={{ backgroundColor: isLight ? "#cbd5e1" : "rgba(255,255,255,0.22)" }}
+                  />
+                </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => onTriggerAction("WATCH", beat.watchAction)}
-                className={`w-full rounded-full py-1.5 px-2 text-[9px] font-mono font-bold cursor-pointer transition ${
-                  tappingWatch ? "scale-95 ring-4 ring-sky-400" : ""
-                }`}
-                style={{
-                  backgroundColor: watchActionActive ? "#10b981" : tappingWatch ? "#38bdf8" : "#ffffff",
-                  color: watchActionActive ? "#ffffff" : "#09090b",
-                }}
-              >
-                {watchActionActive ? beat.watchAction.activeLabel : beat.watchAction.idleLabel}
-              </button>
             </div>
-            <div
-              className="w-1.5 h-7 -ml-0.5 rounded-r"
-              style={{ backgroundColor: "#52525b", border: "1px solid #71717a", borderLeft: "none" }}
-            />
           </div>
+
+          {/* Right power button */}
+          <div className="hidden sm:flex -ml-[2px] z-0">
+            <span className="block w-[2px] h-10 rounded-r bg-zinc-500/80" />
+          </div>
+        </div>
+
+        {/* SCULPTED 45mm APPLE WATCH (Exact Case Proportions + Tapered Lugs + OLED Face) */}
+        <div className="shrink-0 flex flex-col items-center justify-center">
+          {/* Tapered Top Fluoroelastomer Band */}
           <div
-            className="w-16 h-3.5 rounded-b-md"
-            style={{ backgroundColor: "#334155", border: "1px solid #475569", borderTop: "none" }}
+            className="w-[74px] h-6 rounded-t-[14px]"
+            style={{
+              background: "linear-gradient(180deg, #18181b 0%, #27272a 70%, #111114 100%)",
+              border: "1px solid rgba(255,255,255,0.08)",
+              borderBottom: "none",
+            }}
+          />
+
+          <div className="relative flex items-center">
+            {tappingWatch && (
+              <span
+                className="ql-haptic-ring pointer-events-none absolute -inset-2 rounded-[2.6rem] border-2 border-sky-400/80"
+                aria-hidden="true"
+              />
+            )}
+
+            {/* Brushed Titanium Watch Case */}
+            <div
+              className="ql-titanium-watch relative z-10 w-[144px] h-[178px] rounded-[2.2rem] p-[5px] transition-all duration-500"
+              style={{
+                boxShadow: tappingWatch
+                  ? "0 0 0 2px rgba(56, 189, 248, 0.8), 0 18px 36px rgba(2, 132, 199, 0.32)"
+                  : watchActive
+                    ? `0 0 0 1.5px ${accentHex(watchTone)}88, 0 18px 36px rgba(0, 0, 0, 0.36)`
+                    : undefined,
+              }}
+            >
+              {/* Pitch-Black OLED Watch Face */}
+              <div
+                key={`watch-${beat.id}`}
+                className="ql-cinema-beat-in h-full w-full rounded-[1.85rem] bg-black text-white px-2.5 py-2.5 flex flex-col items-center justify-between text-center"
+              >
+                <div className="w-full flex items-center justify-between text-[7.5px] font-mono text-zinc-400 px-0.5">
+                  <span className="truncate max-w-[72px]">{w.roleTitle}</span>
+                  <span className="tabular-nums">{dateLabel.slice(0, 6)}</span>
+                </div>
+
+                {/* Animated Complication Ring */}
+                <div className="relative flex items-center justify-center">
+                  <svg width={76} height={76} viewBox="0 0 80 80">
+                    <circle cx="40" cy="40" r={ringRadius} fill="none" stroke="#1f242d" strokeWidth="5.5" />
+                    <circle
+                      cx="40"
+                      cy="40"
+                      r={ringRadius}
+                      fill="none"
+                      stroke={accentHex(watchTone)}
+                      strokeWidth="5.5"
+                      strokeLinecap="round"
+                      strokeDasharray={ringCirc}
+                      strokeDashoffset={ringOffset}
+                      transform="rotate(-90 40 40)"
+                      style={{
+                        transition: "stroke-dashoffset 680ms var(--ql-ease-apple), stroke 320ms ease",
+                      }}
+                    />
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center px-1">
+                    <span className="tabular-nums text-[10.5px] font-mono font-bold leading-none text-white">
+                      {userClearedHoldHere
+                        ? "CERTIFIED"
+                        : voiceB1LockedHere
+                          ? "HELD"
+                          : voiceGateLockedHere
+                            ? "SAVED"
+                            : userResumedCraneHere
+                              ? "LIVE"
+                              : userLockedCraneHere
+                                ? "LOCKED"
+                                : w.bigMetric}
+                    </span>
+                    <span className="text-[6.5px] font-mono mt-0.5 truncate max-w-[54px] text-zinc-400">
+                      {w.title}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Bottom Autonomous WatchOS Status Pill (Zero Manual Button) */}
+                <div className="relative w-full">
+                  {tappingWatch && (
+                    <span
+                      className="ql-auto-tap-ring pointer-events-none absolute left-1/2 top-1/2 h-8 w-8 rounded-full border-2 border-sky-400 bg-sky-400/20 z-20"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <div
+                    className={`w-full rounded-full py-1 px-2 text-[8px] font-mono font-semibold truncate transition-all duration-300 ${
+                      tappingWatch ? "scale-[0.95]" : ""
+                    }`}
+                    style={{
+                      backgroundColor:
+                        userLockedCraneHere
+                          ? "rgba(239, 68, 68, 0.2)"
+                          : userClearedHoldHere
+                            ? "rgba(16, 185, 129, 0.2)"
+                            : tappingWatch
+                              ? "#0284c7"
+                              : "rgba(255, 255, 255, 0.1)",
+                      color:
+                        userLockedCraneHere
+                          ? "#fca5a5"
+                          : userClearedHoldHere
+                            ? "#6ee7b7"
+                            : "#ffffff",
+                      border: `1px solid ${
+                        tappingWatch ? "#38bdf8" : "rgba(255,255,255,0.12)"
+                      }`,
+                    }}
+                  >
+                    {watchStatusCapsule}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Digital Crown + Side Button */}
+            <div className="flex flex-col gap-1.5 -ml-[1px] z-0">
+              <span className="block w-[4px] h-6 rounded-r-sm bg-gradient-to-b from-zinc-400 via-zinc-600 to-zinc-400 border border-zinc-500/70 border-l-0" />
+              <span className="block w-[2.5px] h-7 rounded-r-sm bg-zinc-600/90" />
+            </div>
+          </div>
+
+          {/* Tapered Bottom Fluoroelastomer Band */}
+          <div
+            className="w-[74px] h-6 rounded-b-[14px]"
+            style={{
+              background: "linear-gradient(0deg, #18181b 0%, #27272a 70%, #111114 100%)",
+              border: "1px solid rgba(255,255,255,0.08)",
+              borderTop: "none",
+            }}
           />
         </div>
       </div>
