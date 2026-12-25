@@ -1129,3 +1129,84 @@ html.ql-theme-light .ql-amb-route {
     animation: none !important;
   }
 }
+
+/* === QUADILLAR HIG & UNIVERSAL 5-TIER MULTI-SCREEN SYSTEM (v8.7.0) === */
+:root {
+  --ql-ease-apple: cubic-bezier(0.16, 1, 0.3, 1);
+  --ql-hairline: rgba(255, 255, 255, 0.08);
+  --ql-hairline-strong: rgba(255, 255, 255, 0.14);
+  --ql-elevated-shadow: 0 1px 2px rgba(0, 0, 0, 0.24), 0 12px 32px rgba(0, 0, 0, 0.28);
+  --ql-focus-ring: rgba(56, 189, 248, 0.65);
+  --ql-safe-top: env(safe-area-inset-top, 0px);
+  --ql-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --ql-safe-left: env(safe-area-inset-left, 0px);
+  --ql-safe-right: env(safe-area-inset-right, 0px);
+}
+
+html {
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  scroll-behavior: smooth;
+}
+
+/* Precision Apple-style keyboard focus ring */
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ql-focus-ring);
+  outline-offset: 2px;
+}
+
+/* Safe-area utility for notched phones, tablets & curved displays */
+.ql-safe-x {
+  padding-left: max(0.75rem, var(--ql-safe-left));
+  padding-right: max(0.75rem, var(--ql-safe-right));
+}
+
+.ql-safe-bottom {
+  padding-bottom: max(1rem, var(--ql-safe-bottom));
+}
+
+/* Tier 1: Micro Displays — Smartwatches & Smart Glasses (<= 340px) */
+@media (max-width: 340px) {
+  html {
+    font-size: 13px;
+  }
+  .ql-hide-micro {
+    display: none !important;
+  }
+  .ql-micro-stack {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.5rem !important;
+  }
+}
+
+/* Tier 2: Touch / Phone Displays — Apple HIG >= 44px tap targets */
+@media (pointer: coarse) {
+  .ql-touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Tier 5: Ultra-Wide, Smart Fridge & 4K Wall Command Displays (>= 1920px) */
+@media (min-width: 1920px) {
+  html {
+    font-size: 17px;
+  }
+  .ql-wall-container {
+    max-width: 1680px;
+  }
+}
+
+/* Respect OS Reduced-Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

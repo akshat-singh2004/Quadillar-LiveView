@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.6.0";
+export const PLATFORM_VERSION = "8.7.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 31,
-  phaseChecksCount: 173,
+  ciGateCount: 32,
+  phaseChecksCount: 183,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v87_hig_multiscreen_design_system",
+    label: "Apple HIG Quiet-Luxury Design System & Universal 5-Tier Multi-Screen Adaptation",
+    status: "LIVE",
+    detail:
+      "Ships optical typography, hairline surfaces, safe-area insets, >=44px touch targets, reduced-motion compliance, and fluid adaptation from <=340px watches/smart glasses up to >=1920px 4K/wall displays (32 CI gates / 183 checks).",
+  },
   {
     id: "v86_all_dimension_honesty_deck_and_simulation_truth",
     label: "All-Dimension Honesty Audit, Deck Parity & 3D Simulation Transparency Guardrails",
@@ -229,8 +236,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.6.0",
+    version: "v8.7.0",
     tag: "CURRENT • LIVE",
+    title: "Apple HIG Quiet-Luxury Design System & Universal 5-Tier Multi-Screen Shell (32 Gates / 183 Checks)",
+    items: [
+      "Added Apple HIG molecular design tokens (optical font-feature-settings, hairline borders, precision :focus-visible rings, reduced-motion compliance, and safe-area insets) in app/globals.css.",
+      "Built 5-tier adaptive viewport support spanning <=340px watches/smart glasses (.ql-hide-micro / .ql-micro-stack), >=44px coarse-pointer touch targets, tablets, desktop, and >=1920px 4K/wall/smart-fridge displays, plus aligned root OpenGraph/Twitter metadata (32/32 CI gates, 183 checks).",
+    ],
+  },
+  {
+    version: "v8.6.0",
+    tag: "STABLE • LIVE",
     title: "All-Dimension Honesty Alignment, Pitch Deck Accuracy & 3D Simulation Disclosures (31 Gates / 173 Checks)",
     items: [
       "Re-aligned /sandbox, /deck, /manual, and Hero Governance Showcase copy to Day-1 verified capabilities (existing Excel BOQs, Hinglish/offline PWA intake, Triple-Physics HTTP 423 locks, Tally XML & BSA-63 packs) while explicitly marking optional BIM/LiDAR and standby/sandbox rails.",

@@ -23,19 +23,19 @@ export const metadata: Metadata = {
     template: "%s | Quadillar LiveView",
   },
   description:
-    "Role-locked construction governance, verified stakeholder sign-offs, visual proof, and deterministic escrow control by Quadillar ConTech Pvt. Ltd.",
+    "Day-1 construction governance OS: Excel RA Bill audits, offline Hinglish field intake, IS 875 / ASTM C1074 / IS 6403 safety locks, Tally XML, and BSA Sec. 63 evidence packs.",
   openGraph: {
     type: "website",
     siteName: "Quadillar LiveView",
     title: "Quadillar LiveView | Universal Construction Governance OS",
     description:
-      "Deterministic BIM baselines, vernacular site intake, physics-locked safety, and cryptographically verified escrow control.",
+      "Day-1 construction governance: IS 1200 e-MB, Clause 42 math, Triple-Physics HTTP 423 locks, optional BIM, and BSA Sec. 63 evidence packs.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Quadillar LiveView | Universal Construction Governance OS",
     description:
-      "Deterministic BIM baselines, vernacular site intake, physics-locked safety, and cryptographically verified escrow control.",
+      "Day-1 construction governance: IS 1200 e-MB, Clause 42 math, Triple-Physics HTTP 423 locks, optional BIM, and BSA Sec. 63 evidence packs.",
   },
 };
 

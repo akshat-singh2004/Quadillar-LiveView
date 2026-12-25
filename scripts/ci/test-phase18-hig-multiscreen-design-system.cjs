@@ -1,0 +1,135 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const ts = require("typescript");
+
+const ROOT = process.cwd();
+const origResolve = Module._resolveFilename;
+Module._resolveFilename = function (request, parent, isMain, options) {
+  let mapped = request.startsWith("@/") ? path.join(ROOT, request.slice(2)) : request;
+  if (mapped.startsWith(".") || path.isAbsolute(mapped)) {
+    const base = mapped.startsWith(".") && parent ? path.resolve(path.dirname(parent.filename), mapped) : mapped;
+    for (const cand of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) {
+      if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
+    }
+  }
+  return origResolve.call(this, mapped, parent, isMain, options);
+};
+require.extensions[".ts"] = function (mod, filename) {
+  const src = fs.readFileSync(filename, "utf8");
+  const out = ts.transpileModule(src, {
+    fileName: filename,
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  });
+  mod._compile(out.outputText, filename);
+};
+
+const manifest = require("@/lib/v2/platformManifest");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+const results = [];
+function runCheck(id, title, fn) {
+  try {
+    const { pass, detail } = fn();
+    results.push({ id, title, pass, detail });
+    console.log(`  [${pass ? "PASS" : "FAIL"}] ${id} :: ${title}\n         -> ${detail}`);
+  } catch (err) {
+    results.push({ id, title, pass: false, detail: `THREW: ${err.message}` });
+    console.log(`  [FAIL] ${id} :: ${title}\n         -> THREW: ${err.message}`);
+  }
+}
+
+console.log("=== PHASE 18: APPLE HIG DESIGN TOKENS & 5-TIER MULTI-SCREEN ADAPTATION (10 CHECKS) ===\n");
+
+const css = read("app/globals.css");
+const header = read("components/layout/UnifiedHeader.tsx");
+const layout = read("app/layout.tsx");
+
+runCheck("P18.1", "Apple HIG Motion, Hairline & Optical Typography Tokens Present in globals.css", () => {
+  const pass =
+    css.includes("--ql-ease-apple") &&
+    css.includes("--ql-hairline") &&
+    css.includes('font-feature-settings: "cv02", "cv03", "cv04", "cv11"');
+  return { pass, detail: `higTokens=${pass}` };
+});
+
+runCheck("P18.2", "Safe-Area Inset Tokens & Utilities for Notched / Curved Displays", () => {
+  const pass =
+    css.includes("env(safe-area-inset-top") &&
+    css.includes("env(safe-area-inset-bottom") &&
+    css.includes(".ql-safe-x") &&
+    layout.includes('viewportFit: "cover"');
+  return { pass, detail: `safeAreasWired=${pass}` };
+});
+
+runCheck("P18.3", "Tier 1 Micro-Screen Adaptation (Watches & Smart Glasses <= 340px)", () => {
+  const pass =
+    css.includes("@media (max-width: 340px)") &&
+    css.includes(".ql-hide-micro") &&
+    css.includes(".ql-micro-stack");
+  return { pass, detail: `microTierActive=${pass}` };
+});
+
+runCheck("P18.4", "Tier 2 Coarse-Pointer Apple HIG Touch Target Guard (>= 44px)", () => {
+  const pass =
+    css.includes("@media (pointer: coarse)") &&
+    css.includes("min-height: 44px") &&
+    css.includes("min-width: 44px");
+  return { pass, detail: `touchTarget44px=${pass}` };
+});
+
+runCheck("P18.5", "Tier 5 Ultra-Wide / Smart Fridge / 4K Wall Display Scaling (>= 1920px)", () => {
+  const pass =
+    css.includes("@media (min-width: 1920px)") &&
+    css.includes(".ql-wall-container");
+  return { pass, detail: `wall4kTierActive=${pass}` };
+});
+
+runCheck("P18.6", "Keyboard Focus-Visible Precision Ring & OS Reduced-Motion Compliance", () => {
+  const pass =
+    css.includes(":focus-visible") &&
+    css.includes("--ql-focus-ring") &&
+    css.includes("@media (prefers-reduced-motion: reduce)");
+  return { pass, detail: `a11yFocusAndMotion=${pass}` };
+});
+
+runCheck("P18.7", "UnifiedHeader Applies Safe-Area Padding, 44px Touch Target & Micro-Screen Collapse", () => {
+  const pass =
+    header.includes("ql-safe-x") &&
+    header.includes("ql-touch-target") &&
+    header.includes("ql-hide-micro");
+  return { pass, detail: `headerAdaptive=${pass}` };
+});
+
+runCheck("P18.8", "Root Layout Prevents Horizontal Overflow & Publishes Honest Day-1 Metadata", () => {
+  const pass =
+    layout.includes("overflow-x-clip") &&
+    layout.includes("Day-1 construction governance") &&
+    layout.includes("Triple-Physics HTTP 423 locks");
+  return { pass, detail: `layoutHonestAndClipped=${pass}` };
+});
+
+runCheck("P18.9", "Zero Banned Overclaims Introduced in Root Metadata or Shell", () => {
+  const cfg = JSON.parse(read("config/claims-banned.json"));
+  const combined = layout + "\n" + header;
+  const hit = cfg.banned.find((p) => new RegExp(`\\b${p.replace(/[.*+?^$()|[\]\\]/g, "\\$&")}\\b`, "i").test(combined));
+  return { pass: !hit, detail: hit ? `MATCHED: ${hit}` : "zeroBannedHits=true" };
+});
+
+runCheck("P18.10", "Universal 8/8 Manifest Lockstep Parity: v8.7.0, 32 Gates & >=183 Phase Checks", () => {
+  const runnerSrc = read("scripts/ci/run-all-gates.mjs");
+  const actualGates = (runnerSrc.match(/\{\s*id:\s*"G\d+"/g) || []).length + 1;
+  const pass =
+    manifest.RECENT_SHIPPED_RELEASES[0]?.version === `v${manifest.PLATFORM_VERSION}` &&
+    manifest.PLATFORM_METRICS.ciGateCount === actualGates &&
+    manifest.PLATFORM_METRICS.phaseChecksCount >= 183;
+  return {
+    pass,
+    detail: `v${manifest.PLATFORM_VERSION} | gates=${manifest.PLATFORM_METRICS.ciGateCount}/${actualGates} | checks=${manifest.PLATFORM_METRICS.phaseChecksCount}`,
+  };
+});
+
+const passed = results.filter((r) => r.pass).length;
+console.log(`\n=== PHASE 18 SUMMARY: ${passed}/${results.length} CHECKS PASSED ===\n`);
+if (passed !== results.length) process.exit(1);

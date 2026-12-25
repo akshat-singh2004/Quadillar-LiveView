@@ -45,20 +45,20 @@ export function UnifiedHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-13 border-b border-zinc-800/80 bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-md [transform:translateZ(0)] px-3 sm:px-5 flex items-center justify-between gap-2 select-none">
+    <header className="sticky top-0 z-30 min-h-[52px] border-b border-white/[0.08] bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-md [transform:translateZ(0)] ql-safe-x sm:px-5 flex items-center justify-between gap-2 select-none">
       {/* Left: Sidebar Toggle + Project Switcher + Sandbox Pill */}
       <div className="flex items-center gap-2 min-w-0 flex-1">
         <button
           type="button"
           onClick={handleToggleSidebar}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800/90 bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
+          className="ql-touch-target flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
           title={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
           aria-label="Toggle sidebar"
         >
           <PanelLeft className="h-4 w-4" />
         </button>
 
-        <div className="flex items-center gap-2 h-8 px-2.5 rounded-lg border border-zinc-800/90 bg-zinc-900/70 min-w-0 max-w-[210px] sm:max-w-[320px]">
+        <div className="flex items-center gap-2 h-9 px-2.5 rounded-xl border border-white/[0.08] bg-zinc-900/70 min-w-0 max-w-[180px] sm:max-w-[320px] xl:max-w-[380px]">
           <Building2 className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
           <select
             aria-label="Select Active Project"
@@ -75,7 +75,7 @@ export function UnifiedHeader() {
         </div>
 
         {sandbox && (
-          <div className="inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-medium text-amber-300 shrink-0">
+          <div className="ql-hide-micro inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-medium text-amber-300 shrink-0">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
             <span className="hidden sm:inline">Sandbox</span>
             <button
