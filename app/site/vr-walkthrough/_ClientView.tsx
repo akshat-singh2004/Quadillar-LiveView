@@ -40,7 +40,7 @@ const FALLBACK_VR: VRSessionRecord = {
   session_code: "VR-IMM-009",
   model_bim_urn: "",
   active_viewpoint: "Tower A - Level 14 Mechanical Core",
-  headset_device: "Meta Quest 3 / WebXR Standalone",
+  headset_device: "Browser WebGL Viewport (Optional WebXR Preview)",
   latency_ms: 14,
   fps_rendered: 90,
   spatial_pins_count: 4,
@@ -95,17 +95,17 @@ export default function VrWalkthroughPage() {
         <header className="border-b border-zinc-800 pb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold mb-1 flex items-center gap-2">
-              <span>BIM &amp; IMMERSIVE COORDINATION &bull; WEBXR 1:1 SCALE SPATIAL TWIN</span>
+              <span>OPTIONAL 3D BIM COORDINATION &bull; BROWSER WEBGL / WEBXR PREVIEW</span>
               <StatutoryInfo
                 standardRef="ISO 19650-2 / OPENXR SPEC"
-                title="WebXR 1:1 Scale BIM Immersion Walkthrough"
+                title="3D BIM Spatial Walkthrough (Optional WebXR Preview)"
                 idealRange="Stereoscopic 90 FPS &bull; Latency < 20ms"
                 description="Renders federated architectural, structural, and MEP models at 1:1 human scale in virtual reality headsets. Allows design teams to place spatial clash pins directly in 3D coordinate space."
               />
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
               <Boxes className="w-6 h-6 text-cyan-400" />
-              <span>WebXR 1:1 Scale BIM Walkthrough Cockpit</span>
+              <span>3D BIM Walkthrough Cockpit (WebXR Preview)</span>
             </h1>
             <p className="text-xs text-zinc-400 mt-0.5 font-sans">
               Scope: <strong className="text-zinc-200">{projectName}</strong> • Immersive architectural walkthrough, 6DOF tracking, and multi-user coordination.
@@ -186,7 +186,7 @@ export default function VrWalkthroughPage() {
               <div className="text-center space-y-2 z-10">
                 <Boxes className="w-12 h-12 text-cyan-400/40 mx-auto" />
                 <span className="text-xs text-zinc-400 font-mono uppercase block">
-                  WebXR 1:1 Scale Immersion Engine Active
+                  Browser WebGL Walkthrough Preview Active (Headset Optional)
                 </span>
                 <span className="text-[10px] text-zinc-600 font-sans">
                   Current Viewpoint: {activeViewpoint}
@@ -205,7 +205,7 @@ export default function VrWalkthroughPage() {
                   className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold uppercase rounded text-xs flex items-center gap-1.5 transition shadow-lg shadow-cyan-500/30"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Enter Fullscreen VR</span>
+                  <span>Enter Fullscreen 3D</span>
                 </button>
               </div>
             </div>

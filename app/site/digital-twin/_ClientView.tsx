@@ -29,7 +29,7 @@ interface InlineQuadmaxStream {
 const DISCIPLINES: Array<{ id: QctHqDiscipline; label: string }> = [
   { id: "STRUCTURAL", label: "Structural RCC & Core" },
   { id: "ARCHITECTURE", label: "L5 Deck & Curtain Wall" },
-  { id: "WING_3DCP", label: "3DCP R&D Wing" },
+  { id: "WING_3DCP", label: "R&D Wing (Conceptual 3DCP)" },
   { id: "SITE_PLANT", label: "Weighbridge & Crane TC-01" },
 ];
 

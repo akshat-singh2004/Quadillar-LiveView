@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.7.0";
+export const PLATFORM_VERSION = "8.8.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 32,
-  phaseChecksCount: 183,
+  ciGateCount: 33,
+  phaseChecksCount: 193,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v88_sandbox_inner_route_ground_truth",
+    label: "QCT-HQ-01 Sandbox Ground-Truth & Inner Spatial Route Honesty Alignment",
+    status: "LIVE",
+    detail:
+      "Purged stale live-scanner and headset overclaims across /workspace, /quality/scan-vs-bim, /site/vr-walkthrough, /site/360-tour, /site/digital-twin, and QCT-HQ-01 sandbox metadata, anchoring every deep route to Triple-Physics & HTTP 423 reality (33 CI gates / 193 checks).",
+  },
   {
     id: "v87_hig_multiscreen_design_system",
     label: "Apple HIG Quiet-Luxury Design System & Universal 5-Tier Multi-Screen Adaptation",
@@ -236,8 +243,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.7.0",
+    version: "v8.8.0",
     tag: "CURRENT • LIVE",
+    title: "QCT-HQ-01 Sandbox Ground-Truth & Inner Spatial Route Honesty (33 Gates / 193 Checks)",
+    items: [
+      "Aligned QCT-HQ-01 sandbox reference metadata and /workspace milestone rules to IS 6403 Geotech, ASTM C1074 Maturity, IS 875 Wind, BCF 3.0, and HTTP 423 SEOR+NABL write-freeze controls.",
+      "Replaced stale hardware badges across /quality/scan-vs-bim (Leica RTC360 -> Optional Scan Preview / AWS Sidecar Standby), /site/vr-walkthrough (WebGL / Optional WebXR Preview), /site/360-tour, and /site/digital-twin (33/33 CI gates, 193 checks).",
+    ],
+  },
+  {
+    version: "v8.7.0",
+    tag: "STABLE • LIVE",
     title: "Apple HIG Quiet-Luxury Design System & Universal 5-Tier Multi-Screen Shell (32 Gates / 183 Checks)",
     items: [
       "Added Apple HIG molecular design tokens (optical font-feature-settings, hairline borders, precision :focus-visible rings, reduced-motion compliance, and safe-area insets) in app/globals.css.",

@@ -382,7 +382,7 @@ export default function ScanVsBimDeviationPage() {
         await supabase.from("section_65b_audit_ledger").insert({
           project_id: "scale-model-01",
           primary_governor: "ARGUS-SPATIAL",
-          synthesis_report: `SCAN-VS-BIM AS-BUILT NOTARIZED: Station: ${selectedScanStation} • Compliance Rate: ${complianceRatePct}% • Max Spatial Delta: ${maxObservedDeviationMm} mm (Column C2 Out of Tolerance) • ASTM E1155: FF ${floorFlatnessResult.floorFlatnessFF} / FL ${floorFlatnessResult.floorLevelnessFL}`,
+          synthesis_report: `SCAN-VS-BIM DEVIATION RECORD LOGGED: Station: ${selectedScanStation} • Compliance Rate: ${complianceRatePct}% • Max Spatial Delta: ${maxObservedDeviationMm} mm (Column C2 Out of Tolerance) • ASTM E1155: FF ${floorFlatnessResult.floorFlatnessFF} / FL ${floorFlatnessResult.floorLevelnessFL}`,
           merkle_root_hash: hash
         });
       } catch (e) {}
@@ -406,7 +406,7 @@ export default function ScanVsBimDeviationPage() {
             AS-BUILT SCAN-VS-BIM DEVIATION & SURFACE TOLERANCES
           </h1>
           <p className="text-xs text-slate-400">
-            Terrestrial LiDAR Point-Cloud Alignment against LiveView 10.3m x 10.9m x 15m BIM Coordination Model
+            Optional Point-Cloud vs. BIM Deviation Preview (Automated KDTree comparison activates when AWS AEC Sidecar is enabled)
           </p>
         </div>
 
@@ -532,7 +532,7 @@ export default function ScanVsBimDeviationPage() {
           <div className="text-[10px] text-slate-400 uppercase tracking-wider">SCAN STATION TELEMETRY</div>
           <div className="text-sm font-bold text-cyan-400 mt-1.5 flex items-center gap-1.5">
             <ScanIcon className="w-3.5 h-3.5" />
-            <span>LEICA RTC360 ACTIVE</span>
+            <span>OPTIONAL SCAN PREVIEW (AWS SIDECAR STANDBY)</span>
           </div>
           <div className="text-[10px] text-slate-500 mt-0.5">Coordinate Residual: 0.8 mm</div>
         </div>

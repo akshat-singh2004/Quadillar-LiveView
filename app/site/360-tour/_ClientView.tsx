@@ -521,7 +521,7 @@ export default function VolumetricRealityTourPage() {
       await supabase.from("section_65b_audit_ledger").insert({
         project_id: VANGUARD_GENOME.projectId,
         primary_governor: "MINERVA-LIDAR-REALITY",
-        synthesis_report: `360° LIDAR SURFACE PIN NOTARIZED: ${newId} on ${activeBit.code} (${activeBit.name}) • Deviation: 1.8mm (Within LOD-400 Tolerance) • Registered to 3D BIM Twin`,
+        synthesis_report: `360° SITE SNAG PIN LOGGED: ${newId} on ${activeBit.code} (${activeBit.name}) • Deviation: 1.8mm (Within LOD-400 Tolerance) • Registered to 3D BIM Twin`,
         merkle_root_hash: hash,
       });
     } catch (e) {}
@@ -536,14 +536,14 @@ export default function VolumetricRealityTourPage() {
         <div>
           <div className="flex items-center gap-2">
             <span className="px-2 py-0.5 text-xs font-bold bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 rounded">
-              VOLUMETRIC PHOTOGRAMMETRY & LIDAR
+              OPTIONAL 360° VISUAL WALKTHROUGH & SPATIAL PREVIEW
             </span>
             <span className="px-2 py-0.5 text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded">
               LOD-400 BIM REGISTERED • {VANGUARD_GENOME.projectId}
             </span>
           </div>
           <h1 className="text-lg font-bold tracking-tight text-white mt-1">
-            360° VOLUMETRIC REALITY & LIDAR SCAN TWIN
+            360° Site Visual Archive & Spatial Snag Preview
           </h1>
           <p className="text-xs text-slate-400">
             {VANGUARD_GENOME.projectName} • Synchronized Point-Cloud Meshes & Spatial As-Built Verification

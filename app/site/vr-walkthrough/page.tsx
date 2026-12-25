@@ -16,7 +16,7 @@ const HeavyView = dynamic(() => import("./_ClientView"), {
 
 export default function GatedRoutePage() {
   return (
-    <ProjectArtifactGate requires={["G1_bim"]} title="VR Model Walkthrough" subtitle="Headset-ready immersive walkthrough generated from the project's uploaded BIM">
+    <ProjectArtifactGate requires={["G1_bim"]} title="3D Spatial Walkthrough (WebXR Preview)" subtitle="Browser-based 3D BIM inspection viewport with optional WebXR headset preview">
       <HeavyView />
     </ProjectArtifactGate>
   );

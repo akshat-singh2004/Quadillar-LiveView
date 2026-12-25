@@ -140,28 +140,28 @@ export default function StudioWorkspacePage() {
     {
       id: "BM-01",
       milestoneName: "Tranche 1: Substructure & Piling Sign-Off",
-      digitalRule: "IS 2911 Pile Settlement < 12mm + 100% Weighbridge Match",
+      digitalRule: "IS 6403 Geotech SBC Pass + Weighbridge Challan Reconciliation",
       raTranchePct: 20,
       status: "VERIFIED_RELEASED",
     },
     {
       id: "BM-02",
       milestoneName: "Tranche 2: Podium & Level 3 Primary Structural Girder",
-      digitalRule: "IS 456:2000 Cl. 17.4.3 M50 Cube/Core Pass + ±2mm LiDAR",
+      digitalRule: "IS 456:2000 Cl. 17.4.3 M50 Cube/Core Pass + ASTM C1074 Maturity",
       raTranchePct: 30,
       status: "GATED_PENDING",
     },
     {
       id: "BM-03",
       milestoneName: "Tranche 3: MEP 14-Bar Hydrotest & Multi-Ray Plenum Scan",
-      digitalRule: "24GHz mmWave Gypsum Cavity Clear + Zero Navisworks Clash",
+      digitalRule: "Pre-Cover Photo Vault Sign-Off + BCF 3.0 Clash Clear",
       raTranchePct: 25,
       status: "GATED_PENDING",
     },
     {
       id: "BM-04",
       milestoneName: "Tranche 4: As-Built Revit Delta Sync & COBie Handover",
-      digitalRule: "100% As-Built IFC Reconciliation + BSA Sec. 63 Ledger Seal",
+      digitalRule: "Certified IS 1200 e-MB Closeout + BSA Sec. 63 Evidence Pack",
       raTranchePct: 25,
       status: "GATED_PENDING",
     },
@@ -472,8 +472,8 @@ export default function StudioWorkspacePage() {
                       "Post-Tensioned Transfer Girders",
                       "GRIHA 5-Star Envelope",
                       "ISO Class-5 Cleanroom",
-                      "Multi-Ray LiDAR + Thermal IR",
-                      "1:1 Meta Quest 3S VR Twin",
+                      "IS 875 / ASTM C1074 / IS 6403 Physics Locks",
+                      "Optional IFC4 3D Twin & GFC QR Locks",
                     ].map((req) => {
                       const active = specialReqs.includes(req);
                       return (
@@ -820,7 +820,7 @@ export default function StudioWorkspacePage() {
               },
               {
                 q: "How are physical RA payments tied to digital BIM benchmarks?",
-                a: "Each payment tranche is bound to an objective digital rule (e.g., IS 456:2000 Cl. 17.4.3 compressive strength ≥ 42.5 MPa or ±2.0 mm LiDAR alignment). If telemetry fails, the Quality-to-Escrow Kill Switch automatically holds disbursement.",
+                a: "Each billing milestone is governed by deterministic Indian code rules (IS 456 cube strength, ASTM C1074 maturity, IS 6403 footing SBC, and CPWD Clause 42 tolerances). Active physics or NCR holds freeze RA Bill writes (HTTP 423) until SEOR + NABL proof clears.",
               },
               {
                 q: "What if an on-site variation works structurally even if it differs from the original plan?",
