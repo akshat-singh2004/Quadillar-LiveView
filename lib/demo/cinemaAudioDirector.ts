@@ -17,14 +17,33 @@ export class CinemaAudioDirector {
   private generation = 0;
   private activeAudio: HTMLAudioElement | null = null;
   private rafId = 0;
+  private keepAliveTimer: ReturnType<typeof setInterval> | null = null;
+  private startGuardTimer: ReturnType<typeof setTimeout> | null = null;
   private audioCtx: AudioContext | null = null;
   private activeRecognition: { stop: () => void } | null = null;
+  private cachedVoices: SpeechSynthesisVoice[] = [];
+  private onVoicesChangedBound: (() => void) | null = null;
 
   private muted = false;
   private volume = 0.95;
   private speaking = false;
   private autoplayBlocked = false;
   private onAutoplayBlockedCb?: (blocked: boolean) => void;
+
+  constructor() {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      const refresh = () => {
+        try {
+          this.cachedVoices = window.speechSynthesis.getVoices() || [];
+        } catch {}
+      };
+      refresh();
+      this.onVoicesChangedBound = refresh;
+      try {
+        window.speechSynthesis.addEventListener?.("voiceschanged", refresh);
+      } catch {}
+    }
+  }
 
   setAutoplayBlockedListener(cb: (blocked: boolean) => void) {
     this.onAutoplayBlockedCb = cb;
@@ -33,6 +52,11 @@ export class CinemaAudioDirector {
   setVolume(vol: number) {
     this.volume = Math.max(0, Math.min(1, vol));
     if (this.activeAudio) this.activeAudio.volume = this.muted ? 0 : this.volume;
+    if (this.volume <= 0.02 && typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
   }
 
   setMuted(muted: boolean) {
@@ -89,6 +113,35 @@ export class CinemaAudioDirector {
     }
   }
 
+  private pickVoice(language: SpokenLang): SpeechSynthesisVoice | null {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+    const voices =
+      this.cachedVoices.length > 0
+        ? this.cachedVoices
+        : (window.speechSynthesis.getVoices?.() || []);
+    if (voices.length === 0) return null;
+
+    const targetLang = language === "en" ? "en-in" : "hi-in";
+    const prefix = language === "en" ? "en" : "hi";
+    // Prefer natural / neural / Google / Microsoft Indian voices over robotic fallbacks
+    const scored = voices
+      .filter((v) => v.lang.toLowerCase().startsWith(prefix) || v.lang.toLowerCase().startsWith("en"))
+      .map((v) => {
+        const langL = v.lang.toLowerCase();
+        const nameL = v.name.toLowerCase();
+        let score = 0;
+        if (langL === targetLang) score += 50;
+        else if (langL.startsWith(prefix)) score += 30;
+        else if (langL === "en-gb" || langL === "en-us") score += 15;
+        if (/(natural|neural|google|aria|neerja|prabhat|swara|madhur|rishi|samantha)/i.test(nameL)) {
+          score += 25;
+        }
+        return { v, score };
+      })
+      .sort((a, b) => b.score - a.score);
+    return scored[0]?.v ?? null;
+  }
+
   playCue(kind: "mic_start" | "ingress_done" | "alert" | "quadmax") {
     if (this.muted || this.volume <= 0.02) return;
     const ctx = this.getAudioCtx();
@@ -130,6 +183,14 @@ export class CinemaAudioDirector {
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;
+    }
+    if (this.keepAliveTimer) {
+      clearInterval(this.keepAliveTimer);
+      this.keepAliveTimer = null;
+    }
+    if (this.startGuardTimer) {
+      clearTimeout(this.startGuardTimer);
+      this.startGuardTimer = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       try {
@@ -174,9 +235,15 @@ export class CinemaAudioDirector {
 
     const gen = ++this.generation;
     this.clearActive();
-    const rate = opts.rate ?? 1.0;
+    const rate = Math.max(0.75, Math.min(1.5, opts.rate ?? 1.0));
 
-    const weights = words.map((w) => Math.max(2, w.length + 1));
+    // Punctuation-weighted word durations so karaoke captions breathe naturally at clauses/sentences
+    const weights = words.map((w) => {
+      let base = Math.max(2.5, w.length + 1);
+      if (/[.!?]$/.test(w)) base += 5.5;
+      else if (/[,;:—–-]$/.test(w)) base += 3.0;
+      return base;
+    });
     const totalW = weights.reduce((a, b) => a + b, 0);
     const cumThresholds: number[] = [];
     let acc = 0;
@@ -210,7 +277,7 @@ export class CinemaAudioDirector {
     };
 
     const runTimedCaptions = () => {
-      const estDurationMs = Math.max(2400, Math.round((words.length * 320) / rate));
+      const estDurationMs = Math.max(2600, Math.round((words.length * 335) / rate));
       const t0 = performance.now();
       this.speaking = true;
       emitIfChanged(0, true, true);
@@ -247,21 +314,17 @@ export class CinemaAudioDirector {
       try {
         synth.cancel();
         const utter = new UtterCtor(cleanDisplay);
-        const targetLang = opts.language === "en" ? "en-IN" : "hi-IN";
-        utter.lang = targetLang;
+        utter.lang = opts.language === "en" ? "en-IN" : "hi-IN";
         utter.rate = Math.max(0.75, Math.min(1.5, rate * 0.96));
         utter.volume = this.volume;
 
-        const voices = synth.getVoices?.() || [];
-        const preferred =
-          voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ||
-          voices.find((v) => v.lang.toLowerCase().startsWith(opts.language === "en" ? "en-in" : "hi")) ||
-          voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+        const preferred = this.pickVoice(opts.language);
         if (preferred) utter.voice = preferred;
 
-        const estDurationMs = Math.max(2600, Math.round((words.length * 340) / rate));
+        const estDurationMs = Math.max(2600, Math.round((words.length * 345) / rate));
         const t0 = performance.now();
         let boundaryP = 0;
+        let synthStarted = false;
         let finished = false;
         this.speaking = true;
 
@@ -273,11 +336,28 @@ export class CinemaAudioDirector {
             cancelAnimationFrame(this.rafId);
             this.rafId = 0;
           }
+          if (this.keepAliveTimer) {
+            clearInterval(this.keepAliveTimer);
+            this.keepAliveTimer = null;
+          }
+          if (this.startGuardTimer) {
+            clearTimeout(this.startGuardTimer);
+            this.startGuardTimer = null;
+          }
           emitIfChanged(1, false, true);
           opts.onDone?.();
         };
 
+        utter.onstart = () => {
+          synthStarted = true;
+          if (this.startGuardTimer) {
+            clearTimeout(this.startGuardTimer);
+            this.startGuardTimer = null;
+          }
+        };
+
         utter.onboundary = (ev) => {
+          synthStarted = true;
           if (finished || gen !== this.generation) return;
           if (typeof ev.charIndex === "number" && cleanDisplay.length > 0) {
             boundaryP = Math.max(boundaryP, Math.min(0.98, ev.charIndex / cleanDisplay.length));
@@ -292,12 +372,32 @@ export class CinemaAudioDirector {
           runTimedCaptions();
         };
 
+        // Chrome/Edge 15-second speechSynthesis keep-alive prevents long clips from stalling silently
+        this.keepAliveTimer = setInterval(() => {
+          if (finished || gen !== this.generation) return;
+          try {
+            if (synth.speaking && !synth.paused) {
+              synth.pause();
+              synth.resume();
+            }
+          } catch {}
+        }, 9000);
+
+        // If browser silently blocks/ignores speechSynthesis without firing onstart/onerror, fall back cleanly
+        this.startGuardTimer = setTimeout(() => {
+          if (finished || gen !== this.generation || synthStarted || synth.speaking) return;
+          finished = true;
+          this.clearActive();
+          runTimedCaptions();
+        }, 950);
+
         const tickSynth = () => {
           if (finished || gen !== this.generation) return;
-          const timeP = Math.min(0.98, (performance.now() - t0) / estDurationMs);
+          const elapsed = performance.now() - t0;
+          const timeP = Math.min(0.98, elapsed / estDurationMs);
           const p = Math.max(timeP, boundaryP);
           emitIfChanged(p, true);
-          if (performance.now() - t0 > estDurationMs * 1.9) {
+          if (elapsed > estDurationMs * 1.9) {
             finishSynthOnce();
             return;
           }
@@ -451,6 +551,12 @@ export class CinemaAudioDirector {
 
   dispose() {
     this.stop();
+    if (this.onVoicesChangedBound && typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.removeEventListener?.("voiceschanged", this.onVoicesChangedBound);
+      } catch {}
+      this.onVoicesChangedBound = null;
+    }
     if (this.audioCtx) {
       try {
         void this.audioCtx.close();

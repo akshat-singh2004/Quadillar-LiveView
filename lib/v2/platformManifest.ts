@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.0.0";
+export const PLATFORM_VERSION = "9.1.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 35,
-  phaseChecksCount: 213,
+  ciGateCount: 36,
+  phaseChecksCount: 223,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v91_cinema_engine_splits_rollover_and_audio_hardening",
+    label: "3D Cinema Zero-Stall Playback, Contiguous Splits, Clean Rollover & Hardened Audio Director",
+    status: "LIVE",
+    detail:
+      "Fixed the 4-beat playback stall bug, aligned contiguous 0.0->1.0 chapter/beat splits, hardened Chrome speechSynthesis with a 9s keep-alive + voiceschanged voice picker + punctuation-weighted caption timing, and eliminated unauthenticated 401 console errors on www (36 CI gates / 223 checks).",
+  },
   {
     id: "v90_pixel_hig_polish_and_multiscreen_gatekeeper",
     label: "v9.0.0 Pixel-Level Apple HIG Polish, Multi-Screen Surface Wiring & Design-Token CI Gate",
@@ -257,8 +264,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.0.0",
+    version: "v9.1.0",
     tag: "CURRENT • LIVE",
+    title: "3D Cinema Engine Overhaul (Piece 1): Zero-Stall Splits, Clean Rollover & Hardened Audio (36 Gates / 223 Checks)",
+    items: [
+      "Fixed the 4-beat choreography stall bug (Beats 3, 6, 8, and 9 now transition seamlessly), made all 12 beats strictly contiguous (0.0 -> 1.0), aligned Chapter 5/6 boundaries so RA-06 certification is never skipped, and added full state cleanup on loop rollover.",
+      "Hardened CinemaAudioDirector with Chrome 15s keep-alive, voiceschanged neural-voice selection, 950ms silent-block fallback, punctuation-weighted transcription sync, dark-safe initial theme, and zero-401 sandbox-gated ingress parsing (36/36 CI gates, 223 checks).",
+    ],
+  },
+  {
+    version: "v9.0.0",
+    tag: "STABLE • LIVE",
     title: "Pixel-Level Apple HIG Polish, Universal Multi-Screen Surface Wiring & Design-Token CI Gatekeeper (35 Gates / 213 Checks)",
     items: [
       "Added optical heading balance (text-wrap: balance) and subtle top-edge specular hairline lighting across dark and light cards in app/globals.css.",

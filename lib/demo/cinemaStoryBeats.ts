@@ -28,8 +28,8 @@ export const SIMPLE_CHAPTER_BUTTONS: SimpleChapterButton[] = [
   { index: 2, tFocus: 0.29, tEnd: 0.345, title: "3. Curing & Rise", subtitle: "ASTM maturity" },
   { index: 3, tFocus: 0.36, tEnd: 0.495, title: "4. Wind Stop", subtitle: "IS 875 PTW lock" },
   { index: 4, tFocus: 0.51, tEnd: 0.61, title: "5. Floor 5 Hold", subtitle: "₹2.45L frozen" },
-  { index: 5, tFocus: 0.625, tEnd: 0.755, title: "6. Steel & AI", subtitle: "Clause 42 + Q&A" },
-  { index: 6, tFocus: 0.89, tEnd: 1.0, title: "7. Handover", subtitle: "BSA-63 archive" },
+  { index: 5, tFocus: 0.625, tEnd: 0.765, title: "6. Steel & AI", subtitle: "Clause 42 + Q&A" },
+  { index: 6, tFocus: 0.77, tEnd: 1.0, title: "7. Certify & Close", subtitle: "RA-06 & BSA-63" },
 ];
 
 export interface QuadmaxSpotlightSpec {
@@ -924,7 +924,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     id: "beat-11-handover",
     chapterIndex: 6,
     tStart: 0.885,
-    tEnd: 1.01,
+    tEnd: 1.0,
     stageBadge: "STEP 12 • COMPLETED BUILDING & HANDOVER",
     levelLabel: "100% Complete",
     tone: "ok",

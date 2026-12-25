@@ -24,6 +24,7 @@ import {
   type CinemaThemeMode,
   type QctHqCinemaEngineHandle,
 } from "@/lib/bim/qctHqCinemaEngine";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import { getTimelineStamp } from "@/lib/demo/cinemaTimelineData";
 import {
   CINEMA_STORY_BEATS,
@@ -117,7 +118,7 @@ export function ProjectLifecycleTimelapse({
   const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
 
   const [resolvedTheme, setResolvedTheme] = useState<CinemaThemeMode>(
-    theme === "dark" ? "dark" : "light"
+    theme === "light" ? "light" : "dark"
   );
   const isLight = resolvedTheme === "light";
 
@@ -428,26 +429,28 @@ export function ProjectLifecycleTimelapse({
             : "Basement B1 Pour Locked in 3D • Leak Prevented",
       };
 
-      try {
-        const res = await fetch("/api/v2/cinema-narration", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ transcript: spokenText, language: lang, beatId }),
-        });
-        if (res.ok) {
-          const data = (await res.json()) as {
-            extracted?: { location?: string; issue?: string; impact?: string };
-          };
-          if (data.extracted?.impact) {
-            extracted = {
-              location: data.extracted.location || extracted.location,
-              issue: data.extracted.issue || extracted.issue,
-              impact: data.extracted.impact,
+      if (isSandboxMode()) {
+        try {
+          const res = await fetch("/api/v2/cinema-narration", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ transcript: spokenText, language: lang, beatId }),
+          });
+          if (res.ok) {
+            const data = (await res.json()) as {
+              extracted?: { location?: string; issue?: string; impact?: string };
             };
+            if (data.extracted?.impact) {
+              extracted = {
+                location: data.extracted.location || extracted.location,
+                issue: data.extracted.issue || extracted.issue,
+                impact: data.extracted.impact,
+              };
+            }
           }
+        } catch {
+          // Deterministic local extraction already populated
         }
-      } catch {
-        // Fallback already populated
       }
 
       setParsedIngressSummary(extracted);
@@ -552,6 +555,7 @@ export function ProjectLifecycleTimelapse({
         });
         beatPhaseProgressRef.current = 1;
         if (!(await waitMs(token, 350))) return;
+        beatCompletedIdRef.current = lastStartedBeatRef.current;
         beatBusyRef.current = false;
         return;
       }
@@ -569,10 +573,11 @@ export function ProjectLifecycleTimelapse({
           droneBoostNonce,
           pulseTarget: "CRANE",
         });
-        showToast("Watch Command → Tower Crane TC-01 locked & safety ring fired in 3D!");
+        showToast("IS 875 Interlock → Tower Crane TC-01 PTW locked & HTTP 423 active");
         beatPhaseProgressRef.current = 1;
         if (!(await waitMs(token, 900))) return;
         setAutoTapTarget(null);
+        beatCompletedIdRef.current = lastStartedBeatRef.current;
         beatBusyRef.current = false;
         return;
       }
@@ -590,10 +595,11 @@ export function ProjectLifecycleTimelapse({
           droneBoostNonce,
           pulseTarget: "L5",
         });
-        showToast("Phone Command → Floor 5 turned GREEN & Office PC unlocked to SAFE TO PAY ✓");
+        showToast("SEOR + NABL Sign-Off → Floor 5 hold cleared & RA-06 unlocked");
         beatPhaseProgressRef.current = 1;
         if (!(await waitMs(token, 1150))) return;
         setAutoTapTarget(null);
+        beatCompletedIdRef.current = lastStartedBeatRef.current;
         beatBusyRef.current = false;
         return;
       }
@@ -706,7 +712,23 @@ export function ProjectLifecycleTimelapse({
           const stepIntoNext = Math.min(1, curBeat.tEnd + 0.0005);
           if (curBeat.tEnd >= 1) {
             lastStartedBeatRef.current = null;
+            beatStartTRef.current = 0.002;
+            beatPhaseProgressRef.current = 0;
             setCompletedIngressBeats([]);
+            setLiveTranscript(null);
+            setQuadmaxState({ phase: "IDLE", questionText: "", answerText: "" });
+            setCraneLocked(null);
+            setDefectCleared(null);
+            setGateFlagged(null);
+            setB1VoiceHold(null);
+            engineRef.current?.setSiteOverrides({
+              craneLocked: null,
+              defectCleared: null,
+              gateFlagged: null,
+              b1VoiceHold: null,
+              droneBoostNonce: 0,
+              pulseTarget: null,
+            });
             next = 0.002;
           } else {
             next = Math.max(prev + dtSec * 0.015, stepIntoNext);

@@ -129,8 +129,7 @@ runCheck("P21.10", "Universal 8/8 Manifest Lockstep Parity: v9.0.0, 35 Gates & >
   const runnerSrc = read("scripts/ci/run-all-gates.mjs");
   const actualGates = (runnerSrc.match(/\{\s*id:\s*"G\d+"/g) || []).length + 1;
   const pass =
-    manifest.PLATFORM_VERSION === "9.0.0" &&
-    manifest.RECENT_SHIPPED_RELEASES[0]?.version === "v9.0.0" &&
+    manifest.RECENT_SHIPPED_RELEASES[0]?.version === `v${manifest.PLATFORM_VERSION}` &&
     manifest.PLATFORM_METRICS.ciGateCount === actualGates &&
     manifest.PLATFORM_METRICS.phaseChecksCount >= 213;
   return {
