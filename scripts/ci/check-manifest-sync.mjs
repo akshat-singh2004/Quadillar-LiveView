@@ -73,8 +73,8 @@ for (const f of boundFiles) {
     if (/\b(v5\.\d+\.\d+|v6\.\d+\.\d+|26-Rail)\b/.test(txt)) {
       errors.push(`${f} contains stale hardcoded v5/v6 version or rail count`);
     }
-    const v7Matches = txt.match(/\bv7\.\d+\.\d+\b/g) || [];
-    for (const m of v7Matches) {
+    const vMatches = txt.match(/\bv[78]\.\d+\.\d+\b/g) || [];
+    for (const m of vMatches) {
       if (m !== `v${platformVersion}`) {
         errors.push(`${f} contains stale hardcoded version ${m} (expected dynamic PLATFORM_VERSION v${platformVersion})`);
       }

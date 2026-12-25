@@ -21,6 +21,7 @@ const PROTECTED_APIS = [
   "/api/v2/defense-gate",
   "/api/v2/signal-fusion",
   "/api/v2/project-ledger/dossier",
+  "/api/v2/project-ledger",
 ];
 
 async function checkHost(label, baseUrl, isDemo) {

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readV2SessionFromRequest } from "@/lib/v2/sessionAuth";
-import { buildSandboxProjectLedgerSnapshot, handleSandboxLedgerPost, isServerSandboxMode } from "@/lib/sandbox/serverEngines";
+import { buildSandboxProjectLedgerSnapshot, buildSandboxRippleCascadeData, handleSandboxLedgerPost, isServerSandboxMode } from "@/lib/sandbox/serverEngines";
 import { authorizeProjectMemberCapability, resolveLiveProjectMemberAuthority, type ProjectCapability } from "@/lib/v2/rbacEngine";
 import { parseJsonObject } from "@/lib/governance/parseJsonBody";
 import { computeClause42Reconciliation, type Clause42ItemInput } from "@/lib/v2/clause42EotEngine";
@@ -14,6 +14,13 @@ import {
 } from "@/lib/v2/cpwdBillingEngine";
 import { computeIs2502Bbs, type RawBbsItem } from "@/lib/v2/is2502BbsEngine";
 import { appendProjectLedgerEntry, loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
+import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
+import {
+  buildInterlockContextFromCascade,
+  evaluateLiveProjectInterlocks,
+  evaluateRaBillWriteGate,
+  type HotTelemetryRow,
+} from "@/lib/v2/liveInterlockBridge";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,12 +29,16 @@ const WRITE_ROLES = new Set(["SEOR", "ARCHITECT", "MEP_ENGINEER", "QS_FINANCE", 
 
 export async function GET(req: NextRequest) {
   if (isServerSandboxMode() && !readV2SessionFromRequest(req)) {
+    const sbxSnapshot = buildSandboxProjectLedgerSnapshot();
+    const sbxInterlocks = buildInterlockContextFromCascade(buildSandboxRippleCascadeData("MULTI_CAUSE_CYCLONE"));
+    const writeGate = evaluateRaBillWriteGate(sbxSnapshot, sbxInterlocks);
     return NextResponse.json(
       {
         ok: true,
         viewerRole: "SANDBOX_DIRECTOR",
         dbQueryLatencyMs: 2,
-        ...buildSandboxProjectLedgerSnapshot(),
+        ...sbxSnapshot,
+        writeGate,
       },
       { headers: { "Cache-Control": "no-store" } }
     );
@@ -38,12 +49,26 @@ export async function GET(req: NextRequest) {
 
   try {
     const { snapshot, dbQueryLatencyMs } = await loadProjectLedgerSnapshot(session.projectId);
+    let hotRows: HotTelemetryRow[] = [];
+    const sb = getSupabaseAdmin();
+    if (sb) {
+      const { data } = await sb
+        .from("iot_raw_telemetry_stream")
+        .select("id, device_id, telemetry_category, raw_payload, created_at")
+        .eq("project_id", session.projectId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (Array.isArray(data)) hotRows = data as HotTelemetryRow[];
+    }
+    const { interlocks } = evaluateLiveProjectInterlocks(session.projectId, snapshot, hotRows);
+    const writeGate = evaluateRaBillWriteGate(snapshot, interlocks);
     return NextResponse.json(
       {
         ok: true,
         viewerRole: session.role,
         dbQueryLatencyMs,
         ...snapshot,
+        writeGate,
       },
       { headers: { "Cache-Control": "no-store" } }
     );
@@ -157,9 +182,37 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === "PERSIST_RA_BILL") {
-      // KPI-1 & KPI-2: Atomic interlock check + Zero-Drift Cumulative BOQ Enforcement
+      // KPI-1 & KPI-2: Atomic write-time physics/fusion interlock + Zero-Drift Cumulative BOQ Enforcement
       const { snapshot } = await loadProjectLedgerSnapshot(session.projectId);
       const tInterlockStart = Date.now();
+
+      let hotRows: HotTelemetryRow[] = [];
+      const sb = getSupabaseAdmin();
+      if (sb) {
+        const { data } = await sb
+          .from("iot_raw_telemetry_stream")
+          .select("id, device_id, telemetry_category, raw_payload, created_at")
+          .eq("project_id", session.projectId)
+          .order("created_at", { ascending: false })
+          .limit(100);
+        if (Array.isArray(data)) hotRows = data as HotTelemetryRow[];
+      }
+
+      const { interlocks } = evaluateLiveProjectInterlocks(session.projectId, snapshot, hotRows);
+      const writeGate = evaluateRaBillWriteGate(snapshot, interlocks);
+      if (!writeGate.allowed) {
+        return NextResponse.json(
+          {
+            ok: false,
+            code: writeGate.code,
+            error: writeGate.error,
+            effectiveReleaseDecision: writeGate.effectiveReleaseDecision,
+            defenseScore: writeGate.defenseScore,
+            blockingInterlocks: writeGate.blockingInterlocks,
+          },
+          { status: writeGate.httpStatus }
+        );
+      }
 
       const rawEntries = Array.isArray(parsed.data.mbEntries) ? (parsed.data.mbEntries as MbLineInput[]) : [];
       if (rawEntries.length === 0) {
@@ -264,6 +317,7 @@ export async function POST(req: NextRequest) {
         ok: true,
         entry,
         interlock: entry.interlockSummary,
+        writeGate,
         exportUrls: {
           pdf: `/api/v2/project-ledger/export?entryId=${encodeURIComponent(entry.entryId)}&format=pdf`,
           xlsx: `/api/v2/project-ledger/export?entryId=${encodeURIComponent(entry.entryId)}&format=xlsx`,

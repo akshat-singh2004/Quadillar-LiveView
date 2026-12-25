@@ -49,7 +49,7 @@ runCheck("P13.1", "/api/v2/ripple-cascade DRY Bridge: Reuses evaluateLiveProject
   const pass =
     src.includes("evaluateLiveProjectInterlocks") &&
     !src.includes("function buildLiveFusionSignalsFromLedger") &&
-    (src.match(/status:s*401/g) || []).length >= 2;
+    (src.match(/status:\s*401/g) || []).length >= 2;
   return {
     pass,
     detail: `usesSharedBridge=${src.includes("evaluateLiveProjectInterlocks")} | noDuplicateMapper=${!src.includes("function buildLiveFusionSignalsFromLedger")}`,

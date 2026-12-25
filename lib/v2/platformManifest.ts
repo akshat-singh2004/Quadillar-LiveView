@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.2.0";
+export const PLATFORM_VERSION = "8.3.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 27,
-  phaseChecksCount: 133,
+  ciGateCount: 28,
+  phaseChecksCount: 143,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v83_write_time_ra_bill_freeze_and_maturity_telemetry",
+    label: "Write-Time RA Bill Interlock Freeze (HTTP 423) & Live Curing-Wire Maturity Ingestion",
+    status: "LIVE",
+    detail:
+      "Hard-blocks PERSIST_RA_BILL with HTTP 423 whenever SHA-256 chain integrity breaks or live IS 875/ASTM C1074/IS 6403/Signal Fusion interlocks remain open, and maps live CONCRETE_MATURITY_WIRE telemetry directly into stripping & billing locks (28 CI gates / 143 checks).",
+  },
   {
     id: "v82_dry_interlock_console_and_live_verifier",
     label: "DRY Live Interlock Bridge, Console Parity & Automated Live-Site Verifier",
@@ -201,8 +208,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.2.0",
+    version: "v8.3.0",
     tag: "CURRENT • LIVE",
+    title: "Write-Time RA Bill Interlock Freeze (HTTP 423) & Live Curing-Wire Maturity Telemetry (28 Gates / 143 Checks)",
+    items: [
+      "Closed the write-time commercial seam: POST /api/v2/project-ledger (PERSIST_RA_BILL) now runs evaluateRaBillWriteGate() before certification and fails closed with HTTP 423 (LEDGER_TAMPER_FREEZE_BLOCKED / RA_BILL_WRITE_INTERLOCK_FROZEN) whenever chain tamper, triple-physics locks, or Signal Fusion conflicts are open.",
+      "Wired live CONCRETE_MATURITY_WIRE telemetry directly into ASTM C1074 stripping & billing interlocks in liveInterlockBridge.ts, expanded npm run verify:live to audit /api/v2/project-ledger, and hardened check-manifest-sync.mjs across v7/v8 surfaces (28/28 CI gates, 143 checks).",
+    ],
+  },
+  {
+    version: "v8.2.0",
+    tag: "STABLE • LIVE",
     title: "DRY Interlock Bridge, Console Parity & Automated Live-Surface Verifier (27 Gates / 133 Checks)",
     items: [
       "Refactored /api/v2/ripple-cascade onto lib/v2/liveInterlockBridge.ts so all three live governance endpoints share one reversal-filtered telemetry evaluator, and wired live interventions & RTGS Freeze status directly into /console.",
