@@ -148,37 +148,37 @@ export default function OperatorManualPage() {
 
   return (
     <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100">
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl px-4 sm:px-8 h-14 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg border border-zinc-800 bg-zinc-950 flex items-center justify-center group">
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-xl ql-safe-x sm:px-8 min-h-[56px] flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="h-8 w-8 rounded-lg border border-white/[0.08] bg-zinc-950 flex items-center justify-center group shrink-0">
             <QuadillarLogo size={22} mode="mark" className="text-white" strokeWidth={2.4} />
           </div>
-          <span className="text-sm font-semibold tracking-tight">Quadillar Operator Manual</span>
+          <span className="text-sm font-semibold tracking-tight truncate">Quadillar Operator Manual</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             href="/deck"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:text-white transition"
+            className="ql-hide-micro inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:text-white transition"
           >
             <Presentation className="h-3.5 w-3.5" /> Deck
           </Link>
           <Link
             href="/changelog"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:text-white transition"
+            className="ql-hide-micro hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:text-white transition"
           >
             <GitBranch className="h-3.5 w-3.5" /> Roadmap
           </Link>
           <WorkspaceControls compact />
           <Link
             href="/projects"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition"
+            className="ql-touch-target inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition"
           >
             Workspace <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
       </header>
 
-      <main className="ql-surface-enter max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-8">
+      <main className="ql-surface-enter ql-wall-container ql-safe-x ql-safe-bottom max-w-6xl mx-auto sm:px-8 py-10 space-y-8">
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="space-y-2 max-w-2xl">
             <div className="inline-flex items-center gap-1.5 rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-0.5 text-[11px] font-mono uppercase text-sky-300">

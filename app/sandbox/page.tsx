@@ -310,11 +310,11 @@ export default function QuadillarFlagshipWebsite() {
       <ElevationScrollGauge />
       {/* Precision Sticky Navbar */}
       <header
-        className={`ql-mkt-nav sticky top-0 z-50 border-b backdrop-blur-xl transition-shadow duration-300 ${
+        className={`ql-mkt-nav sticky top-0 z-50 border-b lg:backdrop-blur-xl transition-shadow duration-300 ${
           scrolled ? "shadow-sm" : ""
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-4">
+        <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 h-16 sm:h-[70px] flex items-center justify-between gap-4">
           <Link href="/sandbox" className="flex items-center gap-3 shrink-0 group">
             <span className="ql-brand-tile inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-transform duration-300 group-hover:scale-[1.03]">
               <QuadillarLogo size={32} mode="mark" />
@@ -351,7 +351,7 @@ export default function QuadillarFlagshipWebsite() {
               onClick={toggleTheme}
               aria-label={isLight ? "Switch to dark mode" : "Switch to light mode"}
               title={isLight ? "Switch to dark mode" : "Switch to light mode"}
-              className="ql-mkt-icon-btn inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer"
+              className="ql-mkt-icon-btn ql-touch-target inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer"
             >
               {isLight ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
             </button>
@@ -363,7 +363,7 @@ export default function QuadillarFlagshipWebsite() {
             </a>
             <Link
               href="/sandbox/workspace"
-              className="ql-mkt-btn-primary inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm"
+              className="ql-mkt-btn-primary ql-touch-target inline-flex items-center gap-1.5 rounded-full px-4 sm:px-5 py-2 text-xs font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] shadow-sm"
             >
               Live Demo <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -372,7 +372,7 @@ export default function QuadillarFlagshipWebsite() {
               onClick={() => setMobileNavOpen((v) => !v)}
               aria-label={mobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileNavOpen}
-              className="ql-mkt-icon-btn lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer"
+              className="ql-mkt-icon-btn ql-touch-target lg:hidden inline-flex h-9 w-9 items-center justify-center rounded-full border transition cursor-pointer"
             >
               {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -380,8 +380,8 @@ export default function QuadillarFlagshipWebsite() {
         </div>
 
         {mobileNavOpen && (
-          <div className="lg:hidden ql-mkt-border-t ql-mkt-surface px-4 sm:px-8 py-4 space-y-3 ql-origin-drawer">
-            <nav className="grid grid-cols-2 gap-2 text-sm font-medium">
+          <div className="lg:hidden ql-mkt-border-t ql-mkt-surface ql-safe-x ql-safe-bottom sm:px-8 py-4 space-y-3 ql-origin-drawer">
+            <nav className="ql-micro-stack grid grid-cols-2 gap-2 text-sm font-medium">
               <a
                 href="#what-we-do"
                 onClick={() => setMobileNavOpen(false)}
@@ -449,12 +449,12 @@ export default function QuadillarFlagshipWebsite() {
         {/* 1. Editorial Hero + Interactive Governance Engine Showcase */}
         <section className="ql-mkt-hero ql-mkt-border-b relative overflow-hidden">
           <div className="ql-mkt-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-8 py-16 sm:py-24 lg:py-28">
+          <div className="relative ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-16 sm:py-24 lg:py-28">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-12 items-center">
               {/* Left Narrative Column */}
               <div className="lg:col-span-6 space-y-7">
                 <Reveal delayMs={0}>
-                  <div className="ql-mkt-pill inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-[11px] font-mono">
+                  <div className="ql-mkt-pill tabular-nums inline-flex items-center gap-2.5 rounded-full border px-3.5 py-1.5 text-[11px] font-mono">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     <span>
                       Construction Governance OS • v{liveMeta.apiVersion}
@@ -529,7 +529,7 @@ export default function QuadillarFlagshipWebsite() {
 
         {/* 2. Standards & AEC Ecosystem Strip */}
         <section className="ql-mkt-subtle ql-mkt-border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-3.5">
+          <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-8 space-y-3.5">
             <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.2em] text-center">
               Native to Engineering Standards, BIM Pipelines & Statutory Compliance
             </div>
@@ -548,7 +548,7 @@ export default function QuadillarFlagshipWebsite() {
 
         {/* 3. What We Do — Closing the Physical-to-Financial Reality Gap */}
         <section id="what-we-do" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 sm:py-28 space-y-14">
+          <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-20 sm:py-28 space-y-14">
             <Reveal>
               <div className="max-w-3xl space-y-3">
                 <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.2em]">
@@ -599,7 +599,7 @@ export default function QuadillarFlagshipWebsite() {
 
         {/* 4. How We Do It — The Four Architectural Pillars */}
         <section id="how-it-works" className="scroll-mt-20 ql-mkt-subtle ql-mkt-border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 sm:py-28 space-y-14">
+          <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-20 sm:py-28 space-y-14">
             <Reveal>
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div className="max-w-2xl space-y-3">
@@ -666,7 +666,7 @@ export default function QuadillarFlagshipWebsite() {
 
         {/* 5. Built for Every Team — Interactive Role Switcher */}
         <section id="solutions" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 sm:py-28 space-y-10">
+          <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-20 sm:py-28 space-y-10">
             <Reveal>
               <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                 <div className="max-w-xl space-y-3">
@@ -753,7 +753,7 @@ export default function QuadillarFlagshipWebsite() {
 
         {/* 6. Theme-Adaptive 3D Spatial Walkthrough Stage (Syncs Live with Light & Dark Mode) */}
         <section id="twin-stage" className="ql-mkt-subtle ql-mkt-border-b scroll-mt-20">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 sm:py-28 space-y-8">
+          <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-20 sm:py-28 space-y-8">
             <Reveal>
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
                 <div className="space-y-2.5 max-w-2xl">
@@ -786,7 +786,7 @@ export default function QuadillarFlagshipWebsite() {
 
         {/* 6B. Engineering Scope & Honest Operational Boundaries (Dynamic Manifest) */}
         <section id="operational-truth" className="scroll-mt-20 ql-mkt-surface ql-mkt-border-b">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 space-y-10">
+          <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-20 space-y-10">
             <div className="max-w-2xl space-y-3">
               <div className="text-xs font-mono uppercase tracking-[0.2em] text-emerald-500">
                 Engineering Transparency • v{liveMeta.apiVersion}
@@ -816,7 +816,7 @@ export default function QuadillarFlagshipWebsite() {
 
         {/* 7. Signature Architectural Closing Band */}
         <section className="ql-mkt-surface">
-          <div className="max-w-7xl mx-auto px-4 sm:px-8 py-20 sm:py-28">
+          <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-20 sm:py-28">
             <Reveal>
               <div className="ql-mkt-dark-band rounded-[32px] border p-8 sm:p-14 relative overflow-hidden">
                 <div
@@ -875,8 +875,8 @@ export default function QuadillarFlagshipWebsite() {
       </main>
 
       {/* Enterprise Minimalist Footer */}
-      <footer className="ql-mkt-dark-band relative z-10 border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-14 space-y-12">
+      <footer className="ql-mkt-dark-band ql-safe-bottom relative z-10 border-t border-white/10">
+        <div className="ql-wall-container max-w-7xl mx-auto ql-safe-x sm:px-8 py-14 space-y-12">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10">
             <div className="md:col-span-5 space-y-4">
               <div className="flex items-center gap-3 group">

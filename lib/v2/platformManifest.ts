@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.9.0";
+export const PLATFORM_VERSION = "9.0.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 34,
-  phaseChecksCount: 203,
+  ciGateCount: 35,
+  phaseChecksCount: 213,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v90_pixel_hig_polish_and_multiscreen_gatekeeper",
+    label: "v9.0.0 Pixel-Level Apple HIG Polish, Multi-Screen Surface Wiring & Design-Token CI Gate",
+    status: "LIVE",
+    detail:
+      "Completes the 4-phase Quiet Luxury & Engineering Truth overhaul: optical heading balance, specular hairlines, touch-smooth desktop blur, safe-area & 4K/watch adaptation across /sandbox, /deck, and /manual, locked behind 35 CI gates and 213 automated checks.",
+  },
   {
     id: "v89_cinema_audio_sync_and_device_stage_truth",
     label: "3D Walkthrough Verbatim Audio Sync, Hinglish Script Parity & Device-Frame Truth",
@@ -250,8 +257,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.9.0",
+    version: "v9.0.0",
     tag: "CURRENT • LIVE",
+    title: "Pixel-Level Apple HIG Polish, Universal Multi-Screen Surface Wiring & Design-Token CI Gatekeeper (35 Gates / 213 Checks)",
+    items: [
+      "Added optical heading balance (text-wrap: balance) and subtle top-edge specular hairline lighting across dark and light cards in app/globals.css.",
+      "Wired 5-tier multi-screen adaptation (ql-wall-container, ql-safe-x, ql-safe-bottom, ql-touch-target, ql-hide-micro, ql-micro-stack, tabular-nums, and touch-safe lg:backdrop-blur-xl) across /sandbox, /deck, and /manual, enforced permanently by Phase 21 CI (35/35 gates, 213 checks).",
+    ],
+  },
+  {
+    version: "v8.9.0",
+    tag: "STABLE • LIVE",
     title: "3D Walkthrough Verbatim Audio Sync, Hinglish Parity & Multi-Device Truth (34 Gates / 203 Checks)",
     items: [
       "Upgraded CinemaAudioDirector to synthesize updated narrator beats verbatim via browser speechSynthesis (en-IN/hi-IN) with 60fps RAF caption sync—eliminating stale pre-recorded MP3 drift while preserving studio MP3s for verified Field Voice Ingress & Quadmax Q&A.",

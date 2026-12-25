@@ -321,7 +321,7 @@ export default function InteractiveDeckPage() {
   return (
     <div className="min-h-[100dvh] bg-[#09090B] text-zinc-100 flex flex-col">
       {/* Top Minimal Deck Bar */}
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-xl ql-safe-x sm:px-6 min-h-[56px] flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="h-8 w-8 rounded-lg border border-zinc-800 bg-zinc-950 flex items-center justify-center group">
             <QuadillarLogo size={22} mode="mark" className="text-white" strokeWidth={2.4} />
@@ -330,7 +330,7 @@ export default function InteractiveDeckPage() {
             <div className="text-xs sm:text-sm font-semibold tracking-tight truncate">
               Quadillar LiveView
             </div>
-            <div className="text-[10px] font-mono text-zinc-400">
+            <div className="ql-hide-micro tabular-nums text-[10px] font-mono text-zinc-400">
               v{readiness?.apiVersion || PLATFORM_VERSION} •{" "}
               {readiness ? `${readiness.liveCount}/${readiness.totalRails} Rails Live` : "Live Telemetry"}
             </div>
@@ -372,7 +372,7 @@ export default function InteractiveDeckPage() {
           </Link>
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition"
+            className="ql-touch-target inline-flex items-center gap-1.5 rounded-xl bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 transition"
           >
             Open OS
             <ArrowRight className="h-3.5 w-3.5" />
@@ -389,8 +389,8 @@ export default function InteractiveDeckPage() {
       </div>
 
       {/* Main Slide Canvas */}
-      <main className="flex-1 flex items-center justify-center px-4 sm:px-8 py-8 sm:py-12">
-        <div key={slide} className="ql-surface-enter w-full max-w-6xl space-y-8">
+      <main className="flex-1 flex items-center justify-center ql-safe-x sm:px-8 py-6 sm:py-12">
+        <div key={slide} className="ql-surface-enter ql-wall-container w-full max-w-6xl space-y-8">
           {/* SLIDE 0: COVER */}
           {slide === 0 && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -1114,12 +1114,13 @@ export default function InteractiveDeckPage() {
       </main>
 
       {/* Bottom Slide Controls */}
-      <footer className="sticky bottom-0 z-20 border-t border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-xl px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-        <div className="text-[11px] font-mono text-zinc-500">
-          Slide {slide + 1} / {SLIDE_TITLES.length} • Use ← / → keys
+      <footer className="sticky bottom-0 z-20 border-t border-white/[0.08] bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-xl ql-safe-x ql-safe-bottom sm:px-6 min-h-[56px] py-2 flex items-center justify-between gap-3">
+        <div className="tabular-nums text-[11px] font-mono text-zinc-400">
+          Slide {slide + 1} / {SLIDE_TITLES.length}
+          <span className="ql-hide-micro hidden sm:inline text-zinc-500"> • Use ← / → keys</span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="ql-hide-micro flex items-center gap-1.5">
           {SLIDE_TITLES.map((t, i) => (
             <button
               key={t}
@@ -1136,7 +1137,7 @@ export default function InteractiveDeckPage() {
         <div className="flex items-center gap-2">
           <a
             href={supportMailto("Quadillar Pitch Deck Inquiry")}
-            className="hidden sm:inline-flex items-center rounded-lg border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5 text-[11px] font-mono text-zinc-300 hover:text-white hover:bg-zinc-800 transition"
+            className="hidden sm:inline-flex items-center rounded-xl border border-white/[0.08] bg-zinc-900/80 px-2.5 py-1.5 text-[11px] font-mono text-zinc-300 hover:text-white hover:bg-zinc-800 transition"
           >
             {SUPPORT_EMAIL}
           </a>
@@ -1144,7 +1145,7 @@ export default function InteractiveDeckPage() {
             type="button"
             onClick={prevSlide}
             disabled={slide === 0}
-            className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs font-mono text-zinc-200 hover:bg-zinc-800 disabled:opacity-35 cursor-pointer"
+            className="ql-touch-target inline-flex items-center gap-1 rounded-xl border border-white/[0.08] bg-zinc-900 px-3 py-1.5 text-xs font-mono text-zinc-200 hover:bg-zinc-800 disabled:opacity-35 cursor-pointer"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Prev
           </button>
@@ -1152,7 +1153,7 @@ export default function InteractiveDeckPage() {
             type="button"
             onClick={nextSlide}
             disabled={slide === SLIDE_TITLES.length - 1}
-            className="inline-flex items-center gap-1 rounded-lg bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-mono font-semibold text-zinc-950 disabled:opacity-35 cursor-pointer"
+            className="ql-touch-target inline-flex items-center gap-1 rounded-xl bg-zinc-100 hover:bg-white px-3 py-1.5 text-xs font-mono font-semibold text-zinc-950 disabled:opacity-35 cursor-pointer"
           >
             Next <ArrowRight className="h-3.5 w-3.5" />
           </button>
