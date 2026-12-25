@@ -76,7 +76,7 @@ const ROLE_GUIDES = [
     steps: [
       "Check assigned NCR holds (/quality/ncr) to see exact defect details and withheld ₹ amounts.",
       "Log daily labor muster (/site/labor) and plant hours (/operations/plant-machinery).",
-      "Upload geotagged remediation proof to notify the SEOR and release held payment amounts.",
+      "Upload geotagged remediation proof (+ NABL lab ref for structural holds) so the SEOR can verify and clear holds for the next RA Bill.",
     ],
   },
   {
@@ -115,7 +115,7 @@ const MODULES: ModuleGuide[] = [
   { name: "NCR Quality Liens", route: "/quality/ncr", gate: "G5_field", standard: "IS 13311 / Escrow Hold", who: "QA / SEOR / QS", simpleAction: "Log defect, UPV reading, and rupee hold.", systemOutput: "SHA-256 sealed NCR & withholding total." },
   { name: "Pour Cards & IS 516 Cubes", route: "/quality/pour-cards", gate: "G5_field", standard: "IS 516 / IS 456 Cl. 15.4", who: "Site Eng / QA", simpleAction: "Enter 3 cube crushing loads in kN.", systemOutput: "Automatic MPa mean & ±15% range pass/fail." },
   { name: "Permit to Work (PTW)", route: "/safety/ptw", gate: "G5_field", standard: "IS 875 Wind / Confined O₂", who: "Safety Officer", simpleAction: "Enter measured wind speed & gas readings.", systemOutput: "Automatic lockout alert at ≥15 m/s or unsafe O₂/LEL." },
-  { name: "Gate Inward & Weighbridge", route: "/site/gate-inward", gate: "G5_field", standard: "Challan Reconciliation", who: "Storekeeper / Security", simpleAction: "Enter gross, tare, and billed challan weight.", systemOutput: "Instant shortage flag & SHA-256 weigh slip." },
+  { name: "Gate Inward & Weighbridge", route: "/site/gate-inward", gate: "G5_field", standard: "Challan Reconciliation", who: "Storekeeper / Security", simpleAction: "Enter gross, tare, and billed challan weight.", systemOutput: "Automated shortage flag & SHA-256 weigh slip." },
   { name: "NDT (UPV & SonReb)", route: "/site/ndt", gate: "G7_telemetry", standard: "IS 13311 Combined SonReb", who: "SEOR / Lab Eng", simpleAction: "Enter path length, transit time (µs) & rebound R.", systemOutput: "UPV grade & advisory in-situ strength screening." },
   { name: "Concrete Maturity", route: "/engineering/concrete-maturity", gate: "G7_telemetry", standard: "ASTM C1074 Nurse-Saul", who: "SEOR / Site Eng", simpleAction: "Track thermal history after pour timestamp.", systemOutput: "Formwork deshuttering readiness screening." },
   { name: "Rebar BBS & Nesting", route: "/engineering/bbs", gate: "G1_bim", standard: "IS 2502 / IS 13920", who: "Billing / SEOR", simpleAction: "Compute cut lengths, bends, and 12m lap splices.", systemOutput: "Diameter-wise steel tonnage schedule." },

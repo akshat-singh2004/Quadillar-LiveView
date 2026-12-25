@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.5.0";
+export const PLATFORM_VERSION = "8.6.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 30,
-  phaseChecksCount: 163,
+  ciGateCount: 31,
+  phaseChecksCount: 173,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v86_all_dimension_honesty_deck_and_simulation_truth",
+    label: "All-Dimension Honesty Audit, Deck Parity & 3D Simulation Transparency Guardrails",
+    status: "LIVE",
+    detail:
+      "Re-aligned /sandbox, /deck, /manual, WebsiteMotion, and 3D simulation beats to Day-1 verified reality (Excel/Hinglish/choke-point sensors first; optional BIM/LiDAR; SEOR+NABL mandatory; explicit Live-vs-Simulated disclosures & expanded banned-claims CI across 31 gates / 173 checks).",
+  },
   {
     id: "v85_live_o1_readiness_probe_and_triple_physics_probes",
     label: "Live O(1) Postgres Readiness Probe & Triple-Physics Hardware Probe / Edge Adapter Parity",
@@ -222,8 +229,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.5.0",
+    version: "v8.6.0",
     tag: "CURRENT • LIVE",
+    title: "All-Dimension Honesty Alignment, Pitch Deck Accuracy & 3D Simulation Disclosures (31 Gates / 173 Checks)",
+    items: [
+      "Re-aligned /sandbox, /deck, /manual, and Hero Governance Showcase copy to Day-1 verified capabilities (existing Excel BOQs, Hinglish/offline PWA intake, Triple-Physics HTTP 423 locks, Tally XML & BSA-63 packs) while explicitly marking optional BIM/LiDAR and standby/sandbox rails.",
+      "Updated /deck Slide 1 metrics dynamically, upgraded Slide 3 & 7 to current HTTP 423 / LIFE_SAFETY_LOCK / O(1) RPC architecture, added a realistic 3-stage pilot + 'What We Do Not Promise Today' boundary card on Slide 8, and added Live-Software vs. Simulated-Visual disclosures across Slide 9, WebsiteMotion, and 3D cinema beats (31/31 CI gates, 173 checks).",
+    ],
+  },
+  {
+    version: "v8.5.0",
+    tag: "STABLE • LIVE",
     title: "Live O(1) Postgres Readiness Probe & Triple-Physics Hardware Probes / Edge Adapter Parity (30 Gates / 163 Checks)",
     items: [
       "Added a live non-tenant head-only Postgres probe on project_ledger_heads inside /api/v2/readiness (o1LedgerRpcStatus / o1LedgerRpcLive) and wired npm run verify:live to enforce O(1) RPC liveness on production deployments.",

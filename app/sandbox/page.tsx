@@ -46,14 +46,14 @@ import {
 type StakeholderKey = "owners" | "execution" | "design" | "commercial";
 
 const ECOSYSTEM_STANDARDS = [
-  "Autodesk Revit & APS",
-  "Navisworks & BCF 3.0",
-  "Primavera P6 .XER",
-  "ISO 19650 CDE",
   "IS 456 / IS 1200 / IS 2502",
+  "IS 875 / ASTM C1074 / IS 6403",
   "CPWD Clause 42 & 10CA",
-  "BSA 2023 Sec. 63",
-  "Tally Prime XML",
+  "Tally Prime XML & .XLSX",
+  "BSA 2023 Sec. 63 Packs",
+  "ISO 19650 & BCF 3.0",
+  "Primavera P6 .XER",
+  "Optional IFC4 / APS BIM",
 ];
 
 const REALITY_GAP = [
@@ -67,7 +67,7 @@ const REALITY_GAP = [
   },
   {
     legacy: "Progress updates are subjective photo dumps disconnected from schedules, quantities, and cashflow.",
-    quadillar: "3D BIM twins, LiDAR / 3DCP telemetry, and vernacular voice intake update one verifiable ledger.",
+    quadillar: "Vernacular voice/PWA logs, choke-point sensor checks (hoist, power clamp, weighbridge), and optional 3D BIM update one verifiable ledger.",
   },
   {
     legacy: "Audits and handovers require months of reconciling scattered spreadsheets and paper registers.",
@@ -78,43 +78,43 @@ const REALITY_GAP = [
 const FOUR_PILLARS = [
   {
     num: "01",
-    eyebrow: "Spatial Lock",
-    title: "Pre-Construction & BIM Truth",
-    desc: "Unify floor plans, parametric 3D BIM models, automated clash detection, and VR walkthroughs before ground breaks — establishing one clash-free baseline for quantities and schedules.",
-    tags: ["Revit & WiseBIM", "Clash Matrix", "4D Sequence"],
-    href: "/site/digital-twin",
-    cta: "Explore 3D Twin",
-    icon: Box,
-  },
-  {
-    num: "02",
-    eyebrow: "Reality Capture",
-    title: "Physical-to-Digital Site Intake",
-    desc: "Capture real field execution across traditional sites and 3D concrete printing workflows — using LiDAR drones, offline-first mobile registers, and Hindi, Hinglish, or English voice logging.",
-    tags: ["Offline-First PWA", "Vernacular Voice", "LiDAR & 3DCP"],
+    eyebrow: "Day-1 Field Intake",
+    title: "Zero-Hardware Mobile & Sensor Capture",
+    desc: "Start with existing Excel BOQs, offline-first mobile registers (168h queue), and Hindi, Hinglish, or English site logs — then layer optional choke-point sensors (weighbridge, PLC, hoist, power clamps) as sites scale.",
+    tags: ["Offline-First PWA", "Hinglish Intake", "13 IoT Streams"],
     href: "/voice",
-    cta: "Try Field Voice",
+    cta: "Try Field Intake",
     icon: Radio,
   },
   {
-    num: "03",
+    num: "02",
     eyebrow: "Active Governance",
-    title: "Deterministic Code Interlocks",
-    desc: "Encode engineering physics and contract clauses directly into daily operations. Structural non-conformances, wind speed thresholds, and material variances trigger immediate holds.",
-    tags: ["IS 456 & IS 875", "Clause 42 Math", "NCR Escrow Holds"],
+    title: "Triple-Physics & Signal Fusion Interlocks",
+    desc: "Encode Indian engineering codes directly into daily permits and billing. Wind gusts (IS 875), slab maturity (ASTM C1074), footing SBC (IS 6403), and Clause 42 gaps lock certification until SEOR + NABL sign-off.",
+    tags: ["IS 875 / ASTM / IS 6403", "Clause 42 Math", "HTTP 423 Lock"],
     href: "/quality/ncr",
     cta: "Inspect Live Gates",
     icon: Cpu,
   },
   {
-    num: "04",
-    eyebrow: "Verifiable Closeout",
-    title: "Cryptographic Ledger & Billing",
-    desc: "Bind certified e-MB measurements, escalations, and extension-of-time calculations to a tamper-evident SHA-256 hash chain — ready for instant ERP export, lender review, or legal defense.",
+    num: "03",
+    eyebrow: "Verifiable Billing",
+    title: "Cryptographic Ledger & Statutory Closeout",
+    desc: "Bind certified IS 1200 e-MB measurements, escalations, compensating reversals, and EOT logs to an O(1) row-locked SHA-256 chain — exporting PDF, XLSX, balanced Tally Prime XML, and BSA Sec. 63 evidence packs.",
     tags: ["IS 1200 e-MB", "Tally XML & XLSX", "BSA Sec. 63"],
     href: "/finance/measurement-book",
     cta: "Open Billing Ledger",
     icon: FileSpreadsheet,
+  },
+  {
+    num: "04",
+    eyebrow: "Optional Spatial CDE",
+    title: "3D BIM, GFC QR Locks & 4D Schedule",
+    desc: "When projects supply IFC4/GFC drawings or Primavera P6 .XER schedules, mount the 3D twin, BCF 3.0 clash queue, QR-anchored revision checks, and 4D sequence — with zero Day-1 BIM prerequisite.",
+    tags: ["IFC4 & BCF 3.0", "GFC QR Locks", "P6 .XER 4D"],
+    href: "/site/digital-twin",
+    cta: "Explore 3D Twin",
+    icon: Box,
   },
 ];
 
@@ -166,7 +166,7 @@ const STAKEHOLDER_VIEWS: Record<
       "Replace clipboards and end-of-day data entry with structured field capture that speaks your site's language and survives offline.",
     points: [
       "Log defects, pour cards, and daily progress via Hindi, Hinglish, or English voice notes.",
-      "Automated weighbridge variance detection and instant Permit-to-Work safety checks.",
+      "Automated weighbridge variance checks and threshold-triggered Permit-to-Work safety locks (IS 875 / ASTM C1074 / IS 6403).",
       "Offline-first architecture syncs cleanly with zero duplicate entries once connectivity returns.",
     ],
     routes: [
@@ -192,7 +192,7 @@ const STAKEHOLDER_VIEWS: Record<
     eyebrow: "Design-to-Site Fidelity",
     headline: "Ensure what gets poured matches the exact revision you signed off.",
     summary:
-      "Bridge Revit, Navisworks, and structural engineering directly into field inspections, rebar schedules, and non-destructive testing.",
+      "Connect uploaded IFC4/GFC drawings and BCF 3.0 clash queues directly into field inspections, rebar schedules, and SEOR + NABL sign-offs.",
     points: [
       "QR-anchored GFC redlines prevent execution off superseded drawing revisions.",
       "Deterministic IS 2502 Bar Bending Schedules with cut lengths, bends, and lap splicing.",
@@ -221,7 +221,7 @@ const STAKEHOLDER_VIEWS: Record<
     eyebrow: "Zero-Drift Contract Math",
     headline: "Every measurement, escalation, and claim backed by deterministic code.",
     summary:
-      "Automate Indian statutory billing standards and contract reconciliation so disputes are resolved by math rather than negotiation.",
+      "Anchor Indian statutory billing and contract reconciliation to deterministic IS/CPWD math and hash-chained logs so fewer claims turn into prolonged disputes.",
     points: [
       "Itemized IS 1200 e-MB measurement books with automatic NCR and Clause 42 adjustments.",
       "CPWD Clause 10CA price escalation and SCL Protocol critical-path EOT concurrency analysis.",
@@ -474,10 +474,10 @@ export default function QuadillarFlagshipWebsite() {
 
                 <Reveal delayMs={140}>
                   <p className="ql-mkt-muted text-base sm:text-[17px] leading-[1.65] max-w-xl">
-                    Quadillar LiveView connects 3D BIM models, daily site reality, engineering
-                    codes, and commercial billing into a single deterministic operating system —
-                    turning physical construction into verifiable truth from pre-construction to
-                    handover.
+                    Quadillar LiveView connects existing Excel BOQs, daily Hindi/Hinglish site
+                    logs, Indian engineering codes, and statutory RA billing into one deterministic
+                    operating system — starting on Day 1 without mandatory drones, VR, or BIM
+                    hardware.
                   </p>
                 </Reveal>
 
@@ -758,15 +758,17 @@ export default function QuadillarFlagshipWebsite() {
               <div className="flex flex-col md:flex-row md:items-end justify-between gap-5">
                 <div className="space-y-2.5 max-w-2xl">
                   <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.2em]">
-                    04 / Interactive 3D Experience
+                    04 / Simulated 3D Lifecycle Walkthrough (Reference Build QCT-HQ-01)
                   </div>
                   <h2 className="ql-mkt-ink text-3xl sm:text-4xl font-semibold tracking-[-0.03em]">
-                    Watch physical execution and governance move in sync.
+                    See how field events trigger governance locks in 3D.
                   </h2>
                   <p className="ql-mkt-muted text-sm leading-relaxed">
-                    Launch the interactive WebGL digital twin on demand to watch excavation,
-                    vernacular voice holds, 3D concrete printing, wind safety lockouts, and
-                    verified handover unfold in sync.
+                    This on-demand WebGL simulation uses a scripted reference site (QCT-HQ-01) to
+                    illustrate how live software interlocks — Hinglish holds, IS 875 wind lockouts,
+                    Clause 42 deductions, and SEOR sign-offs — propagate across roles. Visual drone,
+                    3DCP wing, and smartwatch frames are conceptual illustrations, not Day-1
+                    hardware requirements.
                   </p>
                 </div>
                 <Link
@@ -835,9 +837,9 @@ export default function QuadillarFlagshipWebsite() {
                     Experience the full operating system in your browser.
                   </h2>
                   <p className="text-sm sm:text-base text-zinc-400 leading-relaxed">
-                    Explore every live engineering, spatial, and commercial module inside our
-                    isolated interactive sandbox — or review the investor pitch deck and technical
-                    documentation.
+                    Test every deterministic engineering, physics, and statutory billing engine
+                    inside our isolated sandbox — or inspect live production rail status, pilot
+                    boundaries, and technical documentation before committing a site.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-2">
                     <Link

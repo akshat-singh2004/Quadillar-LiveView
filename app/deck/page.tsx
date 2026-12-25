@@ -52,8 +52,8 @@ const SLIDE_TITLES = [
   "05 • Live Engines",
   "06 • Live Rail Atlas",
   "07 • Security",
-  "08 • Pilot & Launch",
-  "09 • Live Time-Lapse",
+  "08 • Pilot & Limits",
+  "09 • 3D Simulation",
 ];
 
 const ROLE_PLAYBOOKS = [
@@ -63,8 +63,8 @@ const ROLE_PLAYBOOKS = [
     question: "Is my money safe, is the site on schedule, and is anything broken?",
     oneTap: "Approve & Release Stage",
     workflowDetail:
-      "Sees only 3 traffic lights: Safe-to-Pay / Hold, Days Ahead or Behind, and Open Faults. The release button stays physically locked with exact rupee reasons if any NCR, missing GFC, or cube fail exists.",
-    wire: "v2_stage_gates + ncr_escrow_gates → Server-verified Payout Gate (HTTP 409 on active lien)",
+      "Sees clear release status: Safe-to-Certify / Hold, schedule variance, and open faults. Certification freezes (HTTP 423) with exact code & rupee reasons if any physics lock, Signal Fusion conflict, or NCR lien is open; live bank disbursement stays gated (MONEY_ACTIONS=false) until formal escrow onboarding.",
+    wire: "liveInterlockBridge + project-ledger writeGate → HTTP 423 Write Freeze / HTTP 409 Payout Gate",
   },
   {
     id: "engineer",
@@ -99,8 +99,8 @@ const ROLE_PLAYBOOKS = [
     question: "Tell me exactly what to fix so my held money gets released.",
     oneTap: "Upload Remediation Photo",
     workflowDetail:
-      "Opens a clean Fix-It list showing the exact ₹ amount held next to each defect. Uploading a geotagged fix photo pings the SEOR for 1-click verification and automatic lien release.",
-    wire: "ncr_escrow_gates → REMEDIATION_PHOTO → SEOR sign-off → lien release",
+      "Opens a clean Fix-It list showing the exact ₹ amount held next to each defect. Uploading geotagged remediation proof (+ NABL lab ref for structural holds) routes to the SEOR for maker-checker verification so approved holds settle cleanly on the next RA Bill.",
+    wire: "ncr_escrow_gates → REMEDIATION_PHOTO + NABL Proof → SEOR Maker-Checker → Next RA Bill Settlement",
   },
   {
     id: "lender",
@@ -433,10 +433,19 @@ export default function InteractiveDeckPage() {
 
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
                   {[
-                    { k: "Active Rails", v: `${readiness?.liveCount ?? 22}/${readiness?.totalRails ?? 26}` },
-                    { k: "Live Verification", v: "133/133 PASS" },
-                    { k: "Artifact Gates", v: "G0 → G7" },
-                    { k: "Offline Field PWA", v: "168 hrs" },
+                    {
+                      k: "Active Rails",
+                      v:
+                        readiness?.liveCount !== undefined && readiness?.totalRails !== undefined
+                          ? `${readiness.liveCount}/${readiness.totalRails} LIVE`
+                          : "Live API Probe",
+                    },
+                    {
+                      k: "CI Verification",
+                      v: `${PLATFORM_METRICS.phaseChecksCount} Checks / ${PLATFORM_METRICS.ciGateCount} Gates`,
+                    },
+                    { k: "IoT & Edge Streams", v: `${PLATFORM_METRICS.iotStreamCount} Categories` },
+                    { k: "Offline Field Queue", v: "168 hrs PWA" },
                   ].map((m) => (
                     <div key={m.k} className="rounded-xl border border-zinc-800/90 bg-zinc-900/50 p-3">
                       <div className="text-[10px] font-mono uppercase text-zinc-500">{m.k}</div>
@@ -478,24 +487,24 @@ export default function InteractiveDeckPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 {[
                   {
-                    stat: "6–11%",
-                    title: "Unreconciled Material Leakage",
-                    body: "RMC, TMT steel, and cement challans live on paper slips while BOQ theoretical norms live in head-office spreadsheets. Shortages surface months after contractors are paid.",
+                    stat: "Unreconciled",
+                    title: "Material Challan vs. BOQ Gaps",
+                    body: "RMC, TMT steel, and cement challans live on paper slips while theoretical BOQ norms sit in office spreadsheets — letting shortages surface after RA Bills are certified.",
                   },
                   {
-                    stat: "100% Manual",
+                    stat: "Rev Mismatch",
                     title: "Superseded Drawing Rework",
-                    body: "Site teams execute from WhatsApp-forwarded Rev R0 PDFs days after the SEOR issued Rev R2—triggering chipping, rebar waste, and delay claims.",
+                    body: "Site teams often work off WhatsApp-forwarded Rev R0 PDFs after the SEOR issued Rev R2 — causing avoidable chipping, rebar rework, and variation claims.",
                   },
                   {
-                    stat: "28–45 Days",
-                    title: "RA Bill Verification Drift",
-                    body: "IS 1200 measurement sheets, Clause 10CA escalation, and quality deductions are re-typed manually into Excel and then re-keyed into Tally Prime.",
+                    stat: "3–14 Day Lag",
+                    title: "RA Bill Reconciliation Drift",
+                    body: "IS 1200 measurement sheets, Clause 10CA escalations, and quality holds are re-typed manually into Excel and re-keyed into Tally Prime weeks after the pour.",
                   },
                   {
-                    stat: "Zero Lineage",
-                    title: "Unprovable Dispute Evidence",
-                    body: "When RERA, lenders, or arbitrators question a pour date, cube result, or delay hindrance, no one can prove timestamps or photos weren't edited later.",
+                    stat: "Weak Lineage",
+                    title: "Fragmented Dispute Evidence",
+                    body: "When lenders, RERA, or arbitrators question a pour date, cube test, or hindrance log, teams struggle to show an unbroken hash-chained record.",
                   },
                 ].map((card) => (
                   <div
@@ -931,32 +940,32 @@ export default function InteractiveDeckPage() {
                 {[
                   {
                     icon: ShieldCheck,
-                    badge: "8/8 PASS • v4.9 RBAC",
-                    title: "3-Layer Delegated Authority",
+                    badge: "SEOR + MAKER-CHECKER",
+                    title: "RBAC, Life-Safety Lock & Reversals",
                     points: [
-                      "Primary Owner, Endorsed Admin, and Custom Capability Grants.",
-                      "Anti-escalation blocks admins from touching Owner, self-escalating, or granting payouts.",
-                      "Instant mid-session revocation invalidates unexpired cookies immediately (HTTP 403).",
+                      "Primary Owner, Endorsed Admin & Custom Capability RBAC with mid-session revocation (HTTP 403).",
+                      "LIFE_SAFETY_LOCK blocks Employer/Owner from overriding SEOR + NABL on structural holds.",
+                      "Append-only compensating reversals with maker-checker co-sign and anti-coercion churn alerts.",
                     ],
                   },
                   {
                     icon: Lock,
-                    badge: "8/8 PASS • v4.7 Red-Team",
-                    title: "Strict Tenant & Payout Controls",
+                    badge: "LIVE O(1) RPC + HTTP 423",
+                    title: "Ledger Integrity & Write-Time Freeze",
                     points: [
-                      "Signed HTTP-only cookies, strict origin CORS, and Supabase Row-Level Security (RLS).",
-                      "Server-verified RA Bill payout gate rejects unbilled, liened, or tampered amounts (HTTP 409).",
-                      "MONEY_ACTIONS=false kill switch and DB append-only WORM ledger triggers.",
+                      "Production O(1) row-locked Postgres ledger RPC (project_ledger_heads with RLS) verified live.",
+                      "POST /api/v2/project-ledger freezes RA Bill writes (HTTP 423) on active Wind, Maturity, Geotech, or Fusion locks.",
+                      "MONEY_ACTIONS=false keeps live bank transfers disabled until formal RazorpayX escrow onboarding.",
                     ],
                   },
                   {
                     icon: Cpu,
-                    badge: "5/5 PASS • v4.8 DPDP",
-                    title: "Legacy Lockdown & DPDP Policy",
+                    badge: "DPDP + ANTI-OVERCLAIM CI",
+                    title: "Fail-Closed Routes & Honesty Gates",
                     points: [
-                      "All 30 legacy v1 API routes locked behind authenticated RBAC.",
-                      "DPDP Gemini-only production AI routing—third-party free endpoints disabled.",
-                      "CI guardrails block unverified legal claims and hardcoded demo fixtures.",
+                      "All 30 legacy v1 routes and 5 protected v2 endpoints fail closed (HTTP 401/403) on production.",
+                      "DPDP Gemini-only production AI routing; offline Raspberry Pi Edge Gateway signs frames with HMAC-SHA256.",
+                      "Automated CI guardrails block ghost fixtures, stale version drift, and banned overpromises.",
                     ],
                   },
                 ].map((col) => {
@@ -991,43 +1000,58 @@ export default function InteractiveDeckPage() {
             <div className="space-y-6">
               <div className="space-y-2">
                 <div className="text-xs font-mono uppercase tracking-wider text-sky-400">
-                  08 • Deployment Wedge & Next Steps
+                  08 • Realistic Pilot Rollout & Explicit Boundaries
                 </div>
                 <h2 className="text-2xl sm:text-4xl font-semibold tracking-tight">
-                  Start on one live site in 15 minutes—expand rail by rail.
+                  Start with software on one active floor — prove value before adding hardware.
                 </h2>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
-                  <div className="text-xs font-mono text-sky-300">WEDGE • DAY 1 TO 30</div>
+                  <div className="text-xs font-mono text-sky-300">STAGE 1 • WEEK 1 (SOFTWARE ONLY)</div>
                   <div className="text-base font-semibold text-white">
-                    WhatsApp DPR → e-MB → RA Bill → Tally XML
+                    Excel RA Bill Audit + Hinglish Field Log → Tally XML
                   </div>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    Zero change-management friction for field staff. Site engineers send voice notes
-                    and photos; accountants import balanced Tally Prime XML vouchers directly.
+                    Allow 1–2 days to map the site BOQ and onboard 1 Site Engineer + 1 QS. Run
+                    existing Excel RA Bills through IS 1200 / Clause 42 checks and export balanced
+                    Tally Prime XML with zero site hardware.
                   </p>
                 </div>
                 <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
-                  <div className="text-xs font-mono text-emerald-300">EXPANSION • DAY 31 TO 90</div>
+                  <div className="text-xs font-mono text-emerald-300">STAGE 2 • WEEKS 2–4 (SINGLE-FLOOR PILOT)</div>
                   <div className="text-base font-semibold text-white">
-                    BIM Digital Twin, Clashes & Clause 42 Holds
+                    Choke-Point Sensors + Signal Fusion + Edge Spool
                   </div>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    Upload IFC/Revit models, GFC sheets, and Primavera P6 schedules to unlock 4D
-                    sequencing, QR drawing locks, and automated NCR quality withholding.
+                    Add 1 hoist counter, 1 mixer power clamp, and weighbridge slips via the local
+                    Raspberry Pi Edge Gateway (168h offline buffer) to route 1 targeted discrepancy
+                    question per conflict without spamming crews.
                   </p>
                 </div>
                 <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-5 space-y-2">
-                  <div className="text-xs font-mono text-amber-300">DUAL-MODE ARCHITECTURE</div>
+                  <div className="text-xs font-mono text-amber-300">STAGE 3 • MONTH 2+ (OPTIONAL SCALE-UP)</div>
                   <div className="text-base font-semibold text-white">
-                    Strict Production + Live Sandbox
+                    IFC4 / GFC BIM + Standby Enterprise Integrations
                   </div>
                   <p className="text-xs text-zinc-400 leading-relaxed">
-                    Production enforces zero-ghost artifact gating for real sites, while our mirrored
-                    Sandbox build lets developers and lenders test every module with full reference data.
+                    Upload IFC4/GFC sheets and Primavera P6 .XER schedules as available. Activate
+                    standby rails (AWS LiDAR sidecar, Sarvam Voice, eMudhra TSA, or RazorpayX live
+                    escrow) only after Stage 1–2 ROI is proven.
                   </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-2">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-amber-300">
+                  Realistic Expectations — What We Do Not Promise Today
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
+                  <div>• <strong>No Day-1 drones, VR, or 3DCP required:</strong> those are optional/conceptual; core ROI runs on phones, Excel, and choke-point sensors.</div>
+                  <div>• <strong>AI never certifies structural safety:</strong> sensors and AI flag variances; SEOR + NABL lab proof remain mandatory to unlock structural holds.</div>
+                  <div>• <strong>Live bank transfers are pilot-gated:</strong> RazorpayX runs in deterministic sandbox (MONEY_ACTIONS=false) until formal escrow onboarding.</div>
+                  <div>• <strong>Connected sync is 1–3s, event-driven (not sub-second):</strong> offline basements queue locally up to 168h; DigiCert RFC 3161 is active until eMudhra TSA cutover.</div>
                 </div>
               </div>
 
@@ -1067,8 +1091,8 @@ export default function InteractiveDeckPage() {
         {slide === 8 && (
           <div className="w-full space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="text-[11px] font-mono uppercase tracking-widest text-sky-500">
-                Slide 09 • Watch One Complete Project Unfold (Day 0 → Handover)
+              <div className="text-[11px] font-mono uppercase tracking-widest text-amber-400">
+                Slide 09 • Simulated 3D Lifecycle Walkthrough (Reference Build QCT-HQ-01)
               </div>
               <Link
                 href="/site/digital-twin"
@@ -1076,6 +1100,10 @@ export default function InteractiveDeckPage() {
               >
                 Open 3D BIM Inspector <ArrowRight className="h-3.5 w-3.5" />
               </Link>
+            </div>
+            <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3.5 py-2 text-[11px] text-zinc-300 flex flex-wrap gap-x-4 gap-y-1">
+              <span><strong className="text-emerald-400 font-mono">VERIFIED LIVE IN CODE:</strong> Hinglish intake, IS 875 / ASTM C1074 / IS 6403 locks, Clause 42 math, HTTP 423 RA Bill freeze & BSA-63 ZIP.</span>
+              <span><strong className="text-amber-300 font-mono">SIMULATED 3D VISUALS:</strong> Patrol drone, conceptual 3DCP wing, smartwatch & live bank disbursement.</span>
             </div>
             <ProjectLifecycleTimelapse theme="auto" compact autoPlay />
           </div>

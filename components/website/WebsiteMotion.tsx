@@ -117,14 +117,14 @@ const SCENARIOS: GovernanceScenario[] = [
       code: "IS 456 & IS 516 Ruleset",
     },
     govern: {
-      title: "Escrow Lien Enforced",
-      detail: "Affected structural pour is tagged in the 3D BIM twin and payment certification locks until remediated.",
-      outcome: "Zero Unverified Payouts",
+      title: "Escrow Lien & HTTP 423 Lock",
+      detail: "Affected structural pour is flagged and RA Bill certification locks (HTTP 423) until SEOR + NABL proof clears.",
+      outcome: "Locked Until SEOR + NABL",
     },
     seal: {
       title: "SHA-256 Chain Sealed",
-      detail: "Timestamped test record, photo evidence, and hold order bind immutably into the project audit vault.",
-      artifact: "BSA 2023 Sec. 63 Ready",
+      detail: "Timestamped test record, photo evidence, and hold order seal into the tamper-evident project ledger.",
+      artifact: "BSA 2023 Sec. 63 Pack",
     },
     demoHref: "/quality/ncr",
     demoLabel: "Try Quality Gate in Sandbox",
@@ -147,8 +147,8 @@ const SCENARIOS: GovernanceScenario[] = [
     },
     govern: {
       title: "Recovery Auto-Wired to Bill",
-      detail: "Penal recovery and shortage holds propagate straight into the running account measurement book.",
-      outcome: "Zero Leakage at Gate",
+      detail: "Penal recovery and shortage holds carry directly into the next Running Account measurement book.",
+      outcome: "Auto-Deducted on RA Bill",
     },
     seal: {
       title: "Ledger & ERP Synced",
@@ -170,19 +170,19 @@ const SCENARIOS: GovernanceScenario[] = [
       source: "Site Physics & PTW",
     },
     verify: {
-      title: "Real-Time Physics Interlock",
-      detail: "Safety factor computed deterministically before tower crane lifts, formwork stripping, or deep-pit entry.",
-      code: "IS 875 Wind & Maturity Gate",
+      title: "Deterministic Physics Interlock",
+      detail: "Safety factor computed deterministically before tower crane lifts (IS 875), stripping (ASTM C1074), or excavation (IS 6403).",
+      code: "Triple-Physics Gate",
     },
     govern: {
-      title: "Permit Automatically Suspended",
-      detail: "Active Permit-to-Work locks across site mobile and executive control surfaces via live push (~1–3s when connected; queued offline in dead zones).",
-      outcome: "Preventive Stop-Work",
+      title: "Permit & Billing Suspended",
+      detail: "Active Permit-to-Work and RA Bill writes lock via connected push (~1–3s online; queued offline up to 168h in dead zones).",
+      outcome: "PTW + HTTP 423 Freeze",
     },
     seal: {
       title: "Compliance Proof Archived",
-      detail: "Lockout trigger, supervisor acknowledgement, and clearance check stored with cryptographic provenance.",
-      artifact: "Zero-Tamper Safety Log",
+      detail: "Lockout trigger, supervisor acknowledgement, and clearance check stored with SHA-256 provenance.",
+      artifact: "Tamper-Evident Safety Log",
     },
     demoHref: "/safety/ptw",
     demoLabel: "Try Safety Interlock in Sandbox",
@@ -194,19 +194,19 @@ const SCENARIOS: GovernanceScenario[] = [
     icon: Layers,
     tone: "emerald",
     capture: {
-      title: "BIM & GFC Sheet Update",
-      detail: "Updated Revit / IFC model and structural redlines enter the Common Data Environment with revision lineage.",
-      source: "Revit / WiseBIM / Navisworks",
+      title: "Optional BIM & GFC Sheet Update",
+      detail: "Uploaded IFC4 models and frozen GFC PDFs enter the Common Data Environment with SHA-256 revision lineage.",
+      source: "IFC4 / GFC PDF (Optional APS)",
     },
     verify: {
       title: "Clash & Supersede Detection",
-      detail: "Multi-discipline clash matrix and QR-anchored drawing sheets detect outdated prints on the site floor.",
+      detail: "Multi-discipline clash queue and QR-anchored drawing sheets flag outdated prints on the site floor.",
       code: "ISO 19650 + BCF 3.0",
     },
     govern: {
-      title: "Superseded Drawings Blocked",
-      detail: "Crew scanning an outdated sheet QR receives an immediate supersession warning pointing to latest GFC.",
-      outcome: "Zero Rework from Old Plans",
+      title: "Superseded Prints Flagged",
+      detail: "Crew scanning an outdated sheet QR receives a red supersession warning pointing to the latest frozen GFC.",
+      outcome: "QR Supersession Guard",
     },
     seal: {
       title: "4D Twin & BBS Aligned",
@@ -366,7 +366,7 @@ export function InteractiveGovernanceShowcase() {
       <div className="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-1.5 text-[11px] font-mono text-zinc-400">
           <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
-          <span>Deterministic rule execution • Zero manual spreadsheets</span>
+          <span>Deterministic rule execution • Imports existing Excel BOQs</span>
         </div>
         <Link
           href={current.demoHref}
@@ -398,10 +398,10 @@ const DynamicTimelapse = dynamic(
 );
 
 const POSTER_CHAPTERS = [
-  { stage: 0, num: "01", title: "BIM Baseline Lock", detail: "Design & drawings locked before excavation" },
-  { stage: 1, num: "02", title: "Vernacular Voice Hold", detail: "Hinglish site note halts a basement pour" },
-  { stage: 2, num: "03", title: "3D Concrete Printing", detail: "Superstructure & automated 3DCP execution" },
-  { stage: 3, num: "04", title: "Wind Safety Lockout", detail: "IS 875 crane stop-work enforced in real time" },
+  { stage: 0, num: "01", title: "Baseline & BOQ Lock", detail: "Drawings & BOQ locked before excavation (Simulated 3D)" },
+  { stage: 1, num: "02", title: "Hinglish Voice Hold", detail: "Offline-capable Hinglish note pauses a basement pour" },
+  { stage: 2, num: "03", title: "Slab Curing & Rise", detail: "ASTM C1074 stripping lock + conceptual 3DCP visual" },
+  { stage: 3, num: "04", title: "Wind Safety Lockout", detail: "IS 875 crane PTW lock via 1–3s connected push" },
 ];
 
 export function LazyCinemaStage() {
@@ -416,10 +416,10 @@ export function LazyCinemaStage() {
   if (launched) {
     return (
       <div className="space-y-3 ql-stage-swap">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="ql-mkt-muted inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            Live WebGL Session Active
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            Simulated 3D Reference Walkthrough (QCT-HQ-01)
           </span>
           <button
             type="button"
@@ -428,6 +428,10 @@ export function LazyCinemaStage() {
           >
             <X className="h-3.5 w-3.5" /> Close 3D Stage
           </button>
+        </div>
+        <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 px-3.5 py-2 text-[11px] ql-mkt-muted flex flex-wrap gap-x-4 gap-y-1">
+          <span><strong className="text-emerald-400 font-mono">LIVE SOFTWARE:</strong> Hinglish intake, IS 875 / ASTM C1074 / IS 6403 locks, Clause 42 math, HTTP 423 billing freeze & BSA-63 ZIP.</span>
+          <span><strong className="text-amber-400 font-mono">SIMULATED VISUALS:</strong> Patrol drone, 3DCP wing, smartwatch & live bank payout wire.</span>
         </div>
         <DynamicTimelapse theme="auto" autoPlay initialStage={startStage} />
       </div>
@@ -453,14 +457,15 @@ export function LazyCinemaStage() {
 
         <div className="space-y-2">
           <div className="ql-mkt-muted text-[11px] font-mono uppercase tracking-[0.2em]">
-            On-Demand Interactive WebGL Twin
+            On-Demand Simulated 3D Walkthrough • Reference Site QCT-HQ-01
           </div>
           <h3 className="ql-mkt-ink text-xl sm:text-2xl font-semibold tracking-tight">
-            Step inside a live governed build.
+            Preview how software interlocks respond across a simulated build.
           </h3>
           <p className="ql-mkt-muted text-xs sm:text-sm leading-relaxed">
-            Zero autoplay on arrival. Launch the 3D scene below — or pick any milestone directly to
-            inspect how field actions, voice notes, and code interlocks animate together.
+            Zero autoplay on arrival. Launch the scripted 3D simulation below to see how Hinglish
+            voice notes, physics lockouts, and SEOR-gated billing holds work together (drone, 3DCP,
+            and watch graphics are visual illustrations).
           </p>
         </div>
 
