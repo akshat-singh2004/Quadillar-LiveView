@@ -1,38 +1,14 @@
-import type { StakeholderRoleId } from "@/lib/demo/cinemaTimelineData";
-
-export type SiteActionKind =
-  | "TOGGLE_CRANE_LOCK"
-  | "TOGGLE_DEFECT_CLEAR"
-  | "DISPATCH_DRONE"
-  | "FLAG_GATE";
+export type CinemaPrimaryDevice = "DESKTOP" | "PHONE" | "WATCH";
 
 export interface DeviceSiteAction {
-  kind: SiteActionKind;
+  kind: "TOGGLE_CRANE_LOCK" | "TOGGLE_DEFECT_CLEAR" | "FLAG_GATE" | "DISPATCH_DRONE";
   idleLabel: string;
   activeLabel: string;
   bannerOn: string;
   bannerOff: string;
 }
 
-export interface SimpleChapterButton {
-  index: number;
-  tFocus: number;
-  tEnd: number;
-  title: string;
-  subtitle: string;
-}
-
-export const SIMPLE_CHAPTER_BUTTONS: SimpleChapterButton[] = [
-  { index: 0, tFocus: 0.02, tEnd: 0.115, title: "1. Plan & Dig", subtitle: "BOQ locked" },
-  { index: 1, tFocus: 0.13, tEnd: 0.275, title: "2. Voice Leak", subtitle: "Hinglish hold" },
-  { index: 2, tFocus: 0.29, tEnd: 0.345, title: "3. Curing & Rise", subtitle: "ASTM maturity" },
-  { index: 3, tFocus: 0.36, tEnd: 0.495, title: "4. Wind Stop", subtitle: "IS 875 PTW lock" },
-  { index: 4, tFocus: 0.51, tEnd: 0.61, title: "5. Floor 5 Hold", subtitle: "₹2.45L frozen" },
-  { index: 5, tFocus: 0.625, tEnd: 0.765, title: "6. Steel & AI", subtitle: "Clause 42 + Q&A" },
-  { index: 6, tFocus: 0.77, tEnd: 1.0, title: "7. Certify & Close", subtitle: "RA-06 & BSA-63" },
-];
-
-export interface QuadmaxSpotlightSpec {
+export interface QuadmaxSpotlight {
   ownerQuestion: string;
   quadmaxReply: string;
   bullets: Array<{ label: string; value: string; tone: "ok" | "warn" | "hold" }>;
@@ -46,27 +22,25 @@ export interface StoryDialogueBeat {
   stageBadge: string;
   levelLabel: string;
   tone: "info" | "warn" | "hold" | "ok";
-  nowHappening: string;
-  plainExplanation: string;
+  primaryDevice: CinemaPrimaryDevice;
   narratorLine: string;
+  ttsLineEn: string;
+  ttsLineHinglish: string;
   signalFlow: {
     caught: string;
     checked: string;
     updated: string;
   };
-  primaryDevice: "DESKTOP" | "PHONE" | "WATCH";
-  activeRoleLabel: string;
-  defaultRole: StakeholderRoleId;
-  quadmaxSpotlight?: QuadmaxSpotlightSpec;
   phoneAction: DeviceSiteAction;
   watchAction: DeviceSiteAction;
+  quadmaxSpotlight?: QuadmaxSpotlight;
   phoneScreen: {
     roleTitle: string;
     appTitle: string;
     statusChip: string;
     tone: "info" | "warn" | "hold" | "ok";
     headline: string;
-    visualType: "VOICE_WAVE" | "DRONE_SCAN" | "CHECKLIST" | "GATE_SLIP" | "TWIN_READY";
+    visualType: "SITE_CHECK" | "VOICE_WAVE" | "DRONE_SCAN" | "GATE_SLIP";
     visualCaption: string;
     visualMetric: string;
     rows: Array<{ k: string; v: string; tone?: "ok" | "warn" | "hold" | "neutral" }>;
@@ -95,893 +69,553 @@ export interface StoryDialogueBeat {
   };
 }
 
+export const SIMPLE_CHAPTER_BUTTONS: Array<{
+  index: number;
+  tFocus: number;
+  tEnd: number;
+  title: string;
+  subtitle: string;
+}> = [
+  { index: 0, tFocus: 0.01, tEnd: 0.14, title: "1. Baseline", subtitle: "BOQ & IS 6403" },
+  { index: 1, tFocus: 0.145, tEnd: 0.29, title: "2. Voice Hold", subtitle: "Offline Hinglish" },
+  { index: 2, tFocus: 0.295, tEnd: 0.43, title: "3. Curing Lock", subtitle: "ASTM C1074" },
+  { index: 3, tFocus: 0.435, tEnd: 0.57, title: "4. Wind Stop", subtitle: "IS 875 Crane PTW" },
+  { index: 4, tFocus: 0.575, tEnd: 0.72, title: "5. Steel Audit", subtitle: "Clause 42 Gate" },
+  { index: 5, tFocus: 0.725, tEnd: 0.86, title: "6. L5 & SEOR", subtitle: "HTTP 423 + AI" },
+  { index: 6, tFocus: 0.865, tEnd: 1.0, title: "7. Handover", subtitle: "Tally & BSA-63" },
+];
+
 export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
   {
-    id: "beat-01-plan",
+    id: "stage-01-baseline",
     chapterIndex: 0,
     tStart: 0.0,
-    tEnd: 0.06,
-    stageBadge: "STEP 1 • PLAN & START DIGGING",
-    levelLabel: "Ground Prep",
+    tEnd: 0.14,
+    stageBadge: "Stage 1 • Baseline & Geotech",
+    levelLabel: "Excavation -7.2m RL",
     tone: "info",
-    nowHappening: "Before digging starts, drawings, 3D plans, and the ₹128.4 Cr budget are locked in.",
-    plainExplanation: "Everyone works off one version-locked BOQ and drawing baseline from Day 1, flagging unapproved extra items before billing.",
-    narratorLine: "Before digging starts, Quadillar locks approved drawings, optional 3D baselines, and the 128.4 crore rupee BOQ — so everyone works off one verified ledger.",
-    signalFlow: {
-      caught: "Surveyor logs datum (3D drone visual simulated)",
-      checked: "Deterministic engine hashes drawings & BOQ baseline",
-      updated: "Owner PC & Site Phone unlock excavation gate",
-    },
     primaryDevice: "DESKTOP",
-    activeRoleLabel: "Owner PC • Plan Locked",
-    defaultRole: "OWNER",
-    phoneAction: {
-      kind: "DISPATCH_DRONE",
-      idleLabel: "Send Drone Scan in 3D",
-      activeLabel: "Drone Scanning Site...",
-      bannerOn: "Phone Command → Drone dispatched to scan excavation pit in 3D",
-      bannerOff: "Drone returned to normal patrol",
-    },
-    watchAction: {
-      kind: "DISPATCH_DRONE",
-      idleLabel: "Scan Site",
-      activeLabel: "Scanning...",
-      bannerOn: "Watch Command → Owner requested live aerial drone check in 3D",
-      bannerOff: "Drone returned to normal patrol",
-    },
-    phoneScreen: {
-      roleTitle: "Site Engineer",
-      appTitle: "Site Setup",
-      statusChip: "READY",
-      tone: "info",
-      headline: "36 boundary piles going in before pit dig",
-      visualType: "CHECKLIST",
-      visualCaption: "All approved drawings synced to site phone",
-      visualMetric: "36 Piles",
-      rows: [
-        { k: "Pit Depth", v: "7.2m Deep", tone: "neutral" },
-        { k: "Drawings", v: "Approved", tone: "ok" },
-      ],
-    },
-    watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "Pre-Checks",
-      bigMetric: "9 / 9",
-      subMetric: "Ready to Dig",
-      tone: "ok",
-      ringPct: 100,
-    },
-    desktopScreen: {
-      roleTitle: "Owner & Office PC",
-      windowTitle: "Project Start Checklist",
-      routeBadge: "/console",
-      statusChip: "PLAN LOCKED",
-      tone: "ok",
-      headline: "3D Plan, Budget (₹128.4 Cr) & Payment Lock Active",
-      barLabel: "Pre-Construction Checks",
-      barPct: 100,
-      barValueText: "9 / 9 Passed",
-      rows: [
-        { k: "Design Errors", v: "0 Clashes", tone: "ok" },
-        { k: "Total Budget", v: "₹128.4 Cr", tone: "neutral" },
-        { k: "Money Safety", v: "Auto-Protected", tone: "ok" },
-      ],
-      cta: "Open Console",
-      href: "/console",
-    },
-  },
-  {
-    id: "beat-02-excavate",
-    chapterIndex: 0,
-    tStart: 0.06,
-    tEnd: 0.115,
-    stageBadge: "STEP 2 • FOUNDATION & STEEL MAT",
-    levelLabel: "Basement B2",
-    tone: "info",
-    nowHappening: "The foundation pit reaches 7.2m deep and steel rods are tied before pouring the base slab.",
-    plainExplanation: "IS 6403 geotech inputs and survey measurements cross-check pit depth against BOQ quantities (drone graphic simulated).",
-    narratorLine: "Excavation hits 7.2 meters deep and steel rods tie in for the base slab. Geotech checks and survey quantities reconcile against the BOQ to flag overbilling early.",
+    narratorLine:
+      "Before excavation begins, Quadillar locks approved GFC drawings, the ₹128.4 Cr IS 1200 BOQ, and IS 6403 soil bearing checks into a SHA-256 baseline — stopping unapproved extras on Day 1.",
+    ttsLineEn:
+      "Before excavation begins, Quadillar locks approved drawings, the 128.4 crore rupee B O Q, and I S 6403 soil bearing checks into a cryptographic baseline, stopping unapproved extras on Day One.",
+    ttsLineHinglish:
+      "Khudai shuru hone se pehle hi, Quadillar approved drawings, 128.4 crore rupaye ka B O Q, aur I S 6403 soil bearing check cryptographic baseline mein lock kar deta hai, taaki pehle din se hi extra bill ruk sakein.",
     signalFlow: {
-      caught: "Geotech SBC check + survey log (drone visual simulated)",
-      checked: "IS 6403 & BOQ engine verify excavation volume",
-      updated: "SEOR & Site Phone clear base slab pour",
+      caught: "GFC Drawings + IS 1200 BOQ + IS 6403 SBC",
+      checked: "SHA-256 Baseline Sealed (Day-1 Zero Hardware)",
+      updated: "Excavation Cleared • Extra-Item Guard Armed",
     },
-    primaryDevice: "PHONE",
-    activeRoleLabel: "Site Phone • Foundation Check",
-    defaultRole: "SITE_ENGINEER",
     phoneAction: {
       kind: "DISPATCH_DRONE",
-      idleLabel: "Send Drone Scan in 3D",
-      activeLabel: "Drone Scanning Pit...",
-      bannerOn: "Phone Command → Drone measuring foundation steel mat in 3D",
-      bannerOff: "Drone returned to normal patrol",
+      idleLabel: "Baseline Sealed",
+      activeLabel: "Baseline Sealed ✓",
+      bannerOn: "GFC drawings & ₹128.4 Cr BOQ sealed into SHA-256 baseline",
+      bannerOff: "Baseline active",
     },
     watchAction: {
       kind: "DISPATCH_DRONE",
-      idleLabel: "Check Pit",
-      activeLabel: "Scanning...",
-      bannerOn: "Watch Command → Live aerial pit check launched in 3D",
-      bannerOff: "Drone returned to normal patrol",
+      idleLabel: "Baseline OK",
+      activeLabel: "Baseline OK ✓",
+      bannerOn: "Baseline verified",
+      bannerOff: "Baseline active",
     },
     phoneScreen: {
       roleTitle: "Site Engineer",
-      appTitle: "Foundation Base",
-      statusChip: "STEEL TIED",
+      appTitle: "Baseline Check",
+      statusChip: "SEALED",
       tone: "info",
-      headline: "Steel mat laid cleanly over base layer",
-      visualType: "CHECKLIST",
-      visualCaption: "4 pit sensors show zero wall movement",
-      visualMetric: "7.2m Deep",
+      headline: "Excavation -7.20m RL & Shoring Cleared",
+      visualType: "SITE_CHECK",
+      visualCaption: "IS 6403 footing SBC verified against approved GFC STR-R3.",
+      visualMetric: "IS 6403 PASS",
       rows: [
-        { k: "Pit Walls", v: "100% Stable", tone: "ok" },
-        { k: "Soil Billed", v: "Exact Match", tone: "ok" },
+        { k: "BOQ Baseline", v: "₹128.4 Cr Locked", tone: "ok" },
+        { k: "Geotech SBC", v: "340 kPa Safe", tone: "ok" },
+        { k: "Pit Depth", v: "-7.20m RL", tone: "neutral" },
       ],
     },
     watchScreen: {
-      roleTitle: "Engineer Watch",
-      title: "Base Slab",
-      bigMetric: "SAFE",
-      subMetric: "Steel Verified",
-      tone: "ok",
-      ringPct: 92,
+      roleTitle: "Executive",
+      title: "Baseline",
+      bigMetric: "SEALED",
+      subMetric: "₹128.4 Cr Locked",
+      tone: "info",
+      ringPct: 16,
     },
     desktopScreen: {
-      roleTitle: "Billing Office PC",
-      windowTitle: "Earthwork & Steel Verification",
-      routeBadge: "/finance/measurement-book",
-      statusChip: "0% OVERBILL",
-      tone: "ok",
-      headline: "Survey & IS 6403 Check Reconciled Against BOQ",
-      barLabel: "Foundation Readiness",
-      barPct: 18,
-      barValueText: "18% Built",
+      roleTitle: "Project Director",
+      windowTitle: "Baseline & Geotech Gate",
+      routeBadge: "/projects",
+      statusChip: "BASELINE LOCKED",
+      tone: "info",
+      headline: "GFC Drawings, ₹128.4 Cr BOQ & IS 6403 Soil Checks Sealed",
+      barLabel: "Pre-Construction Governance",
+      barPct: 16,
+      barValueText: "Baseline Ready",
       rows: [
-        { k: "Earth Dug", v: "Drone Verified", tone: "ok" },
-        { k: "Steel Count", v: "On Spec", tone: "ok" },
-        { k: "Active Holds", v: "₹0", tone: "ok" },
+        { k: "Contract BOQ", v: "₹128.4 Cr", tone: "ok" },
+        { k: "Geotech Lock", v: "IS 6403 Safe", tone: "ok" },
+        { k: "Billing Guard", v: "HTTP 423 Armed", tone: "ok" },
       ],
-      cta: "Open e-MB",
-      href: "/finance/measurement-book",
+      cta: "Open Hub",
+      href: "/projects",
     },
   },
   {
-    id: "beat-03-b1-halt",
+    id: "stage-02-b1-voice",
     chapterIndex: 1,
-    tStart: 0.115,
-    tEnd: 0.195,
-    stageBadge: "STEP 3 • LIVE HINGLISH VOICE INGRESS #1",
-    levelLabel: "Basement B1",
+    tStart: 0.14,
+    tEnd: 0.29,
+    stageBadge: "Stage 2 • Offline Hinglish Voice",
+    levelLabel: "Basement B1 (-3.6m RL)",
     tone: "warn",
-    nowHappening: "Watch how an engineer underground logs a defect in Hinglish—queuing offline and flagging the pour hold on reconnect (1–3s when connected).",
-    plainExplanation: "Even with zero mobile signal underground, one spoken Hinglish note stops a future basement leak before concrete covers it.",
-    narratorLine: "Now watch our first live voice example. Underground in Basement B1, an engineer spots a shifted waterproof seal. Watch as we tap the phone mic and dictate it in Hinglish — pausing the pour on site immediately.",
-    signalFlow: {
-      caught: "Site Engineer dictates in Hinglish on Phone",
-      checked: "Quadmax AI parses Grid A-1 & locks pour",
-      updated: "3D Basement B1 flashes amber & Office PC locks",
-    },
     primaryDevice: "PHONE",
-    activeRoleLabel: "Site Phone • Hinglish Voice Demo",
-    defaultRole: "SITE_ENGINEER",
+    narratorLine:
+      "Deep in Basement B1 with zero signal, a site engineer spots a shifted waterstop seal and records a quick Hinglish voice note. Watch the offline PWA queue it and pause the pour before concrete buries the defect.",
+    ttsLineEn:
+      "Deep in Basement B 1 with no signal, a site engineer spots a shifted waterstop seal and records a quick Hinglish voice note. The offline app queues it and pauses the pour before concrete buries the defect.",
+    ttsLineHinglish:
+      "Basement B 1 mein bina network ke, site engineer ko shifted waterproof seal dikhti hai aur woh Hinglish voice note record karte hain. Offline app isey queue karke concrete pour rok deti hai.",
+    signalFlow: {
+      caught: "Hinglish Voice Note (168h Offline PWA)",
+      checked: "NCR-003 Created • B1 Pour Card Held",
+      updated: "Re-Weld + UPV 4.42 km/s → SEOR Sign-Off",
+    },
     phoneAction: {
       kind: "TOGGLE_DEFECT_CLEAR",
-      idleLabel: "Approve Fix in 3D",
-      activeLabel: "Fixed in 3D ✓ (Undo)",
-      bannerOn: "Phone Command → Basement B1 seal verified & turned green in 3D!",
-      bannerOff: "Phone Command → Basement B1 returned to hold state",
+      idleLabel: "Offline Voice Queue",
+      activeLabel: "B1 Hold Logged ✓",
+      bannerOn: "Basement B1 Pour Card held before concrete",
+      bannerOff: "B1 monitoring active",
     },
     watchAction: {
       kind: "TOGGLE_DEFECT_CLEAR",
-      idleLabel: "Clear Hold",
-      activeLabel: "Cleared ✓",
-      bannerOn: "Watch Command → Basement B1 hold cleared in 3D!",
-      bannerOff: "Watch Command → Basement B1 hold restored",
+      idleLabel: "B1 Pour Held",
+      activeLabel: "B1 Hold Active",
+      bannerOn: "B1 waterstop hold synced",
+      bannerOff: "B1 cleared",
     },
     phoneScreen: {
       roleTitle: "Site Engineer",
-      appTitle: "Voice Report",
-      statusChip: "OFFLINE OK",
+      appTitle: "Field Voice Capture",
+      statusChip: "OFFLINE QUEUE",
       tone: "warn",
-      headline: "“Basement seal shifted 18mm—hold the pour!”",
+      headline: "Basement B1 Grid A-1 Waterstop 18mm Shift",
       visualType: "VOICE_WAVE",
-      visualCaption: "10s voice note + photo saved offline",
-      visualMetric: "POUR PAUSED",
+      visualCaption: "Offline-first PWA queues Hinglish voice + geotagged photo up to 168h.",
+      visualMetric: "18mm SHIFT",
       rows: [
-        { k: "Exact Spot", v: "Basement B1", tone: "warn" },
-        { k: "Fix Needed", v: "Re-weld Seal", tone: "hold" },
+        { k: "Location", v: "B1 • Grid A-1", tone: "warn" },
+        { k: "Pour Card", v: "Auto-Paused", tone: "hold" },
+        { k: "Proof Gate", v: "UPV + SEOR", tone: "ok" },
       ],
     },
     watchScreen: {
-      roleTitle: "QA Watch",
-      title: "Leak Alert",
-      bigMetric: "18 mm",
-      subMetric: "Seal Shifted",
+      roleTitle: "HSE / QA",
+      title: "B1 Hold",
+      bigMetric: "HELD",
+      subMetric: "Grid A-1 Seal",
       tone: "warn",
-      ringPct: 45,
+      ringPct: 30,
     },
     desktopScreen: {
-      roleTitle: "Quality Office PC",
-      windowTitle: "Basement Waterproofing Hold",
+      roleTitle: "QA / QC Lead",
+      windowTitle: "Vernacular Field Intake",
       routeBadge: "/quality/ncr",
-      statusChip: "POUR HELD",
+      statusChip: "POUR PAUSED",
       tone: "warn",
-      headline: "Shifted Waterproof Seal Caught Before Concrete Pour",
-      barLabel: "Basement Quality Check",
-      barPct: 60,
-      barValueText: "Waiting for Re-Weld",
+      headline: "Hinglish Voice Note Held B1 Pour — Cleared After IS 12200 Weld & UPV",
+      barLabel: "Substructure Verification",
+      barPct: 30,
+      barValueText: "B1 Protected",
       rows: [
-        { k: "Issue", v: "18mm Seal Shift", tone: "warn" },
-        { k: "Captured By", v: "Hinglish Voice", tone: "neutral" },
-        { k: "Future Leak", v: "Prevented", tone: "ok" },
+        { k: "NCR Logged", v: "NCR-HQ-003", tone: "warn" },
+        { k: "Confirmatory", v: "UPV 4.42 km/s", tone: "ok" },
+        { k: "Financial Lien", v: "₹0 (Caught Early)", tone: "ok" },
       ],
-      cta: "Open Quality",
+      cta: "Open NCRs",
       href: "/quality/ncr",
     },
   },
   {
-    id: "beat-04-plinths",
-    chapterIndex: 1,
-    tStart: 0.195,
-    tEnd: 0.275,
-    stageBadge: "STEP 4 • FIXED & GROUND BEAMS LOCKED",
-    levelLabel: "Ground Plinth",
-    tone: "ok",
-    nowHappening: "The basement seal passes inspection, 22 ground beams drop into place sequentially, and the Tower Crane rises.",
-    plainExplanation: "Once the repair photo and NABL/NDT proof are signed off by the SEOR, the hold clears cleanly in 1–3s when connected.",
-    narratorLine: "Once the SEOR signs off the repair and ultrasound proof, the hold clears cleanly. Twenty-two ground beams drop into place, and the tower crane rises.",
-    signalFlow: {
-      caught: "Repair photo + IS 13311 UPV proof uploaded (4.42)",
-      checked: "SEOR maker-checker sign-off clears hold",
-      updated: "Ledger & Site Phone sync green (1–3s push)",
-    },
-    primaryDevice: "WATCH",
-    activeRoleLabel: "Owner Watch • All Green",
-    defaultRole: "OWNER",
-    phoneAction: {
-      kind: "DISPATCH_DRONE",
-      idleLabel: "Send Drone Scan in 3D",
-      activeLabel: "Drone Scanning Beams...",
-      bannerOn: "Phone Command → Drone inspecting 22 ground beams in 3D",
-      bannerOff: "Drone returned to normal patrol",
-    },
-    watchAction: {
-      kind: "TOGGLE_CRANE_LOCK",
-      idleLabel: "Test Crane Stop",
-      activeLabel: "Crane Stopped ✓",
-      bannerOn: "Watch Command → Tower Crane TC-01 frozen on site in 3D!",
-      bannerOff: "Watch Command → Tower Crane TC-01 resumed hoisting",
-    },
-    phoneScreen: {
-      roleTitle: "Quality Lead",
-      appTitle: "Repair Verified",
-      statusChip: "FIXED ✓",
-      tone: "ok",
-      headline: "Seal fixed & tested — 22 ground beams cleared",
-      visualType: "CHECKLIST",
-      visualCaption: "Ultrasound strength passed • Zero delay",
-      visualMetric: "₹0 HELD",
-      rows: [
-        { k: "Basement Seal", v: "Passed Test", tone: "ok" },
-        { k: "Ground Beams", v: "22 / 22 Set", tone: "ok" },
-      ],
-    },
-    watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "Ground Done",
-      bigMetric: "22 / 22",
-      subMetric: "Beams Set • Safe",
-      tone: "ok",
-      ringPct: 100,
-    },
-    desktopScreen: {
-      roleTitle: "Owner & Bank PC",
-      windowTitle: "Ground Level Milestone Verified",
-      routeBadge: "/site/ndt",
-      statusChip: "CLEARED",
-      tone: "ok",
-      headline: "Zero Open Issues — Main Tower & Crane Ready",
-      barLabel: "Substructure Progress",
-      barPct: 100,
-      barValueText: "100% Verified",
-      rows: [
-        { k: "Seal Quality", v: "Passed", tone: "ok" },
-        { k: "Tower Crane", v: "Active on Site", tone: "ok" },
-        { k: "Schedule", v: "On Time", tone: "ok" },
-      ],
-      cta: "Open NDT Tests",
-      href: "/site/ndt",
-    },
-  },
-  {
-    id: "beat-05-superstructure",
+    id: "stage-03-curing",
     chapterIndex: 2,
-    tStart: 0.275,
-    tEnd: 0.345,
-    stageBadge: "STEP 5 • FLOORS CLIMBING & ASTM CURING",
-    levelLabel: "Floors 1–3 (3DCP Visual)",
-    tone: "info",
-    nowHappening: "Each floor cycles rebar, formwork, pour, and maturity-gated stripping (side 3DCP wing shown as a conceptual R&D visual).",
-    plainExplanation: "ASTM C1074 curing-wire telemetry screens slab strength and locks stripping PTWs until maturity thresholds and SEOR review pass.",
-    narratorLine: "Now watch the tower climb floor by floor — steel rebar, formwork, and concrete pours gated by curing maturity sensors — alongside a conceptual 3D-printed side wing.",
-    signalFlow: {
-      caught: "Curing wire logs slab temperature-time history",
-      checked: "ASTM C1074 engine + SEOR verify stripping readiness",
-      updated: "Site Phone unlocks stripping PTW after sign-off",
-    },
-    primaryDevice: "PHONE",
-    activeRoleLabel: "Site Phone • Live Floor Cycle",
-    defaultRole: "SITE_ENGINEER",
-    phoneAction: {
-      kind: "DISPATCH_DRONE",
-      idleLabel: "Send Drone Scan in 3D",
-      activeLabel: "Drone Scanning Floor...",
-      bannerOn: "Phone Command → Drone scanning active floor & 3D printer in 3D",
-      bannerOff: "Drone returned to normal patrol",
-    },
-    watchAction: {
-      kind: "TOGGLE_CRANE_LOCK",
-      idleLabel: "Stop Crane",
-      activeLabel: "Crane Stopped ✓",
-      bannerOn: "Watch Command → Tower Crane frozen immediately on 3D site!",
-      bannerOff: "Watch Command → Tower Crane resumed normal lifts",
-    },
-    phoneScreen: {
-      roleTitle: "Site Engineer",
-      appTitle: "Live Floors",
-      statusChip: "+2D AHEAD",
-      tone: "ok",
-      headline: "Floor 2 concrete cured — safe to strip moulds",
-      visualType: "CHECKLIST",
-      visualCaption: "Embedded sensors verified strength • 3D printer running",
-      visualMetric: "CURING OK",
-      rows: [
-        { k: "Active Cycle", v: "Steel & Pour", tone: "neutral" },
-        { k: "3D Wing", v: "Printing Live", tone: "ok" },
-      ],
-    },
-    watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "Tower Progress",
-      bigMetric: "+2 Days",
-      subMetric: "Ahead of Plan",
-      tone: "ok",
-      ringPct: 86,
-    },
-    desktopScreen: {
-      roleTitle: "Owner PC",
-      windowTitle: "Live Floor & 3D-Print Tracking",
-      routeBadge: "/engineering/concrete-maturity",
-      statusChip: "+2D AHEAD",
-      tone: "ok",
-      headline: "Main Tower & Side 3D-Printed Wing Climbing Smoothly",
-      barLabel: "Tower Frame Built",
-      barPct: 48,
-      barValueText: "48% Built",
-      rows: [
-        { k: "Curing Sensors", v: "All Green", tone: "ok" },
-        { k: "3D Printer", v: "Running Smoothly", tone: "ok" },
-        { k: "Schedule", v: "2 Days Early", tone: "ok" },
-      ],
-      cta: "Open Curing",
-      href: "/engineering/concrete-maturity",
-    },
-  },
-  {
-    id: "beat-06-wind-lock",
-    chapterIndex: 3,
-    tStart: 0.345,
+    tStart: 0.29,
     tEnd: 0.43,
-    stageBadge: "STEP 6 • HIGH WIND CRANE STOP",
-    levelLabel: "Safety Alert",
-    tone: "hold",
-    nowHappening: "Wind gusts hit 16.4 m/s! The top wind sensor freezes Tower Crane TC-01 and buzzes the Owner's Watch.",
-    plainExplanation: "IS 875 rules suspend the crane Permit-to-Work above 15 m/s and freeze billing writes (HTTP 423) to support safe stop-work enforcement.",
-    narratorLine: "Suddenly, wind gusts spike to 16.4 meters per second! The IS 875 engine locks the crane permit and logs a weather hindrance automatically (watch graphic simulated).",
-    signalFlow: {
-      caught: "Anemometer / Crane LMI reports 16.4 m/s gust",
-      checked: "Deterministic IS 875 engine locks crane PTW",
-      updated: "Site Mobile & War Room show crane lockout (1–3s)",
-    },
-    primaryDevice: "WATCH",
-    activeRoleLabel: "Owner Watch • Live Crane Control",
-    defaultRole: "OWNER",
-    phoneAction: {
-      kind: "TOGGLE_CRANE_LOCK",
-      idleLabel: "Lock / Resume Crane",
-      activeLabel: "Crane Toggled ✓",
-      bannerOn: "Phone Command → Crane TC-01 emergency lock active in 3D!",
-      bannerOff: "Phone Command → Crane TC-01 released to resume lifting",
-    },
-    watchAction: {
-      kind: "TOGGLE_CRANE_LOCK",
-      idleLabel: "Lock Crane 3D",
-      activeLabel: "Resume Crane",
-      bannerOn: "Watch Command → Crane TC-01 locked & safety ring fired in 3D!",
-      bannerOff: "Watch Command → Crane TC-01 unlocked & hoisting again in 3D!",
-    },
-    phoneScreen: {
-      roleTitle: "Site Engineer",
-      appTitle: "Safety Stop",
-      statusChip: "CRANE LOCKED",
-      tone: "hold",
-      headline: "High wind (16.4 m/s) — crane stopped safely",
-      visualType: "CHECKLIST",
-      visualCaption: "Limit is 15.0 m/s • Crew moved to indoor work",
-      visualMetric: "16.4 m/s",
-      rows: [
-        { k: "Crane Permit", v: "Auto-Locked", tone: "hold" },
-        { k: "Weather Proof", v: "Auto-Saved", tone: "ok" },
-      ],
-    },
-    watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "WIND STOP",
-      bigMetric: "16.4",
-      subMetric: "m/s • Crane Halted",
-      tone: "hold",
-      ringPct: 96,
-    },
-    desktopScreen: {
-      roleTitle: "Safety & Owner PC",
-      windowTitle: "Automatic Wind Safety Stop",
-      routeBadge: "/site/wind-stability",
-      statusChip: "SAFETY LOCK",
-      tone: "hold",
-      headline: "Tower Crane Locked Automatically During High Wind",
-      barLabel: "Wind Speed vs 15.0 m/s Safe Limit",
-      barPct: 100,
-      barValueText: "16.4 m/s (Too High)",
-      rows: [
-        { k: "Crane Status", v: "Safely Paused", tone: "hold" },
-        { k: "Delay Proof", v: "Sensor-Stamped", tone: "ok" },
-        { k: "Accidents", v: "Zero", tone: "ok" },
-      ],
-      cta: "Open Wind Gate",
-      href: "/site/wind-stability",
-    },
-  },
-  {
-    id: "beat-07-l4-climb",
-    chapterIndex: 3,
-    tStart: 0.43,
-    tEnd: 0.495,
-    stageBadge: "STEP 7 • WIND CLEARS & FLOOR 5 POURED",
-    levelLabel: "Floor 5 Deck",
+    stageBadge: "Stage 3 • ASTM C1074 Curing",
+    levelLabel: "Floors G–L4 Rising",
     tone: "info",
-    nowHappening: "Wind drops back to safe levels, the crane resumes hoisting, and the wide Floor 5 overhang deck is poured.",
-    plainExplanation: "The side 3D-printed wing completes its roof while the main tower crosses the halfway mark.",
-    narratorLine: "Wind drops back to safe levels, the crane resumes hoisting, the 3D-printed room gets its roof, and crews pour the wide Floor 5 overhang deck.",
-    signalFlow: {
-      caught: "Wind drops to 9.2 m/s (safe) & Floor 5 poured",
-      checked: "Quadmax AI re-opens crane & schedules lab tests",
-      updated: "Site Phone tracks 62 m³ concrete pour live",
-    },
     primaryDevice: "PHONE",
-    activeRoleLabel: "Site Phone • Floor 5 Pour",
-    defaultRole: "SITE_ENGINEER",
+    narratorLine:
+      "As the tower climbs floor by floor, embedded curing wires stream ASTM C1074 concrete maturity and core temperature. Formwork stripping stays locked until structural strength hits target and thermal cracking risk is clear.",
+    ttsLineEn:
+      "As the tower climbs floor by floor, embedded curing wires stream A S T M C 10 74 concrete maturity and core temperature. Formwork stripping stays locked until structural strength hits target and thermal risk is clear.",
+    ttsLineHinglish:
+      "Jaise hi tower floor by floor upar badhta hai, embedded curing wires A S T M C 10 74 strength aur core temperature bhejti hain. Jab tak safe strength na mile, shuttering stripping locked rehti hai.",
+    signalFlow: {
+      caught: "Embedded Curing-Wire Telemetry (Hot/Cold Path)",
+      checked: "ASTM C1074 Maturity & <70°C Thermal Guard",
+      updated: "Stripping PTW Gated Until Safe Strength",
+    },
     phoneAction: {
       kind: "DISPATCH_DRONE",
-      idleLabel: "Send Drone Scan in 3D",
-      activeLabel: "Drone Scanning L5...",
-      bannerOn: "Phone Command → Drone scanning fresh Floor 5 overhang in 3D!",
-      bannerOff: "Drone returned to normal patrol",
+      idleLabel: "ASTM C1074 Live",
+      activeLabel: "Maturity Verified ✓",
+      bannerOn: "ASTM C1074 maturity curve verified for stripping",
+      bannerOff: "Maturity monitoring",
     },
     watchAction: {
-      kind: "TOGGLE_CRANE_LOCK",
-      idleLabel: "Stop Crane",
-      activeLabel: "Crane Stopped ✓",
-      bannerOn: "Watch Command → Tower Crane TC-01 stopped on site in 3D!",
-      bannerOff: "Watch Command → Tower Crane TC-01 resumed hoisting",
+      kind: "DISPATCH_DRONE",
+      idleLabel: "Curing OK",
+      activeLabel: "Maturity OK ✓",
+      bannerOn: "L3 slab stripping cleared",
+      bannerOff: "Monitoring curing",
     },
     phoneScreen: {
-      roleTitle: "Site Engineer",
-      appTitle: "Floor 5 Pour",
-      statusChip: "POURING",
+      roleTitle: "Structural QA",
+      appTitle: "ASTM C1074 Curing",
+      statusChip: "TELEMETRY LIVE",
       tone: "info",
-      headline: "Floor 5 wide deck poured • Wind safe at 9.2 m/s",
-      visualType: "CHECKLIST",
-      visualCaption: "62 cubic meters concrete • Side wing roof complete",
-      visualMetric: "62 m³ M50",
+      headline: "Embedded Curing Wires Gate Shuttering Release",
+      visualType: "SITE_CHECK",
+      visualCaption: "Thermal peak <70°C & maturity curve verified before deshuttering.",
+      visualMetric: "38.4 MPa",
       rows: [
-        { k: "Crane Status", v: "Running Safe", tone: "ok" },
-        { k: "Side 3D Wing", v: "Roof Done", tone: "ok" },
+        { k: "Core Temp", v: "54.2°C (<70°C)", tone: "ok" },
+        { k: "L3 Stripping", v: "Cleared ✓", tone: "ok" },
+        { k: "L4 Pour", v: "Curing Active", tone: "warn" },
       ],
     },
     watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "Floor 5",
-      bigMetric: "64%",
-      subMetric: "Wind Clear • Safe",
+      roleTitle: "Site QA",
+      title: "Maturity",
+      bigMetric: "38.4 MPa",
+      subMetric: "Temp 54.2°C OK",
       tone: "info",
-      ringPct: 64,
+      ringPct: 46,
     },
     desktopScreen: {
-      roleTitle: "Owner PC",
-      windowTitle: "Floor 5 Overhang Deck Progress",
+      roleTitle: "Structural Engineer",
+      windowTitle: "Pour Cards & Maturity Gate",
       routeBadge: "/quality/pour-cards",
-      statusChip: "ON TRACK",
+      statusChip: "MATURITY GATED",
       tone: "info",
-      headline: "Floor 5 Poured & Side 3D-Printed Building Complete",
-      barLabel: "Overall Building Progress",
-      barPct: 64,
-      barValueText: "64% Built",
+      headline: "ASTM C1074 Curing-Wire Interlock Prevents Premature Formwork Stripping",
+      barLabel: "Superstructure Progress",
+      barPct: 46,
+      barValueText: "Floors G–L4",
       rows: [
-        { k: "Concrete", v: "High-Strength M50", tone: "neutral" },
-        { k: "3D Wing", v: "Structure Done", tone: "ok" },
-        { k: "Schedule", v: "2 Days Ahead", tone: "ok" },
+        { k: "Standard", v: "ASTM C1074", tone: "ok" },
+        { k: "Peak Temp", v: "54.2°C Safe", tone: "ok" },
+        { k: "Stripping PTW", v: "Physics-Gated", tone: "ok" },
       ],
-      cta: "Open Pour Cards",
+      cta: "Open Pours",
       href: "/quality/pour-cards",
     },
   },
   {
-    id: "beat-08-l5-holds",
-    chapterIndex: 4,
-    tStart: 0.495,
-    tEnd: 0.61,
-    stageBadge: "STEP 8 • DEFECTS CAUGHT & ₹2.45L FROZEN",
-    levelLabel: "Floor 5 Hold",
+    id: "stage-04-wind",
+    chapterIndex: 3,
+    tStart: 0.43,
+    tEnd: 0.57,
+    stageBadge: "Stage 4 • IS 875 Wind Lock",
+    levelLabel: "Tower Crane TC-01 (+32m)",
     tone: "hold",
-    nowHappening: "Field QA photos and NABL cube/UPV tests flag honeycombing on Floor 5—₹2,45,000 is withheld on the RA Bill (HTTP 423).",
-    plainExplanation: "Both structural holds stay locked against payment certification until the SEOR verifies repair evidence and NABL test proof.",
-    narratorLine: "Here is where Quadillar protects billing accuracy. Site QA and concrete lab tests flag two Floor 5 defects — locking two lakh forty five thousand rupees until SEOR sign-off.",
+    primaryDevice: "WATCH",
+    narratorLine:
+      "Wind gusts spike to 16.4 meters per second — breaching the IS 875 crane limit. Quadillar automatically suspends the lifting Permit-to-Work, logs CPWD Clause 2/5 weather hindrance, and alerts site safety on connected devices.",
+    ttsLineEn:
+      "Wind gusts spike to 16.4 meters per second, breaching the I S 875 crane limit. Quadillar automatically suspends the lifting permit to work, logs weather hindrance, and alerts site safety immediately.",
+    ttsLineHinglish:
+      "Tez hawa 16.4 meters per second cross karti hai, jo I S 875 limit se upar hai. Quadillar crane lifting permit turant suspend karta hai, hindrance log karta hai, aur safety alert bhejta hai.",
     signalFlow: {
-      caught: "Site QA photo + NABL cube/UPV test flag 2 defects",
-      checked: "NCR escrow engine holds ₹2,45,000 (HTTP 423)",
-      updated: "SEOR verification required to clear hold",
+      caught: "Roof Anemometer Spike (16.4 m/s > 15 m/s)",
+      checked: "IS 875 Crane Lockout + HTTP 423 Write-Freeze",
+      updated: "Lifting PTW Suspended • Clause 2/5 Logged",
     },
-    primaryDevice: "PHONE",
-    activeRoleLabel: "QA Phone • Live 3D Fix Approval",
-    defaultRole: "SEOR_QA",
     phoneAction: {
-      kind: "TOGGLE_DEFECT_CLEAR",
-      idleLabel: "Approve Fix in 3D",
-      activeLabel: "Fixed Green ✓ (Undo)",
-      bannerOn: "Phone Command → Repairs approved! Floor 5 turned GREEN & Payout unlocked!",
-      bannerOff: "Phone Command → Floor 5 returned to RED hold & Payout locked",
+      kind: "TOGGLE_CRANE_LOCK",
+      idleLabel: "IS 875 Lock Active",
+      activeLabel: "Crane Locked ✓",
+      bannerOn: "IS 875 wind interlock active — TC-01 PTW suspended",
+      bannerOff: "Wind safe",
     },
     watchAction: {
-      kind: "TOGGLE_DEFECT_CLEAR",
-      idleLabel: "Release Hold",
-      activeLabel: "Released ✓",
-      bannerOn: "SEOR Command → NABL proof verified & ₹2.45L hold cleared for next RA Bill!",
-      bannerOff: "Watch Command → ₹2.45L hold re-locked on Floor 5",
+      kind: "TOGGLE_CRANE_LOCK",
+      idleLabel: "Crane PTW Locked",
+      activeLabel: "IS 875 Locked",
+      bannerOn: "IS 875 Interlock → TC-01 PTW locked & HTTP 423 active",
+      bannerOff: "Wind safe",
     },
     phoneScreen: {
-      roleTitle: "Quality Engineer",
-      appTitle: "Drone & Lab Alert",
-      statusChip: "2 DEFECTS",
+      roleTitle: "HSE Officer",
+      appTitle: "Permit to Work",
+      statusChip: "PTW LOCKED",
       tone: "hold",
-      headline: "Beam air-pockets & weak core wall caught on Floor 5",
-      visualType: "DRONE_SCAN",
-      visualCaption: "Drone photo + lab test (37.56 vs 40 target)",
-      visualMetric: "₹2.45L HELD",
+      headline: "Tower Crane TC-01 Suspended at 16.4 m/s",
+      visualType: "SITE_CHECK",
+      visualCaption: "IS 875 safety interlock freezes crane lifts until gust drops below 15 m/s.",
+      visualMetric: "16.4 m/s",
       rows: [
-        { k: "Outer Beam", v: "₹1.45L Frozen", tone: "hold" },
-        { k: "Core Wall", v: "₹1.00L Frozen", tone: "hold" },
+        { k: "Permit", v: "PTW-014 Suspended", tone: "hold" },
+        { k: "Hindrance", v: "Clause 2/5 Logged", tone: "warn" },
+        { k: "Write Gate", v: "HTTP 423 Frozen", tone: "hold" },
       ],
     },
     watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "PAY FROZEN",
-      bigMetric: "₹2.45L",
-      subMetric: "2 Defects Held",
+      roleTitle: "HSE Alert",
+      title: "IS 875 Wind",
+      bigMetric: "16.4 m/s",
+      subMetric: "TC-01 Locked",
       tone: "hold",
-      ringPct: 35,
+      ringPct: 60,
     },
     desktopScreen: {
-      roleTitle: "Owner & Finance PC",
-      windowTitle: "Automatic Payment Protection",
-      routeBadge: "/quality/ncr",
-      statusChip: "PAYOUT LOCKED",
+      roleTitle: "Safety & HSE Console",
+      windowTitle: "IS 875 Crane Wind Interlock",
+      routeBadge: "/safety/ptw",
+      statusChip: "CRANE LOCKED",
       tone: "hold",
-      headline: "₹2,45,000 Held Back Automatically Until Repairs Pass",
-      barLabel: "Core Wall Strength vs Target",
-      barPct: 74,
-      barValueText: "Below Spec (Held)",
+      headline: "IS 875 Gust 16.4 m/s Suspended TC-01 Lifting PTW & Logged Hindrance",
+      barLabel: "Active Safety Interlocks",
+      barPct: 60,
+      barValueText: "IS 875 Lock",
       rows: [
-        { k: "Beam Hold", v: "₹1,45,000 Locked", tone: "hold" },
-        { k: "Wall Hold", v: "₹1,00,000 Locked", tone: "hold" },
-        { k: "Can Bypass?", v: "No (Auto-Locked)", tone: "hold" },
+        { k: "Gust Speed", v: "16.4 m/s (>15)", tone: "hold" },
+        { k: "PTW Status", v: "Auto-Suspended", tone: "hold" },
+        { k: "EOT Proof", v: "Signed Weather Log", tone: "ok" },
       ],
-      cta: "Open Holds",
-      href: "/quality/ncr",
+      cta: "Open PTW",
+      href: "/safety/ptw",
     },
   },
   {
-    id: "beat-09-steel-audit",
-    chapterIndex: 5,
-    tStart: 0.61,
-    tEnd: 0.695,
-    stageBadge: "STEP 9 • LIVE HINDI VOICE INGRESS #2",
-    levelLabel: "North Gate",
+    id: "stage-05-steel",
+    chapterIndex: 4,
+    tStart: 0.57,
+    tEnd: 0.72,
+    stageBadge: "Stage 5 • North Gate Steel Audit",
+    levelLabel: "North Gate Weighbridge",
     tone: "warn",
-    nowHappening: "At North Gate, a steel truck arrives 560 kg short. Watch the supervisor report it in Hindi—firing the 3D alarm and cutting ₹72,800.",
-    plainExplanation: "Gate cameras, weight sensors, and vernacular voice intake catch steel shortages on arrival before they vanish into monthly bills.",
-    narratorLine: "Now watch our second live voice example at the North Gate. A steel truck arrives 560 kilograms underweight. Watch as the supervisor taps the mic and reports it in Hindi — triggering the 3D gate alarm and deducting 72,800 rupees automatically.",
-    signalFlow: {
-      caught: "Gate Supervisor reports -560 kg shortage in Hindi",
-      checked: "Deterministic Clause 42 engine calculates ₹72,800 recovery",
-      updated: "3D Gate alarm fires & Billing PC deducts live",
-    },
     primaryDevice: "PHONE",
-    activeRoleLabel: "Gate Phone • Hindi Voice Demo",
-    defaultRole: "QS_FINANCE",
+    narratorLine:
+      "At the North Gate weighbridge, incoming steel truck WB-0608 weighs 560 kilograms short — a 2.84% gap above the CPWD Clause 42 limit. The gate supervisor logs it in Hindi, posting a ₹72,800 recovery straight onto RA-BILL-06.",
+    ttsLineEn:
+      "At the North Gate weighbridge, incoming steel truck W B 0 6 0 8 weighs 560 kilograms short, exceeding the C P W D Clause 42 tolerance. The supervisor logs it in Hindi, posting a 72,800 rupee recovery straight onto R A Bill 0 6.",
+    ttsLineHinglish:
+      "North Gate weighbridge par steel truck W B 0 6 0 8 mein 560 kilo kam wazan nikla, jo Clause 42 limit se zyada hai. Supervisor Hindi mein report karte hain aur R A Bill 0 6 par 72,800 rupaye ki recovery lag jaati hai.",
+    signalFlow: {
+      caught: "Weighbridge Slip (-560 kg) + Hindi Voice Log",
+      checked: "CPWD Clause 42 (-2.84% > ±2% Limit)",
+      updated: "₹72,800 2× Recovery Posted to RA-BILL-06",
+    },
     phoneAction: {
       kind: "FLAG_GATE",
-      idleLabel: "Lock Gate Truck in 3D",
-      activeLabel: "Truck Locked ✓",
-      bannerOn: "Phone Command → North Gate weighbridge flagged & truck held in 3D!",
-      bannerOff: "Phone Command → North Gate alert cleared",
+      idleLabel: "Clause 42 Posted",
+      activeLabel: "₹72,800 Deducted ✓",
+      bannerOn: "Clause 42 recovery ₹72,800 posted to RA-BILL-06",
+      bannerOff: "Gate clear",
     },
     watchAction: {
       kind: "FLAG_GATE",
-      idleLabel: "Hold Truck",
-      activeLabel: "Held ✓",
-      bannerOn: "Watch Command → Owner flagged missing steel truck at North Gate!",
-      bannerOff: "Watch Command → North Gate flag cleared",
+      idleLabel: "₹72.8K Saved",
+      activeLabel: "Clause 42 Active",
+      bannerOn: "Steel shortage logged",
+      bannerOff: "Gate clear",
     },
     phoneScreen: {
       roleTitle: "Gate Supervisor",
-      appTitle: "Truck Weight Check",
-      statusChip: "SHORTAGE",
+      appTitle: "Weighbridge & Clause 42",
+      statusChip: "SHORTAGE -2.84%",
       tone: "warn",
-      headline: "Steel delivery truck arrived 560 kg underweight",
+      headline: "Truck WB-0608 Short 560 kg Fe550D Steel",
       visualType: "GATE_SLIP",
-      visualCaption: "Plate camera + 4 scale sensors locked proof",
+      visualCaption: "Weighbridge net weight reconciled against challan & IS 2502 BBS.",
       visualMetric: "-560 kg",
       rows: [
-        { k: "Allowed Gap", v: "Max 2.0%", tone: "warn" },
-        { k: "Auto Penalty", v: "₹72,800 Cut", tone: "hold" },
+        { k: "Truck", v: "UP32KQ7742", tone: "neutral" },
+        { k: "Variance", v: "-2.84% (>±2%)", tone: "hold" },
+        { k: "Clause 42", v: "-₹72,800 Posted", tone: "warn" },
       ],
     },
     watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "STEEL SHORT",
-      bigMetric: "-560kg",
-      subMetric: "₹72.8K Saved",
+      roleTitle: "Commercial QS",
+      title: "Clause 42",
+      bigMetric: "-₹72.8K",
+      subMetric: "WB-0608 Short",
       tone: "warn",
-      ringPct: 68,
+      ringPct: 74,
     },
     desktopScreen: {
-      roleTitle: "Accounts & Billing PC",
-      windowTitle: "Material Audit & Bill Deduction",
+      roleTitle: "Quantity Surveyor",
+      windowTitle: "CPWD Clause 42 Material Audit",
       routeBadge: "/materials/reconciliation",
-      statusChip: "₹72.8K SAVED",
+      statusChip: "RECOVERY POSTED",
       tone: "warn",
-      headline: "Missing Steel Auto-Deducted Before Paying Contractor",
-      barLabel: "Steel Shortage (-2.84% vs 2% Limit)",
-      barPct: 92,
-      barValueText: "560 kg Short",
+      headline: "North Gate -560 kg Shortage Auto-Posted ₹72,800 Clause 42 Recovery",
+      barLabel: "Material Reconciliation",
+      barPct: 74,
+      barValueText: "₹72.8K Protected",
       rows: [
-        { k: "Monthly Bill", v: "₹3.42 Cr", tone: "neutral" },
-        { k: "Total Saved", v: "₹3,17,800 Held", tone: "hold" },
-        { k: "Accounting", v: "Tally Auto-Synced", tone: "ok" },
+        { k: "Challan vs Net", v: "19.70t vs 19.14t", tone: "warn" },
+        { k: "Rule Fired", v: "CPWD Clause 42", tone: "hold" },
+        { k: "Bill Impact", v: "-₹72,800 Auto", tone: "ok" },
       ],
-      cta: "Open Audit",
+      cta: "Open Gate",
       href: "/materials/reconciliation",
     },
   },
   {
-    id: "beat-09b-quadmax",
+    id: "stage-06-l5-hold",
     chapterIndex: 5,
-    tStart: 0.695,
-    tEnd: 0.765,
-    stageBadge: "STEP 10 • LIVE QUADMAX AI BRIEFING",
-    levelLabel: "Quadmax AI",
-    tone: "info",
-    nowHappening: "At any moment, the Owner pulls up Quadmax AI by voice to check exact deviations, frozen money, and project status.",
-    plainExplanation: "No searching through 40 spreadsheets—Quadmax answers directly from verified site sensors, lab results, and the 3D model.",
-    narratorLine: "And whenever you want answers without digging through spreadsheets, just pull up Quadmax AI by voice.",
-    signalFlow: {
-      caught: "Owner asks Quadmax about RA-BILL-06 & steel gap",
-      checked: "Quadmax reads live 3D Twin, NDT & Gate ledger",
-      updated: "Exact ₹3,17,800 protection briefed in seconds",
-    },
+    tStart: 0.72,
+    tEnd: 0.86,
+    stageBadge: "Stage 6 • L5 Hold & SEOR Lock",
+    levelLabel: "Level 5 Cantilever (+18.6m RL)",
+    tone: "hold",
     primaryDevice: "DESKTOP",
-    activeRoleLabel: "Quadmax AI • Live Project Q&A",
-    defaultRole: "OWNER",
-    quadmaxSpotlight: {
-      ownerQuestion: "Quadmax, what is blocking R A Bill 06 right now, and what is the steel deviation at the North Gate?",
-      quadmaxReply:
-        "Project QCT HQ 01 is 68 percent complete and 2 days ahead of schedule. R A Bill 06 for 3.42 crore rupees is protected by two Floor 5 quality holds worth 2.45 lakh rupees, plus a 560 kilogram steel shortage at North Gate deducting 72,800 rupees under Clause 42. Total money protected today is 3 lakh, 17 thousand, 800 rupees.",
-      bullets: [
-        { label: "Floor 5 Holds", value: "₹2,45,000 Locked (C-3 & B-2)", tone: "hold" },
-        { label: "Steel Deviation", value: "-560 kg (-2.84% • ₹72,800 Cut)", tone: "warn" },
-        { label: "Schedule Status", value: "68% Built • +2 Days Ahead", tone: "ok" },
-      ],
+    narratorLine:
+      "On Level 5, QA photos flag girder honeycombing and NABL cube tests show 37.56 MPa on Core Wall B-2. The server freezes RA-BILL-06 writes with HTTP 423, holding ₹2.45L — even the owner cannot override. Only SEOR maker-checker sign-off clears hold once NABL proof passes.",
+    ttsLineEn:
+      "On Level 5, quality photos flag girder honeycombing and N A B L cube tests show 37.56 megapascals on Core Wall B 2. The server freezes R A Bill 0 6 with H T T P 4 2 3, holding two point four five lakh rupees. Even the owner cannot override. Only structural engineer maker checker sign off with lab proof clears the hold.",
+    ttsLineHinglish:
+      "Level 5 par girder honeycombing aur Core Wall B 2 ke weak cube test par server H T T P 4 2 3 se R A Bill 0 6 freeze kar deta hai, aur do point chaar paanch lakh rupaye hold rehte hain. Owner bhi override nahi kar sakte, sirf structural engineer ke N A B L proof sign-off se hold clear hota hai.",
+    signalFlow: {
+      caught: "Girder C-3 Honeycombing + Core B-2 (37.56 MPa)",
+      checked: "HTTP 423 Write-Freeze • LIFE_SAFETY_LOCK Active",
+      updated: "Quadmax Grounded Brief → SEOR + NABL Sign-Off",
     },
     phoneAction: {
-      kind: "DISPATCH_DRONE",
-      idleLabel: "Send Drone Scan in 3D",
-      activeLabel: "Drone Scanning Site...",
-      bannerOn: "Quadmax Command → Drone verifying highlighted deviations in 3D!",
-      bannerOff: "Drone returned to normal patrol",
+      kind: "TOGGLE_DEFECT_CLEAR",
+      idleLabel: "SEOR + NABL Sign-Off",
+      activeLabel: "SEOR Cleared ✓",
+      bannerOn: "SEOR + NABL Sign-Off → Floor 5 hold cleared & RA-06 unlocked",
+      bannerOff: "Hold active",
     },
     watchAction: {
       kind: "TOGGLE_DEFECT_CLEAR",
-      idleLabel: "Approve Fix",
-      activeLabel: "Approved ✓",
-      bannerOn: "Watch Command → Owner cleared verified holds after Quadmax brief!",
-      bannerOff: "Watch Command → Holds restored",
+      idleLabel: "HTTP 423 Hold",
+      activeLabel: "SEOR Cleared ✓",
+      bannerOn: "SEOR sign-off recorded",
+      bannerOff: "Hold active",
+    },
+    quadmaxSpotlight: {
+      ownerQuestion: "Why is RA-BILL-06 frozen, and what is blocking certification?",
+      quadmaxReply:
+        "RA-BILL-06 (₹3.42 Cr gross) is server-frozen (HTTP 423) by ₹2.45L in Level 5 structural holds (Girder C-3 & Core B-2) plus ₹72,800 Clause 42 steel recovery. ₹3,17,800 is protected until SEOR + NABL proof clears.",
+      bullets: [
+        { label: "L5 NCR Liens", value: "₹2.45L Held", tone: "hold" },
+        { label: "Steel Clause 42", value: "-₹72,800", tone: "warn" },
+        { label: "Unlock Rule", value: "SEOR + NABL", tone: "ok" },
+      ],
     },
     phoneScreen: {
-      roleTitle: "Owner Phone",
-      appTitle: "Quadmax Voice",
-      statusChip: "AI LIVE",
-      tone: "info",
-      headline: "“What is blocking RA Bill 06 & the steel deviation?”",
-      visualType: "VOICE_WAVE",
-      visualCaption: "Quadmax grounded in live 3D Twin + ledger",
-      visualMetric: "₹3.18L SAFE",
+      roleTitle: "SEOR Structural",
+      appTitle: "LIFE_SAFETY_LOCK",
+      statusChip: "HTTP 423 LOCKED",
+      tone: "hold",
+      headline: "₹2.45L Frozen — SEOR + NABL Proof Required",
+      visualType: "DRONE_SCAN",
+      visualCaption: "Girder C-3 epoxy grout & Core B-2 test locked behind SEOR maker-checker.",
+      visualMetric: "₹2.45L HELD",
       rows: [
-        { k: "L5 Holds", v: "₹2.45L Held", tone: "hold" },
-        { k: "Steel Cut", v: "₹72.8K Cl.42", tone: "warn" },
+        { k: "Girder C-3", v: "₹1.45L Hold", tone: "hold" },
+        { k: "Core B-2", v: "37.56 MPa Fail", tone: "hold" },
+        { k: "Override", v: "SEOR Only", tone: "ok" },
       ],
     },
     watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "QUADMAX AI",
+      roleTitle: "Owner Brief",
+      title: "HTTP 423",
       bigMetric: "₹3.18L",
       subMetric: "Protected Today",
-      tone: "info",
-      ringPct: 82,
+      tone: "hold",
+      ringPct: 86,
     },
     desktopScreen: {
-      roleTitle: "Quadmax AI Assistant",
-      windowTitle: "Quadmax Live Project Briefing (Ctrl+J)",
-      routeBadge: "/site/digital-twin",
-      statusChip: "QUADMAX LIVE",
-      tone: "info",
-      headline: "Grounded Status: ₹3,17,800 Protected Across 2 Holds & Steel Cut",
-      barLabel: "Verified Project Completion",
-      barPct: 68,
-      barValueText: "68% (+2d Ahead)",
+      roleTitle: "Executive War Room",
+      windowTitle: "Defense Gate & Quadmax AI",
+      routeBadge: "/executive/war-room",
+      statusChip: "HTTP 423 FROZEN",
+      tone: "hold",
+      headline: "₹2.45L Quality Liens + ₹72.8K Steel Recovery Freeze RA-BILL-06",
+      barLabel: "Commercial Defense Gate",
+      barPct: 86,
+      barValueText: "₹3.18L Protected",
       rows: [
-        { k: "Floor 5 Holds", v: "₹2,45,000 Locked", tone: "hold" },
-        { k: "North Gate Steel", v: "-560 kg (₹72.8K)", tone: "warn" },
-        { k: "Total Shielded", v: "₹3,17,800", tone: "ok" },
+        { k: "NCR Liens", v: "₹2,45,000", tone: "hold" },
+        { k: "Clause 42", v: "₹72,800", tone: "warn" },
+        { k: "Clearance", v: "SEOR + NABL", tone: "ok" },
       ],
-      cta: "Inspect 3D",
-      href: "/site/digital-twin",
+      cta: "War Room",
+      href: "/executive/war-room",
     },
   },
   {
-    id: "beat-10-release",
+    id: "stage-07-closeout",
     chapterIndex: 6,
-    tStart: 0.765,
-    tEnd: 0.885,
-    stageBadge: "STEP 11 • REPAIRS PASSED & CERTIFIED RA BILL",
-    levelLabel: "Floors 6–8 & Facade",
-    tone: "ok",
-    nowHappening: "SEOR signs off NABL repair proof, holds clear, and RA Bill 06 certifies with balanced Tally Prime XML & PDF exports.",
-    plainExplanation: "With defects resolved and Clause 42 deductions applied, the QS certifies the ₹3.42 Cr bill with deterministic statutory math (live bank wires stay pilot-gated).",
-    narratorLine: "Once the SEOR clears repairs and steel deductions settle, R A Bill 06 certifies cleanly with Tally XML export — and the top floors and glass facade rise smoothly.",
-    signalFlow: {
-      caught: "SEOR signs off NABL proof & Clause 42 deduction posts",
-      checked: "Defense Gate clears HTTP 423 & exports Tally XML",
-      updated: "Certified RA Bill ready for accounts disbursement",
-    },
-    primaryDevice: "WATCH",
-    activeRoleLabel: "Owner Watch • 1-Tap Pay",
-    defaultRole: "OWNER",
-    phoneAction: {
-      kind: "DISPATCH_DRONE",
-      idleLabel: "Send Drone Scan in 3D",
-      activeLabel: "Drone Scanning Glass...",
-      bannerOn: "Phone Command → Drone inspecting new glass facade in 3D!",
-      bannerOff: "Drone returned to normal patrol",
-    },
-    watchAction: {
-      kind: "TOGGLE_CRANE_LOCK",
-      idleLabel: "Stop Crane",
-      activeLabel: "Crane Stopped ✓",
-      bannerOn: "Watch Command → Tower Crane paused safely in 3D!",
-      bannerOff: "Watch Command → Tower Crane resumed top-floor lifts",
-    },
-    phoneScreen: {
-      roleTitle: "Site Engineer",
-      appTitle: "Top Floors Open",
-      statusChip: "ALL CLEAR",
-      tone: "ok",
-      headline: "Floor 5 approved — Floors 6 to 8 & glass rising",
-      visualType: "CHECKLIST",
-      visualCaption: "Zero open defects • Glass facade snapping in",
-      visualMetric: "84% BUILT",
-      rows: [
-        { k: "Open Holds", v: "0 Open", tone: "ok" },
-        { k: "Top Floors", v: "Pouring Live", tone: "ok" },
-      ],
-    },
-    watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "SAFE TO PAY",
-      bigMetric: "0 HOLDS",
-      subMetric: "₹72.8K Adjusted",
-      tone: "ok",
-      ringPct: 100,
-    },
-    desktopScreen: {
-      roleTitle: "Finance & Bank PC",
-      windowTitle: "Verified Bill & Tally Export",
-      routeBadge: "/finance/ra-bills",
-      statusChip: "SAFE TO PAY",
-      tone: "ok",
-      headline: "Every Check Green — Verified Bill Released Cleanly",
-      barLabel: "Safety, Quality & Bill Checks",
-      barPct: 100,
-      barValueText: "5 / 5 Green",
-      rows: [
-        { k: "Quality Holds", v: "₹0 (All Fixed)", tone: "ok" },
-        { k: "Steel Penalty", v: "₹72,800 Applied", tone: "ok" },
-        { k: "Downloads", v: "PDF • Excel • Tally", tone: "ok" },
-      ],
-      cta: "Open Bills",
-      href: "/finance/ra-bills",
-    },
-  },
-  {
-    id: "beat-11-handover",
-    chapterIndex: 6,
-    tStart: 0.885,
+    tStart: 0.86,
     tEnd: 1.0,
-    stageBadge: "STEP 12 • COMPLETED BUILDING & HANDOVER",
-    levelLabel: "100% Complete",
+    stageBadge: "Stage 7 • Certify & BSA-63 Pack",
+    levelLabel: "G+8 Handover Complete",
     tone: "ok",
-    nowHappening: "Closeout seals the full SHA-256 ledger chain, certified RA Bills, and BSA Section 63 evidence pack (.zip) for handover.",
-    plainExplanation: "The Owner and Lender receive a verifiable closeout archive (PDF, XLSX, Tally XML, SHA-256 chain) plus any uploaded as-built drawings or BIM models.",
-    narratorLine: "Finally, closeout seals the full SHA-256 ledger chain, certified R A Bills, and Section 63 evidence pack for handover to the owner and lender.",
-    signalFlow: {
-      caught: "Final closeout records & optional as-built files sealed",
-      checked: "BSA-63 engine bundles PDF, XLSX, Tally XML & hash chain",
-      updated: "Owner & Lender verify archive at /closeout/verify-dossier",
-    },
     primaryDevice: "DESKTOP",
-    activeRoleLabel: "Owner PC • Handover Complete",
-    defaultRole: "OWNER",
+    narratorLine:
+      "Once SEOR verifies the Level 5 repairs with NABL proof, the HTTP 423 freeze lifts. The QS certifies RA-BILL-06, exports balanced Tally Prime XML, and seals the entire project ledger into a court-ready BSA Section 63 evidence pack.",
+    ttsLineEn:
+      "Once the structural engineer verifies Level 5 repairs with lab proof, the H T T P 4 2 3 freeze lifts. The quantity surveyor certifies R A Bill 0 6, exports balanced Tally Prime X M L, and seals the entire ledger into a court ready B S A Section 63 evidence pack.",
+    ttsLineHinglish:
+      "Structural engineer ke N A B L repair verification ke baad H T T P 4 2 3 freeze hat jaata hai. Q S R A Bill 0 6 certify karte hain, balanced Tally Prime X M L export hota hai, aur poora ledger court-ready B S A Section 63 pack mein seal ho jaata hai.",
+    signalFlow: {
+      caught: "SEOR + NABL Proof Verified → HTTP 423 Lifted",
+      checked: "RA-BILL-06 Certified • Balanced Tally Prime XML",
+      updated: "SHA-256 Ledger + BSA Sec. 63 ZIP Handed Over",
+    },
     phoneAction: {
       kind: "DISPATCH_DRONE",
-      idleLabel: "Run Final Scan in 3D",
-      activeLabel: "Final Scan Active...",
-      bannerOn: "Phone Command → Final 3D handover LiDAR scan launched!",
-      bannerOff: "Drone docked on landing pad",
+      idleLabel: "Closeout Sealed",
+      activeLabel: "BSA-63 Sealed ✓",
+      bannerOn: "BSA Section 63 evidence pack sealed",
+      bannerOff: "Archive ready",
     },
     watchAction: {
       kind: "DISPATCH_DRONE",
-      idleLabel: "Final Flyby",
-      activeLabel: "Flying...",
-      bannerOn: "Watch Command → Final aerial inspection flyby launched in 3D!",
-      bannerOff: "Drone docked on landing pad",
+      idleLabel: "RA-06 Certified",
+      activeLabel: "Certified ✓",
+      bannerOn: "RA-BILL-06 certified",
+      bannerOff: "Archive ready",
     },
     phoneScreen: {
-      roleTitle: "Owner Phone",
-      appTitle: "My Living Building",
-      statusChip: "HANDED OVER",
+      roleTitle: "Project Owner",
+      appTitle: "Audit Vault",
+      statusChip: "SEALED ✓",
       tone: "ok",
-      headline: "Tap any wall to see its exact build & test proof",
-      visualType: "TWIN_READY",
-      visualCaption: "8-floor HQ + 3D Wing • Zero open snags",
-      visualMetric: "100% DONE",
+      headline: "RA-BILL-06 Certified & BSA-63 ZIP Ready",
+      visualType: "SITE_CHECK",
+      visualCaption: "Full SHA-256 chain, PDF bill, IS 1200 e-MB & balanced Tally XML.",
+      visualMetric: "0 HOLDS",
       rows: [
-        { k: "Site Gear", v: "Removed", tone: "ok" },
-        { k: "Proof Folder", v: "1-Click ZIP", tone: "ok" },
+        { k: "RA-BILL-06", v: "Certified ✓", tone: "ok" },
+        { k: "Tally XML", v: "Balanced ₹0", tone: "ok" },
+        { k: "BSA-63 ZIP", v: "6 Files Sealed", tone: "ok" },
       ],
     },
     watchScreen: {
-      roleTitle: "Owner Watch",
-      title: "HQ COMPLETE",
-      bigMetric: "100%",
-      subMetric: "0 Snags • Ready",
+      roleTitle: "Owner",
+      title: "Handover",
+      bigMetric: "CERTIFIED",
+      subMetric: "BSA-63 Sealed",
       tone: "ok",
       ringPct: 100,
     },
     desktopScreen: {
-      roleTitle: "Owner & Bank PC",
-      windowTitle: "Final Handover & Legal Proof Vault",
+      roleTitle: "Owner & Lender Audit Vault",
+      windowTitle: "Statutory Closeout & Tally Export",
       routeBadge: "/closeout/audit-vault",
       statusChip: "CLOSEOUT SEALED",
       tone: "ok",
-      headline: "BSA Sec. 63 Closeout Pack & Verified Ledger Chain Delivered",
+      headline: "RA-BILL-06 Certified, Tally Prime XML Balanced & BSA Sec. 63 Pack Sealed",
       barLabel: "End-to-End Verification",
       barPct: 100,
       barValueText: "Archive Sealed",
@@ -1010,31 +644,33 @@ export interface VoiceIngressConfig {
 }
 
 export const VOICE_INGRESS_BY_BEAT: Record<string, VoiceIngressConfig> = {
-  "beat-03-b1-halt": {
+  "stage-02-b1-voice": {
     ingressNumber: 1,
     defaultLang: "hinglish",
     speakerTitle: "Site Engineer • Basement B1",
     samples: {
       en: "Basement B 1 Grid A 1 waterproof seal shifted by 18 millimeters. Hold the concrete pour immediately and schedule re-welding.",
       hi: "बेसमेंट बी 1 ग्रिड ए 1 की वाटरप्रूफ सील 18 मिलीमीटर खिसक गई है। कंक्रीट डालना तुरंत रोकें और री-वेल्डिंग करें।",
-      hinglish: "Basement B 1 Grid A 1 ka waterproof seal 18 millimeter shift ho gaya hai. Concrete pour turant hold karo aur re-weld schedule karo.",
+      hinglish:
+        "Basement B 1 Grid A 1 ka waterproof seal 18 millimeter shift ho gaya hai. Concrete pour turant hold karo aur re-weld schedule karo.",
     },
     afterImpactNarration:
-      "Done! Quadillar understood the Hinglish voice note in seconds, locked Basement B1 in 3D, and stopped a future leak before concrete buried it.",
-    impactSummary: "Basement B1 locked in 3D • Pour Card paused • Future leak stopped",
+      "Quadillar parsed the offline Hinglish note, paused the Basement B1 pour card, and required UPV plus SEOR sign-off before concrete.",
+    impactSummary: "Basement B1 Pour Paused • Re-Weld + UPV 4.42 km/s Required",
   },
-  "beat-09-steel-audit": {
+  "stage-05-steel": {
     ingressNumber: 2,
     defaultLang: "hi",
     speakerTitle: "Gate Supervisor • North Gate",
     samples: {
-      en: "North Gate truck W B 0 6 0 8 is 560 kilograms short on steel rods. Hold gate entry and deduct 72,800 rupees penalty on R A Bill 0 6.",
-      hi: "नॉर्थ गेट ट्रक डब्ल्यू बी 0 6 0 8 में 560 किलो सरिया कम निकला है। एंट्री रोकें और बिल से 72,800 रुपये की कटौती लगाएं।",
-      hinglish: "North Gate truck W B 0 6 0 8 me 560 kilo sariya kam nikla hai. Entry hold karo aur R A Bill 0 6 se 72,800 rupaye penalty kato.",
+      en: "North Gate truck W B 0 6 0 8 is 560 kilograms short on steel rods. Hold gate entry and deduct 72,800 rupees recovery on R A Bill 0 6.",
+      hi: "नॉर्थ गेट ट्रक डब्ल्यू बी 0 6 0 8 में 560 किलो सरिया कम निकला है। एंट्री रोकें और बिल से 72,800 रुपये की कटौती लगाएँ।",
+      hinglish:
+        "North Gate truck W B 0 6 0 8 me 560 kilo sariya kam nikla hai. Entry hold karo aur R A Bill 0 6 se 72,800 rupaye recovery lagao.",
     },
     afterImpactNarration:
-      "North Gate weighbridge alert logged and 72,800 rupees Clause 42 recovery posted cleanly to R A Bill 06.",
-    impactSummary: "North Gate ANPR triggered in 3D • ₹72,800 deducted on Billing PC",
+      "North Gate weighbridge alert logged and 72,800 rupees CPWD Clause 42 recovery posted cleanly to R A Bill 06.",
+    impactSummary: "Weighbridge Flagged • ₹72,800 Clause 42 Posted on RA-06",
   },
 };
 
@@ -1050,43 +686,52 @@ export function getNarratorScriptForBeat(beat: StoryDialogueBeat): string {
   return beat.narratorLine;
 }
 
-
 export const HINGLISH_NARRATOR_LINES: Record<string, string> = {
-  "beat-01-plan":
-    "Khudai shuru hone se pehle hi, Quadillar approved drawings, optional 3D baseline, aur ₹128.4 Cr ka BOQ lock karta hai — taaki unapproved extra items pehle hi flag ho sakein.",
-  "beat-02-excavate":
-    "Excavation 7.2 meters deep pahunch chuki hai aur foundation steel tie ho raha hai. IS 6403 geotech checks aur survey data BOQ se reconcile hote hain (3D drone visual simulated hai).",
-  "beat-03-b1-halt":
-    "Ab dekhiye hamara pehla field voice example. Basement B1 mein site engineer shifted waterproof seal dekhte hain aur Hinglish mein log karte hain — offline queue ho kar reconnect par pour hold lagta hai.",
-  "beat-04-plinths":
-    "Repair photo aur IS 13311 UPV proof par SEOR maker-checker sign-off milte hi hold clear hota hai. 22 ground beams set hoti hain aur Tower Crane upar aati hai.",
-  "beat-05-superstructure":
-    "Main tower floor by floor upar ja raha hai — jahan ASTM C1074 curing-wire telemetry aur SEOR review stripping gate karte hain; right side ka 3DCP wing conceptual R&D visual hai.",
-  "beat-06-wind-lock":
-    "Hawa 16.4 m/s cross karti hai! IS 875 engine crane Permit-to-Work aur HTTP 423 billing writes freeze karta hai aur hindrance log karta hai (watch graphic simulated hai).",
-  "beat-07-l4-climb":
-    "Hawa safe range mein aate hi crane hoisting resume hoti hai, conceptual side wing complete hota hai, aur Floor 5 ka wide overhang deck pour hota hai.",
-  "beat-08-l5-holds":
-    "Yahan Quadillar billing accuracy bachata hai. Site QA photo aur NABL lab tests Floor 5 ke do defects flag karte hain — ₹2.45L HTTP 423 ke saath freeze rehte hain jab tak SEOR aur NABL proof clear na kar dein.",
-  "beat-09-steel-audit":
-    "Ab dekhiye doosra field voice example North Gate par. Steel truck 560 kg kam wazan ke saath aata hai. Supervisor Hindi mein report karte hain aur Clause 42 engine ₹72,800 recovery post karta hai.",
-  "beat-09b-quadmax":
-    "Aur jab bhi aapko bina 40 spreadsheets khole verified status chahiye, Quadmax AI live ledger aur active holds ka grounded summary deta hai.",
-  "beat-10-release":
-    "SEOR ke NABL repair sign-off aur Clause 42 recovery post hone ke baad, QS RA-BILL-06 certify karta hai aur balanced Tally Prime XML export hota hai (live bank wires pilot-gated hain).",
-  "beat-11-handover":
-    "Closeout par poora SHA-256 ledger chain, certified RA Bills, Tally XML, aur BSA Section 63 evidence pack (.zip) owner aur lender verification ke liye seal ho jaata hai.",
+  "stage-01-baseline":
+    "Khudai shuru hone se pehle hi, Quadillar approved drawings, ₹128.4 Cr BOQ, aur IS 6403 soil bearing checks cryptographic baseline mein lock karta hai — taaki unapproved extras Day 1 se ruk sakein.",
+  "stage-02-b1-voice":
+    "Basement B1 mein bina signal ke, site engineer shifted waterstop seal dekhte hain aur Hinglish voice note record karte hain. Offline PWA isey queue karke concrete pour rok deta hai.",
+  "stage-03-curing":
+    "Jaise hi tower floor by floor upar jaata hai, embedded curing wires ASTM C1074 strength aur core temperature stream karti hain — safe strength se pehle shuttering stripping locked rehti hai.",
+  "stage-04-wind":
+    "Tez hawa 16.4 m/s cross karti hai! IS 875 engine crane lifting Permit-to-Work suspend karta hai, CPWD Clause 2/5 hindrance log karta hai, aur safety alert bhejta hai.",
+  "stage-05-steel":
+    "North Gate weighbridge par steel truck WB-0608 mein 560 kg kam wazan nikla (-2.84%). Supervisor Hindi mein report karte hain aur ₹72,800 Clause 42 recovery RA-BILL-06 par post hoti hai.",
+  "stage-06-l5-hold":
+    "Level 5 par Girder C-3 honeycombing aur Core B-2 weak cube test (37.56 MPa) par server HTTP 423 se ₹2.45L freeze karta hai. Owner bhi override nahi kar sakte — sirf SEOR maker-checker sign-off with NABL proof hold clear karta hai.",
+  "stage-07-closeout":
+    "SEOR ke NABL repair sign-off ke baad HTTP 423 freeze hat jaata hai. QS RA-BILL-06 certify karta hai, balanced Tally Prime XML export hota hai, aur court-ready BSA Sec. 63 ZIP closeout pack seal ho jaata hai.",
 };
 
 export const HINGLISH_EXTRA_LINES = {
   "b1-after":
-    "Quadillar ne Hinglish note parse kiya, Basement B1 par hold flag kiya, aur concrete pour se pehle waterstop check ensure kiya.",
+    "Quadillar ne offline Hinglish note parse kiya, Basement B1 pour hold kiya, aur concrete se pehle UPV plus SEOR sign-off mandatory kiya.",
   "gate-after":
     "North Gate weighbridge alert log hua aur Billing PC par ₹72,800 Clause 42 recovery RA-BILL-06 par post ho gayi.",
   "quadmax-q":
-    "Quadmax, abhi RA-BILL-06 kyun ruka hua hai, aur North Gate par steel ka kitna deviation hai?",
+    "Quadmax, abhi RA-BILL-06 kyun freeze hai aur kitna amount protected hai?",
   "quadmax-a":
-    "Project QCT-HQ-01 abhi 68% complete hai aur schedule se 2 din aage hai. ₹3.42 Cr ke RA-BILL-06 par Floor 5 ke do quality holds mein ₹2.45L ruke hain, aur North Gate par 560 kg kam steel ki wajah se Clause 42 ke tahat ₹72,800 ki katouti lagi hai. Aaj kul ₹3,17,800 surakshit hain.",
+    "RA-BILL-06 (₹3.42 Cr gross) HTTP 423 se server-frozen hai: Level 5 par ₹2.45L ke do structural holds aur North Gate par ₹72,800 Clause 42 recovery. Kul ₹3,17,800 protected hain jab tak SEOR aur NABL proof clear na karein.",
+};
+
+export const TTS_EXTRA_LINES_EN = {
+  "b1-after":
+    "Quadillar parsed the offline Hinglish note, paused the Basement B 1 pour card, and required ultrasonic testing plus structural engineer sign off before concrete.",
+  "gate-after":
+    "North Gate weighbridge alert logged and 72,800 rupees Clause 42 recovery posted cleanly to R A Bill 0 6.",
+  "quadmax-q": "Why is R A Bill 0 6 frozen, and what is blocking certification?",
+  "quadmax-a":
+    "R A Bill 0 6 is server frozen under H T T P 4 2 3 by two point four five lakh rupees in Level 5 structural holds, plus 72,800 rupees in Clause 42 steel recovery. Three lakh seventeen thousand eight hundred rupees stay protected until the structural engineer clears lab proof.",
+};
+
+export const TTS_EXTRA_LINES_HINGLISH = {
+  "b1-after":
+    "Quadillar ne offline Hinglish note parse kiya, Basement B 1 pour hold kiya, aur concrete se pehle U P V aur structural engineer sign-off mandatory kiya.",
+  "gate-after":
+    "North Gate weighbridge alert log hua aur Billing P C par 72,800 rupaye Clause 42 recovery R A Bill 0 6 par post ho gayi.",
+  "quadmax-q": "Quadmax, abhi R A Bill 0 6 kyun freeze hai aur kitna amount protected hai?",
+  "quadmax-a":
+    "R A Bill 0 6, H T T P 4 2 3 se server-frozen hai. Level 5 par do point chaar paanch lakh rupaye ke do structural holds hain aur North Gate par 72,800 rupaye Clause 42 recovery. Kul teen lakh satrah hazaar aath sau rupaye protected hain jab tak structural engineer N A B L proof clear na karein.",
 };
 
 export function getNarratorAudioUrl(beatId: string, lang: "en" | "hinglish"): string {
@@ -1094,10 +739,12 @@ export function getNarratorAudioUrl(beatId: string, lang: "en" | "hinglish"): st
 }
 
 export function getNarratorDisplayLine(beat: StoryDialogueBeat, lang: "en" | "hinglish"): string {
-  return lang === "hinglish" && HINGLISH_NARRATOR_LINES[beat.id] ? HINGLISH_NARRATOR_LINES[beat.id] : beat.narratorLine;
+  return lang === "hinglish" && HINGLISH_NARRATOR_LINES[beat.id]
+    ? HINGLISH_NARRATOR_LINES[beat.id]
+    : beat.narratorLine;
 }
 
 export function getIngressAudioUrl(beatId: string, lang: "en" | "hi" | "hinglish"): string {
-  const prefix = beatId === "beat-09-steel-audit" ? "gate" : "b1";
+  const prefix = beatId === "stage-05-steel" ? "gate" : "b1";
   return `/audio/cinema/ingress/${prefix}-${lang}.mp3`;
 }

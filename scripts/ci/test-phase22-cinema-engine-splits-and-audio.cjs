@@ -54,28 +54,26 @@ runCheck("P22.1", "Contiguous Beat Timeline (0.0 -> 1.0): Zero Gaps, Zero Overla
     maxGap = Math.max(maxGap, Math.abs(b.tStart - prev));
     prev = b.tEnd;
   }
-  const pass = beats.length === 12 && maxGap < 1e-6 && Math.abs(prev - 1.0) < 1e-6;
+  const pass = beats.length === 7 && maxGap < 1e-6 && Math.abs(prev - 1.0) < 1e-6;
   return { pass, detail: `beats=${beats.length} | maxGap=${maxGap} | finalEnd=${prev}` };
 });
 
-runCheck("P22.2", "Chapter-to-Beat Boundary Alignment: Ch 5 Ends at Quadmax (0.765) & Ch 6 Focuses Beat 10 (RA-06)", () => {
-  const ch5 = story.SIMPLE_CHAPTER_BUTTONS[5];
-  const ch6 = story.SIMPLE_CHAPTER_BUTTONS[6];
-  const quadBeat = story.CINEMA_STORY_BEATS.find((b) => b.id === "beat-09b-quadmax");
-  const focusBeat = story.getActiveStoryBeat(ch6.tFocus);
-  const pass =
-    Math.abs(ch5.tEnd - quadBeat.tEnd) < 1e-6 &&
-    focusBeat.id === "beat-10-release" &&
-    Math.abs(ch6.tEnd - 1.0) < 1e-6;
-  return { pass, detail: `ch5End=${ch5.tEnd}===quadEnd=${quadBeat.tEnd} | ch6FocusBeat=${focusBeat.id}` };
+runCheck("P22.2", "1:1 Chapter-to-Stage Alignment Across All 7 Construction Governance Stages", () => {
+  const chs = story.SIMPLE_CHAPTER_BUTTONS;
+  const beats = story.CINEMA_STORY_BEATS;
+  const allMatched = chs.length === 7 && chs.every((ch, i) => {
+    const b = beats[i];
+    return Math.abs(ch.tEnd - b.tEnd) < 1e-6 && story.getActiveStoryBeat(ch.tFocus).id === b.id;
+  });
+  return { pass: allMatched, detail: `alignedChapters=${chs.length}/7 | exact1to1=${allMatched}` };
 });
 
-runCheck("P22.3", "Boundary Lookup Safety: getActiveStoryBeat Clamps t=-0.1, t=0, t=0.5, t=1.0, t=1.2 Safely", () => {
+runCheck("P22.3", "Boundary Lookup Safety: getActiveStoryBeat Clamps t=-0.1, t=0, t=1.0, t=1.2 Safely", () => {
   const a = story.getActiveStoryBeat(-0.1).id;
   const b = story.getActiveStoryBeat(0).id;
   const c = story.getActiveStoryBeat(1.0).id;
   const d = story.getActiveStoryBeat(1.2).id;
-  const pass = a === "beat-01-plan" && b === "beat-01-plan" && c === "beat-11-handover" && d === "beat-11-handover";
+  const pass = a === "stage-01-baseline" && b === "stage-01-baseline" && c === "stage-07-closeout" && d === "stage-07-closeout";
   return { pass, detail: `start=${a}/${b} | end=${c}/${d}` };
 });
 
@@ -106,15 +104,13 @@ runCheck("P22.7", "Zero Dark-Mode White Flash: Theme State Defaults to Dark Befo
   return { pass, detail: `darkSafeInitialTheme=${pass}` };
 });
 
-runCheck("P22.8", "CinemaAudioDirector Chrome 15s Keep-Alive, voiceschanged Cache & 950ms Startup Guard", () => {
+runCheck("P22.8", "CinemaAudioDirector Uses Pure Studio MP3 Audio Clock (Zero speechSynthesis / Keep-Alive Chopping)", () => {
   const pass =
-    cad.includes("keepAliveTimer") &&
-    cad.includes("startGuardTimer") &&
-    cad.includes('addEventListener?.("voiceschanged"') &&
-    cad.includes("pickVoice(") &&
-    cad.includes("synth.pause();") &&
-    cad.includes("synth.resume();");
-  return { pass, detail: `audioDirectorHardened=${pass}` };
+    !cad.includes("speechSynthesis") &&
+    !cad.includes("keepAliveTimer") &&
+    cad.includes("audio.currentTime / dur") &&
+    cad.includes("preservesPitch");
+  return { pass, detail: `pureStudioAudioClock=${pass}` };
 });
 
 runCheck("P22.9", "Punctuation-Weighted Caption Timing & Honest Beat 6/8 Live Toasts", () => {

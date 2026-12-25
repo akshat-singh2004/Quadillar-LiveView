@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.3.0";
+export const PLATFORM_VERSION = "9.4.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 38,
-  phaseChecksCount: 243,
+  ciGateCount: 39,
+  phaseChecksCount: 253,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v94_studio_neural_audio_and_7stage_flow",
+    label: "Studio Neural MP3 Voiceover Regeneration & True 7-Stage Governance Project Flow",
+    status: "LIVE",
+    detail:
+      "Eliminated robotic browser speechSynthesis and 9-second audio chopping by generating 28 fresh Microsoft Neural Studio MP3 clips (Andrew/Ava/Prabhat/Madhur) directly from a clean, chronological 7-stage construction governance script with zero stale SAFE TO PAY or drone-scan strings (39 CI gates / 253 checks).",
+  },
   {
     id: "v93_cinema_webgl_studio_lighting_and_poster_polish",
     label: "3D WebGL Architectural Studio Lighting, Honest Viewport Pins & Keynote Poster Entrance",
@@ -278,8 +285,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.3.0",
+    version: "v9.4.0",
     tag: "CURRENT • LIVE",
+    title: "Studio Rebuild (Piece 1): Neural MP3 Audio & True 7-Stage Project Flow (39 Gates / 253 Checks)",
+    items: [
+      "Replaced robotic/chopping browser speechSynthesis with 28 freshly rendered Microsoft Neural Studio MP3 clips (en-US-AndrewMultilingualNeural, AvaMultilingualNeural, en-IN-PrabhatNeural, hi-IN-MadhurNeural) synchronized to exact audio.currentTime.",
+      "Refactored the walkthrough into the true 7-stage chronological construction governance flow (Baseline & IS 6403 -> Offline Hinglish Hold -> ASTM C1074 Curing -> IS 875 Wind -> Clause 42 Steel Gate -> L5 HTTP 423 + Quadmax + SEOR -> Certified RA-06, Tally XML & BSA-63 Handover) and purged all stale SAFE TO PAY / Drone Scan strings (39/39 CI gates, 253 checks).",
+    ],
+  },
+  {
+    version: "v9.3.0",
+    tag: "STABLE • LIVE",
     title: "3D Cinema Overhaul (Piece 3): WebGL Studio Lighting, Honest 3D Pins & Keynote Poster (38 Gates / 243 Checks)",
     items: [
       "Upgraded qctHqCinemaEngine with adaptive 2048px desktop / 1024px mobile shadows, deep obsidian studio backdrop (#0c0e13), warm architectural key lighting, specular hairline 3D callout pills, and honest simulated-visual labels.",

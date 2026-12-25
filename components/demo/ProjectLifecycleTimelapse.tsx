@@ -336,7 +336,7 @@ export function ProjectLifecycleTimelapse({
       onStageChange?.(beat.chapterIndex, null);
     } else if (beatChanged) {
       lastBeatIdRef.current = beat.id;
-      if (beat.id === "beat-04-plinths") {
+      if (beat.id === "stage-03-curing") {
         setB1VoiceHold(null);
         setDefectCleared(null);
         setIngressLiveText("");
@@ -349,7 +349,7 @@ export function ProjectLifecycleTimelapse({
           droneBoostNonce,
           pulseTarget: null,
         });
-      } else if (beat.id === "beat-07-l4-climb") {
+      } else if (beat.id === "stage-05-steel") {
         setCraneLocked(null);
         engineRef.current?.setSiteOverrides({
           craneLocked: null,
@@ -420,10 +420,10 @@ export function ProjectLifecycleTimelapse({
     async (spokenText: string, lang: SpokenLang, beatId: string) => {
       audioRef.current?.playCue("ingress_done");
       let extracted = {
-        location: beatId === "beat-09-steel-audit" ? "North Gate Weighbridge (WB-0608)" : "Basement B1 • Grid A-1",
-        issue: beatId === "beat-09-steel-audit" ? "-560 kg (-2.84%) Steel Shortage" : "18mm Waterproof Seal Shift",
+        location: beatId === "stage-05-steel" ? "North Gate Weighbridge (WB-0608)" : "Basement B1 • Grid A-1",
+        issue: beatId === "stage-05-steel" ? "-560 kg (-2.84%) Steel Shortage" : "18mm Waterproof Seal Shift",
         impact:
-          beatId === "beat-09-steel-audit"
+          beatId === "stage-05-steel"
             ? "₹72,800 Auto-Deducted & Entry Held in 3D"
             : "Basement B1 Pour Locked in 3D • Leak Prevented",
       };
@@ -455,7 +455,7 @@ export function ProjectLifecycleTimelapse({
       setParsedIngressSummary(extracted);
       setCompletedIngressBeats((prev) => (prev.includes(beatId) ? prev : [...prev, beatId]));
 
-      if (beatId === "beat-09-steel-audit") {
+      if (beatId === "stage-05-steel") {
         setGateFlagged(true);
         engineRef.current?.setSiteOverrides({
           craneLocked: null,
@@ -498,7 +498,7 @@ export function ProjectLifecycleTimelapse({
 
       const ingressSpec = VOICE_INGRESS_BY_BEAT[targetBeat.id];
       const hasQuadmax = Boolean(targetBeat.quadmaxSpotlight);
-      const isWindOrL5 = targetBeat.id === "beat-06-wind-lock" || targetBeat.id === "beat-08-l5-holds";
+      const isWindOrL5 = targetBeat.id === "stage-04-wind" || targetBeat.id === "stage-06-l5-hold";
       const introPhaseEnd = ingressSpec ? 0.42 : hasQuadmax ? 0.2 : isWindOrL5 ? 0.82 : 0.96;
 
       const ok1 = await playStudioStep(token, {
@@ -538,7 +538,7 @@ export function ProjectLifecycleTimelapse({
         if (token !== sequenceTokenRef.current) return;
 
         if (!(await waitMs(token, 300))) return;
-        const afterKey = targetBeat.id === "beat-09-steel-audit" ? "gate-after" : "b1-after";
+        const afterKey = targetBeat.id === "stage-05-steel" ? "gate-after" : "b1-after";
         const afterText =
           activeLang === "hinglish"
             ? HINGLISH_EXTRA_LINES[afterKey]
@@ -559,7 +559,7 @@ export function ProjectLifecycleTimelapse({
         return;
       }
 
-      if (targetBeat.id === "beat-06-wind-lock") {
+      if (targetBeat.id === "stage-04-wind") {
         setAutoTapTarget("WATCH");
         if (!(await waitMs(token, 350))) return;
         setCraneLocked(true);
@@ -581,9 +581,56 @@ export function ProjectLifecycleTimelapse({
         return;
       }
 
-      if (targetBeat.id === "beat-08-l5-holds") {
+      if (targetBeat.id === "stage-06-l5-hold" && targetBeat.quadmaxSpotlight) {
+        const qm = targetBeat.quadmaxSpotlight;
+        const qText = activeLang === "hinglish" ? HINGLISH_EXTRA_LINES["quadmax-q"] : qm.ownerQuestion;
+        const aText = activeLang === "hinglish" ? HINGLISH_EXTRA_LINES["quadmax-a"] : qm.quadmaxReply;
+        setAutoTapTarget("QUADMAX");
+        audioRef.current?.playCue("quadmax");
+        setQuadmaxState({ phase: "ASKING", questionText: "", answerText: "" });
+        const okQ = await playStudioStep(token, {
+          audioUrl: `/audio/cinema/${activeLang}/quadmax-q.mp3`,
+          displayText: qText,
+          language: activeLang,
+          source: "QUADMAX_Q",
+          phaseStart: 0.45,
+          phaseEnd: 0.6,
+          onWord: (ev) =>
+            setQuadmaxState((prev) => ({
+              ...prev,
+              phase: "ASKING",
+              questionText: ev.words.slice(0, ev.activeWordIndex + 1).join(" "),
+            })),
+        });
+        if (!okQ) return;
+        if (!(await waitMs(token, 240))) return;
+        engineRef.current?.setSiteOverrides({
+          craneLocked: null,
+          defectCleared: false,
+          gateFlagged: true,
+          b1VoiceHold: null,
+          droneBoostNonce,
+          pulseTarget: "L5",
+        });
+        setQuadmaxState((prev) => ({ ...prev, phase: "ANSWERING", answerText: "" }));
+        const okA = await playStudioStep(token, {
+          audioUrl: `/audio/cinema/${activeLang}/quadmax-a.mp3`,
+          displayText: aText,
+          language: activeLang,
+          source: "QUADMAX_A",
+          phaseStart: 0.6,
+          phaseEnd: 0.9,
+          onWord: (ev) =>
+            setQuadmaxState((prev) => ({
+              ...prev,
+              phase: "ANSWERING",
+              answerText: ev.words.slice(0, ev.activeWordIndex + 1).join(" "),
+            })),
+        });
+        if (!okA) return;
+        setQuadmaxState((prev) => ({ ...prev, phase: "DONE" }));
         setAutoTapTarget("PHONE");
-        if (!(await waitMs(token, 380))) return;
+        if (!(await waitMs(token, 320))) return;
         setDefectCleared(true);
         audioRef.current?.playCue("ingress_done");
         engineRef.current?.setSiteOverrides({
@@ -596,7 +643,7 @@ export function ProjectLifecycleTimelapse({
         });
         showToast("SEOR + NABL Sign-Off → Floor 5 hold cleared & RA-06 unlocked");
         beatPhaseProgressRef.current = 1;
-        if (!(await waitMs(token, 1150))) return;
+        if (!(await waitMs(token, 950))) return;
         setAutoTapTarget(null);
         beatCompletedIdRef.current = lastStartedBeatRef.current;
         beatBusyRef.current = false;
@@ -1377,13 +1424,13 @@ export function ProjectLifecycleTimelapse({
           </span>
           {(
             [
-              { label: "Hinglish PWA / Voice (Day-1)", on: progress >= 0.02, hot: beat.id === "beat-03-b1-halt" || beat.id === "beat-09-steel-audit" },
-              { label: "Weighbridge & Clause 42 (Day-1)", on: progress >= 0.08 && progress < 0.93, hot: beat.id === "beat-09-steel-audit" || beat.id === "beat-09b-quadmax" },
-              { label: "IS 6403 Geotech Check (Live)", on: progress >= 0.04 && progress < 0.32, hot: beat.id === "beat-02-excavate" },
-              { label: "ASTM C1074 Curing Wire (Live)", on: progress >= 0.14 && progress < 0.87, hot: beat.id === "beat-05-superstructure" || beat.id === "beat-07-l4-climb" },
-              { label: "IS 875 Crane Anemometer (Live)", on: progress >= 0.225 && progress < 0.855, hot: beat.id === "beat-06-wind-lock" },
-              { label: "IS 13311 NDT / NABL Proof (Live)", on: progress >= 0.18 && progress < 0.90, hot: beat.id === "beat-04-plinths" || beat.id === "beat-08-l5-holds" },
-              { label: "3D Drone & 3DCP Visuals (Simulated)", on: progress >= 0.02, hot: beat.id === "beat-01-plan" || beat.id === "beat-11-handover" },
+              { label: "Hinglish PWA / Voice (Day-1)", on: progress >= 0.02, hot: beat.id === "stage-02-b1-voice" || beat.id === "stage-05-steel" },
+              { label: "Weighbridge & Clause 42 (Day-1)", on: progress >= 0.08 && progress < 0.93, hot: beat.id === "stage-05-steel" },
+              { label: "IS 6403 Geotech Check (Live)", on: progress >= 0.04 && progress < 0.32, hot: beat.id === "stage-01-baseline" },
+              { label: "ASTM C1074 Curing Wire (Live)", on: progress >= 0.14 && progress < 0.87, hot: beat.id === "stage-03-curing" },
+              { label: "IS 875 Crane Anemometer (Live)", on: progress >= 0.225 && progress < 0.855, hot: beat.id === "stage-04-wind" },
+              { label: "IS 13311 NDT / NABL Proof (Live)", on: progress >= 0.18 && progress < 0.90, hot: beat.id === "stage-02-b1-voice" || beat.id === "stage-06-l5-hold" },
+              { label: "3D Drone & 3DCP Visuals (Simulated)", on: progress >= 0.02, hot: beat.id === "stage-07-closeout" },
             ] as const
           ).map((s) => (
             <span

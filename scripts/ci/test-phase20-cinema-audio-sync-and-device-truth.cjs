@@ -48,20 +48,18 @@ const td = read("lib/demo/cinemaTimelineData.ts");
 const plt = read("components/demo/ProjectLifecycleTimelapse.tsx");
 const sds = read("components/demo/StakeholderDeviceStage.tsx");
 
-runCheck("P20.1", "CinemaAudioDirector Synthesizes Narrator Beats Verbatim via speechSynthesis (Zero Stale MP3 Drift)", () => {
+runCheck("P20.1", "CinemaAudioDirector Uses Pure Studio Neural MP3s (Zero Robotic speechSynthesis Chopping)", () => {
   const pass =
-    cad.includes('if (opts.source === "NARRATOR" && !opts.preferStudioMp3)') &&
-    cad.includes("window.speechSynthesis") &&
-    cad.includes("SpeechSynthesisUtterance") &&
-    cad.includes("window.speechSynthesis.cancel()");
-  return { pass, detail: `verbatimNarratorSync=${pass}` };
+    !cad.includes("window.speechSynthesis") &&
+    cad.includes("const audio = new Audio(opts.audioUrl);") &&
+    cad.includes("audio.currentTime / dur");
+  return { pass, detail: `pureStudioMp3Engine=${pass}` };
 });
 
-runCheck("P20.2", "CinemaAudioDirector Preserves Studio MP3 Pipeline for Verified Field Voice Ingress & Quadmax Q&A", () => {
-  const pass =
-    cad.includes("const audio = new Audio(opts.audioUrl);") &&
-    cad.includes("preferStudioMp3?: boolean;");
-  return { pass, detail: `studioMp3PreservedForIngress=${pass}` };
+runCheck("P20.2", "Fresh Studio Neural MP3 Manifest Present on Disk Matching 7-Stage Script", () => {
+  const mf = JSON.parse(read("public/audio/cinema/manifest.json"));
+  const pass = mf.clipCount >= 26 && mf.narratorVoice === "en-US-AndrewMultilingualNeural";
+  return { pass, detail: `clips=${mf.clipCount} | voice=${mf.narratorVoice}` };
 });
 
 runCheck("P20.3", "Hinglish Narrator & Extra Lines Purged of Stale Drone/Watch-Pay/Instant Overclaims", () => {
@@ -70,8 +68,8 @@ runCheck("P20.3", "Hinglish Narrator & Extra Lines Purged of Stale Drone/Watch-P
     !beats.includes("Bilkul instant") &&
     !beats.includes("zero material leakage") &&
     !beats.includes("hold apne aap green ho jaata hai") &&
-    beats.includes("SEOR maker-checker sign-off milte hi hold clear hota hai") &&
-    beats.includes("live bank wires pilot-gated hain");
+    beats.includes("SEOR maker-checker sign-off with NABL proof hold clear karta hai") &&
+    beats.includes("BSA Sec. 63 ZIP closeout pack");
   return { pass, detail: `hinglishTruthAligned=${pass}` };
 });
 

@@ -102,7 +102,7 @@ runCheck("P24.7", "Full 3-Piece Cinema Suite Integrity (Splits + Autonomous Hard
   const cad = read("lib/demo/cinemaAudioDirector.ts");
   const pass =
     !sds.includes("<button") &&
-    cad.includes("keepAliveTimer") &&
+    cad.includes("audio.currentTime / dur") &&
     eng.includes("const shadowRes = width >= 768 ? 2048 : 1024;");
   return { pass, detail: `allThreeCinemaPiecesAligned=${pass}` };
 });

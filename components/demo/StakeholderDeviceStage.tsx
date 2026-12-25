@@ -146,15 +146,15 @@ export function StakeholderDeviceStage({
 
   const userClearedHoldHere =
     siteEffects.defectCleared === true &&
-    (beat.id === "beat-08-l5-holds" || beat.id === "beat-03-b1-halt");
+    (beat.id === "stage-06-l5-hold" || beat.id === "stage-02-b1-voice");
   const userLockedCraneHere = siteEffects.craneLocked === true;
   const userResumedCraneHere =
-    siteEffects.craneLocked === false && beat.id === "beat-06-wind-lock";
+    siteEffects.craneLocked === false && beat.id === "stage-04-wind";
 
   const voiceB1LockedHere =
-    beat.id === "beat-03-b1-halt" && (siteEffects.b1VoiceHold === true || ingressCompletedHere);
+    beat.id === "stage-02-b1-voice" && (siteEffects.b1VoiceHold === true || ingressCompletedHere);
   const voiceGateLockedHere =
-    beat.id === "beat-09-steel-audit" && (siteEffects.gateFlagged === true || ingressCompletedHere);
+    beat.id === "stage-05-steel" && (siteEffects.gateFlagged === true || ingressCompletedHere);
 
   const effectiveDesktopTone: "info" | "warn" | "hold" | "ok" = userClearedHoldHere
     ? "ok"
