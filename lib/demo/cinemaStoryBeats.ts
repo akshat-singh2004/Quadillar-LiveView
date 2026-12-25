@@ -979,16 +979,16 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
       roleTitle: "Owner & Bank PC",
       windowTitle: "Final Handover & Legal Proof Vault",
       routeBadge: "/closeout/audit-vault",
-      statusChip: "100% COMPLETE",
+      statusChip: "CLOSEOUT SEALED",
       tone: "ok",
-      headline: "Complete 18-Month Audit Folder & Living 3D Twin Delivered",
+      headline: "BSA Sec. 63 Closeout Pack & Verified Ledger Chain Delivered",
       barLabel: "End-to-End Verification",
       barPct: 100,
-      barValueText: "100% Complete",
+      barValueText: "Archive Sealed",
       rows: [
-        { k: "Final Bill", v: "₹128.4 Cr Exact", tone: "ok" },
-        { k: "Audit ZIP", v: "Ready (<500ms)", tone: "ok" },
-        { k: "Open Snags", v: "Zero", tone: "ok" },
+        { k: "Final BOQ", v: "₹128.4 Cr Baseline", tone: "ok" },
+        { k: "Audit ZIP", v: "BSA-63 ZIP Ready", tone: "ok" },
+        { k: "Open Holds", v: "0 Active Liens", tone: "ok" },
       ],
       cta: "Open Vault",
       href: "/closeout/audit-vault",
@@ -1033,7 +1033,7 @@ export const VOICE_INGRESS_BY_BEAT: Record<string, VoiceIngressConfig> = {
       hinglish: "North Gate truck W B 0 6 0 8 me 560 kilo sariya kam nikla hai. Entry hold karo aur R A Bill 0 6 se 72,800 rupaye penalty kato.",
     },
     afterImpactNarration:
-      "Just like that, the North Gate alarm fired in 3D and 72,800 rupees were cut straight from the bill — zero material leakage.",
+      "North Gate weighbridge alert logged and 72,800 rupees Clause 42 recovery posted cleanly to R A Bill 06.",
     impactSummary: "North Gate ANPR triggered in 3D • ₹72,800 deducted on Billing PC",
   },
 };
@@ -1053,36 +1053,36 @@ export function getNarratorScriptForBeat(beat: StoryDialogueBeat): string {
 
 export const HINGLISH_NARRATOR_LINES: Record<string, string> = {
   "beat-01-plan":
-    "Khudai shuru hone se pehle hi, Quadillar aapka 3D plan, approved drawings, aur ₹128.4 Cr ka budget lock kar deta hai — taaki baad mein koi extra bill na aa sake.",
+    "Khudai shuru hone se pehle hi, Quadillar approved drawings, optional 3D baseline, aur ₹128.4 Cr ka BOQ lock karta hai — taaki unapproved extra items pehle hi flag ho sakein.",
   "beat-02-excavate":
-    "Excavation 7.2 meters deep pahunch chuki hai aur foundation steel tie ho raha hai. Edge sensors aur drone exact mitti measure karte hain, early overbilling detection ke saath.",
+    "Excavation 7.2 meters deep pahunch chuki hai aur foundation steel tie ho raha hai. IS 6403 geotech checks aur survey data BOQ se reconcile hote hain (3D drone visual simulated hai).",
   "beat-03-b1-halt":
-    "Ab dekhiye hamara pehla live voice example. Basement B1 mein site engineer ko ek shifted waterproof seal dikhti hai. Dekhiye, phone mic tap karke woh Hinglish mein bolte hain — aur site par pour turant ruk jaata hai.",
+    "Ab dekhiye hamara pehla field voice example. Basement B1 mein site engineer shifted waterproof seal dekhte hain aur Hinglish mein log karte hain — offline queue ho kar reconnect par pour hold lagta hai.",
   "beat-04-plinths":
-    "Repair ultrasound test pass hote hi hold apne aap green ho jaata hai. 22 ground beams ek-ek karke set hoti hain, aur Tower Crane upar aati hai.",
+    "Repair photo aur IS 13311 UPV proof par SEOR maker-checker sign-off milte hi hold clear hota hai. 22 ground beams set hoti hain aur Tower Crane upar aati hai.",
   "beat-05-superstructure":
-    "Ab main tower floor by floor upar ja raha hai — steel rebar, moulds, aur concrete pour ke saath. Aur right side mein dekhiye, hamara 3D printer nozzle ek poora hollow concrete room wall by wall print kar raha hai, darwaaze aur khidkiyon ke saath.",
+    "Main tower floor by floor upar ja raha hai — jahan ASTM C1074 curing-wire telemetry aur SEOR review stripping gate karte hain; right side ka 3DCP wing conceptual R&D visual hai.",
   "beat-06-wind-lock":
-    "Achanak tez hawa 16.4 m/s par pahunch gayi! Crane ka top sensor lifting turant lock kar deta hai aur Owner ki Watch par alert bhejta hai. Dekhiye, Watch tap karte hi 3D site par crane control ho jaati hai.",
+    "Hawa 16.4 m/s cross karti hai! IS 875 engine crane Permit-to-Work aur HTTP 423 billing writes freeze karta hai aur hindrance log karta hai (watch graphic simulated hai).",
   "beat-07-l4-climb":
-    "Hawa safe hote hi crane phir se chaalu ho jaati hai, 3D-printed room ki chhat lag jaati hai, aur Floor 5 ka wide overhang deck pour hota hai.",
+    "Hawa safe range mein aate hi crane hoisting resume hoti hai, conceptual side wing complete hota hai, aur Floor 5 ka wide overhang deck pour hota hai.",
   "beat-08-l5-holds":
-    "Yahan Quadillar aapka paisa bachata hai. Drone Floor 5 beam mein hollow concrete pakadta hai aur lab test weak core wall flag karta hai — turant ₹2.45L freeze ho jaate hain. Ab dekhiye, Quality Engineer phone par Approve Fix tap karte hain, Floor 5 green hota hai, aur Office PC par payment unlock ho jaati hai.",
+    "Yahan Quadillar billing accuracy bachata hai. Site QA photo aur NABL lab tests Floor 5 ke do defects flag karte hain — ₹2.45L HTTP 423 ke saath freeze rehte hain jab tak SEOR aur NABL proof clear na kar dein.",
   "beat-09-steel-audit":
-    "Ab dekhiye doosra live voice example, North Gate par. Ek steel truck 560 kg kam wazan ke saath aaya hai. Dekhiye, supervisor mic tap karke Hindi mein report karte hain — 3D gate alarm bajta hai aur ₹72,800 apne aap kat jaate hain.",
+    "Ab dekhiye doosra field voice example North Gate par. Steel truck 560 kg kam wazan ke saath aata hai. Supervisor Hindi mein report karte hain aur Clause 42 engine ₹72,800 recovery post karta hai.",
   "beat-09b-quadmax":
-    "Aur jab bhi aapko bina spreadsheets khole project ka exact status chahiye, bas aawaaz se Quadmax AI ko bulaiye.",
+    "Aur jab bhi aapko bina 40 spreadsheets khole verified status chahiye, Quadmax AI live ledger aur active holds ka grounded summary deta hai.",
   "beat-10-release":
-    "Repairs pass hote hi aur penalty adjust hote hi, Owner apni Watch se ek tap mein RA-BILL-06 release karte hain — aur upar ke floors aur glass facade taiyaar ho jaate hain.",
+    "SEOR ke NABL repair sign-off aur Clause 42 recovery post hone ke baad, QS RA-BILL-06 certify karta hai aur balanced Tally Prime XML export hota hai (live bank wires pilot-gated hain).",
   "beat-11-handover":
-    "Aakhir mein crane aur temporary sensors hat jaate hain, drone final As-Built scan poora karta hai, aur taiyaar headquarters aapko 18 mahine ke complete proof vault aur living 3D twin ke saath handover hota hai.",
+    "Closeout par poora SHA-256 ledger chain, certified RA Bills, Tally XML, aur BSA Section 63 evidence pack (.zip) owner aur lender verification ke liye seal ho jaata hai.",
 };
 
 export const HINGLISH_EXTRA_LINES = {
   "b1-after":
-    "Dekha aapne? Quadillar ne Hinglish voice note seconds mein samajh liya, 3D mein Basement B1 lock kar diya, aur future leakage pehle hi rok di.",
+    "Quadillar ne Hinglish note parse kiya, Basement B1 par hold flag kiya, aur concrete pour se pehle waterstop check ensure kiya.",
   "gate-after":
-    "Bilkul instant — 3D North Gate alarm chala aur Billing PC par ₹72,800 ki penalty apne aap lag gayi, zero material leakage.",
+    "North Gate weighbridge alert log hua aur Billing PC par ₹72,800 Clause 42 recovery RA-BILL-06 par post ho gayi.",
   "quadmax-q":
     "Quadmax, abhi RA-BILL-06 kyun ruka hua hai, aur North Gate par steel ka kitna deviation hai?",
   "quadmax-a":

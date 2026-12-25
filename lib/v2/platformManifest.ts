@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.8.0";
+export const PLATFORM_VERSION = "8.9.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 33,
-  phaseChecksCount: 193,
+  ciGateCount: 34,
+  phaseChecksCount: 203,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v89_cinema_audio_sync_and_device_stage_truth",
+    label: "3D Walkthrough Verbatim Audio Sync, Hinglish Script Parity & Device-Frame Truth",
+    status: "LIVE",
+    detail:
+      "Routed 3D simulation narrator beats through verbatim speech synthesis to eliminate stale MP3 drift, aligned Hinglish scripts and timeline cards to SEOR+NABL / HTTP 423 reality, and upgraded player/device chrome with HIG touch targets and honest Live-vs-Simulated telemetry labels (34 CI gates / 203 checks).",
+  },
   {
     id: "v88_sandbox_inner_route_ground_truth",
     label: "QCT-HQ-01 Sandbox Ground-Truth & Inner Spatial Route Honesty Alignment",
@@ -243,8 +250,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.8.0",
+    version: "v8.9.0",
     tag: "CURRENT • LIVE",
+    title: "3D Walkthrough Verbatim Audio Sync, Hinglish Parity & Multi-Device Truth (34 Gates / 203 Checks)",
+    items: [
+      "Upgraded CinemaAudioDirector to synthesize updated narrator beats verbatim via browser speechSynthesis (en-IN/hi-IN) with 60fps RAF caption sync—eliminating stale pre-recorded MP3 drift while preserving studio MP3s for verified Field Voice Ingress & Quadmax Q&A.",
+      "Aligned all Hinglish narration lines, cinemaTimelineData stakeholder views, ProjectLifecycleTimelapse header/telemetry strip, and StakeholderDeviceStage badges (CERTIFIED / SIMULATED 3D) with Apple HIG touch targets and 34/34 CI gates (203 checks).",
+    ],
+  },
+  {
+    version: "v8.8.0",
+    tag: "STABLE • LIVE",
     title: "QCT-HQ-01 Sandbox Ground-Truth & Inner Spatial Route Honesty (33 Gates / 193 Checks)",
     items: [
       "Aligned QCT-HQ-01 sandbox reference metadata and /workspace milestone rules to IS 6403 Geotech, ASTM C1074 Maturity, IS 875 Wind, BCF 3.0, and HTTP 423 SEOR+NABL write-freeze controls.",

@@ -41,6 +41,11 @@ export class CinemaAudioDirector {
       this.activeAudio.muted = muted;
       this.activeAudio.volume = muted ? 0 : this.volume;
     }
+    if (muted && typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
   }
 
   setPlaybackRate(rate: number) {
@@ -126,6 +131,11 @@ export class CinemaAudioDirector {
       cancelAnimationFrame(this.rafId);
       this.rafId = 0;
     }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {}
+    }
     if (this.activeAudio) {
       try {
         this.activeAudio.pause();
@@ -149,6 +159,7 @@ export class CinemaAudioDirector {
     language: SpokenLang;
     source: SpeechProgressEvent["source"];
     rate?: number;
+    preferStudioMp3?: boolean;
     onClock?: (progress01: number) => void;
     onProgress: (ev: SpeechProgressEvent) => void;
     onDone?: () => void;
@@ -220,6 +231,87 @@ export class CinemaAudioDirector {
     if (typeof window === "undefined" || this.muted || this.volume <= 0.02) {
       runTimedCaptions();
       return;
+    }
+
+    // Verbatim speech synthesis for NARRATOR beats prevents stale pre-recorded MP3s
+    // from contradicting updated engineering-truth captions.
+    if (opts.source === "NARRATOR" && !opts.preferStudioMp3) {
+      const synth = "speechSynthesis" in window ? window.speechSynthesis : null;
+      const UtterCtor =
+        typeof SpeechSynthesisUtterance !== "undefined" ? SpeechSynthesisUtterance : null;
+      if (!synth || !UtterCtor) {
+        runTimedCaptions();
+        return;
+      }
+
+      try {
+        synth.cancel();
+        const utter = new UtterCtor(cleanDisplay);
+        const targetLang = opts.language === "en" ? "en-IN" : "hi-IN";
+        utter.lang = targetLang;
+        utter.rate = Math.max(0.75, Math.min(1.5, rate * 0.96));
+        utter.volume = this.volume;
+
+        const voices = synth.getVoices?.() || [];
+        const preferred =
+          voices.find((v) => v.lang.toLowerCase() === targetLang.toLowerCase()) ||
+          voices.find((v) => v.lang.toLowerCase().startsWith(opts.language === "en" ? "en-in" : "hi")) ||
+          voices.find((v) => v.lang.toLowerCase().startsWith("en"));
+        if (preferred) utter.voice = preferred;
+
+        const estDurationMs = Math.max(2600, Math.round((words.length * 340) / rate));
+        const t0 = performance.now();
+        let boundaryP = 0;
+        let finished = false;
+        this.speaking = true;
+
+        const finishSynthOnce = () => {
+          if (finished || gen !== this.generation) return;
+          finished = true;
+          this.speaking = false;
+          if (this.rafId) {
+            cancelAnimationFrame(this.rafId);
+            this.rafId = 0;
+          }
+          emitIfChanged(1, false, true);
+          opts.onDone?.();
+        };
+
+        utter.onboundary = (ev) => {
+          if (finished || gen !== this.generation) return;
+          if (typeof ev.charIndex === "number" && cleanDisplay.length > 0) {
+            boundaryP = Math.max(boundaryP, Math.min(0.98, ev.charIndex / cleanDisplay.length));
+          }
+        };
+
+        utter.onend = finishSynthOnce;
+        utter.onerror = () => {
+          if (finished || gen !== this.generation) return;
+          finished = true;
+          this.clearActive();
+          runTimedCaptions();
+        };
+
+        const tickSynth = () => {
+          if (finished || gen !== this.generation) return;
+          const timeP = Math.min(0.98, (performance.now() - t0) / estDurationMs);
+          const p = Math.max(timeP, boundaryP);
+          emitIfChanged(p, true);
+          if (performance.now() - t0 > estDurationMs * 1.9) {
+            finishSynthOnce();
+            return;
+          }
+          this.rafId = requestAnimationFrame(tickSynth);
+        };
+
+        emitIfChanged(0, true, true);
+        synth.speak(utter);
+        this.rafId = requestAnimationFrame(tickSynth);
+        return;
+      } catch {
+        runTimedCaptions();
+        return;
+      }
     }
 
     const audio = new Audio(opts.audioUrl);

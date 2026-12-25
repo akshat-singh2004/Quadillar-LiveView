@@ -636,7 +636,7 @@ export function StakeholderDeviceStage({
                         ) : (
                           <Sparkles className="h-3 w-3" style={{ color: "#0284c7" }} />
                         )}
-                        <span>LIVE DATA</span>
+                        <span>{p.visualType === "DRONE_SCAN" ? "SIMULATED 3D" : "LEDGER DATA"}</span>
                       </span>
                       <span
                         className="font-bold"
@@ -794,7 +794,7 @@ export function StakeholderDeviceStage({
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-1">
                   <span className="text-xs font-mono font-bold leading-none" style={{ color: "#ffffff" }}>
                     {userClearedHoldHere
-                      ? "PAID"
+                      ? "CERTIFIED"
                       : voiceB1LockedHere
                         ? "HELD"
                         : voiceGateLockedHere

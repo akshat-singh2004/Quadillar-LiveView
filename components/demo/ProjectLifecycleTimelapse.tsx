@@ -992,8 +992,18 @@ export function ProjectLifecycleTimelapse({
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight">
             <Sparkles className="h-4 w-4 shrink-0" style={{ color: "#0284c7" }} />
-            <span>How a Full Project Runs on Quadillar</span>
+            <span>Simulated 3D Walkthrough • QCT-HQ-01</span>
           </div>
+          <span
+            className="ql-hide-micro rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold"
+            style={{
+              backgroundColor: isLight ? "#fffbeb" : "rgba(245, 158, 11, 0.12)",
+              border: "1px solid rgba(245, 158, 11, 0.35)",
+              color: isLight ? "#92400e" : "#fcd34d",
+            }}
+          >
+            LIVE CODE • SIMULATED 3D
+          </span>
           <span
             className="rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-mono"
             style={{
@@ -1042,7 +1052,7 @@ export function ProjectLifecycleTimelapse({
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer"
+            className="ql-touch-target h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer"
             style={{
               backgroundColor: isLight ? "#0f172a" : "#ffffff",
               color: isLight ? "#ffffff" : "#09090b",
@@ -1131,7 +1141,7 @@ export function ProjectLifecycleTimelapse({
             type="button"
             onClick={cycleVolume}
             title="Cycle Volume (100% / 50% / Mute)"
-            className="h-8 px-2 rounded-lg text-[10px] font-mono font-semibold cursor-pointer"
+            className="ql-hide-micro h-8 px-2 rounded-lg text-[10px] font-mono font-semibold cursor-pointer"
             style={{
               backgroundColor: isLight ? "#f8fafc" : "#181c24",
               border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
@@ -1292,7 +1302,7 @@ export function ProjectLifecycleTimelapse({
                     Replay Step
                   </button>
                   <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                    {liveTranscript?.speaking ? "● Studio Voice Live" : "Synced Captions"}
+                    {liveTranscript?.speaking ? "● Synced Voice Live" : "Synced Captions"}
                   </span>
                   <button
                     type="button"
@@ -1471,21 +1481,21 @@ export function ProjectLifecycleTimelapse({
           <span className="font-semibold">3. {beat.signalFlow.updated}</span>
         </div>
 
-        {/* ACTIVE_SITE_SENSORS: Installed Site Sensor Kit Strip (highlights the exact physical hardware feeding the live 3D Twin) */}
+        {/* ACTIVE_SITE_SENSORS: Honest Live-Rail vs. Simulated-Visual Telemetry Strip */}
         <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
           <span className="inline-flex items-center gap-1 font-bold uppercase mr-1" style={{ color: "#64748b" }}>
             <Radio className="h-3 w-3" style={{ color: "#0284c7" }} />
-            Site Sensors:
+            Telemetry & Rails:
           </span>
           {(
             [
-              { label: "4 AI CCTV Masts", on: progress >= 0.04 && progress < 0.93, hot: beat.id === "beat-02-excavate" },
-              { label: "LiDAR Drone", on: progress >= 0.02, hot: beat.id === "beat-01-plan" || beat.id === "beat-08-l5-holds" || beat.id === "beat-11-handover" },
-              { label: "4 Pit Inclinometers", on: progress >= 0.06 && progress < 0.32, hot: beat.id === "beat-02-excavate" || beat.id === "beat-03-b1-halt" },
-              { label: "12 LoRaWAN Curing Probes", on: progress >= 0.14 && progress < 0.87, hot: beat.id === "beat-05-superstructure" || beat.id === "beat-07-l4-climb" },
-              { label: "Crane Wind Anemometer", on: progress >= 0.225 && progress < 0.855, hot: beat.id === "beat-06-wind-lock" },
-              { label: "9 NDT Ultrasonic Nodes", on: progress >= 0.18 && progress < 0.90, hot: beat.id === "beat-04-plinths" || beat.id === "beat-08-l5-holds" },
-              { label: "4 Weighbridge Load Cells + ANPR", on: progress >= 0.08 && progress < 0.93, hot: beat.id === "beat-09-steel-audit" || beat.id === "beat-09b-quadmax" },
+              { label: "Hinglish PWA / Voice (Day-1)", on: progress >= 0.02, hot: beat.id === "beat-03-b1-halt" || beat.id === "beat-09-steel-audit" },
+              { label: "Weighbridge & Clause 42 (Day-1)", on: progress >= 0.08 && progress < 0.93, hot: beat.id === "beat-09-steel-audit" || beat.id === "beat-09b-quadmax" },
+              { label: "IS 6403 Geotech Check (Live)", on: progress >= 0.04 && progress < 0.32, hot: beat.id === "beat-02-excavate" },
+              { label: "ASTM C1074 Curing Wire (Live)", on: progress >= 0.14 && progress < 0.87, hot: beat.id === "beat-05-superstructure" || beat.id === "beat-07-l4-climb" },
+              { label: "IS 875 Crane Anemometer (Live)", on: progress >= 0.225 && progress < 0.855, hot: beat.id === "beat-06-wind-lock" },
+              { label: "IS 13311 NDT / NABL Proof (Live)", on: progress >= 0.18 && progress < 0.90, hot: beat.id === "beat-04-plinths" || beat.id === "beat-08-l5-holds" },
+              { label: "3D Drone & 3DCP Visuals (Simulated)", on: progress >= 0.02, hot: beat.id === "beat-01-plan" || beat.id === "beat-11-handover" },
             ] as const
           ).map((s) => (
             <span
