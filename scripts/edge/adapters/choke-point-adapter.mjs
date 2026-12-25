@@ -77,6 +77,55 @@ export function normalizeRawSensorReading(raw, defaults = {}) {
     };
   }
 
+  if (kind === "CURING_WIRE" || kind === "CURING_MATURITY_WIRE" || kind === "THERMOCOUPLE_RTD") {
+    const coreTempC = Number(raw.coreTempC ?? raw.tempC ?? 35);
+    const surfaceTempC = Number(raw.surfaceTempC ?? Math.max(20, coreTempC - 8));
+    const thermalDeltaC = Math.abs(coreTempC - surfaceTempC);
+    const targetGradeMpa = Number(raw.targetGradeMpa ?? raw.claimedGradeMpa ?? 50);
+    const inSituEstimatedMpa = Number(raw.inSituEstimatedMpa ?? targetGradeMpa);
+    const interlock = coreTempC >= 70 || thermalDeltaC > 20 || inSituEstimatedMpa < targetGradeMpa * 0.7;
+    return {
+      projectId,
+      deviceId: String(raw.deviceId || "WIRE-SLAB-01"),
+      protocol: "LORAWAN",
+      category: "CURING_MATURITY_WIRE",
+      applyToGovernor: interlock,
+      data: {
+        zoneId,
+        elementRef: String(raw.elementRef || zoneId),
+        targetGradeMpa,
+        claimedGradeMpa: targetGradeMpa,
+        inSituEstimatedMpa,
+        coreTempC,
+        surfaceTempC,
+        tempC: coreTempC,
+        durationHours: Number(raw.durationHours ?? raw.ageHours ?? 24),
+      },
+    };
+  }
+
+  if (kind === "GEOTECH_PIEZO" || kind === "GEOTECH_PIEZOMETER" || kind === "MULTI_RAY_SPATIAL_SENSOR") {
+    return {
+      projectId,
+      deviceId: String(raw.deviceId || "PIEZO-F1"),
+      protocol: "MODBUS_TCP",
+      category: "MULTI_RAY_SPATIAL_SENSOR",
+      applyToGovernor: true,
+      data: {
+        zoneId,
+        footingRef: String(raw.footingRef || zoneId),
+        footingShape: String(raw.footingShape || "SQUARE").toUpperCase(),
+        widthM: Number(raw.widthM ?? 2.0),
+        depthM: Number(raw.depthM ?? 1.5),
+        cohesionKpa: Number(raw.cohesionKpa ?? 12),
+        frictionAngleDeg: Number(raw.frictionAngleDeg ?? 22),
+        unitWeightKnM3: Number(raw.unitWeightKnM3 ?? 18),
+        waterTableDepthM: Number(raw.waterTableDepthM ?? 4.0),
+        appliedColumnLoadKn: Number(raw.appliedColumnLoadKn ?? 900),
+      },
+    };
+  }
+
   throw new Error(`Unsupported sensor reading kind: "${kind}"`);
 }
 
@@ -105,12 +154,21 @@ async function runCli() {
       { kind: "CT_CLAMP", deviceId: "CLAMP-03", zoneId: "FLOOR-9", currentAmps: 21.4, activeMinutes: 35, maxSafeAmps: 65 },
       { kind: "CT_CLAMP", deviceId: "CLAMP-03", zoneId: "FLOOR-9", currentAmps: 81.0, activeMinutes: 10, maxSafeAmps: 65 },
       { kind: "WEIGHBRIDGE_TICKET", deviceId: "WB-01", zoneId: "GATE-A", challanNo: "CHLN-101", challanVolumeM3: 7.0, weighbridgeNetKg: 16800 },
+      { kind: "CURING_WIRE", deviceId: "WIRE-01", zoneId: "RAFT-01", coreTempC: 74.5, surfaceTempC: 46.0, targetGradeMpa: 50, inSituEstimatedMpa: 31.2, durationHours: 36 },
+      { kind: "GEOTECH_PIEZO", deviceId: "PIEZO-01", zoneId: "FOOTING-F1", widthM: 2.0, depthM: 1.5, waterTableDepthM: 1.0, appliedColumnLoadKn: 1650 },
     ];
     const frames = samples.map((s) => normalizeRawSensorReading(s, { projectId: "PILOT-FLOOR-9" }));
-    if (frames[0].applyToGovernor !== false || frames[2].applyToGovernor !== true || frames[3].category !== "WEIGHBRIDGE_ANPR") {
+    if (
+      frames[0].applyToGovernor !== false ||
+      frames[2].applyToGovernor !== true ||
+      frames[3].category !== "WEIGHBRIDGE_ANPR" ||
+      frames[4].category !== "CURING_MATURITY_WIRE" ||
+      frames[4].applyToGovernor !== true ||
+      frames[5].category !== "MULTI_RAY_SPATIAL_SENSOR"
+    ) {
       throw new Error("Adapter dry-run normalization assertions failed.");
     }
-    console.log(`[ADAPTER DRY-RUN OK] normalized=${frames.length} (hoistNominal=hotPath, clampOverload=coldPath, weighbridge=ready)`);
+    console.log(`[ADAPTER DRY-RUN OK] normalized=${frames.length} (hoistNominal=hotPath, clampOverload=coldPath, weighbridge=ready, curing+geotech=ready)`);
     return;
   }
 

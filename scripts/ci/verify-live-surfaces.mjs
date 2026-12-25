@@ -50,6 +50,15 @@ async function checkHost(label, baseUrl, isDemo) {
   if (!versionOk || !metricsOk) {
     failures.push(`${label} /api/v2/readiness manifest drift (got v${rJson.apiVersion})`);
   }
+  if (!isDemo) {
+    const rpcOk = rJson.o1LedgerRpcLive === true && rJson.o1LedgerRpcStatus === "LIVE";
+    console.log(
+      `  [${rpcOk ? "PASS" : "FAIL"}] PROD O(1) Ledger RPC Live Probe -> status=${rJson.o1LedgerRpcStatus} (live=${rJson.o1LedgerRpcLive})`
+    );
+    if (!rpcOk) {
+      failures.push(`PROD O(1) Ledger RPC probe not LIVE (got ${rJson.o1LedgerRpcStatus})`);
+    }
+  }
 
   // 3. Protected APIs: HTTP 200 on DEMO sandbox vs fail-closed HTTP 401 on PROD
   const expectedStatus = isDemo ? 200 : 401;

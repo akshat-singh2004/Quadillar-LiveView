@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "8.4.0";
+export const PLATFORM_VERSION = "8.5.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 29,
-  phaseChecksCount: 153,
+  ciGateCount: 30,
+  phaseChecksCount: 163,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v85_live_o1_readiness_probe_and_triple_physics_probes",
+    label: "Live O(1) Postgres Readiness Probe & Triple-Physics Hardware Probe / Edge Adapter Parity",
+    status: "LIVE",
+    detail:
+      "Dynamically probes project_ledger_heads reachability inside /api/v2/readiness (asserted on prod by verify:live) and adds Curing Thermal Spike & IS 6403 Geotech SBC probes to HARDWARE_PROBE_CATALOG (9 presets), Sandbox Probe Deck, and Edge Adapter (30 CI gates / 163 checks).",
+  },
   {
     id: "v84_o1_rpc_live_and_triple_physics_billing_ui",
     label: "Live Prod O(1) Atomic Ledger RPC, Canonical Triple-Physics Telemetry & HTTP 423 Billing UI",
@@ -215,8 +222,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v8.4.0",
+    version: "v8.5.0",
     tag: "CURRENT • LIVE",
+    title: "Live O(1) Postgres Readiness Probe & Triple-Physics Hardware Probes / Edge Adapter Parity (30 Gates / 163 Checks)",
+    items: [
+      "Added a live non-tenant head-only Postgres probe on project_ledger_heads inside /api/v2/readiness (o1LedgerRpcStatus / o1LedgerRpcLive) and wired npm run verify:live to enforce O(1) RPC liveness on production deployments.",
+      "Wired IS 6403 Geotech evaluation into evaluateHardwareBridge (MULTI_RAY_SPATIAL_SENSOR), added CURING_THERMAL_SPIKE_74C & GEOTECH_BEARING_FAILURE to HARDWARE_PROBE_CATALOG (9 presets) + Sandbox Probe Deck, and extended scripts/edge/adapters/choke-point-adapter.mjs to normalize curing-wire & piezometer field frames (30/30 CI gates, 163 checks).",
+    ],
+  },
+  {
+    version: "v8.4.0",
+    tag: "STABLE • LIVE",
     title: "Prod O(1) Atomic Ledger RPC Activated, Canonical Triple-Physics Telemetry & HTTP 423 Billing UI (29 Gates / 153 Checks)",
     items: [
       "Graduated production Supabase O(1) Atomic Ledger Head-Pointer RPC (project_ledger_heads with RLS + append_project_ledger_atomic) from Roadmap IN PROGRESS to LIVE across all 8/8 public & statutory surfaces.",

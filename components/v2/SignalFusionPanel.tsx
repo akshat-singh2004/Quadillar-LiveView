@@ -37,6 +37,8 @@ const SANDBOX_QUICK_PROBES = [
   { probeType: "HOIST_OVERLOAD_LOCKOUT", label: "Hoist Overload (2,100 kg)", severity: "CRITICAL" as const },
   { probeType: "POWER_CLAMP_OVERLOAD", label: "Mixer Clamp Overload (82A)", severity: "CRITICAL" as const },
   { probeType: "CRANE_GUST_22MS", label: "Crane Cyclone Gust (22.5 m/s)", severity: "CRITICAL" as const },
+  { probeType: "CURING_THERMAL_SPIKE_74C", label: "Curing Thermal Spike (74.5°C)", severity: "CRITICAL" as const },
+  { probeType: "GEOTECH_BEARING_FAILURE", label: "IS 6403 Geotech SBC Fail", severity: "CRITICAL" as const },
 ];
 
 interface SignalFusionResponse {

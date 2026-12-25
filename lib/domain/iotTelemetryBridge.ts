@@ -1,3 +1,4 @@
+import { computeIs6403GeotechSbc, type FootingShape } from "@/lib/v2/sitePhysicsEngine";
 import crypto from "node:crypto";
 import { PHYSICAL_BOUNDS, validateNumericBounds } from "@/lib/domain/signalTriage";
 import type { MolecularInput } from "@/lib/engines/molecularGovernor";
@@ -419,6 +420,66 @@ export function evaluateHardwareBridge(
       };
     }
 
+    case "MULTI_RAY_SPATIAL_SENSOR": {
+      const widthM = numOr(payload.widthM ?? payload.footingWidthM, 0);
+      const depthM = numOr(payload.depthM ?? payload.footingDepthM, 0);
+      if (
+        widthM > 0 &&
+        (payload.appliedColumnLoadKn !== undefined ||
+          payload.waterTableDepthM !== undefined ||
+          payload.frictionAngleDeg !== undefined)
+      ) {
+        const rawShape = String(payload.footingShape || "SQUARE").trim().toUpperCase();
+        const footingShape: FootingShape =
+          rawShape === "STRIP" || rawShape === "RECTANGULAR" || rawShape === "CIRCULAR"
+            ? rawShape
+            : "SQUARE";
+        const sbc = computeIs6403GeotechSbc({
+          footingRef: String(payload.footingRef || zoneId || deviceId),
+          footingShape,
+          widthM,
+          depthM,
+          cohesionKpa: numOr(payload.cohesionKpa, 12),
+          frictionAngleDeg: numOr(payload.frictionAngleDeg, 22),
+          unitWeightKnM3: numOr(payload.unitWeightKnM3, 18),
+          waterTableDepthM:
+            payload.waterTableDepthM !== undefined ? numOr(payload.waterTableDepthM, 8) : undefined,
+          appliedColumnLoadKn:
+            payload.appliedColumnLoadKn !== undefined ? numOr(payload.appliedColumnLoadKn, 0) : undefined,
+        });
+        const bearingFail = sbc.gateVerdict === "BEARING_FAILURE_HOLD";
+        const dewateringReq = sbc.factors.waterTableFactorW <= 0.55;
+        const tripped = bearingFail || dewateringReq;
+        return {
+          routingTarget: "Minerva / IS 6403 Geotech Governor",
+          interlockTripped: tripped,
+          governorPatch: null,
+          triangulationReport: null,
+          summary: tripped
+            ? `IS 6403 Geotech Interlock on ${deviceId} (${sbc.footingRef}): ${sbc.gateVerdict} — Net Safe=${sbc.netSafeKpa} kPa, W'=${sbc.factors.waterTableFactorW}.`
+            : `IS 6403 Geotech nominal on ${deviceId} (${sbc.footingRef}): Net Safe=${sbc.netSafeKpa} kPa, W'=${sbc.factors.waterTableFactorW}.`,
+          metrics: {
+            footingRef: sbc.footingRef,
+            grossSafeKpa: sbc.grossSafeKpa,
+            netSafeKpa: sbc.netSafeKpa,
+            appliedPressureKpa: sbc.appliedPressureKpa,
+            waterTableFactor: sbc.factors.waterTableFactorW,
+            gateVerdict: sbc.gateVerdict,
+            bearingFail,
+            dewateringReq,
+          },
+        };
+      }
+      return {
+        routingTarget: "Minerva / Spatial Telemetry",
+        interlockTripped: false,
+        governorPatch: null,
+        triangulationReport: null,
+        summary: `Spatial sensor heartbeat on ${deviceId} (nominal).`,
+        metrics: { zoneId },
+      };
+    }
+
     default:
       return null;
   }
@@ -442,7 +503,9 @@ export type HardwareProbeType =
   | "CRANE_NOMINAL_HEARTBEAT"
   | "HOIST_OVERLOAD_LOCKOUT"
   | "HOIST_NOMINAL_TRIPS"
-  | "POWER_CLAMP_OVERLOAD";
+  | "POWER_CLAMP_OVERLOAD"
+  | "CURING_THERMAL_SPIKE_74C"
+  | "GEOTECH_BEARING_FAILURE";
 
 export interface HardwareProbePresetMeta {
   probeType: HardwareProbeType;
@@ -508,6 +571,22 @@ export const HARDWARE_PROBE_CATALOG: HardwareProbePresetMeta[] = [
     category: "POWER_CLAMP_SENSOR",
     deviceId: "CLAMP-MIXER-03",
     expectedOutcome: "Trips electrical overload lockout (HTTP 422) & alerts plant engineer",
+    severity: "CRITICAL",
+  },
+  {
+    probeType: "CURING_THERMAL_SPIKE_74C",
+    label: "Curing Wire Thermal Spike (74.5°C / ΔT 28.5°C)",
+    category: "CURING_MATURITY_WIRE",
+    deviceId: "WIRE-RAFT-01",
+    expectedOutcome: "Trips ASTM C1074 thermal crack & formwork stripping lock (HTTP 422)",
+    severity: "CRITICAL",
+  },
+  {
+    probeType: "GEOTECH_BEARING_FAILURE",
+    label: "IS 6403 Footing SBC Bearing & Water-Table Hold",
+    category: "MULTI_RAY_SPATIAL_SENSOR",
+    deviceId: "PIEZO-FOOTING-F1",
+    expectedOutcome: "Trips IS 6403 bearing & dewatering excavation lock (HTTP 422) + billing freeze",
     severity: "CRITICAL",
   },
 ];
@@ -620,6 +699,45 @@ export function buildHardwareProbePayload(
           voltageV: 415,
           activeMinutes: 35,
           maxSafeAmps: 65,
+        },
+      };
+    case "CURING_THERMAL_SPIKE_74C":
+      return {
+        projectId,
+        deviceId: "WIRE-RAFT-01",
+        protocol: "LORAWAN",
+        category: "CURING_MATURITY_WIRE",
+        applyToGovernor,
+        data: {
+          zoneId: "HQ-RAFT-B01",
+          elementRef: "RAFT-B01",
+          targetGradeMpa: 50,
+          claimedGradeMpa: 50,
+          inSituEstimatedMpa: 31.2,
+          coreTempC: 74.5,
+          surfaceTempC: 46.0,
+          tempC: 74.5,
+          durationHours: 36,
+        },
+      };
+    case "GEOTECH_BEARING_FAILURE":
+      return {
+        projectId,
+        deviceId: "PIEZO-FOOTING-F1",
+        protocol: "MODBUS_TCP",
+        category: "MULTI_RAY_SPATIAL_SENSOR",
+        applyToGovernor,
+        data: {
+          zoneId: "HQ-FOUNDATION-F1",
+          footingRef: "FOOTING-F1",
+          footingShape: "SQUARE",
+          widthM: 2.0,
+          depthM: 1.5,
+          cohesionKpa: 12,
+          frictionAngleDeg: 22,
+          unitWeightKnM3: 18,
+          waterTableDepthM: 1.0,
+          appliedColumnLoadKn: 1650,
         },
       };
   }
