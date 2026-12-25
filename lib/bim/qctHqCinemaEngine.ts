@@ -128,7 +128,7 @@ export function mountQctHqCinemaEngine(
   const createCalloutNode = (): WorldCalloutNode => {
     const el = document.createElement("div");
     el.style.cssText =
-      "position:absolute;top:0;left:0;display:none;align-items:center;gap:6px;padding:4px 9px;border-radius:9999px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:600;line-height:1.2;white-space:nowrap;backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.35);box-shadow:0 6px 18px rgba(15,23,42,0.12);will-change:transform;";
+      "position:absolute;top:0;left:0;display:none;align-items:center;gap:6px;padding:4.5px 10px;border-radius:9999px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;backdrop-filter:blur(12px);border:1px solid rgba(148,163,184,0.35);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 8px 22px rgba(0,0,0,0.22);will-change:transform;";
     const dot = document.createElement("span");
     dot.style.cssText = "width:6px;height:6px;border-radius:9999px;flex-shrink:0;";
     const text = document.createElement("span");
@@ -177,10 +177,11 @@ export function mountQctHqCinemaEngine(
   const hemiLight = new THREE.HemisphereLight(0xffffff, 0xe2e8f0, 1.32);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xfffdf9, 1.25);
+  const keyLight = new THREE.DirectionalLight(0xfff9f0, 1.32);
   keyLight.position.set(38, 58, 32);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(1024, 1024);
+  const shadowRes = width >= 768 ? 2048 : 1024;
+  keyLight.shadow.mapSize.set(shadowRes, shadowRes);
   keyLight.shadow.bias = -0.0005;
   keyLight.shadow.camera.near = 5;
   keyLight.shadow.camera.far = 170;
@@ -734,7 +735,7 @@ export function mountQctHqCinemaEngine(
   const applyTheme = (theme: CinemaThemeMode) => {
     currentTheme = theme;
     const isLight = theme === "light";
-    const bgHex = isLight ? 0xf8fafc : 0x111318;
+    const bgHex = isLight ? 0xf8fafc : 0x0c0e13;
     scene.background = new THREE.Color(bgHex);
     scene.fog = new THREE.FogExp2(bgHex, isLight ? 0.0042 : 0.0065);
     renderer.toneMappingExposure = isLight ? 1.06 : 1.08;
@@ -1663,11 +1664,11 @@ export function mountQctHqCinemaEngine(
       } else if (progressT >= 0.615 && progressT < 0.725) {
         placeCallout(0, true, -14.0, 5.8, -11.5, "North Gate WB-0608 • -560 kg Steel", "warn");
       } else if (progressT >= 0.725 && progressT < 0.875) {
-        placeCallout(0, true, 2.2, 20.6, 0, "Holds Cleared • RA-BILL-06 Released", "ok");
+        placeCallout(0, true, 2.2, 20.6, 0, "SEOR Cleared • RA-BILL-06 Certified", "ok");
       } else if (progressT >= 0.875) {
         placeCallout(0, true, 0, 33.4, 0, "QCT-HQ-01 Complete • As-Built Twin", "ok");
       } else {
-        placeCallout(0, true, 16.5, 8.8, -1.5, "3DCP Wing & G–L4 Pour Cycle", "info");
+        placeCallout(0, true, 16.5, 8.8, -1.5, "G–L4 ASTM C1074 Cure (+ Conceptual 3DCP)", "info");
       }
 
       // Secondary callout: Live LiDAR Drone (only on screens >= 560px wide so zero clutter)
@@ -1678,7 +1679,7 @@ export function mountQctHqCinemaEngine(
         droneGroup.position.x,
         droneGroup.position.y + 1.3,
         droneGroup.position.z,
-        progressT >= 0.495 && progressT < 0.615 ? "Drone • Scanning C-3 Soffit" : "LiDAR Inspection Drone",
+        progressT >= 0.495 && progressT < 0.615 ? "Simulated 3D • C-3 Soffit View" : "3D Drone (Simulated Visual)",
         progressT >= 0.495 && progressT < 0.615 ? "warn" : "info"
       );
     }

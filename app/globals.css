@@ -1284,3 +1284,11 @@ html.ql-theme-light .ql-mkt-card:hover {
     animation: none !important;
   }
 }
+
+/* === QUADILLAR CINEMA POSTER AMBIENT HALO (v9.3.0) === */
+.ql-cinema-poster-glow {
+  background: radial-gradient(circle at 50% 42%, rgba(56, 189, 248, 0.14) 0%, rgba(16, 185, 129, 0.05) 36%, transparent 72%);
+}
+html.ql-theme-light .ql-cinema-poster-glow {
+  background: radial-gradient(circle at 50% 42%, rgba(2, 132, 199, 0.09) 0%, rgba(16, 185, 129, 0.04) 38%, transparent 72%);
+}

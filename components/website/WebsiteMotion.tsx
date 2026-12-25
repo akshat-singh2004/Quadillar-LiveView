@@ -415,7 +415,7 @@ export function LazyCinemaStage() {
 
   if (launched) {
     return (
-      <div className="space-y-3 ql-stage-swap">
+      <div className="space-y-3 ql-cinema-beat-in">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="ql-mkt-muted inline-flex items-center gap-2 text-[11px] font-mono uppercase tracking-wider">
             <span className="h-2 w-2 rounded-full bg-amber-400" />
@@ -424,7 +424,7 @@ export function LazyCinemaStage() {
           <button
             type="button"
             onClick={() => setLaunched(false)}
-            className="ql-mkt-btn-secondary inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer"
+            className="ql-mkt-btn-secondary ql-touch-target inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-medium transition cursor-pointer"
           >
             <X className="h-3.5 w-3.5" /> Close 3D Stage
           </button>
@@ -441,6 +441,7 @@ export function LazyCinemaStage() {
   return (
     <div className="ql-mkt-card rounded-3xl border relative overflow-hidden p-6 sm:p-10 lg:p-12 shadow-sm">
       <div className="ql-mkt-grid-bg pointer-events-none absolute inset-0" aria-hidden="true" />
+      <div className="ql-cinema-poster-glow pointer-events-none absolute inset-0" aria-hidden="true" />
 
       <div className="relative flex flex-col items-center text-center max-w-2xl mx-auto space-y-6 py-4 sm:py-6">
         <button
@@ -472,7 +473,7 @@ export function LazyCinemaStage() {
         <button
           type="button"
           onClick={() => openAt(0)}
-          className="ql-mkt-btn-primary inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-sm"
+          className="ql-mkt-btn-primary ql-touch-target inline-flex items-center gap-2 rounded-full px-6 py-3 text-sm font-semibold transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-sm"
         >
           <Play className="h-4 w-4 fill-current" /> Launch 3D Walkthrough
         </button>
@@ -484,7 +485,7 @@ export function LazyCinemaStage() {
             key={ch.num}
             type="button"
             onClick={() => openAt(ch.stage)}
-            className="ql-mkt-subcard group text-left rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer space-y-1.5"
+            className="ql-mkt-subcard ql-spotlight group text-left rounded-2xl border p-4 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer space-y-1.5"
           >
             <div className="flex items-center justify-between">
               <span className="ql-mkt-muted text-[10px] font-mono">CHAPTER {ch.num}</span>

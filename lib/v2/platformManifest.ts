@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.2.0";
+export const PLATFORM_VERSION = "9.3.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 37,
-  phaseChecksCount: 233,
+  ciGateCount: 38,
+  phaseChecksCount: 243,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v93_cinema_webgl_studio_lighting_and_poster_polish",
+    label: "3D WebGL Architectural Studio Lighting, Honest Viewport Pins & Keynote Poster Entrance",
+    status: "LIVE",
+    detail:
+      "Completes the 3-piece cinema overhaul: adaptive 2048px desktop / 1024px mobile shadows, deep obsidian stage lighting, specular hairline 3D callout pills tagged cleanly for simulated visuals, and Keynote poster ambient halo & spotlight cards (38 CI gates / 243 checks).",
+  },
   {
     id: "v92_keynote_hardware_stage_and_autonomous_micro_motion",
     label: "Apple Keynote Hardware Stage Rebuild, Exact Device Proportions & Autonomous Micro-Motion",
@@ -271,8 +278,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.2.0",
+    version: "v9.3.0",
     tag: "CURRENT • LIVE",
+    title: "3D Cinema Overhaul (Piece 3): WebGL Studio Lighting, Honest 3D Pins & Keynote Poster (38 Gates / 243 Checks)",
+    items: [
+      "Upgraded qctHqCinemaEngine with adaptive 2048px desktop / 1024px mobile shadows, deep obsidian studio backdrop (#0c0e13), warm architectural key lighting, specular hairline 3D callout pills, and honest simulated-visual labels.",
+      "Refined LazyCinemaStage with an architectural ambient poster halo, HIG >=44px touch targets, spotlight chapter cards, and smooth stage entrance choreography (38/38 CI gates, 243 checks).",
+    ],
+  },
+  {
+    version: "v9.2.0",
+    tag: "STABLE • LIVE",
     title: "3D Cinema Overhaul (Piece 2): Apple Keynote Hardware Stage & Autonomous Micro-Motion (37 Gates / 233 Checks)",
     items: [
       "Rebuilt StakeholderDeviceStage with brushed-titanium iPhone Pro (1:2.01), sculpted 45mm Watch with tapered lugs & Digital Crown, and zero-CLS 186px Mac Command Display.",
