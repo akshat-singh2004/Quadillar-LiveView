@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.5.0";
+export const PLATFORM_VERSION = "9.6.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 40,
-  phaseChecksCount: 263,
+  ciGateCount: 41,
+  phaseChecksCount: 273,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v96_cinema_pbr_architecture_and_7stage_engine",
+    label: "Studio-Grade PBR Architectural 3D Engine, Open-Lattice Crane & 7-Stage Camera Parity",
+    status: "LIVE",
+    detail:
+      "Rebuilt qctHqCinemaEngine with RoomEnvironment PMREM reflections, 4 procedural PBR canvas textures, physical reflective curtain walls with 300 vertical mullions & warm interiors, an open-lattice TC-01 tower crane with wind ribbons, a detailed North Gate weighbridge + 10-wheeler rebar carrier, and full GPU disposal (41 CI gates / 273 checks).",
+  },
   {
     id: "v95_single_focus_keynote_ui_and_oled_shield",
     label: "Zero-Clutter Keynote Cinema UI, Single-Focus Hardware Stage & Light-Mode OLED Shield",
@@ -292,8 +299,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.5.0",
+    version: "v9.6.0",
     tag: "CURRENT • LIVE",
+    title: "Studio Rebuild (Piece 3): PBR Architectural 3D Engine, Open-Lattice Crane & 7-Stage Camera Parity (41 Gates / 273 Checks)",
+    items: [
+      "Rebuilt qctHqCinemaEngine with RoomEnvironment PMREM reflections, 4 procedural canvas PBR textures (board-formed concrete, asphalt, safety chevrons, curtain glazing), physical reflective glass with 300 anodized vertical mullions, warm interior ceiling lights, Level 5 cantilever deck, and a rooftop louver + solar crown.",
+      "Upgraded TC-01 into an open 4-chord lattice tower crane with pendant cables, operator cab & 3D wind ribbons, rebuilt North Gate WB-0608 with an architectural cabin, ANPR mast & 10-wheeler rebar carrier, and purged the crude laser cone (41/41 CI gates, 273 checks).",
+    ],
+  },
+  {
+    version: "v9.5.0",
+    tag: "STABLE • LIVE",
     title: "Studio Rebuild (Piece 2): Zero-Clutter Keynote UI, Single-Focus Hardware & OLED Shield (40 Gates / 263 Checks)",
     items: [
       "Added .ql-cinema-oled-shield in globals.css so Light Mode never inverts the Watch OLED face, Dynamic Island, or Quadmax AI briefing card, and fixed mobile fullscreen overlap with explicit 44dvh 3D viewport sizing.",
