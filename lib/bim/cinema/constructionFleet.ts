@@ -32,6 +32,7 @@ export interface ConstructionFleetHandle {
     nowSec: number;
     highestBuiltY: number;
     towerTopYs: [number, number, number, number];
+    pitSurfaceY: number;
     inWindLockout: boolean;
     gateActive: boolean;
   }) => void;
@@ -460,7 +461,7 @@ export function mountConstructionFleet(
 
   return {
     group,
-    update({ rawT, structT, nowSec, highestBuiltY, towerTopYs, inWindLockout, gateActive }) {
+    update({ rawT, structT, nowSec, highestBuiltY, towerTopYs, pitSurfaceY, inWindLockout, gateActive }) {
       const fleetVisible = rawT >= 0.01 && rawT < 0.94;
       group.visible = fleetVisible;
       if (!fleetVisible) return;
@@ -473,8 +474,8 @@ export function mountConstructionFleet(
       dumpTruckB.g.visible = digActive;
 
       if (digActive) {
-        // Excavators sit directly on the descending bench depth inside the open pit!
-        const benchY = -Math.min(5.2, rawT * 42);
+        // Seat excavators strictly ON TOP of the live soil surface (zero dipping into ground!)
+        const benchY = pitSurfaceY + 0.05;
         excavatorA.g.position.y = benchY;
         excavatorB.g.position.y = benchY;
 
@@ -559,7 +560,7 @@ export function mountConstructionFleet(
             const slot = Math.floor(i / 4);
             const wx = lane < 2 ? -10.5 + (slot - 1.5) * 2.2 : (slot - 1.5) * 3.8;
             const wz = lane < 2 ? (lane === 0 ? -3.2 : 3.2) : lane === 2 ? -13.5 : 13.5;
-            const wy = rawT < 0.12 ? -Math.min(5.2, rawT * 42) : -6.8;
+            const wy = pitSurfaceY + 0.04;
             placeWorker(i, wx, wy, wz, lane * 1.57, nowSec * 2.4 + i, true);
           } else {
             const k = i - 16;

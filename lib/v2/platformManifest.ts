@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.2.0";
+export const PLATFORM_VERSION = "10.3.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 47,
-  phaseChecksCount: 333,
+  ciGateCount: 48,
+  phaseChecksCount: 343,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v103_exact_soil_grounding_gate_clearance_and_camera_framing",
+    label: "Exact Soil-Surface Excavator Grounding, Gate Barrier Clearance & Camera Framing Polish",
+    status: "LIVE",
+    detail:
+      "Exported exact live pitSurfaceY from quadillarCampusMasterplan so excavators and pit crew sit strictly on the receding soil strata with zero dipping, moved the North Gate boom barrier clear of the truck cab (x=6.3), brightened underground tunnels, seated skybridges solidly (18.6m), and refined Stage 2/4/6 camera framing (48 CI gates / 343 checks).",
+  },
   {
     id: "v102_open_pit_articulated_crew_grounded_hoists_and_speed_controls",
     label: "Open Stepped Excavation Pit, Articulated Human Crew, Grounded Hoist Masts, True-Axis Mixers & 1x/1.15x/1.5x Controls",
@@ -341,8 +348,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.2.0",
+    version: "v10.3.0",
     tag: "CURRENT • LIVE",
+    title: "Zero-Clip 3D Polish (v10.3.0): Exact Soil Grounding, Gate Clearance & Camera Framing (48 Gates / 343 Checks)",
+    items: [
+      "Synced tracked excavators and pit workers directly to the live soil stratum top (pitSurfaceY) so diggers never dip into the ground, moved the North Gate boom barrier clear of the truck bumper (x=6.3), and extended all 4 skybridges to 18.6m for flush facade seating.",
+      "Brightened underground concourse tunnels and tuned Stage 2, Stage 4 (dual-crane wind lock), and Stage 6 (Floor 5 X-ray) camera envelopes for unobstructed mobile and desktop framing (48/48 CI gates, 343 checks).",
+    ],
+  },
+  {
+    version: "v10.2.0",
+    tag: "STABLE • LIVE",
     title: "3D Realism & Controls Polish (v10.2.0): Open Excavation Pit, Articulated Crew, Grounded Hoists & 1.15x/1.5x Speed (47 Gates / 333 Checks)",
     items: [
       "Opened the central excavation pit during Stages 1-2 inside a strictly bounded perimeter plinth so excavators and underground tunnels are immediately visible from above with zero ground leaking past site hoarding, and rebuilt workers as articulated human figures, Alimak hoists on live steel guide masts, and transit mixers with true local-axis drum rotation.",

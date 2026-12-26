@@ -32,15 +32,15 @@ export const STAGE_DIRECTOR_SHOTS: StageCameraShot[] = [
     target: [-2, -4.2, -1],
   },
   {
-    // Stage 2: Tight top-down zoom directly into the open West underground tunnel & waterstop hold
+    // Stage 2: Clear elevated view of all 4 underground tunnels + glowing West waterstop hold
     stageIndex: 1,
     tStart: 0.14,
     tEnd: 0.29,
-    angle: 2.12,
-    orbitSweep: 0.26,
-    radius: 21,
-    camY: 16.5,
-    target: [-10.5, -3.8, 0],
+    angle: 2.08,
+    orbitSweep: 0.24,
+    radius: 26,
+    camY: 18.5,
+    target: [-8.5, -3.8, 0],
   },
   {
     // Stage 3: 4 rising towers, boom pump pour stream, curing beams & Alimak hoists
@@ -54,15 +54,15 @@ export const STAGE_DIRECTOR_SHOTS: StageCameraShot[] = [
     target: [0, 12.5, -4],
   },
   {
-    // Stage 4: Dual tower cranes TC-01 & TC-02 locked under IS 875 wind gusts
+    // Stage 4: Wide dual-crane shot framing TC-01, TC-02, red exclusion rings & wind ribbons
     stageIndex: 3,
     tStart: 0.43,
     tEnd: 0.57,
-    angle: 2.34,
-    orbitSweep: 0.12,
-    radius: 46,
-    camY: 42,
-    target: [-8.0, 32.0, -6.0],
+    angle: 2.28,
+    orbitSweep: 0.16,
+    radius: 56,
+    camY: 34,
+    target: [-2.0, 20.0, -2.0],
   },
   {
     // Stage 5: Tight focus on North Gate weighbridge WB-0608, steel truck & RFID portal
@@ -76,15 +76,15 @@ export const STAGE_DIRECTOR_SHOTS: StageCameraShot[] = [
     target: [-33.0, 1.8, -25.0],
   },
   {
-    // Stage 6: X-ray cutaway zoom directly onto North Flagship Tower Floor 5 holds
+    // Stage 6: Unobstructed X-ray cutaway framing Floor 5 Girder C-3 & Core Wall B-2
     stageIndex: 5,
     tStart: 0.72,
     tEnd: 0.86,
-    angle: 0.58,
-    orbitSweep: 0.12,
-    radius: 25,
-    camY: 22.5,
-    target: [0.6, 20.5, -17.5],
+    angle: 0.62,
+    orbitSweep: 0.14,
+    radius: 32,
+    camY: 27.0,
+    target: [0.5, 20.5, -18.0],
   },
   {
     // Stage 7: Isometric 45-deg Quadillar Logo hero reveal (4 towers, skybridges & central park)

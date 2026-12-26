@@ -781,7 +781,8 @@ export function mountQctHqCinemaEngine(
     emissiveIntensity: 0.45,
   });
   const barrierPivot = new THREE.Group();
-  barrierPivot.position.set(4.2, 1.25, 2.4);
+  // Positioned cleanly in front of the truck's front bumper (x=5.1) so the arm NEVER clips the cab!
+  barrierPivot.position.set(6.3, 1.25, 2.4);
   const barrierPost = new THREE.Mesh(unitBox, chevronMat);
   barrierPost.position.set(0, -0.55, 0);
   barrierPost.scale.set(0.52, 1.3, 0.52);
@@ -975,7 +976,7 @@ export function mountQctHqCinemaEngine(
 
     const holdsCleared = userDefectCleared === true || t >= 0.86;
     const gateActive = userGateFlagged === true || (t >= 0.57 && t < 0.86);
-    const { highestBuiltY, towerTopYs } = campus.update({
+    const { highestBuiltY, towerTopYs, pitSurfaceY } = campus.update({
       structT: remappedStructT,
       rawT: t,
       nowSec,
@@ -991,6 +992,7 @@ export function mountQctHqCinemaEngine(
       nowSec,
       highestBuiltY,
       towerTopYs,
+      pitSurfaceY,
       inWindLockout,
       gateActive,
     });

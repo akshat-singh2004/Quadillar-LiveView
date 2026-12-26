@@ -108,7 +108,7 @@ export interface QuadillarCampusHandle {
     inStage2Focus: boolean;
     holdsCleared: boolean;
     isLight: boolean;
-  }) => { highestBuiltY: number; flagshipTopY: number; towerTopYs: [number, number, number, number] };
+  }) => { highestBuiltY: number; flagshipTopY: number; towerTopYs: [number, number, number, number]; pitSurfaceY: number };
   dispose: () => void;
 }
 
@@ -157,11 +157,13 @@ export function mountQuadillarCampusMasterplan(
   );
   const tunnelConcreteMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0x94a3b8,
-      roughness: 0.78,
+      color: 0xcbd5e1,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.35,
+      roughness: 0.72,
       metalness: 0.08,
       transparent: true,
-      opacity: 0.9,
+      opacity: 0.94,
     })
   );
   const tunnelGlowMat = trackMat(
@@ -394,10 +396,10 @@ export function mountQuadillarCampusMasterplan(
 
   // 6. Four Elevated Glass Skybridges (tracing the exact ±45° QuadillarLogo diamond at Level 4)
   const bridgeDefs: Array<{ x: number; z: number; len: number; rotY: number }> = [
-    { x: -10.5, z: -9.5, len: 16.5, rotY: Math.PI / 4 },
-    { x: 10.5, z: -9.5, len: 16.5, rotY: -Math.PI / 4 },
-    { x: -10.5, z: 9.5, len: 16.5, rotY: -Math.PI / 4 },
-    { x: 10.5, z: 9.5, len: 16.5, rotY: Math.PI / 4 },
+    { x: -10.5, z: -9.5, len: 18.6, rotY: Math.PI / 4 },
+    { x: 10.5, z: -9.5, len: 18.6, rotY: -Math.PI / 4 },
+    { x: -10.5, z: 9.5, len: 18.6, rotY: -Math.PI / 4 },
+    { x: 10.5, z: 9.5, len: 18.6, rotY: Math.PI / 4 },
   ];
   const bridgeDeckInst = makeInst(geos.unitBox, mats.spandrelMat, 4, true);
   const bridgeRoofInst = makeInst(geos.unitBox, mats.mullionMat, 4, true);
@@ -569,6 +571,18 @@ export function mountQuadillarCampusMasterplan(
         const h = 2.4 * (1 - digMurrum);
         soilMurrum.position.set(0, -6.2 - digMurrum * 1.1, 0);
         soilMurrum.scale.set(51.6, Math.max(0.05, h), 49.6);
+      }
+
+      // Exact top surface of the currently active soil stratum (prevents excavators from ever dipping into the ground!)
+      let pitSurfaceY = -7.45;
+      if (soilTop.visible) {
+        pitSurfaceY = soilTop.position.y + soilTop.scale.y * 0.5;
+      } else if (soilClay.visible) {
+        pitSurfaceY = soilClay.position.y + soilClay.scale.y * 0.5;
+      } else if (soilMurrum.visible) {
+        pitSurfaceY = soilMurrum.position.y + soilMurrum.scale.y * 0.5;
+      } else if (rawT >= 0.11) {
+        pitSurfaceY = -6.8;
       }
 
       const pccP = smoothstep(0.085, 0.135, rawT);
@@ -798,7 +812,7 @@ export function mountQuadillarCampusMasterplan(
         holdMatB2.emissive.setHex(0xd97706);
       }
 
-      return { highestBuiltY, flagshipTopY, towerTopYs };
+      return { highestBuiltY, flagshipTopY, towerTopYs, pitSurfaceY };
     },
     dispose() {
       for (const m of localMats) m.dispose();
