@@ -1292,3 +1292,19 @@ html.ql-theme-light .ql-mkt-card:hover {
 html.ql-theme-light .ql-cinema-poster-glow {
   background: radial-gradient(circle at 50% 42%, rgba(2, 132, 199, 0.09) 0%, rgba(16, 185, 129, 0.04) 38%, transparent 72%);
 }
+
+/* === QUADILLAR CINEMA OLED LIGHT-MODE SHIELD (v9.5.0) === */
+html.ql-theme-light .ql-cinema-oled-shield,
+.ql-theme-light .ql-cinema-oled-shield {
+  color-scheme: dark;
+}
+html.ql-theme-light .ql-cinema-oled-shield .text-white,
+.ql-theme-light .ql-cinema-oled-shield .text-white { color: #ffffff !important; }
+html.ql-theme-light .ql-cinema-oled-shield .text-zinc-200,
+.ql-theme-light .ql-cinema-oled-shield .text-zinc-200 { color: #e4e4e7 !important; }
+html.ql-theme-light .ql-cinema-oled-shield .text-zinc-400,
+.ql-theme-light .ql-cinema-oled-shield .text-zinc-400 { color: #a1a1aa !important; }
+html.ql-theme-light .ql-cinema-oled-shield .text-sky-400,
+.ql-theme-light .ql-cinema-oled-shield .text-sky-400 { color: #38bdf8 !important; }
+html.ql-theme-light .ql-cinema-oled-shield .bg-black,
+.ql-theme-light .ql-cinema-oled-shield .bg-black { background-color: #000000 !important; }

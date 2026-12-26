@@ -91,13 +91,12 @@ runCheck("P20.5", "ProjectLifecycleTimelapse Header Framed Explicitly as Simulat
   return { pass, detail: `timelapseHeaderAndHig=${pass}` };
 });
 
-runCheck("P20.6", "ProjectLifecycleTimelapse Telemetry Strip Separates Day-1 Rails from Simulated 3D Visuals", () => {
+runCheck("P20.6", "ProjectLifecycleTimelapse Footer Separates Day-1 Rails from Simulated 3D Visuals (Zero Clutter)", () => {
   const pass =
     !plt.includes("4 AI CCTV Masts") &&
-    plt.includes("Hinglish PWA / Voice (Day-1)") &&
-    plt.includes("ASTM C1074 Curing Wire (Live)") &&
-    plt.includes("3D Drone & 3DCP Visuals (Simulated)");
-  return { pass, detail: `telemetryStripHonest=${pass}` };
+    plt.includes("Day-1 Rails Live • 3D Visuals Simulated") &&
+    plt.includes("7-Stage Construction Governance Timeline");
+  return { pass, detail: `telemetryFooterCleanAndHonest=${pass}` };
 });
 
 runCheck("P20.7", "StakeholderDeviceStage Replaces Watch 'PAID' with 'CERTIFIED' & Tags Conceptual Drone Visuals", () => {

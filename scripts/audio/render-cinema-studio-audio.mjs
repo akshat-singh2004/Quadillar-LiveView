@@ -101,7 +101,7 @@ async def render_all(jobs, out_root, force):
         await render_one(j, out_root, force)
         await asyncio.sleep(0.45)
 
-jobs = json.loads(sys.stdin.read())
+jobs = json.loads(sys.stdin.buffer.read().decode("utf-8"))
 asyncio.run(render_all(jobs, sys.argv[1], sys.argv[2] == "1"))
 `;
 
@@ -109,6 +109,7 @@ console.log(`Rendering ${jobs.length} studio neural MP3 clips sequentially via e
 const res = spawnSync("python", ["-c", pyWorker, outRoot, force ? "1" : "0"], {
   input: JSON.stringify(jobs),
   stdio: ["pipe", "inherit", "inherit"],
+  env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8" },
 });
 if (res.status !== 0) {
   console.error("edge-tts generation failed with exit code", res.status);

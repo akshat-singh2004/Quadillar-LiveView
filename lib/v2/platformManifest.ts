@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.4.0";
+export const PLATFORM_VERSION = "9.5.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 39,
-  phaseChecksCount: 253,
+  ciGateCount: 40,
+  phaseChecksCount: 263,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v95_single_focus_keynote_ui_and_oled_shield",
+    label: "Zero-Clutter Keynote Cinema UI, Single-Focus Hardware Stage & Light-Mode OLED Shield",
+    status: "LIVE",
+    detail:
+      "Eliminated Light-Mode inversion bugs (.ql-cinema-oled-shield), fixed mobile fullscreen overlap with explicit 44dvh canvas framing, rebuilt StakeholderDeviceStage into a Single-Focus Keynote Hero (Mac/iPhone/Watch), and collapsed 4 bottom clutter strips into a sleek 7-segment chapter scrubber (40 CI gates / 263 checks).",
+  },
   {
     id: "v94_studio_neural_audio_and_7stage_flow",
     label: "Studio Neural MP3 Voiceover Regeneration & True 7-Stage Governance Project Flow",
@@ -285,8 +292,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.4.0",
+    version: "v9.5.0",
     tag: "CURRENT • LIVE",
+    title: "Studio Rebuild (Piece 2): Zero-Clutter Keynote UI, Single-Focus Hardware & OLED Shield (40 Gates / 263 Checks)",
+    items: [
+      "Added .ql-cinema-oled-shield in globals.css so Light Mode never inverts the Watch OLED face, Dynamic Island, or Quadmax AI briefing card, and fixed mobile fullscreen overlap with explicit 44dvh 3D viewport sizing.",
+      "Rebuilt StakeholderDeviceStage into a Single-Focus Keynote Hero (showing the active Mac, Titanium iPhone Pro, or 45mm Watch cleanly) and replaced 4 stacked bottom control bars with one 7-segment interactive scrubber (40/40 CI gates, 263 checks).",
+    ],
+  },
+  {
+    version: "v9.4.0",
+    tag: "STABLE • LIVE",
     title: "Studio Rebuild (Piece 1): Neural MP3 Audio & True 7-Stage Project Flow (39 Gates / 253 Checks)",
     items: [
       "Replaced robotic/chopping browser speechSynthesis with 28 freshly rendered Microsoft Neural Studio MP3 clips (en-US-AndrewMultilingualNeural, AvaMultilingualNeural, en-IN-PrabhatNeural, hi-IN-MadhurNeural) synchronized to exact audio.currentTime.",

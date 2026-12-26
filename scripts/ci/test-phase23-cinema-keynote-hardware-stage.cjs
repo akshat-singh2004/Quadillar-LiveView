@@ -67,14 +67,14 @@ runCheck("P23.2", "StakeholderDeviceStage Purges All Manual Phone/Watch Buttons 
   return { pass, detail: `pureAutonomousHardware=${pass}` };
 });
 
-runCheck("P23.3", "Exact Titanium Hardware Geometry & Zero-CLS Locked Heights (Mac 186px, iPhone 196x394, Watch 144x178)", () => {
+runCheck("P23.3", "Single-Focus Titanium Hardware Geometry & Light-Mode OLED Shield (iPhone 224x428, Watch 172x208)", () => {
   const pass =
-    sds.includes("h-[186px]") &&
-    sds.includes("w-[196px] h-[394px]") &&
-    sds.includes("w-[144px] h-[178px]") &&
+    sds.includes("w-[224px] h-[428px]") &&
+    sds.includes("w-[172px] h-[208px]") &&
+    sds.includes("ql-cinema-oled-shield") &&
     sds.includes("ql-titanium-phone") &&
     sds.includes("ql-titanium-watch");
-  return { pass, detail: `exactHardwareGeometry=${pass}` };
+  return { pass, detail: `singleFocusKeynoteGeometry=${pass}` };
 });
 
 runCheck("P23.4", "Choreographed Micro-Motion Wired (Auto-Tap Ripple, Haptic Alert Ring, Staggered Wave Equalizer)", () => {
@@ -103,11 +103,12 @@ runCheck("P23.6", "Desktop Command Display Preserves Live Sandbox Open Link & Ho
   return { pass, detail: `desktopCommandAccurate=${pass}` };
 });
 
-runCheck("P23.7", "Refined 3D-to-Hardware Column Proportions & Responsive Wrap Protection", () => {
+runCheck("P23.7", "Single-Focus Column Ratio & Mobile Fullscreen Zero-Overlap Height Guard", () => {
   const pass =
-    plt.includes("xl:grid-cols-[minmax(0,1fr)_418px]") &&
-    sds.includes("flex-wrap sm:flex-nowrap");
-  return { pass, detail: `columnRatioAndWrap=${pass}` };
+    plt.includes("xl:grid-cols-[minmax(0,1fr)_368px]") &&
+    plt.includes("h-[44dvh] min-h-[260px]") &&
+    sds.includes("const activeDevice:");
+  return { pass, detail: `singleFocusLayoutAndMobileSafe=${pass}` };
 });
 
 runCheck("P23.8", "Reduced-Motion Compliance Covers Every New Keynote Animation", () => {

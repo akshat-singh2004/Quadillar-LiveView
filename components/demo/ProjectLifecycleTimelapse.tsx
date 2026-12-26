@@ -891,18 +891,19 @@ export function ProjectLifecycleTimelapse({
   }, [fullscreen, toggleFullscreen, jumpToChapter, beat.chapterIndex, playing]);
 
   const wrapperCls = fullscreen
-    ? "fixed inset-0 z-50 overflow-y-auto lg:h-[100dvh] lg:overflow-hidden p-3 sm:p-5 flex flex-col gap-3"
-    : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-4 sm:p-5 space-y-3.5"}`;
+    ? "fixed inset-0 z-50 h-[100dvh] overflow-y-auto overscroll-contain lg:overflow-hidden p-3 sm:p-5 ql-safe-x ql-safe-bottom flex flex-col gap-3"
+    : `w-full rounded-2xl border ${compact ? "p-3 sm:p-4 space-y-3" : "p-3.5 sm:p-5 space-y-3.5"}`;
 
   const mainGridCls = fullscreen
-    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_424px] xl:grid-cols-[minmax(0,1fr)_440px] gap-4 items-stretch flex-1 min-h-0"
-    : "grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_418px] 2xl:grid-cols-[minmax(0,1fr)_434px] gap-3.5 items-stretch";
+    ? "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_356px] xl:grid-cols-[minmax(0,1fr)_376px] gap-3.5 items-stretch lg:flex-1 lg:min-h-0"
+    : "grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_348px] xl:grid-cols-[minmax(0,1fr)_368px] gap-3.5 items-stretch";
 
-  const stageMinHeight = fullscreen
-    ? "min-h-[320px] lg:min-h-0"
+  // Explicit mobile height prevents fullscreen flex overlap; lg:flex-1 fills full cinema frame on desktop
+  const stageHeightCls = fullscreen
+    ? "shrink-0 h-[44dvh] min-h-[260px] lg:h-auto lg:min-h-0 lg:flex-1"
     : compact
-      ? "min-h-[380px] sm:min-h-[430px]"
-      : "min-h-[400px] sm:min-h-[460px]";
+      ? "shrink-0 h-[310px] sm:h-[390px] lg:h-auto lg:min-h-[410px] lg:flex-1"
+      : "shrink-0 h-[320px] sm:h-[420px] lg:h-auto lg:min-h-[440px] lg:flex-1";
 
   const displayedTranscriptWords =
     liveTranscript?.words && liveTranscript.words.length > 0
@@ -924,19 +925,20 @@ export function ProjectLifecycleTimelapse({
       }}
       className={wrapperCls}
       style={{
-        backgroundColor: isLight ? "#ffffff" : "#0d1016",
+        backgroundColor: isLight ? "#ffffff" : "#0b0e14",
         color: isLight ? "#0f172a" : "#f4f4f5",
-        borderColor: isLight ? "#e2e8f0" : "#27272a",
+        borderColor: isLight ? "rgba(15, 23, 42, 0.1)" : "rgba(255, 255, 255, 0.08)",
       }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2 min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight">
+      {/* 1. SINGLE-ROW KEYNOTE HEADER (Zero 4-row mobile control clutter) */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight truncate">
             <Sparkles className="h-4 w-4 shrink-0" style={{ color: "#0284c7" }} />
-            <span>Simulated 3D Walkthrough • QCT-HQ-01</span>
+            <span className="truncate">Simulated 3D Walkthrough • QCT-HQ-01</span>
           </div>
           <span
-            className="ql-hide-micro rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold"
+            className="ql-hide-micro hidden md:inline-flex rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold shrink-0"
             style={{
               backgroundColor: isLight ? "#fffbeb" : "rgba(245, 158, 11, 0.12)",
               border: "1px solid rgba(245, 158, 11, 0.35)",
@@ -945,31 +947,20 @@ export function ProjectLifecycleTimelapse({
           >
             LIVE CODE • SIMULATED 3D
           </span>
-          <span
-            className="rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-mono"
-            style={{
-              backgroundColor: isLight ? "#f8fafc" : "#181c24",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-              color: isLight ? "#334155" : "#d4d4d8",
-            }}
-          >
-            Month {stamp.month} of 18 • {beat.levelLabel} •{" "}
-            <strong style={{ color: "#0284c7" }}>{stamp.physicalPct}% Built</strong>
-          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex items-center gap-1.5 shrink-0">
           <div
             className="inline-flex rounded-lg p-0.5 text-[10px] font-mono font-semibold"
             style={{
-              backgroundColor: isLight ? "#f1f5f9" : "#181c24",
-              border: `1px solid ${isLight ? "#cbd5e1" : "#27272a"}`,
+              backgroundColor: isLight ? "#f1f5f9" : "#151922",
+              border: `1px solid ${isLight ? "#cbd5e1" : "rgba(255,255,255,0.08)"}`,
             }}
           >
             {(
               [
-                { id: "en", label: "English" },
-                { id: "hinglish", label: "Hinglish" },
+                { id: "en", label: "EN" },
+                { id: "hinglish", label: "HI" },
               ] as const
             ).map((opt) => {
               const active = narratorLang === opt.id;
@@ -978,6 +969,7 @@ export function ProjectLifecycleTimelapse({
                   key={opt.id}
                   type="button"
                   onClick={() => handleSwitchNarratorLang(opt.id)}
+                  title={opt.id === "en" ? "English Studio Audio" : "Hinglish Studio Audio"}
                   className="px-2 py-1 rounded-md cursor-pointer transition"
                   style={{
                     backgroundColor: active ? "#0284c7" : "transparent",
@@ -993,7 +985,7 @@ export function ProjectLifecycleTimelapse({
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="ql-touch-target h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer"
+            className="ql-touch-target h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer transition"
             style={{
               backgroundColor: isLight ? "#0f172a" : "#ffffff",
               color: isLight ? "#ffffff" : "#09090b",
@@ -1001,20 +993,6 @@ export function ProjectLifecycleTimelapse({
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             <span>{playing ? "Pause" : "Play"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={cycleTempo}
-            title="Change playback speed"
-            className="h-8 px-2.5 rounded-lg text-[11px] font-mono font-semibold cursor-pointer"
-            style={{
-              backgroundColor: isLight ? "#f8fafc" : "#181c24",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-              color: isLight ? "#334155" : "#e4e4e7",
-            }}
-          >
-            {tempo}x
           </button>
 
           <button
@@ -1033,8 +1011,9 @@ export function ProjectLifecycleTimelapse({
               if (next && volumeLevel === 0) setVolumeLevel(1);
               if (!next) audioRef.current?.stop();
             }}
-            title="Toggle Studio Narrator Audio"
-            className={`h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition ${
+            title="Toggle Studio Audio"
+            aria-label={narratorEnabled && volumeLevel > 0 ? "Mute Audio" : "Unmute Audio"}
+            className={`ql-touch-target h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition ${
               autoplayBlocked ? "animate-pulse" : ""
             }`}
             style={{
@@ -1044,7 +1023,7 @@ export function ProjectLifecycleTimelapse({
                   ? "#0284c7"
                   : isLight
                     ? "#f8fafc"
-                    : "#181c24",
+                    : "#151922",
               color:
                 autoplayBlocked || (narratorEnabled && volumeLevel > 0)
                   ? "#ffffff"
@@ -1058,7 +1037,7 @@ export function ProjectLifecycleTimelapse({
                     ? "#0284c7"
                     : isLight
                       ? "#e2e8f0"
-                      : "#27272a"
+                      : "rgba(255,255,255,0.08)"
               }`,
             }}
           >
@@ -1070,82 +1049,95 @@ export function ProjectLifecycleTimelapse({
               <Volume2 className="h-3.5 w-3.5" />
             )}
             <span className="hidden sm:inline">
-              {autoplayBlocked
-                ? "Tap for Sound"
-                : narratorEnabled && volumeLevel > 0
-                  ? "Audio On"
-                  : "Muted"}
+              {autoplayBlocked ? "Tap Sound" : narratorEnabled && volumeLevel > 0 ? "Audio" : "Muted"}
             </span>
           </button>
 
           <button
             type="button"
-            onClick={cycleVolume}
-            title="Cycle Volume (100% / 50% / Mute)"
-            className="ql-hide-micro h-8 px-2 rounded-lg text-[10px] font-mono font-semibold cursor-pointer"
+            onClick={cycleTempo}
+            title="Playback speed"
+            className="ql-hide-micro hidden sm:inline-flex h-8 px-2 rounded-lg items-center text-[11px] font-mono font-semibold cursor-pointer"
             style={{
-              backgroundColor: isLight ? "#f8fafc" : "#181c24",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-              color: isLight ? "#475569" : "#a1a1aa",
+              backgroundColor: isLight ? "#f8fafc" : "#151922",
+              border: `1px solid ${isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)"}`,
+              color: isLight ? "#334155" : "#d4d4d8",
             }}
           >
-            {Math.round(volumeLevel * 100)}%
+            {tempo}x
           </button>
 
           <button
             type="button"
             onClick={() => setShowCaptions((v) => !v)}
-            title={showCaptions ? "Hide Transcription (Expands 3D View)" : "Show Transcription"}
+            title={showCaptions ? "Hide Captions" : "Show Captions"}
             aria-label={showCaptions ? "Hide Captions" : "Show Captions"}
-            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono font-semibold cursor-pointer transition"
+            className="ql-hide-micro hidden sm:inline-flex h-8 w-8 rounded-lg items-center justify-center cursor-pointer transition"
             style={{
-              backgroundColor: showCaptions ? (isLight ? "#f8fafc" : "#181c24") : "#0f172a",
-              border: `1px solid ${showCaptions ? (isLight ? "#e2e8f0" : "#27272a") : "#0284c7"}`,
-              color: showCaptions ? (isLight ? "#334155" : "#e4e4e7") : "#ffffff",
+              backgroundColor: showCaptions ? (isLight ? "#f8fafc" : "#151922") : "#0f172a",
+              border: `1px solid ${showCaptions ? (isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)") : "#0284c7"}`,
+              color: showCaptions ? (isLight ? "#334155" : "#d4d4d8") : "#ffffff",
             }}
           >
             {showCaptions ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{showCaptions ? "Hide Text" : "Show Text"}</span>
           </button>
 
           <button
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            className="h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono font-semibold cursor-pointer"
+            className="ql-touch-target h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono font-semibold cursor-pointer"
             style={{
-              backgroundColor: isLight ? "#f8fafc" : "#181c24",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              backgroundColor: isLight ? "#f8fafc" : "#151922",
+              border: `1px solid ${isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)"}`,
               color: isLight ? "#334155" : "#e4e4e7",
             }}
           >
             {fullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{fullscreen ? "Exit" : "Fullscreen"}</span>
+            <span className="hidden md:inline">{fullscreen ? "Exit" : "Fullscreen"}</span>
           </button>
         </div>
       </div>
 
+      {/* 2. MAIN CINEMA STAGE (Left: Full-Bleed 3D Canvas + Clean Captions | Right: Single-Focus Hardware) */}
       <div className={mainGridCls}>
-        <div className="flex flex-col gap-2.5 min-w-0 min-h-0">
+        <div className="flex flex-col gap-2.5 min-w-0 lg:min-h-0">
           <div
-            className={`relative rounded-xl overflow-hidden flex-1 ${stageMinHeight}`}
+            className={`relative rounded-2xl overflow-hidden ${stageHeightCls}`}
             style={{
-              backgroundColor: isLight ? "#f8fafc" : "#111318",
-              border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+              backgroundColor: isLight ? "#f8fafc" : "#0c0e13",
+              border: `1px solid ${isLight ? "rgba(15,23,42,0.09)" : "rgba(255,255,255,0.08)"}`,
             }}
           >
+            {/* Floating Minimal Stage HUD (Top-Left) */}
+            <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+              <span
+                className="ql-cinema-oled-shield tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold backdrop-blur-md"
+                style={{
+                  backgroundColor: isLight ? "rgba(255,255,255,0.88)" : "rgba(12,14,19,0.82)",
+                  color: isLight ? "#0f172a" : "#f8fafc",
+                  border: `1px solid ${isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.12)"}`,
+                }}
+              >
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: toneHex(beat.tone) }} />
+                <span>{beat.stageBadge}</span>
+                <span className="opacity-60">•</span>
+                <span>{stamp.physicalPct}% Built</span>
+              </span>
+            </div>
+
             {liveEffectBanner && (
-              <div className="pointer-events-none absolute top-3 inset-x-3 z-20 flex justify-center">
+              <div className="pointer-events-none absolute bottom-3 inset-x-3 z-20 flex justify-center">
                 <div
-                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-mono font-bold shadow-lg"
+                  className="ql-cinema-oled-shield inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-mono font-semibold shadow-lg backdrop-blur-md"
                   style={{
-                    backgroundColor: "#0f172a",
+                    backgroundColor: "rgba(15, 23, 42, 0.92)",
                     color: "#ffffff",
-                    border: "1px solid #38bdf8",
+                    border: "1px solid rgba(56, 189, 248, 0.55)",
                   }}
                 >
                   <Zap className="h-3.5 w-3.5 shrink-0" style={{ color: "#38bdf8" }} />
-                  <span>{liveEffectBanner}</span>
+                  <span className="truncate">{liveEffectBanner}</span>
                 </div>
               </div>
             )}
@@ -1169,35 +1161,35 @@ export function ProjectLifecycleTimelapse({
             )}
 
             <div ref={mountRef} className="absolute inset-0 w-full h-full" />
-            {!showCaptions && (
+
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[3px]"
+              style={{ backgroundColor: isLight ? "rgba(226,232,240,0.65)" : "rgba(255,255,255,0.08)" }}
+            >
               <div
-                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-1"
-                style={{ backgroundColor: isLight ? "rgba(226,232,240,0.8)" : "rgba(39,39,42,0.8)" }}
-              >
-                <div
-                  className="h-full transition-all duration-150"
-                  style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
-                />
-              </div>
-            )}
+                className="h-full transition-all duration-150"
+                style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
+              />
+            </div>
           </div>
 
+          {/* Clean Compact Studio Subtitle Bar (Zero vertical clutter) */}
           {showCaptions && (
             <div
-              className="rounded-xl p-3 sm:p-3.5 flex flex-col justify-between gap-2 shrink-0 min-h-[104px]"
+              className="shrink-0 rounded-xl px-3.5 py-2.5 flex flex-col justify-between gap-1.5 min-h-[82px]"
               style={{
-                backgroundColor: isLight ? "#f8fafc" : "#141820",
-                border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-                borderLeft: `4px solid ${
+                backgroundColor: isLight ? "#f8fafc" : "#11151d",
+                border: `1px solid ${isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.07)"}`,
+                borderLeft: `3px solid ${
                   liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
                     ? "#0284c7"
                     : toneHex(beat.tone)
                 }`,
               }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 text-[10px] font-mono">
                 <span
-                  className="inline-flex items-center gap-1 text-[10px] font-mono font-bold uppercase tracking-wide"
+                  className="inline-flex items-center gap-1 font-bold uppercase tracking-wide truncate"
                   style={{
                     color:
                       liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
@@ -1207,18 +1199,18 @@ export function ProjectLifecycleTimelapse({
                 >
                   {liveTranscript?.source === "INGRESS" ? (
                     <>
-                      <Mic className="h-3 w-3" />
+                      <Mic className="h-3 w-3 shrink-0" />
                       LIVE FIELD VOICE ({liveTranscript.language.toUpperCase()})
                     </>
                   ) : liveTranscript?.source === "QUADMAX_Q" ? (
                     <>
-                      <Sparkles className="h-3 w-3" />
-                      OWNER ASKING QUADMAX AI
+                      <Sparkles className="h-3 w-3 shrink-0" />
+                      OWNER → QUADMAX AI
                     </>
                   ) : liveTranscript?.source === "QUADMAX_A" ? (
                     <>
-                      <Sparkles className="h-3 w-3" />
-                      QUADMAX AI LIVE RESPONSE
+                      <Sparkles className="h-3 w-3 shrink-0" />
+                      QUADMAX AI BRIEFING
                     </>
                   ) : (
                     <>
@@ -1227,33 +1219,9 @@ export function ProjectLifecycleTimelapse({
                   )}
                 </span>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      audioRef.current?.unlockFromUserGesture();
-                      stopEverythingCleanly();
-                      setProgressImmediately(beat.tStart + 0.001);
-                      lastStartedBeatRef.current = beat.id;
-                      void runBeatChoreography(beat);
-                    }}
-                    className="text-[10px] font-mono underline cursor-pointer"
-                    style={{ color: "#0284c7" }}
-                  >
-                    Replay Step
-                  </button>
-                  <span className="text-[10px] font-mono" style={{ color: "#64748b" }}>
-                    {liveTranscript?.speaking ? "● Synced Voice Live" : "Synced Captions"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setShowCaptions(false)}
-                    className="text-[10px] font-mono underline cursor-pointer"
-                    style={{ color: "#64748b" }}
-                  >
-                    Hide
-                  </button>
-                </div>
+                <span className="shrink-0" style={{ color: "#64748b" }}>
+                  {liveTranscript?.speaking ? "● Synced Voice Live" : "Synced Captions"}
+                </span>
               </div>
 
               <div className="text-xs sm:text-[13px] leading-relaxed font-medium">
@@ -1268,7 +1236,7 @@ export function ProjectLifecycleTimelapse({
                         backgroundColor: isCurrent
                           ? isLight
                             ? "#e0f2fe"
-                            : "#0c4a6e"
+                            : "rgba(56, 189, 248, 0.2)"
                           : "transparent",
                         color: isCurrent
                           ? isLight
@@ -1289,25 +1257,16 @@ export function ProjectLifecycleTimelapse({
                   );
                 })}
               </div>
-
-              <div
-                className="h-1 w-full rounded-full overflow-hidden"
-                style={{ backgroundColor: isLight ? "#e2e8f0" : "#27272a" }}
-              >
-                <div
-                  className="h-full rounded-full transition-all duration-150"
-                  style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
-                />
-              </div>
             </div>
           )}
         </div>
 
+        {/* Right: Single-Focus Keynote Hardware Dock */}
         <div
-          className="rounded-xl p-3 flex flex-col gap-2.5"
+          className="shrink-0 rounded-2xl p-3.5 flex flex-col justify-between"
           style={{
-            backgroundColor: isLight ? "#f8fafc" : "#141820",
-            border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
+            backgroundColor: isLight ? "#f8fafc" : "#11151d",
+            border: `1px solid ${isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.07)"}`,
           }}
         >
           <StakeholderDeviceStage
@@ -1336,130 +1295,80 @@ export function ProjectLifecycleTimelapse({
         </div>
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center gap-2.5">
-          <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>
-            Start
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.001}
-            value={progress}
-            onChange={(e) => {
-              stopEverythingCleanly();
-              lastStartedBeatRef.current = null;
-              setPlaying(false);
-              setProgressImmediately(Number(e.target.value));
-            }}
-            aria-label="Project timeline slider"
-            className="flex-1 h-1.5 rounded-lg cursor-pointer accent-sky-600"
-          />
-          <span className="text-[10px] font-mono shrink-0" style={{ color: "#64748b" }}>
-            Handover
-          </span>
-        </div>
-
-        <div className="flex gap-1.5 overflow-x-auto pb-0.5 lg:grid lg:grid-cols-7 lg:overflow-visible lg:pb-0">
+      {/* 3. SLEEK 7-SEGMENT KEYNOTE CHAPTER SCRUBBER (Replaces 4 redundant bottom strips) */}
+      <div className="shrink-0 space-y-2">
+        <div className="grid grid-cols-7 gap-1.5" role="tablist" aria-label="7-Stage Construction Governance Timeline">
           {SIMPLE_CHAPTER_BUTTONS.map((ch) => {
             const active = ch.index === beat.chapterIndex;
             const passed = progress >= ch.tEnd;
+            const stageFill = passed ? 100 : active ? beatProgressPct : 0;
             return (
               <button
                 key={ch.title}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => jumpToChapter(ch.index)}
-                className="min-w-[116px] lg:min-w-0 shrink-0 rounded-lg px-2 py-1.5 text-left transition cursor-pointer"
+                className="group text-left rounded-xl px-2 py-1.5 transition cursor-pointer min-w-0"
                 style={{
                   backgroundColor: active
                     ? isLight
                       ? "#0f172a"
-                      : "#f4f4f5"
-                    : passed
-                      ? isLight
-                        ? "#f1f5f9"
-                        : "#1e2430"
-                      : isLight
-                        ? "#ffffff"
-                        : "#11141a",
+                      : "rgba(255,255,255,0.1)"
+                    : isLight
+                      ? "#f8fafc"
+                      : "rgba(255,255,255,0.03)",
                   color: active
-                    ? isLight
-                      ? "#ffffff"
-                      : "#09090b"
+                    ? "#ffffff"
                     : isLight
                       ? "#475569"
                       : "#a1a1aa",
-                  border: `1px solid ${active ? (isLight ? "#0f172a" : "#f4f4f5") : isLight ? "#e2e8f0" : "#27272a"}`,
+                  border: `1px solid ${
+                    active
+                      ? isLight
+                        ? "#0f172a"
+                        : "rgba(56,189,248,0.45)"
+                      : isLight
+                        ? "rgba(15,23,42,0.08)"
+                        : "rgba(255,255,255,0.06)"
+                  }`,
                 }}
               >
+                <div
+                  className="h-1 w-full rounded-full overflow-hidden mb-1.5"
+                  style={{ backgroundColor: active ? "rgba(255,255,255,0.22)" : isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)" }}
+                >
+                  <div
+                    className="h-full rounded-full transition-all duration-150"
+                    style={{
+                      width: `${stageFill}%`,
+                      backgroundColor: active ? "#38bdf8" : passed ? "#10b981" : "transparent",
+                    }}
+                  />
+                </div>
                 <div className="text-[10px] font-mono font-semibold truncate">{ch.title}</div>
-                <div className="text-[9px] truncate opacity-75">{ch.subtitle}</div>
+                <div className="hidden md:block text-[9px] truncate opacity-70">{ch.subtitle}</div>
               </button>
             );
           })}
         </div>
 
+        {/* Single quiet desktop telemetry flow line (zero mobile clutter) */}
         <div
-          className="rounded-xl px-3 py-2 flex flex-wrap items-center gap-2 text-[11px]"
-          style={{
-            backgroundColor: isLight ? "#f8fafc" : "#141820",
-            border: `1px solid ${isLight ? "#e2e8f0" : "#27272a"}`,
-          }}
+          className="hidden sm:flex items-center justify-between gap-3 px-1 text-[10.5px] font-mono"
+          style={{ color: isLight ? "#475569" : "#94a3b8" }}
         >
-          <span className="font-semibold">1. {beat.signalFlow.caught}</span>
-          <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
-          <span className="font-semibold" style={{ color: "#0284c7" }}>
-            2. {beat.signalFlow.checked}
-          </span>
-          <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
-          <span className="font-semibold">3. {beat.signalFlow.updated}</span>
-        </div>
-
-        {/* ACTIVE_SITE_SENSORS: Honest Live-Rail vs. Simulated-Visual Telemetry Strip */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-          <span className="inline-flex items-center gap-1 font-bold uppercase mr-1" style={{ color: "#64748b" }}>
-            <Radio className="h-3 w-3" style={{ color: "#0284c7" }} />
-            Telemetry & Rails:
-          </span>
-          {(
-            [
-              { label: "Hinglish PWA / Voice (Day-1)", on: progress >= 0.02, hot: beat.id === "stage-02-b1-voice" || beat.id === "stage-05-steel" },
-              { label: "Weighbridge & Clause 42 (Day-1)", on: progress >= 0.08 && progress < 0.93, hot: beat.id === "stage-05-steel" },
-              { label: "IS 6403 Geotech Check (Live)", on: progress >= 0.04 && progress < 0.32, hot: beat.id === "stage-01-baseline" },
-              { label: "ASTM C1074 Curing Wire (Live)", on: progress >= 0.14 && progress < 0.87, hot: beat.id === "stage-03-curing" },
-              { label: "IS 875 Crane Anemometer (Live)", on: progress >= 0.225 && progress < 0.855, hot: beat.id === "stage-04-wind" },
-              { label: "IS 13311 NDT / NABL Proof (Live)", on: progress >= 0.18 && progress < 0.90, hot: beat.id === "stage-02-b1-voice" || beat.id === "stage-06-l5-hold" },
-              { label: "3D Drone & 3DCP Visuals (Simulated)", on: progress >= 0.02, hot: beat.id === "stage-07-closeout" },
-            ] as const
-          ).map((s) => (
-            <span
-              key={s.label}
-              className="rounded-full px-2 py-0.5 transition-all"
-              style={{
-                backgroundColor: s.hot
-                  ? "#0284c7"
-                  : s.on
-                    ? isLight
-                      ? "#f1f5f9"
-                      : "#1e2430"
-                    : "transparent",
-                color: s.hot
-                  ? "#ffffff"
-                  : s.on
-                    ? isLight
-                      ? "#334155"
-                      : "#cbd5e1"
-                    : isLight
-                      ? "#94a3b8"
-                      : "#52525b",
-                border: `1px solid ${s.hot ? "#0284c7" : s.on ? (isLight ? "#cbd5e1" : "#334155") : (isLight ? "#e2e8f0" : "#27272a")}`,
-              }}
-            >
-              {s.hot ? "● " : s.on ? "✓ " : "○ "}
-              {s.label}
+          <div className="flex items-center gap-1.5 min-w-0 truncate">
+            <Radio className="h-3 w-3 shrink-0" style={{ color: "#0284c7" }} />
+            <span className="truncate">{beat.signalFlow.caught}</span>
+            <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
+            <span className="font-semibold truncate" style={{ color: isLight ? "#0369a1" : "#38bdf8" }}>
+              {beat.signalFlow.checked}
             </span>
-          ))}
+            <ArrowRight className="h-3 w-3 shrink-0 opacity-50" />
+            <span className="truncate">{beat.signalFlow.updated}</span>
+          </div>
+          <span className="shrink-0 opacity-75">Day-1 Rails Live • 3D Visuals Simulated</span>
         </div>
       </div>
     </section>
