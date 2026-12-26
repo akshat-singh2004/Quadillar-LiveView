@@ -88,7 +88,7 @@ runCheck("P28.5", "Catalyst Zoom Framing (21m Min Radius) & Stage 3 Curing Nodes
 });
 
 runCheck("P28.6", "Viewport-Clamped 3D Callout Coordinates Prevent Off-Screen Edge Clipping", () => {
-  const pass = eng.includes("Math.max(88, Math.min(cw - 88, rawX))") && eng.includes("Math.max(42, Math.min(ch - 26, rawY))");
+  const pass = eng.includes("Math.max(halfPillW, Math.min(cw - halfPillW, rawX))") && eng.includes("Math.max(44, Math.min(ch - 28, rawY))");
   return { pass, detail: `calloutClamped=${pass}` };
 });
 

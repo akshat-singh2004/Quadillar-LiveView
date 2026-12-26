@@ -123,7 +123,7 @@ export function ProjectLifecycleTimelapse({
 
   const [progress, setProgress] = useState<number>(initialProgress);
   const [playing, setPlaying] = useState<boolean>(autoPlay);
-  const [tempo, setTempo] = useState<0.9 | 1 | 1.15>(1);
+  const [tempo, setTempo] = useState<1 | 1.15 | 1.5>(1);
   const [narratorLang, setNarratorLang] = useState<NarratorLang>("en");
   const [autoCamera, setAutoCamera] = useState<boolean>(true);
   const [fullscreen, setFullscreen] = useState<boolean>(false);
@@ -333,6 +333,8 @@ export function ProjectLifecycleTimelapse({
         droneBoostNonce,
         pulseTarget: null,
       });
+      setAutoCamera(true);
+      engineRef.current?.setAutoCamera(true);
       onStageChange?.(beat.chapterIndex, null);
     } else if (beatChanged) {
       lastBeatIdRef.current = beat.id;
@@ -847,10 +849,15 @@ export function ProjectLifecycleTimelapse({
     }
   };
 
-  const cycleTempo = () => {
-    audioRef.current?.unlockFromUserGesture();
-    setTempo((prev) => (prev === 1 ? 1.15 : prev === 1.15 ? 0.9 : 1));
-  };
+  const SPEED_PRESETS = [1, 1.15, 1.5] as const;
+  const cycleTempo = useCallback(() => {
+    setTempo((prev) => {
+      const idx = SPEED_PRESETS.findIndex((s) => Math.abs(s - prev) < 0.02);
+      const next = SPEED_PRESETS[(idx + 1) % SPEED_PRESETS.length];
+      audioRef.current?.setPlaybackRate(next);
+      return next;
+    });
+  }, []);
 
   const cycleVolume = () => {
     audioRef.current?.unlockFromUserGesture();
@@ -949,12 +956,12 @@ export function ProjectLifecycleTimelapse({
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
           <div
-            className="inline-flex rounded-lg p-0.5 text-[10px] font-mono font-semibold"
+            className="ql-touch-target inline-flex items-center h-9 rounded-xl p-0.5 text-[11px] font-mono font-semibold"
             style={{
               backgroundColor: isLight ? "#f1f5f9" : "#151922",
-              border: `1px solid ${isLight ? "#cbd5e1" : "rgba(255,255,255,0.08)"}`,
+              border: `1px solid ${isLight ? "#cbd5e1" : "rgba(255,255,255,0.1)"}`,
             }}
           >
             {(
@@ -970,7 +977,7 @@ export function ProjectLifecycleTimelapse({
                   type="button"
                   onClick={() => handleSwitchNarratorLang(opt.id)}
                   title={opt.id === "en" ? "English Studio Audio" : "Hinglish Studio Audio"}
-                  className="px-2 py-1 rounded-md cursor-pointer transition"
+                  className="h-full px-2.5 rounded-[10px] cursor-pointer transition inline-flex items-center justify-center"
                   style={{
                     backgroundColor: active ? "#0284c7" : "transparent",
                     color: active ? "#ffffff" : isLight ? "#475569" : "#a1a1aa",
@@ -985,7 +992,7 @@ export function ProjectLifecycleTimelapse({
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="ql-touch-target h-8 px-3 rounded-lg inline-flex items-center gap-1.5 text-xs font-mono font-semibold cursor-pointer transition"
+            className="ql-touch-target h-9 px-3.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs font-mono font-semibold cursor-pointer transition"
             style={{
               backgroundColor: isLight ? "#0f172a" : "#ffffff",
               color: isLight ? "#ffffff" : "#09090b",
@@ -993,6 +1000,21 @@ export function ProjectLifecycleTimelapse({
           >
             {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
             <span>{playing ? "Pause" : "Play"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={cycleTempo}
+            title="Playback Speed (1x / 1.15x / 1.5x)"
+            aria-label={`Playback speed ${tempo}x`}
+            className="ql-touch-target tabular-nums h-9 px-3 rounded-xl inline-flex items-center justify-center text-[11px] font-mono font-semibold cursor-pointer transition"
+            style={{
+              backgroundColor: tempo !== 1 ? "#0284c7" : isLight ? "#f8fafc" : "#151922",
+              border: `1px solid ${tempo !== 1 ? "#0284c7" : isLight ? "#e2e8f0" : "rgba(255,255,255,0.1)"}`,
+              color: tempo !== 1 ? "#ffffff" : isLight ? "#334155" : "#e4e4e7",
+            }}
+          >
+            {tempo}x
           </button>
 
           <button
@@ -1013,7 +1035,7 @@ export function ProjectLifecycleTimelapse({
             }}
             title="Toggle Studio Audio"
             aria-label={narratorEnabled && volumeLevel > 0 ? "Mute Audio" : "Unmute Audio"}
-            className={`ql-touch-target h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition ${
+            className={`ql-touch-target h-9 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition ${
               autoplayBlocked ? "animate-pulse" : ""
             }`}
             style={{
@@ -1037,7 +1059,7 @@ export function ProjectLifecycleTimelapse({
                     ? "#0284c7"
                     : isLight
                       ? "#e2e8f0"
-                      : "rgba(255,255,255,0.08)"
+                      : "rgba(255,255,255,0.1)"
               }`,
             }}
           >
@@ -1055,27 +1077,13 @@ export function ProjectLifecycleTimelapse({
 
           <button
             type="button"
-            onClick={cycleTempo}
-            title="Playback speed"
-            className="ql-hide-micro hidden sm:inline-flex h-8 px-2 rounded-lg items-center text-[11px] font-mono font-semibold cursor-pointer"
-            style={{
-              backgroundColor: isLight ? "#f8fafc" : "#151922",
-              border: `1px solid ${isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)"}`,
-              color: isLight ? "#334155" : "#d4d4d8",
-            }}
-          >
-            {tempo}x
-          </button>
-
-          <button
-            type="button"
             onClick={() => setShowCaptions((v) => !v)}
             title={showCaptions ? "Hide Captions" : "Show Captions"}
             aria-label={showCaptions ? "Hide Captions" : "Show Captions"}
-            className="ql-hide-micro hidden sm:inline-flex h-8 w-8 rounded-lg items-center justify-center cursor-pointer transition"
+            className="ql-touch-target ql-hide-micro h-9 w-9 rounded-xl inline-flex items-center justify-center cursor-pointer transition"
             style={{
               backgroundColor: showCaptions ? (isLight ? "#f8fafc" : "#151922") : "#0f172a",
-              border: `1px solid ${showCaptions ? (isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)") : "#0284c7"}`,
+              border: `1px solid ${showCaptions ? (isLight ? "#e2e8f0" : "rgba(255,255,255,0.1)") : "#0284c7"}`,
               color: showCaptions ? (isLight ? "#334155" : "#d4d4d8") : "#ffffff",
             }}
           >
@@ -1086,10 +1094,10 @@ export function ProjectLifecycleTimelapse({
             type="button"
             onClick={() => void toggleFullscreen()}
             aria-label={fullscreen ? "Exit Fullscreen" : "Enter Fullscreen"}
-            className="ql-touch-target h-8 px-2.5 rounded-lg inline-flex items-center gap-1 text-[11px] font-mono font-semibold cursor-pointer"
+            className="ql-touch-target h-9 px-3 rounded-xl inline-flex items-center justify-center gap-1.5 text-[11px] font-mono font-semibold cursor-pointer transition"
             style={{
               backgroundColor: isLight ? "#f8fafc" : "#151922",
-              border: `1px solid ${isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)"}`,
+              border: `1px solid ${isLight ? "#e2e8f0" : "rgba(255,255,255,0.1)"}`,
               color: isLight ? "#334155" : "#e4e4e7",
             }}
           >

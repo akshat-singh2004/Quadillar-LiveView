@@ -21,26 +21,26 @@ export interface StageCameraShot {
  */
 export const STAGE_DIRECTOR_SHOTS: StageCameraShot[] = [
   {
-    // Stage 1: Excavators digging multi-strata pit + IS 6403 geotech perimeter
+    // Stage 1: Overhead catalyst pan directly into the open stepped pit & articulated excavators
     stageIndex: 0,
     tStart: 0.0,
     tEnd: 0.14,
-    angle: 0.78,
-    orbitSweep: 0.14,
-    radius: 52,
-    camY: 29,
-    target: [0, -2.5, 0],
+    angle: 0.72,
+    orbitSweep: 0.34,
+    radius: 40,
+    camY: 25,
+    target: [-2, -4.2, -1],
   },
   {
-    // Stage 2: Tight zoom onto underground West B1 tunnel waterstop joint
+    // Stage 2: Tight top-down zoom directly into the open West underground tunnel & waterstop hold
     stageIndex: 1,
     tStart: 0.14,
     tEnd: 0.29,
-    angle: 2.18,
-    orbitSweep: 0.12,
-    radius: 24,
-    camY: 11.5,
-    target: [-10.5, -3.2, 0],
+    angle: 2.12,
+    orbitSweep: 0.26,
+    radius: 21,
+    camY: 16.5,
+    target: [-10.5, -3.8, 0],
   },
   {
     // Stage 3: 4 rising towers, boom pump pour stream, curing beams & Alimak hoists

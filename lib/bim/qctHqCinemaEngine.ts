@@ -975,7 +975,7 @@ export function mountQctHqCinemaEngine(
 
     const holdsCleared = userDefectCleared === true || t >= 0.86;
     const gateActive = userGateFlagged === true || (t >= 0.57 && t < 0.86);
-    const { highestBuiltY } = campus.update({
+    const { highestBuiltY, towerTopYs } = campus.update({
       structT: remappedStructT,
       rawT: t,
       nowSec,
@@ -990,6 +990,7 @@ export function mountQctHqCinemaEngine(
       structT: remappedStructT,
       nowSec,
       highestBuiltY,
+      towerTopYs,
       inWindLockout,
       gateActive,
     });
@@ -1147,8 +1148,9 @@ export function mountQctHqCinemaEngine(
           }
           const rawX = (projVec.x * 0.5 + 0.5) * cw;
           const rawY = (-projVec.y * 0.5 + 0.5) * ch;
-          const sx = Math.round(Math.max(88, Math.min(cw - 88, rawX)));
-          const sy = Math.round(Math.max(42, Math.min(ch - 26, rawY)));
+          const halfPillW = Math.max(88, Math.ceil((node.el.offsetWidth || 184) * 0.5) + 12);
+          const sx = Math.round(Math.max(halfPillW, Math.min(cw - halfPillW, rawX)));
+          const sy = Math.round(Math.max(44, Math.min(ch - 28, rawY)));
           node.el.style.display = "inline-flex";
           node.el.style.transform = `translate3d(${sx}px,${sy}px,0) translate(-50%,-100%)`;
           if (node.lastText !== label) {

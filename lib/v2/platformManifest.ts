@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.1.0";
+export const PLATFORM_VERSION = "10.2.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 46,
-  phaseChecksCount: 323,
+  ciGateCount: 47,
+  phaseChecksCount: 333,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v102_open_pit_articulated_crew_grounded_hoists_and_speed_controls",
+    label: "Open Stepped Excavation Pit, Articulated Human Crew, Grounded Hoist Masts, True-Axis Mixers & 1x/1.15x/1.5x Controls",
+    status: "LIVE",
+    detail:
+      "Carved a true open stepped excavation pit inside a strictly contained perimeter plinth (zero ground overhang), rebuilt 36 workers as articulated human figures at real stations, grounded Alimak hoists on live steel masts clamped to each tower's built height, fixed axial mixer drum spin, re-engaged Director Camera on every stage transition, and unified header controls with always-visible 1x/1.15x/1.5x speed presets (47 CI gates / 333 checks).",
+  },
   {
     id: "v101_megacampus_vc_story_and_neural_audio",
     label: "Mega-Campus VC ELI5 Narration, Verbatim Audio Sync & Complete 4-Piece 3D Suite",
@@ -334,8 +341,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.1.0",
+    version: "v10.2.0",
     tag: "CURRENT • LIVE",
+    title: "3D Realism & Controls Polish (v10.2.0): Open Excavation Pit, Articulated Crew, Grounded Hoists & 1.15x/1.5x Speed (47 Gates / 333 Checks)",
+    items: [
+      "Opened the central excavation pit during Stages 1-2 inside a strictly bounded perimeter plinth so excavators and underground tunnels are immediately visible from above with zero ground leaking past site hoarding, and rebuilt workers as articulated human figures, Alimak hoists on live steel guide masts, and transit mixers with true local-axis drum rotation.",
+      "Auto-re-engaged the Director Camera at every stage transition, clamped 3D callouts dynamically by live pill width, and unified header controls with an always-visible 1x / 1.15x / 1.5x playback speed toggle on mobile and desktop (47/47 CI gates, 333 checks).",
+    ],
+  },
+  {
+    version: "v10.1.0",
+    tag: "STABLE • LIVE",
     title: "Mega-Campus Rebuild (Piece 4): VC-Ready ELI5 Narrative & Regenerated Studio Neural Audio (46 Gates / 323 Checks)",
     items: [
       "Aligned all 7 English and Hinglish narration stages verbatim to the 4-tower Quadillar logo mega-campus, tracked excavators, underground utility tunnels, transit mixers, 36-worker crew, dual cranes, North Gate scale + RFID portal, glass skybridges, and central park.",

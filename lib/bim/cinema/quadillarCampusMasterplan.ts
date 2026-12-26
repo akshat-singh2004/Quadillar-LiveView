@@ -108,7 +108,7 @@ export interface QuadillarCampusHandle {
     inStage2Focus: boolean;
     holdsCleared: boolean;
     isLight: boolean;
-  }) => { highestBuiltY: number; flagshipTopY: number };
+  }) => { highestBuiltY: number; flagshipTopY: number; towerTopYs: [number, number, number, number] };
   dispose: () => void;
 }
 
@@ -135,13 +135,25 @@ export function mountQuadillarCampusMasterplan(
   };
 
   const topsoilMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.96, metalness: 0.0 })
+    new THREE.MeshStandardMaterial({ color: 0x6b533b, roughness: 0.96, metalness: 0.0 })
   );
   const clayMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x7c5b43, roughness: 0.94, metalness: 0.0 })
+    new THREE.MeshStandardMaterial({ color: 0x8a6142, roughness: 0.94, metalness: 0.0 })
   );
   const murrumMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x6b5c4f, roughness: 0.96, metalness: 0.02 })
+    new THREE.MeshStandardMaterial({ color: 0x6c5849, roughness: 0.96, metalness: 0.02 })
+  );
+  const pitWallMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0x3b3530, roughness: 0.95, metalness: 0.02 })
+  );
+  const pitLidMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xd0d8e2,
+      roughness: 0.8,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0,
+    })
   );
   const tunnelConcreteMat = trackMat(
     new THREE.MeshStandardMaterial({
@@ -149,11 +161,11 @@ export function mountQuadillarCampusMasterplan(
       roughness: 0.78,
       metalness: 0.08,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.9,
     })
   );
   const tunnelGlowMat = trackMat(
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.52 })
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 })
   );
   const lawnMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0x2f7d4c, roughness: 0.88, metalness: 0.02 })
@@ -176,7 +188,7 @@ export function mountQuadillarCampusMasterplan(
     new THREE.MeshStandardMaterial({
       color: 0xf59e0b,
       emissive: 0xb45309,
-      emissiveIntensity: 0.55,
+      emissiveIntensity: 0.6,
       roughness: 0.35,
     })
   );
@@ -242,15 +254,79 @@ export function mountQuadillarCampusMasterplan(
     return inst;
   };
 
-  // 1. Isometric Diamond Campus Plinth (45-deg rotated plaza echoing QuadillarLogo)
-  const diamondPlinth = new THREE.Mesh(geos.unitBox, mats.concreteApronMat);
-  diamondPlinth.position.set(0, -0.05, 0);
-  diamondPlinth.rotation.y = Math.PI / 4;
-  diamondPlinth.scale.set(58, 0.12, 58);
-  diamondPlinth.receiveShadow = true;
+  // 1. Strictly Contained Campus Perimeter Plinth Frame (fits 100% INSIDE the ±33.5m hoarding — ZERO leaking corners!)
+  // Leaves a true 54m x 52m OPEN EXCAVATION PIT in the center during Stages 1-2!
+  const diamondPlinth = new THREE.Group();
+  const rimN = new THREE.Mesh(geos.unitBox, mats.concreteApronMat);
+  rimN.position.set(0, -0.04, -29.2);
+  rimN.scale.set(67.2, 0.14, 6.4);
+  rimN.receiveShadow = true;
+  diamondPlinth.add(rimN);
+
+  const rimS = new THREE.Mesh(geos.unitBox, mats.concreteApronMat);
+  rimS.position.set(0, -0.04, 29.2);
+  rimS.scale.set(67.2, 0.14, 6.4);
+  rimS.receiveShadow = true;
+  diamondPlinth.add(rimS);
+
+  const rimW = new THREE.Mesh(geos.unitBox, mats.concreteApronMat);
+  rimW.position.set(-30.3, -0.04, 0);
+  rimW.scale.set(6.6, 0.14, 52.0);
+  rimW.receiveShadow = true;
+  diamondPlinth.add(rimW);
+
+  const rimE = new THREE.Mesh(geos.unitBox, mats.concreteApronMat);
+  rimE.position.set(30.3, -0.04, 0);
+  rimE.scale.set(6.6, 0.14, 52.0);
+  rimE.receiveShadow = true;
+  diamondPlinth.add(rimE);
+
+  // Translucent -> Solid Central Plaza Deck Cap (stays completely OPEN during Stages 1-2 so pit & tunnels are crystal clear!)
+  const pitDeckCap = new THREE.Mesh(geos.unitBox, pitLidMat);
+  pitDeckCap.position.set(0, -0.06, 0);
+  pitDeckCap.scale.set(54.2, 0.14, 52.2);
+  pitDeckCap.receiveShadow = true;
+  diamondPlinth.add(pitDeckCap);
+
+  // Subtle decorative 45-deg diamond paving inlay strictly INSIDE the plaza (diagonal = 46m < 64m fence)
+  const diamondInlay = new THREE.Mesh(geos.unitBox, stoneWalkMat);
+  diamondInlay.position.set(0, 0.03, 0);
+  diamondInlay.rotation.y = Math.PI / 4;
+  diamondInlay.scale.set(32, 0.06, 32);
+  diamondInlay.receiveShadow = true;
+  diamondPlinth.add(diamondInlay);
   group.add(diamondPlinth);
 
-  // 2. Layered Soil Strata Inside Excavation Pit (physically excavated step-by-step)
+  // Deep Excavation Pit Retaining Walls (so looking into the open pit shows real carved earth depth down to -7.6m)
+  const pitWallsGroup = new THREE.Group();
+  const pwN = new THREE.Mesh(geos.unitBox, pitWallMat);
+  pwN.position.set(0, -3.9, -26.2);
+  pwN.scale.set(54.2, 7.7, 0.45);
+  pitWallsGroup.add(pwN);
+
+  const pwS = new THREE.Mesh(geos.unitBox, pitWallMat);
+  pwS.position.set(0, -3.9, 26.2);
+  pwS.scale.set(54.2, 7.7, 0.45);
+  pitWallsGroup.add(pwS);
+
+  const pwW = new THREE.Mesh(geos.unitBox, pitWallMat);
+  pwW.position.set(-27.2, -3.9, 0);
+  pwW.scale.set(0.45, 7.7, 52.4);
+  pitWallsGroup.add(pwW);
+
+  const pwE = new THREE.Mesh(geos.unitBox, pitWallMat);
+  pwE.position.set(27.2, -3.9, 0);
+  pwE.scale.set(0.45, 7.7, 52.4);
+  pitWallsGroup.add(pwE);
+
+  const pitFloor = new THREE.Mesh(geos.unitBox, pitWallMat);
+  pitFloor.position.set(0, -7.85, 0);
+  pitFloor.scale.set(54.4, 0.3, 52.4);
+  pitFloor.receiveShadow = true;
+  pitWallsGroup.add(pitFloor);
+  group.add(pitWallsGroup);
+
+  // 2. Layered Soil Strata Inside the Open Pit (visibly excavated step-by-step from y = 0 down to -7.4m)
   const soilTop = new THREE.Mesh(geos.unitBox, topsoilMat);
   soilTop.receiveShadow = true;
   group.add(soilTop);
@@ -271,16 +347,16 @@ export function mountQuadillarCampusMasterplan(
   const hoardingInst = makeInst(geos.unitBox, mats.hoardingMat, 4, true);
   const pileCoords: Array<[number, number]> = [];
   for (let i = 0; i < 12; i++) {
-    const s = -27 + (54 * i) / 11;
-    pileCoords.push([s, -26], [s, 26], [-27, s], [27, s]);
+    const s = -26.8 + (53.6 * i) / 11;
+    pileCoords.push([s, -25.8], [s, 25.8], [-26.8, s], [26.8, s]);
   }
   const shoringPilesInst = makeInst(geos.unitBox, mats.concreteMat, pileCoords.length, true);
 
   // 4. Underground Interconnected Basement Concourse, Raft & 4 Radial Tunnels (-4.2m RL)
   const undergroundGroup = new THREE.Group();
   const centralRaft = new THREE.Mesh(geos.unitBox, mats.concreteMat);
-  centralRaft.position.set(0, -7.2, 0);
-  centralRaft.scale.set(52, 0.85, 50);
+  centralRaft.position.set(0, -7.25, 0);
+  centralRaft.scale.set(52.4, 0.85, 50.4);
   centralRaft.receiveShadow = true;
   undergroundGroup.add(centralRaft);
 
@@ -289,12 +365,11 @@ export function mountQuadillarCampusMasterplan(
   centralHubBox.scale.set(13, 3.8, 13);
   undergroundGroup.add(centralHubBox);
 
-  // 4 Radial Subterranean Pedestrian & Utility Tunnels linking Hub <-> All 4 Towers
   const tunnelDefs: Array<{ x: number; z: number; sx: number; sz: number }> = [
-    { x: 0, z: -12.5, sx: 4.8, sz: 12.5 }, // Hub <-> North Flagship
-    { x: 0, z: 12.5, sx: 4.8, sz: 12.5 },  // Hub <-> South Command
-    { x: -13.5, z: 0, sx: 14.5, sz: 4.8 }, // Hub <-> West Eng
-    { x: 13.5, z: 0, sx: 14.5, sz: 4.8 },  // Hub <-> East QA
+    { x: 0, z: -12.5, sx: 4.8, sz: 12.5 },
+    { x: 0, z: 12.5, sx: 4.8, sz: 12.5 },
+    { x: -13.5, z: 0, sx: 14.5, sz: 4.8 },
+    { x: 13.5, z: 0, sx: 14.5, sz: 4.8 },
   ];
   const tunnelShellInst = makeInst(geos.unitBox, tunnelConcreteMat, tunnelDefs.length, false);
   const tunnelConduitInst = makeInst(geos.unitBox, tunnelGlowMat, tunnelDefs.length * 2, false);
@@ -410,7 +485,6 @@ export function mountQuadillarCampusMasterplan(
   group.add(parkGroup);
 
   const treeCoords: Array<[number, number]> = [
-    // Central park inner ring
     [-7.5, -7.5],
     [7.5, -7.5],
     [-7.5, 7.5],
@@ -419,7 +493,6 @@ export function mountQuadillarCampusMasterplan(
     [11.5, -4.5],
     [-11.5, 4.5],
     [11.5, 4.5],
-    // Outer landscaped boulevard ring
     [-29, -14],
     [-29, 14],
     [29, -14],
@@ -432,7 +505,7 @@ export function mountQuadillarCampusMasterplan(
   const treeTrunkInst = makeInst(geos.unitCyl, mats.treeTrunkMat, treeCoords.length, true);
   const treeCanopyInst = makeInst(geos.unitSphere, mats.treeFoliageMat, treeCoords.length, true);
 
-  // 9. North Flagship Tower Floor 5 Quality Hold Markers (Girder C-3 & Core Wall B-2)
+  // 9. North Flagship Tower Floor 5 Quality Hold Markers
   const holdC3Mesh = new THREE.Mesh(geos.unitBox, holdMatC3);
   holdC3Mesh.position.set(2.8, 20.6, -13.4);
   holdC3Mesh.scale.set(5.6, 0.95, 1.05);
@@ -454,46 +527,56 @@ export function mountQuadillarCampusMasterplan(
     b1JointMesh,
     holdC3Mesh,
     holdB2Mesh,
-    update({ structT, rawT, nowSec, inStage6Focus, inStage2Focus, holdsCleared }) {
-      // 1. Site hoarding (dismantles smoothly at handover)
+    update({ structT, rawT, nowSec, inStage6Focus, inStage2Focus, holdsCleared, isLight }) {
+      pitLidMat.color.setHex(isLight ? 0xdbe3ee : 0x252c38);
+
+      // Central pit cap stays completely OPEN during Stages 1-2 (t < 0.25) so excavators & underground tunnels are 100% visible!
+      const lidSeal = smoothstep(0.25, 0.34, rawT);
+      pitDeckCap.visible = lidSeal > 0.02;
+      pitLidMat.opacity = lidSeal;
+      pitLidMat.depthWrite = lidSeal > 0.85;
+      diamondInlay.visible = lidSeal > 0.85;
+      pitWallsGroup.visible = rawT < 0.36;
+
+      // 1. Site hoarding strictly encloses the perimeter plinth (±33.8m)
       const hoardP = smoothstep(0.004, 0.025, rawT) * (1 - smoothstep(0.89, 0.96, rawT));
-      setInst(hoardingInst, 0, 0, 1.1 * hoardP, -32.5, 68 * hoardP, 2.2 * hoardP, 0.25);
-      setInst(hoardingInst, 1, 0, 1.1 * hoardP, 32.5, 68 * hoardP, 2.2 * hoardP, 0.25);
-      setInst(hoardingInst, 2, -34, 1.1 * hoardP, 0, 0.25, 2.2 * hoardP, 65 * hoardP);
-      setInst(hoardingInst, 3, 34, 1.1 * hoardP, 0, 0.25, 2.2 * hoardP, 65 * hoardP);
+      setInst(hoardingInst, 0, 0, 1.1 * hoardP, -32.6, 68 * hoardP, 2.2 * hoardP, 0.25);
+      setInst(hoardingInst, 1, 0, 1.1 * hoardP, 32.6, 68 * hoardP, 2.2 * hoardP, 0.25);
+      setInst(hoardingInst, 2, -33.8, 1.1 * hoardP, 0, 0.25, 2.2 * hoardP, 65.4 * hoardP);
+      setInst(hoardingInst, 3, 33.8, 1.1 * hoardP, 0, 0.25, 2.2 * hoardP, 65.4 * hoardP);
       hoardingInst.instanceMatrix.needsUpdate = true;
 
-      // 2. Layered Soil Strata Physically Excavated Downward (t = 0.00 -> 0.14)
+      // 2. Layered Soil Strata Physically Excavated Downward inside the Open Pit (t = 0.00 -> 0.14)
       const digTop = smoothstep(0.01, 0.055, rawT);
       const digClay = smoothstep(0.045, 0.095, rawT);
       const digMurrum = smoothstep(0.085, 0.135, rawT);
-      const buriedByConcourse = rawT >= 0.26;
+      const buriedByConcourse = rawT >= 0.28;
 
       soilTop.visible = !buriedByConcourse && digTop < 0.98;
       if (soilTop.visible) {
         const h = 2.4 * (1 - digTop);
         soilTop.position.set(0, -1.2 - digTop * 1.2, 0);
-        soilTop.scale.set(52 * (1 - digTop * 0.15), Math.max(0.05, h), 50 * (1 - digTop * 0.15));
+        soilTop.scale.set(52.4 * (1 - digTop * 0.18), Math.max(0.05, h), 50.4 * (1 - digTop * 0.18));
       }
       soilClay.visible = !buriedByConcourse && digClay < 0.98;
       if (soilClay.visible) {
         const h = 2.6 * (1 - digClay);
         soilClay.position.set(0, -3.7 - digClay * 1.3, 0);
-        soilClay.scale.set(51, Math.max(0.05, h), 49);
+        soilClay.scale.set(52.0, Math.max(0.05, h), 50.0);
       }
       soilMurrum.visible = !buriedByConcourse && digMurrum < 0.98;
       if (soilMurrum.visible) {
         const h = 2.4 * (1 - digMurrum);
         soilMurrum.position.set(0, -6.2 - digMurrum * 1.1, 0);
-        soilMurrum.scale.set(50, Math.max(0.05, h), 48);
+        soilMurrum.scale.set(51.6, Math.max(0.05, h), 49.6);
       }
 
-      const pccP = smoothstep(0.09, 0.14, rawT);
-      pccBlinding.visible = pccP > 0.01 && rawT < 0.26;
+      const pccP = smoothstep(0.085, 0.135, rawT);
+      pccBlinding.visible = pccP > 0.01 && rawT < 0.32;
       pccBlinding.position.set(0, -7.65, 0);
-      pccBlinding.scale.set(52 * pccP, 0.3, 50 * pccP);
+      pccBlinding.scale.set(52.2 * pccP, 0.3, 50.2 * pccP);
 
-      // 3. Shoring Piles Driven Sequentially Around Perimeter
+      // 3. Shoring Piles Driven Sequentially Around Pit Perimeter
       for (let i = 0; i < pileCoords.length; i++) {
         const pStart = 0.004 + (i / pileCoords.length) * 0.045;
         const p = smoothstep(pStart, pStart + 0.022, rawT);
@@ -503,27 +586,27 @@ export function mountQuadillarCampusMasterplan(
       }
       shoringPilesInst.instanceMatrix.needsUpdate = true;
 
-      // 4. Underground Concourse & 4 Radial Tunnels (-4.2m RL)
-      const ugP = smoothstep(0.11, 0.21, rawT);
-      undergroundGroup.visible = ugP > 0.01;
-      centralRaft.scale.set(52 * ugP, 0.85, 50 * ugP);
+      // 4. Underground Concourse & 4 Radial Tunnels (-4.2m RL) — openly visible during Stage 2!
+      const ugP = smoothstep(0.11, 0.20, rawT);
+      undergroundGroup.visible = ugP > 0.01 && rawT < 0.40;
+      centralRaft.scale.set(52.4 * ugP, 0.85, 50.4 * ugP);
       centralHubBox.scale.set(13 * ugP, 3.8 * ugP, 13 * ugP);
-      tunnelConcreteMat.opacity = inStage2Focus ? 0.55 : rawT > 0.32 ? 0.32 : 0.86;
+      tunnelConcreteMat.opacity = inStage2Focus ? 0.92 : 0.72;
 
       let tcIdx = 0;
       for (let i = 0; i < tunnelDefs.length; i++) {
         const td = tunnelDefs[i];
         const tp = smoothstep(0.12 + i * 0.015, 0.19 + i * 0.015, rawT);
         setInst(tunnelShellInst, i, td.x, -4.4, td.z, td.sx * tp, 3.4 * tp, td.sz * tp);
-        setInst(tunnelConduitInst, tcIdx++, td.x, -3.05, td.z, td.sx * 0.86 * tp, 0.16, td.sz * 0.86 * tp);
-        setInst(tunnelConduitInst, tcIdx++, td.x, -5.6, td.z, td.sx * 0.72 * tp, 0.1, td.sz * 0.72 * tp);
+        setInst(tunnelConduitInst, tcIdx++, td.x, -2.75, td.z, td.sx * 0.86 * tp, 0.22, td.sz * 0.86 * tp);
+        setInst(tunnelConduitInst, tcIdx++, td.x, -5.6, td.z, td.sx * 0.72 * tp, 0.12, td.sz * 0.72 * tp);
       }
       tunnelShellInst.instanceMatrix.needsUpdate = true;
       tunnelConduitInst.instanceMatrix.needsUpdate = true;
 
       // B1 Waterstop Joint highlight on West underground tunnel
       const b1JointP = smoothstep(0.14, 0.175, rawT);
-      b1JointMesh.visible = b1JointP > 0.01 && rawT < 0.88;
+      b1JointMesh.visible = b1JointP > 0.01 && rawT < 0.34;
       if (b1JointMesh.visible) {
         b1JointMesh.scale.set(3.2 * b1JointP, 3.3 * b1JointP, 5.5 * b1JointP);
         if (inStage2Focus) {
@@ -537,7 +620,7 @@ export function mountQuadillarCampusMasterplan(
         }
       }
 
-      // 5. Four-Tower Sequential Construction (Core leads slabs -> Rebar -> Columns -> Formwork -> Slab -> Facade)
+      // 5. Four-Tower Sequential Construction (tracks live per-tower height for grounded hoists & workers)
       let cIdx = 0;
       let crIdx = 0;
       let slIdx = 0;
@@ -548,6 +631,7 @@ export function mountQuadillarCampusMasterplan(
       let fwIdx = 0;
       let highestBuiltY = 0;
       let flagshipTopY = 0;
+      const towerTopYs: [number, number, number, number] = [0, 0, 0, 0];
 
       for (let ti = 0; ti < QUADILLAR_LOGO_TOWERS.length; ti++) {
         const tw = QUADILLAR_LOGO_TOWERS[ti];
@@ -561,9 +645,9 @@ export function mountQuadillarCampusMasterplan(
           const yTop = fl === 0 ? 4.2 : 4.2 + fl * 3.6;
           const h = yTop - yBot;
 
-          if (u > 0.08 && yTop > towerTopY) towerTopY = yTop;
-          if (u > 0.08 && yTop > highestBuiltY) highestBuiltY = yTop;
-          if (ti === 0 && u > 0.08 && yTop > flagshipTopY) flagshipTopY = yTop;
+          if (u > 0.35 && yTop > towerTopY) towerTopY = yTop;
+          if (u > 0.35 && yTop > highestBuiltY) highestBuiltY = yTop;
+          if (ti === 0 && u > 0.35 && yTop > flagshipTopY) flagshipTopY = yTop;
 
           const rebarRise = smoothstep(0.0, 0.32, u);
           const rebarHidden = 1 - smoothstep(0.65, 0.80, u);
@@ -583,20 +667,17 @@ export function mountQuadillarCampusMasterplan(
             }
           }
 
-          // Active edge formwork on pouring floor
           const fwH = mouldClamp > 0.04 ? 0.72 : 0.0001;
           setInst(formworkInst, fwIdx++, tw.cx, yTop - 0.1, tw.cz - tw.d * 0.5, tw.w * mouldClamp, fwH, 0.14);
           setInst(formworkInst, fwIdx++, tw.cx, yTop - 0.1, tw.cz + tw.d * 0.5, tw.w * mouldClamp, fwH, 0.14);
           setInst(formworkInst, fwIdx++, tw.cx - tw.w * 0.5, yTop - 0.1, tw.cz, 0.14, fwH, tw.d * mouldClamp);
           setInst(formworkInst, fwIdx++, tw.cx + tw.w * 0.5, yTop - 0.1, tw.cz, 0.14, fwH, tw.d * mouldClamp);
 
-          // Cantilever terrace on North Flagship Level 5
           const isCant = tw.cantileverFloor === fl;
           const sx = tw.w + (isCant ? 2.4 : 0);
           const sz = tw.d + (isCant ? 1.8 : 0);
           setInst(slabInst, slIdx++, tw.cx, yTop, tw.cz + (isCant ? 0.6 : 0), sx * slabPour, 0.4, sz * slabPour);
 
-          // Thin architectural spandrel bands (never block glazing)
           const spP = smoothstep(0.68, 0.96, u);
           const spH = spP > 0.04 ? 0.44 : 0.0001;
           setInst(fasciaInst, fIdx++, tw.cx, yTop, tw.cz - sz * 0.5 - 0.05, sx * spP, spH, 0.18);
@@ -604,7 +685,6 @@ export function mountQuadillarCampusMasterplan(
           setInst(fasciaInst, fIdx++, tw.cx - sx * 0.5 - 0.05, yTop, tw.cz, 0.18, spH, sz * spP);
           setInst(fasciaInst, fIdx++, tw.cx + sx * 0.5 + 0.05, yTop, tw.cz, 0.18, spH, sz * spP);
 
-          // Recessed reflective curtain wall & exterior anodized mullions
           const facadeP = smoothstep(0.76, 1.0, u);
           const glassH = Math.max(0.0001, (h - 0.44) * facadeP);
           const glassY = yBot + 0.22 + glassH * 0.5;
@@ -615,7 +695,6 @@ export function mountQuadillarCampusMasterplan(
           setInst(glassInst, gIdx++, tw.cx - gx * 0.5, glassY, tw.cz, 0.08, glassH, gz * facadeP);
           setInst(glassInst, gIdx++, tw.cx + gx * 0.5, glassY, tw.cz, 0.08, glassH, gz * facadeP);
 
-          // 20 vertical anodized mullions per floor
           for (let mi = 0; mi < 6; mi++) {
             const mx = tw.cx - gx * 0.46 + (gx * 0.92 * mi) / 5;
             setInst(mullionInst, mIdx++, mx, glassY, tw.cz - gz * 0.5 - 0.07, 0.09, glassH, 0.22);
@@ -630,17 +709,16 @@ export function mountQuadillarCampusMasterplan(
           setInst(interiorGlowInst, igIdx++, tw.cx, yTop - 0.42, tw.cz, gx * 0.86 * facadeP, 0.08, gz * 0.86 * facadeP);
         }
 
-        // Core shaft climbs slightly ahead of active slab (real-world jump-form slip core)
-        const coreH = Math.min(tw.floors * 3.6 + 4.2, towerTopY > 0 ? towerTopY + 3.6 : 0.0001);
+        towerTopYs[ti] = towerTopY;
+
+        const coreH = Math.min(tw.floors * 3.6 + 4.2, towerTopY > 0 ? towerTopY + 3.2 : 0.0001);
         setInst(coreShaftInst, ti, tw.cx - tw.w * 0.12, coreH * 0.5 - 3.6, tw.cz, 3.6, coreH + 3.6, 3.6);
 
-        // Tower roof crown
         const crownP = smoothstep(tw.tStart + tw.tSpan * 0.88, tw.tStart + tw.tSpan + 0.07, structT);
         crownNodes[ti].visible = crownP > 0.02;
         crownNodes[ti].scale.set(1, crownP, 1);
       }
 
-      // Zero out any unused slots safely
       while (cIdx < 300) setInst(colConcreteInst, cIdx++, 0, -80, 0, 0.0001, 0.0001, 0.0001);
       while (crIdx < 600) setInst(colRebarInst, crIdx++, 0, -80, 0, 0.0001, 0.0001, 0.0001);
       while (slIdx < 36) setInst(slabInst, slIdx++, 0, -80, 0, 0.0001, 0.0001, 0.0001);
@@ -660,7 +738,7 @@ export function mountQuadillarCampusMasterplan(
       interiorGlowInst.instanceMatrix.needsUpdate = true;
       formworkInst.instanceMatrix.needsUpdate = true;
 
-      // 6. Elevated Glass Skybridges (installed once Level 4 slabs across towers cure: structT >= 0.62)
+      // 6. Elevated Glass Skybridges
       let bgIdx = 0;
       let btIdx = 0;
       for (let i = 0; i < bridgeDefs.length; i++) {
@@ -681,7 +759,7 @@ export function mountQuadillarCampusMasterplan(
       bridgeGlassInst.instanceMatrix.needsUpdate = true;
       bridgeTrussInst.instanceMatrix.needsUpdate = true;
 
-      // 7. Central Campus Park & Landscaped Trees (emerge cleanly after underground concourse seals)
+      // 7. Central Campus Park & Trees
       const parkP = smoothstep(0.66, 0.88, rawT);
       parkGroup.visible = parkP > 0.02;
       parkGroup.scale.set(parkP, 1, parkP);
@@ -696,7 +774,7 @@ export function mountQuadillarCampusMasterplan(
       treeTrunkInst.instanceMatrix.needsUpdate = true;
       treeCanopyInst.instanceMatrix.needsUpdate = true;
 
-      // 8. North Flagship Level 5 Structural Hold Markers (X-Ray visible inside Tower N)
+      // 8. North Flagship Level 5 Structural Hold Markers
       const showHolds = rawT >= 0.72 && !holdsCleared;
       holdC3Mesh.visible = showHolds;
       holdB2Mesh.visible = showHolds;
@@ -705,7 +783,6 @@ export function mountQuadillarCampusMasterplan(
         holdMatC3.emissiveIntensity = pulse;
         holdMatB2.emissiveIntensity = pulse;
       } else if (inStage6Focus && holdsCleared) {
-        // Brief green verification flash when SEOR clears hold
         holdC3Mesh.visible = true;
         holdB2Mesh.visible = true;
         holdMatC3.color.setHex(0x10b981);
@@ -721,7 +798,7 @@ export function mountQuadillarCampusMasterplan(
         holdMatB2.emissive.setHex(0xd97706);
       }
 
-      return { highestBuiltY, flagshipTopY };
+      return { highestBuiltY, flagshipTopY, towerTopYs };
     },
     dispose() {
       for (const m of localMats) m.dispose();
