@@ -4,13 +4,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 10.1461,
-        "text": "Building a four-tower headquarters with underground tunnels and skybridges starts with heavy excavators scooping layered soil into dump trucks."
+        "durationSec": 15.6363,
+        "text": "Building a four-tower headquarters with underground tunnels and skybridges starts with hydraulic excavators scooping layered soil into dump trucks, then climbing an earthen ramp out through the North Gate once digging finishes."
       },
       {
-        "offsetSec": 10.1961,
-        "durationSec": 19.5956,
-        "text": "Before the foundation begins, Quadillar locks the drawings, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil-bearing checks — IS 6403, the Indian ground-safety rule — so surprise extras cannot sneak in."
+        "offsetSec": 15.6863,
+        "durationSec": 19.8897,
+        "text": "Before foundation pouring starts, Quadillar locks the drawings, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil-bearing checks — IS 6403, the Indian ground-safety rule — so surprise extras cannot sneak in."
       }
     ]
   },
@@ -19,11 +19,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 10.3955,
-        "text": "Chaar towers, underground tunnels aur skybridges wale headquarters ki shuruaat bhaari excavators aur dump trucks ki khudai se hoti hai."
+        "durationSec": 16.1752,
+        "text": "Chaar towers, underground tunnels aur skybridges wale headquarters ki shuruaat hydraulic excavators aur dump trucks ki khudai se hoti hai, jo kaam poora hone par earthen ramp se chadh kar North Gate se bahar nikalte hain."
       },
       {
-        "offsetSec": 10.4455,
+        "offsetSec": 16.2252,
         "durationSec": 17.2772,
         "text": "Neev se pehle hi Quadillar naksha, 128.4 crore rupaye ka budget — yaani BOQ, maal ki pakki list — aur mitti ki taqat ka test — IS 6403 — lock kar deta hai, taaki bina permission extra bill na bane."
       }
@@ -34,18 +34,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.4181,
-        "text": "Deep beneath the central park, four underground utility tunnels link all four towers with zero mobile signal."
+        "durationSec": 13.4304,
+        "text": "As flatbed trucks deliver crane segments and a mobile truck crane assembles our tower cranes, four underground utility tunnels link all four towers below the site with zero mobile signal."
       },
       {
-        "offsetSec": 8.4681,
-        "durationSec": 8.9338,
-        "text": "An engineer spots a shifted rubber water-seal — a gasket that stops groundwater leaks — and speaks a Hinglish note."
-      },
-      {
-        "offsetSec": 17.402,
-        "durationSec": 10.1838,
-        "text": "The offline app saves it, raises a hold on the West tunnel, and pauses concrete pouring until the seal is re-welded and sound-tested."
+        "offsetSec": 13.4804,
+        "durationSec": 16.826,
+        "text": "Our white-helmet site engineer stands beside a shifted rubber water-seal — a gasket that stops groundwater leaks — and raises his smartphone to record an offline Hinglish note, pausing West tunnel concrete until re-welded and sound-tested."
       }
     ]
   },
@@ -54,18 +49,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.9723,
-        "text": "Central park ke neeche chaar underground tunnels sabhi towers ko jodti hain jahan mobile signal bilkul nahi hota."
+        "durationSec": 14.2941,
+        "text": "Flatbed trucks crane ke hisse laate hain aur mobile crane tower cranes assemble karti hai, jabki neeche chaar underground tunnels sabhi towers ko jodti hain jahan mobile signal bilkul nahi hota."
       },
       {
-        "offsetSec": 9.0223,
-        "durationSec": 10.5693,
-        "text": "Engineer ko West tunnel mein khisakti hui rubber water-seal — yaani leak rokne wali patti — dikhti hai aur woh Hinglish note bolte hain."
-      },
-      {
-        "offsetSec": 19.5916,
-        "durationSec": 6.4233,
-        "text": "Offline app turant dhalaai rok deti hai jab tak repair aur sound test na ho."
+        "offsetSec": 14.3441,
+        "durationSec": 15.9777,
+        "text": "White helmet site engineer West tunnel mein khisakti hui rubber water-seal — yaani leak rokne wali patti — ke paas khade ho kar smartphone utha kar Hinglish note record karte hain aur offline app dhalaai rok deti hai."
       }
     ]
   },
@@ -74,13 +64,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 9.2147,
-        "text": "Transit mixers feed the concrete boom pump while exterior hoists and thirty-six workers raise all four towers in parallel."
+        "durationSec": 11.6779,
+        "text": "Transit mixers feed the concrete boom pump after entering the gate while exterior hoists and thirty-six workers with rebar tools raise all four towers in parallel."
       },
       {
-        "offsetSec": 9.2647,
-        "durationSec": 17.2794,
-        "text": "Tiny temperature wires inside wet slabs — called maturity sensors, which track how hard concrete gets as it cools — beam live strength updates from every tower so molds stay locked until slabs are strong and safe from heat cracks."
+        "offsetSec": 11.7279,
+        "durationSec": 17.8064,
+        "text": "Tiny temperature wires inside wet slabs — called maturity sensors, which track how hard concrete gets as it cools — and our simulated drone view feed live progress from every tower so molds stay locked until concrete is strong and safe."
       }
     ]
   },
@@ -89,13 +79,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 9.752,
-        "text": "Concrete mixers boom pump ko chalate hain aur hoists ke saath 36 workers chaaro towers ek saath upar le jaate hain."
+        "durationSec": 11.7569,
+        "text": "Transit mixers gate se aakar boom pump ko chalate hain aur hoists ke saath 36 workers rebar tools lekar chaaro towers ek saath upar le jaate hain."
       },
       {
-        "offsetSec": 9.802,
-        "durationSec": 12.0916,
-        "text": "Geele concrete mein lage maturity sensors — jo strength aur garmi naapte hain — har tower se live update bhejte hain taaki safe strength se pehle shuttering na khule."
+        "offsetSec": 11.8069,
+        "durationSec": 13.7748,
+        "text": "Geele concrete mein lage maturity sensors — jo strength aur garmi naapte hain — aur simulated drone view har tower se live update bhejte hain taaki safe strength se pehle shuttering na khule."
       }
     ]
   },
@@ -109,8 +99,8 @@
       },
       {
         "offsetSec": 13.3211,
-        "durationSec": 11.7647,
-        "text": "Quadillar locks both crane permits automatically, pauses heavy steel hoisting, and logs signed weather delay proof so crews stay safe and delay claims stay honest."
+        "durationSec": 14.8775,
+        "text": "Quadillar locks both crane permits automatically, pauses heavy steel hoisting, and logs signed weather delay proof while the drone view confirms the suspended lifts so crews stay safe and delay claims stay honest."
       }
     ]
   },
@@ -124,8 +114,8 @@
       },
       {
         "offsetSec": 11.448,
-        "durationSec": 9.5792,
-        "text": "Quadillar dono cranes ka permit turant lock karta hai, bhaari steel lifting rokta hai, aur signed weather delay proof likhta hai."
+        "durationSec": 9.0965,
+        "text": "Quadillar dono cranes ka permit lock karta hai, bhaari steel lifting rokta hai, aur signed weather delay proof likhta hai."
       }
     ]
   },
@@ -134,13 +124,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 13.5529,
-        "text": "At the North Gate weighbridge scale and RFID helmet checkpoint, steel carrier WB-0608 weighs 560 kilograms light against our structural bar list."
+        "durationSec": 13.8593,
+        "text": "Steel carrier WB-0608 rolls into the North Gate weighbridge scale and RFID helmet checkpoint weighing 560 kilograms light against our structural bar list."
       },
       {
-        "offsetSec": 13.6029,
-        "durationSec": 15.0613,
-        "text": "Under CPWD Clause 42 — a government rule that fines short steel deliveries — a Hindi voice note streams straight from the gate to headquarters and deducts 72,800 rupees from Bill 06."
+        "offsetSec": 13.9093,
+        "durationSec": 18.3824,
+        "text": "The gate barrier locks red as our site engineer stands beside the truck raising his phone to stream a Hindi alert under CPWD Clause 42 — a government rule that fines short steel deliveries — deducting 72,800 rupees from Bill 06."
       }
     ]
   },
@@ -149,13 +139,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 11.1752,
-        "text": "North Gate ke kaante aur RFID helmet gate par steel truck WB-0608 mein 560 kilo kam wazan aata hai."
+        "durationSec": 11.6332,
+        "text": "Steel truck WB-0608 North Gate ke kaante aur RFID helmet gate par 560 kilo kam wazan ke saath aata hai."
       },
       {
-        "offsetSec": 11.2252,
-        "durationSec": 12.4134,
-        "text": "CPWD Clause 42 short-steel fine rule ke tahat Hindi voice note seedha HQ jaata hai aur Bill 06 se 72,800 rupaye kaat deta hai."
+        "offsetSec": 11.6832,
+        "durationSec": 15.6436,
+        "text": "Gate barrier red lock hota hai aur site engineer truck ke paas khade ho kar phone se CPWD Clause 42 ke tahat Hindi alert bhejte hain, jisse Bill 06 se 72,800 rupaye kat jaate hain."
       }
     ]
   },
@@ -164,16 +154,16 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 14.9377,
-        "text": "As elevated glass skybridges connect the four towers, our X-ray slice cuts into Floor 5 of the Flagship North Tower, exposing beam pockets in Girder C-3 and a weak lab test on Core Wall B-2."
+        "durationSec": 17.7196,
+        "text": "As elevated glass skybridges connect the four towers, our X-ray slice and drone gimbal view lock onto Floor 5 of the Flagship North Tower where the site engineer flags beam pockets in Girder C-3 and a weak lab test on Core Wall B-2."
       },
       {
-        "offsetSec": 14.9877,
+        "offsetSec": 17.7696,
         "durationSec": 10.9191,
         "text": "The server freezes payment — HTTP 423, a hard lock code — holding 2.45 lakh rupees so even the owner cannot pay early."
       },
       {
-        "offsetSec": 25.9069,
+        "offsetSec": 28.6887,
         "durationSec": 7.6838,
         "text": "SEOR maker-checker sign-off clears hold once the independent engineer and lab proof verify the repair."
       }
@@ -184,16 +174,16 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 14.2074,
-        "text": "Jab glass skybridges chaaro towers ko jodti hain, hamara X-ray slice Flagship North Tower ke Floor 5 mein Girder C-3 ke gaddhe aur Core Wall B-2 ka weak test pakadta hai."
+        "durationSec": 18.403,
+        "text": "Jab glass skybridges chaaro towers ko jodti hain, hamara X-ray slice aur drone view Flagship North Tower ke Floor 5 mein Girder C-3 ke gaddhe aur Core Wall B-2 ka weak test pakadta hai jahan site engineer phone se hold lagate hain."
       },
       {
-        "offsetSec": 14.2574,
+        "offsetSec": 18.453,
         "durationSec": 6.8317,
         "text": "Server payment freeze karta hai aur 2.45 lakh rupaye roke rakhta hai."
       },
       {
-        "offsetSec": 21.0891,
+        "offsetSec": 25.2847,
         "durationSec": 7.4876,
         "text": "SEOR maker-checker sign-off clears hold jab lab proof ke saath engineer repair verify kare."
       }
@@ -209,11 +199,11 @@
       },
       {
         "offsetSec": 4.5221,
-        "durationSec": 9.3627,
-        "text": "Cranes and hoarding pack away, revealing our completed four-tower campus, glass skybridges, and central park reflection pool."
+        "durationSec": 11.7892,
+        "text": "Work crews, hoists, cranes, and hoarding pack away cleanly, revealing our completed four-tower campus, glass skybridges, and central park reflection pool."
       },
       {
-        "offsetSec": 13.8848,
+        "offsetSec": 16.3113,
         "durationSec": 15.4902,
         "text": "Finance approves Bill 06, exports clean books to Tally — India's standard accounting software — and seals every drawing, sensor check, and rupee into a court-ready BSA Section 63 digital audit folder."
       }
@@ -229,11 +219,11 @@
       },
       {
         "offsetSec": 5.5198,
-        "durationSec": 8.8119,
-        "text": "Cranes aur hoarding hat kar hamara chaar-tower campus, glass skybridges aur central park taiyaar dikhta hai."
+        "durationSec": 9.9505,
+        "text": "Workers, hoists, cranes aur hoarding hat kar hamara chaar-tower campus, glass skybridges aur central park taiyaar dikhta hai."
       },
       {
-        "offsetSec": 14.3317,
+        "offsetSec": 15.4703,
         "durationSec": 12.4381,
         "text": "Finance Bill 06 approve karta hai, Tally accounting software mein export hota hai, aur poori history BSA Sec. 63 ZIP closeout pack mein seal ho jaati hai."
       }

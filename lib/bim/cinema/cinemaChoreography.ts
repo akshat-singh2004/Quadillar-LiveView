@@ -114,6 +114,67 @@ function lerpAngle(a: number, b: number, t: number): number {
   return a + diff * t;
 }
 
+export interface ExplainerPaceMeta {
+  mode: "TIMELAPSE" | "HERO_FOCUS" | "HANDOVER";
+  badge: string;
+}
+
+/**
+ * Piecewise intra-stage explainer-short time-lapse warp.
+ * Preserves every exact stage boundary (0.0, 0.14, 0.29, 0.43, 0.57, 0.72, 0.86, 1.0)
+ * while accelerating repetitive earthworks/slab cycles and slowing into 1x hero focus
+ * for ramp exits, crane erection, Site Engineer phone captures, gate lock & X-ray inspection.
+ */
+export function mapExplainerTimelapseT(tRaw: number): number {
+  const t = clamp01(tRaw);
+  // Stage 1 (0.00 -> 0.14): 60% fast pit excavation (0..0.105), 40% real-time earthen ramp exit (0.105..0.14)
+  if (t < 0.14) {
+    const u = t / 0.14;
+    if (u < 0.6) return (u / 0.6) * 0.105;
+    return 0.105 + ((u - 0.6) / 0.4) * 0.035;
+  }
+  // Stage 2 (0.14 -> 0.29): quick crane/tunnel setup (0.14..0.21), long 1x focus on Site Engineer + West B1 seal (0.21..0.29)
+  if (t < 0.29) {
+    const u = (t - 0.14) / 0.15;
+    if (u < 0.38) return 0.14 + (u / 0.38) * 0.07;
+    return 0.21 + ((u - 0.38) / 0.62) * 0.08;
+  }
+  // Stage 3 (0.29 -> 0.43): dynamic S-curve burst accelerating multi-tower concrete pours & hoists
+  if (t < 0.43) {
+    const u = (t - 0.29) / 0.14;
+    const curved = 0.25 * u + 0.75 * smoothstep(0, 1, u);
+    return 0.29 + curved * 0.14;
+  }
+  // Stage 4 (0.43 -> 0.57): steady 1x focus on dual-crane IS 875 wind lock
+  if (t < 0.57) return t;
+  // Stage 5 (0.57 -> 0.72): quick WB-0608 pull-in onto scale, then 1x focus on barrier lock & Site Engineer phone alert
+  if (t < 0.72) {
+    const u = (t - 0.57) / 0.15;
+    if (u < 0.24) return 0.57 + (u / 0.24) * 0.055;
+    return 0.625 + ((u - 0.24) / 0.76) * 0.095;
+  }
+  // Stage 6 (0.72 -> 0.86): steady 1x focus on X-ray Floor 5 holds, Drone POV & SEOR verification
+  if (t < 0.86) return t;
+  // Stage 7 (0.86 -> 1.00): fast plant demobilization & park bloom (0.86..0.955), then slow isometric logo hero finale
+  const u = (t - 0.86) / 0.14;
+  if (u < 0.46) return 0.86 + (u / 0.46) * 0.095;
+  return 0.955 + ((u - 0.46) / 0.54) * 0.045;
+}
+
+export function getExplainerPaceBadge(sceneT: number): ExplainerPaceMeta {
+  if (sceneT < 0.105) return { mode: "TIMELAPSE", badge: "6x TIMELAPSE • PIT EXCAVATION" };
+  if (sceneT < 0.14) return { mode: "HERO_FOCUS", badge: "1x FOCUS • DIGGERS RAMP EXIT" };
+  if (sceneT < 0.21) return { mode: "TIMELAPSE", badge: "4x TIMELAPSE • CRANE ASSEMBLY" };
+  if (sceneT < 0.29) return { mode: "HERO_FOCUS", badge: "1x FOCUS • ENGINEER PHONE HOLD" };
+  if (sceneT < 0.43) return { mode: "TIMELAPSE", badge: "8x TIMELAPSE • 4-TOWER POUR" };
+  if (sceneT < 0.57) return { mode: "HERO_FOCUS", badge: "1x FOCUS • DUAL CRANE WIND LOCK" };
+  if (sceneT < 0.625) return { mode: "TIMELAPSE", badge: "4x TIMELAPSE • GATE ARRIVAL" };
+  if (sceneT < 0.72) return { mode: "HERO_FOCUS", badge: "1x FOCUS • SCALE & ENGINEER NOTE" };
+  if (sceneT < 0.86) return { mode: "HERO_FOCUS", badge: "1x FOCUS • X-RAY L5 & DRONE POV" };
+  if (sceneT < 0.955) return { mode: "TIMELAPSE", badge: "6x TIMELAPSE • DEMOB & PARK" };
+  return { mode: "HANDOVER", badge: "HANDOVER • 4-TOWER CAMPUS" };
+}
+
 export function evaluateDirectorCameraShot(
   tRaw: number,
   nowSec: number,
@@ -150,9 +211,24 @@ export function evaluateDirectorCameraShot(
   const radius = THREE.MathUtils.lerp(prev.radius, cur.radius + clearPullback, blend);
   const camY = THREE.MathUtils.lerp(prev.camY, cur.camY + (idx === 5 && holdsCleared ? 2.5 : 0), blend);
 
-  const tx = THREE.MathUtils.lerp(prev.target[0], cur.target[0], blend);
-  const ty = THREE.MathUtils.lerp(prev.target[1], cur.target[1], blend);
-  const tz = THREE.MathUtils.lerp(prev.target[2], cur.target[2], blend);
+  let tx = THREE.MathUtils.lerp(prev.target[0], cur.target[0], blend);
+  let ty = THREE.MathUtils.lerp(prev.target[1], cur.target[1], blend);
+  let tz = THREE.MathUtils.lerp(prev.target[2], cur.target[2], blend);
+
+  // Sub-stage hero pans: smoothly track excavators climbing ramp out North Gate (Stage 1 tail)
+  if (idx === 0 && t >= 0.105) {
+    const exitBlend = smoothstep(0.105, 0.132, t);
+    tx = THREE.MathUtils.lerp(tx, -21.5, exitBlend);
+    ty = THREE.MathUtils.lerp(ty, -0.5, exitBlend);
+    tz = THREE.MathUtils.lerp(tz, -18.5, exitBlend);
+  }
+  // Sub-stage hero pan: tighten toward Site Engineer & West B1 water-seal during voice hold (Stage 2)
+  if (idx === 1 && t >= 0.21) {
+    const engBlend = smoothstep(0.21, 0.245, t);
+    tx = THREE.MathUtils.lerp(tx, -10.5, engBlend);
+    ty = THREE.MathUtils.lerp(ty, -3.4, engBlend);
+    tz = THREE.MathUtils.lerp(tz, 1.4, engBlend);
+  }
 
   return { angle, radius, camY, target: [tx, ty, tz] };
 }

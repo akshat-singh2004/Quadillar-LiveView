@@ -77,8 +77,8 @@ export const SIMPLE_CHAPTER_BUTTONS: Array<{
   shortCode: string;
   subtitle: string;
 }> = [
-  { index: 0, tFocus: 0.01, tEnd: 0.14, title: "1. Excavation", shortCode: "01", subtitle: "4-tower pit" },
-  { index: 1, tFocus: 0.145, tEnd: 0.29, title: "2. Tunnels", shortCode: "02", subtitle: "Offline voice" },
+  { index: 0, tFocus: 0.01, tEnd: 0.14, title: "1. Excavation", shortCode: "01", subtitle: "Pit & ramp exit" },
+  { index: 1, tFocus: 0.145, tEnd: 0.29, title: "2. Tunnels", shortCode: "02", subtitle: "Cranes & voice" },
   { index: 2, tFocus: 0.295, tEnd: 0.43, title: "3. 4 Towers", shortCode: "03", subtitle: "Pour & curing" },
   { index: 3, tFocus: 0.435, tEnd: 0.57, title: "4. Dual Cranes", shortCode: "04", subtitle: "Wind stop" },
   { index: 4, tFocus: 0.575, tEnd: 0.72, title: "5. North Gate", shortCode: "05", subtitle: "Scale & RFID" },
@@ -92,20 +92,20 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     chapterIndex: 0,
     tStart: 0.0,
     tEnd: 0.14,
-    stageBadge: "Stage 1 • 4-Tower Pit & Soil Lock",
+    stageBadge: "Stage 1 • Open Pit, Ramp Exit & Soil Lock",
     levelLabel: "Pit -7.2m",
     tone: "info",
     primaryDevice: "DESKTOP",
     narratorLine:
-      "Building a four-tower headquarters with underground tunnels and skybridges starts with heavy excavators scooping layered soil into dump trucks. Before the foundation begins, Quadillar locks the drawings, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil-bearing checks — IS 6403, the Indian ground-safety rule — so surprise extras cannot sneak in.",
+      "Building a four-tower headquarters with underground tunnels and skybridges starts with hydraulic excavators scooping layered soil into dump trucks, then climbing an earthen ramp out through the North Gate once digging finishes. Before foundation pouring starts, Quadillar locks the drawings, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil-bearing checks — IS 6403, the Indian ground-safety rule — so surprise extras cannot sneak in.",
     ttsLineEn:
-      "Building a four-tower headquarters with underground tunnels and skybridges starts with heavy excavators scooping layered soil into dump trucks. Before the foundation begins, Quadillar locks the drawings, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil-bearing checks — IS 6403, the Indian ground-safety rule — so surprise extras cannot sneak in.",
+      "Building a four-tower headquarters with underground tunnels and skybridges starts with hydraulic excavators scooping layered soil into dump trucks, then climbing an earthen ramp out through the North Gate once digging finishes. Before foundation pouring starts, Quadillar locks the drawings, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil-bearing checks — IS 6403, the Indian ground-safety rule — so surprise extras cannot sneak in.",
     ttsLineHinglish:
-      "Chaar towers, underground tunnels aur skybridges wale headquarters ki shuruaat bhaari excavators aur dump trucks ki khudai se hoti hai. Neev se pehle hi Quadillar naksha, 128.4 crore rupaye ka budget — yaani BOQ, maal ki pakki list — aur mitti ki taqat ka test — IS 6403 — lock kar deta hai, taaki bina permission extra bill na bane.",
+      "Chaar towers, underground tunnels aur skybridges wale headquarters ki shuruaat hydraulic excavators aur dump trucks ki khudai se hoti hai, jo kaam poora hone par earthen ramp se chadh kar North Gate se bahar nikalte hain. Neev se pehle hi Quadillar naksha, 128.4 crore rupaye ka budget — yaani BOQ, maal ki pakki list — aur mitti ki taqat ka test — IS 6403 — lock kar deta hai, taaki bina permission extra bill na bane.",
     signalFlow: {
-      caught: "Excavators + ₹128.4 Cr Budget + Soil Probes",
-      checked: "4-Tower Diamond Baseline Sealed",
-      updated: "Pit Digging Cleared • Extra-Bill Guard On",
+      caught: "Excavators + Ramp Exit + ₹128.4 Cr Budget",
+      checked: "4-Tower Diamond Baseline & Soil Probes Sealed",
+      updated: "Pit Cleared • Extra-Bill Guard Armed",
     },
     phoneAction: {
       kind: "DISPATCH_DRONE",
@@ -128,7 +128,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
       tone: "info",
       headline: "4-Tower Pit -7.2m & Soil Bearing Cleared",
       visualType: "SITE_CHECK",
-      visualCaption: "Excavators & 4 corner soil probes verify ground strength before raft pour.",
+      visualCaption: "Excavators clear pit & exit ramp while 4 probes verify ground strength.",
       visualMetric: "SOIL PASS",
       rows: [
         { k: "Budget Lock", v: "₹128.4 Cr", tone: "ok" },
@@ -168,18 +168,18 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     chapterIndex: 1,
     tStart: 0.14,
     tEnd: 0.29,
-    stageBadge: "Stage 2 • Underground Tunnel Voice Hold",
+    stageBadge: "Stage 2 • Crane Assembly & Tunnel Voice Hold",
     levelLabel: "West Tunnel B1",
     tone: "warn",
     primaryDevice: "PHONE",
     narratorLine:
-      "Deep beneath the central park, four underground utility tunnels link all four towers with zero mobile signal. An engineer spots a shifted rubber water-seal — a gasket that stops groundwater leaks — and speaks a Hinglish note. The offline app saves it, raises a hold on the West tunnel, and pauses concrete pouring until the seal is re-welded and sound-tested.",
+      "As flatbed trucks deliver crane segments and a mobile truck crane assembles our tower cranes, four underground utility tunnels link all four towers below the site with zero mobile signal. Our white-helmet site engineer stands beside a shifted rubber water-seal — a gasket that stops groundwater leaks — and raises his smartphone to record an offline Hinglish note, pausing West tunnel concrete until re-welded and sound-tested.",
     ttsLineEn:
-      "Deep beneath the central park, four underground utility tunnels link all four towers with zero mobile signal. An engineer spots a shifted rubber water-seal — a gasket that stops groundwater leaks — and speaks a Hinglish note. The offline app saves it, raises a hold on the West tunnel, and pauses concrete pouring until the seal is re-welded and sound-tested.",
+      "As flatbed trucks deliver crane segments and a mobile truck crane assembles our tower cranes, four underground utility tunnels link all four towers below the site with zero mobile signal. Our white-helmet site engineer stands beside a shifted rubber water-seal — a gasket that stops groundwater leaks — and raises his smartphone to record an offline Hinglish note, pausing West tunnel concrete until re-welded and sound-tested.",
     ttsLineHinglish:
-      "Central park ke neeche chaar underground tunnels sabhi towers ko jodti hain jahan mobile signal bilkul nahi hota. Engineer ko West tunnel mein khisakti hui rubber water-seal — yaani leak rokne wali patti — dikhti hai aur woh Hinglish note bolte hain. Offline app turant dhalaai rok deti hai jab tak repair aur sound test na ho.",
+      "Flatbed trucks crane ke hisse laate hain aur mobile crane tower cranes assemble karti hai, jabki neeche chaar underground tunnels sabhi towers ko jodti hain jahan mobile signal bilkul nahi hota. White helmet site engineer West tunnel mein khisakti hui rubber water-seal — yaani leak rokne wali patti — ke paas khade ho kar smartphone utha kar Hinglish note record karte hain aur offline app dhalaai rok deti hai.",
     signalFlow: {
-      caught: "Offline Hinglish Note in West Tunnel",
+      caught: "Site Engineer Phone Note in West Tunnel",
       checked: "Tunnel Leak Ticket Opened • Pour Paused",
       updated: "Re-Welded + Sound Test → Engineer OK",
     },
@@ -204,7 +204,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
       tone: "warn",
       headline: "West Tunnel Water-Seal Shifted 18mm",
       visualType: "VOICE_WAVE",
-      visualCaption: "Queued without internet in B1 tunnel; pauses concrete automatically.",
+      visualCaption: "Recorded on site beside West B1 seal; pauses concrete automatically.",
       visualMetric: "18mm SHIFT",
       rows: [
         { k: "Tunnel", v: "West B1 Link", tone: "warn" },
@@ -244,18 +244,18 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     chapterIndex: 2,
     tStart: 0.29,
     tEnd: 0.43,
-    stageBadge: "Stage 3 • 4 Towers Rising & Curing",
+    stageBadge: "Stage 3 • 4 Towers Rising, Curing & Drone POV",
     levelLabel: "4 Towers Active",
     tone: "info",
     primaryDevice: "PHONE",
     narratorLine:
-      "Transit mixers feed the concrete boom pump while exterior hoists and thirty-six workers raise all four towers in parallel. Tiny temperature wires inside wet slabs — called maturity sensors, which track how hard concrete gets as it cools — beam live strength updates from every tower so molds stay locked until slabs are strong and safe from heat cracks.",
+      "Transit mixers feed the concrete boom pump after entering the gate while exterior hoists and thirty-six workers with rebar tools raise all four towers in parallel. Tiny temperature wires inside wet slabs — called maturity sensors, which track how hard concrete gets as it cools — and our simulated drone view feed live progress from every tower so molds stay locked until concrete is strong and safe.",
     ttsLineEn:
-      "Transit mixers feed the concrete boom pump while exterior hoists and thirty-six workers raise all four towers in parallel. Tiny temperature wires inside wet slabs — called maturity sensors, which track how hard concrete gets as it cools — beam live strength updates from every tower so molds stay locked until slabs are strong and safe from heat cracks.",
+      "Transit mixers feed the concrete boom pump after entering the gate while exterior hoists and thirty-six workers with rebar tools raise all four towers in parallel. Tiny temperature wires inside wet slabs — called maturity sensors, which track how hard concrete gets as it cools — and our simulated drone view feed live progress from every tower so molds stay locked until concrete is strong and safe.",
     ttsLineHinglish:
-      "Concrete mixers boom pump ko chalate hain aur hoists ke saath 36 workers chaaro towers ek saath upar le jaate hain. Geele concrete mein lage maturity sensors — jo strength aur garmi naapte hain — har tower se live update bhejte hain taaki safe strength se pehle shuttering na khule.",
+      "Transit mixers gate se aakar boom pump ko chalate hain aur hoists ke saath 36 workers rebar tools lekar chaaro towers ek saath upar le jaate hain. Geele concrete mein lage maturity sensors — jo strength aur garmi naapte hain — aur simulated drone view har tower se live update bhejte hain taaki safe strength se pehle shuttering na khule.",
     signalFlow: {
-      caught: "Mixers + Boom Pump + 16 Slab Wires",
+      caught: "Mixers + 16 Slab Wires + Simulated Drone POV",
       checked: "Multi-Tower Strength & Heat Checked",
       updated: "Mold Removal Gated Across All 4 Towers",
     },
@@ -325,11 +325,11 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     tone: "hold",
     primaryDevice: "WATCH",
     narratorLine:
-      "Strong gusts sweep across both lattice tower cranes at 16.4 meters per second — past the safe lift limit under IS 875, India's wind-safety code. Quadillar locks both crane permits automatically, pauses heavy steel hoisting, and logs signed weather delay proof so crews stay safe and delay claims stay honest.",
+      "Strong gusts sweep across both lattice tower cranes at 16.4 meters per second — past the safe lift limit under IS 875, India's wind-safety code. Quadillar locks both crane permits automatically, pauses heavy steel hoisting, and logs signed weather delay proof while the drone view confirms the suspended lifts so crews stay safe and delay claims stay honest.",
     ttsLineEn:
-      "Strong gusts sweep across both lattice tower cranes at 16.4 meters per second — past the safe lift limit under IS 875, India's wind-safety code. Quadillar locks both crane permits automatically, pauses heavy steel hoisting, and logs signed weather delay proof so crews stay safe and delay claims stay honest.",
+      "Strong gusts sweep across both lattice tower cranes at 16.4 meters per second — past the safe lift limit under IS 875, India's wind-safety code. Quadillar locks both crane permits automatically, pauses heavy steel hoisting, and logs signed weather delay proof while the drone view confirms the suspended lifts so crews stay safe and delay claims stay honest.",
     ttsLineHinglish:
-      "Tez hawa dono lattice tower cranes par 16.4 meters per second paar karti hai, jo IS 875 safe wind limit se upar hai. Quadillar dono cranes ka permit turant lock karta hai, bhaari steel lifting rokta hai, aur signed weather delay proof likhta hai.",
+      "Tez hawa dono lattice tower cranes par 16.4 meters per second paar karti hai, jo IS 875 safe wind limit se upar hai. Quadillar dono cranes ka permit lock karta hai, bhaari steel lifting rokta hai, aur signed weather delay proof likhta hai.",
     signalFlow: {
       caught: "Wind Gust 16.4 m/s Across TC-01 & TC-02",
       checked: "Dual-Crane Lift Lock + Billing Freeze",
@@ -396,19 +396,19 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     chapterIndex: 4,
     tStart: 0.57,
     tEnd: 0.72,
-    stageBadge: "Stage 5 • North Gate Scale & RFID",
+    stageBadge: "Stage 5 • North Gate Scale, Barrier & RFID",
     levelLabel: "North Gate",
     tone: "warn",
     primaryDevice: "PHONE",
     narratorLine:
-      "At the North Gate weighbridge scale and RFID helmet checkpoint, steel carrier WB-0608 weighs 560 kilograms light against our structural bar list. Under CPWD Clause 42 — a government rule that fines short steel deliveries — a Hindi voice note streams straight from the gate to headquarters and deducts 72,800 rupees from Bill 06.",
+      "Steel carrier WB-0608 rolls into the North Gate weighbridge scale and RFID helmet checkpoint weighing 560 kilograms light against our structural bar list. The gate barrier locks red as our site engineer stands beside the truck raising his phone to stream a Hindi alert under CPWD Clause 42 — a government rule that fines short steel deliveries — deducting 72,800 rupees from Bill 06.",
     ttsLineEn:
-      "At the North Gate weighbridge scale and RFID helmet checkpoint, steel carrier WB-0608 weighs 560 kilograms light against our structural bar list. Under CPWD Clause 42 — a government rule that fines short steel deliveries — a Hindi voice note streams straight from the gate to headquarters and deducts 72,800 rupees from Bill 06.",
+      "Steel carrier WB-0608 rolls into the North Gate weighbridge scale and RFID helmet checkpoint weighing 560 kilograms light against our structural bar list. The gate barrier locks red as our site engineer stands beside the truck raising his phone to stream a Hindi alert under CPWD Clause 42 — a government rule that fines short steel deliveries — deducting 72,800 rupees from Bill 06.",
     ttsLineHinglish:
-      "North Gate ke kaante aur RFID helmet gate par steel truck WB-0608 mein 560 kilo kam wazan aata hai. CPWD Clause 42 short-steel fine rule ke tahat Hindi voice note seedha HQ jaata hai aur Bill 06 se 72,800 rupaye kaat deta hai.",
+      "Steel truck WB-0608 North Gate ke kaante aur RFID helmet gate par 560 kilo kam wazan ke saath aata hai. Gate barrier red lock hota hai aur site engineer truck ke paas khade ho kar phone se CPWD Clause 42 ke tahat Hindi alert bhejte hain, jisse Bill 06 se 72,800 rupaye kat jaate hain.",
     signalFlow: {
-      caught: "North Gate Scale (-560 kg) + RFID + Hindi Note",
-      checked: "Short-Delivery Fine Rule Fired",
+      caught: "WB-0608 Scale (-560 kg) + Engineer Phone Note",
+      checked: "Gate Barrier Locked • Clause 42 Fired",
       updated: "₹72,800 Deduction Posted to Bill 06",
     },
     phoneAction: {
@@ -432,7 +432,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
       tone: "warn",
       headline: "Carrier WB-0608 Short 560 kg Steel",
       visualType: "GATE_SLIP",
-      visualCaption: "Weighbridge slip & RFID gate tally checked against bar schedule.",
+      visualCaption: "Barrier locked red; engineer phone log & scale slip checked on gate.",
       visualMetric: "-560 kg",
       rows: [
         { k: "Carrier", v: "WB-0608", tone: "neutral" },
@@ -472,18 +472,18 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     chapterIndex: 5,
     tStart: 0.72,
     tEnd: 0.86,
-    stageBadge: "Stage 6 • Skybridges & X-Ray Freeze",
+    stageBadge: "Stage 6 • Skybridges, X-Ray Freeze & Drone POV",
     levelLabel: "Tower N Floor 5",
     tone: "hold",
     primaryDevice: "DESKTOP",
     narratorLine:
-      "As elevated glass skybridges connect the four towers, our X-ray slice cuts into Floor 5 of the Flagship North Tower, exposing beam pockets in Girder C-3 and a weak lab test on Core Wall B-2. The server freezes payment — HTTP 423, a hard lock code — holding 2.45 lakh rupees so even the owner cannot pay early. SEOR maker-checker sign-off clears hold once the independent engineer and lab proof verify the repair.",
+      "As elevated glass skybridges connect the four towers, our X-ray slice and drone gimbal view lock onto Floor 5 of the Flagship North Tower where the site engineer flags beam pockets in Girder C-3 and a weak lab test on Core Wall B-2. The server freezes payment — HTTP 423, a hard lock code — holding 2.45 lakh rupees so even the owner cannot pay early. SEOR maker-checker sign-off clears hold once the independent engineer and lab proof verify the repair.",
     ttsLineEn:
-      "As elevated glass skybridges connect the four towers, our X-ray slice cuts into Floor 5 of the Flagship North Tower, exposing beam pockets in Girder C-3 and a weak lab test on Core Wall B-2. The server freezes payment — HTTP 423, a hard lock code — holding 2.45 lakh rupees so even the owner cannot pay early. SEOR maker-checker sign-off clears hold once the independent engineer and lab proof verify the repair.",
+      "As elevated glass skybridges connect the four towers, our X-ray slice and drone gimbal view lock onto Floor 5 of the Flagship North Tower where the site engineer flags beam pockets in Girder C-3 and a weak lab test on Core Wall B-2. The server freezes payment — HTTP 423, a hard lock code — holding 2.45 lakh rupees so even the owner cannot pay early. SEOR maker-checker sign-off clears hold once the independent engineer and lab proof verify the repair.",
     ttsLineHinglish:
-      "Jab glass skybridges chaaro towers ko jodti hain, hamara X-ray slice Flagship North Tower ke Floor 5 mein Girder C-3 ke gaddhe aur Core Wall B-2 ka weak test pakadta hai. Server payment freeze karta hai aur 2.45 lakh rupaye roke rakhta hai. SEOR maker-checker sign-off clears hold jab lab proof ke saath engineer repair verify kare.",
+      "Jab glass skybridges chaaro towers ko jodti hain, hamara X-ray slice aur drone view Flagship North Tower ke Floor 5 mein Girder C-3 ke gaddhe aur Core Wall B-2 ka weak test pakadta hai jahan site engineer phone se hold lagate hain. Server payment freeze karta hai aur 2.45 lakh rupaye roke rakhta hai. SEOR maker-checker sign-off clears hold jab lab proof ke saath engineer repair verify kare.",
     signalFlow: {
-      caught: "Tower N Floor 5 Beam Gaps + Weak Lab Cube",
+      caught: "Engineer + Drone POV Flagged Girder C-3 & Core B-2",
       checked: "Server Payment Lock • Owner Cannot Bypass",
       updated: "Quadmax Brief → Engineer + Lab Sign-Off",
     },
@@ -518,7 +518,7 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
       tone: "hold",
       headline: "₹2.45L Held on Tower N — Lab Proof Needed",
       visualType: "DRONE_SCAN",
-      visualCaption: "X-ray slice stays red until repair and lab core test are verified.",
+      visualCaption: "X-ray slice & Drone POV stay locked until lab core test passes.",
       visualMetric: "₹2.45L HELD",
       rows: [
         { k: "Girder C-3", v: "₹1.45L Hold", tone: "hold" },
@@ -558,18 +558,18 @@ export const CINEMA_STORY_BEATS: StoryDialogueBeat[] = [
     chapterIndex: 6,
     tStart: 0.86,
     tEnd: 1.0,
-    stageBadge: "Stage 7 • 4-Tower Campus & Audit Pack",
+    stageBadge: "Stage 7 • Clean Demob, Campus & Audit Pack",
     levelLabel: "Campus Complete",
     tone: "ok",
     primaryDevice: "DESKTOP",
     narratorLine:
-      "Once lab proof clears Floor 5, the freeze lifts. Cranes and hoarding pack away, revealing our completed four-tower campus, glass skybridges, and central park reflection pool. Finance approves Bill 06, exports clean books to Tally — India's standard accounting software — and seals every drawing, sensor check, and rupee into a court-ready BSA Section 63 digital audit folder.",
+      "Once lab proof clears Floor 5, the freeze lifts. Work crews, hoists, cranes, and hoarding pack away cleanly, revealing our completed four-tower campus, glass skybridges, and central park reflection pool. Finance approves Bill 06, exports clean books to Tally — India's standard accounting software — and seals every drawing, sensor check, and rupee into a court-ready BSA Section 63 digital audit folder.",
     ttsLineEn:
-      "Once lab proof clears Floor 5, the freeze lifts. Cranes and hoarding pack away, revealing our completed four-tower campus, glass skybridges, and central park reflection pool. Finance approves Bill 06, exports clean books to Tally — India's standard accounting software — and seals every drawing, sensor check, and rupee into a court-ready BSA Section 63 digital audit folder.",
+      "Once lab proof clears Floor 5, the freeze lifts. Work crews, hoists, cranes, and hoarding pack away cleanly, revealing our completed four-tower campus, glass skybridges, and central park reflection pool. Finance approves Bill 06, exports clean books to Tally — India's standard accounting software — and seals every drawing, sensor check, and rupee into a court-ready BSA Section 63 digital audit folder.",
     ttsLineHinglish:
-      "Lab proof se Floor 5 clear hote hi freeze hat jaata hai. Cranes aur hoarding hat kar hamara chaar-tower campus, glass skybridges aur central park taiyaar dikhta hai. Finance Bill 06 approve karta hai, Tally accounting software mein export hota hai, aur poori history BSA Sec. 63 ZIP closeout pack mein seal ho jaati hai.",
+      "Lab proof se Floor 5 clear hote hi freeze hat jaata hai. Workers, hoists, cranes aur hoarding hat kar hamara chaar-tower campus, glass skybridges aur central park taiyaar dikhta hai. Finance Bill 06 approve karta hai, Tally accounting software mein export hota hai, aur poori history BSA Sec. 63 ZIP closeout pack mein seal ho jaati hai.",
     signalFlow: {
-      caught: "4 Towers + Skybridges + Central Park Ready",
+      caught: "Site Cleared • 4 Towers + Skybridges + Park Ready",
       checked: "Bill 06 Certified • Tally Books Balanced",
       updated: "Court-Ready BSA-63 Audit Folder Sealed",
     },
@@ -662,7 +662,7 @@ export const VOICE_INGRESS_BY_BEAT: Record<string, VoiceIngressConfig> = {
   "stage-05-steel": {
     ingressNumber: 2,
     defaultLang: "hi",
-    speakerTitle: "Gate Lead • North Gate",
+    speakerTitle: "Site Engineer • North Gate",
     samples: {
       en: "Steel carrier WB-0608 is 560 kilograms light at North Gate. Deduct 72,800 rupees on Bill 06.",
       hi: "नॉर्थ गेट पर स्टील ट्रक WB-0608 में 560 किलो कम वज़न है। बिल 06 से 72,800 रुपये काटें।",
@@ -689,19 +689,19 @@ export function getNarratorScriptForBeat(beat: StoryDialogueBeat): string {
 
 export const HINGLISH_NARRATOR_LINES: Record<string, string> = {
   "stage-01-baseline":
-    "Chaar towers, underground tunnels aur skybridges wale headquarters ki shuruaat excavators aur dump trucks ki khudai se hoti hai. Neev se pehle hi Quadillar naksha, ₹128.4 Cr budget — yaani BOQ, maal ki pakki list — aur mitti ki taqat ka test lock karta hai.",
+    "Chaar towers, underground tunnels aur skybridges wale headquarters ki shuruaat hydraulic excavators aur dump trucks se hoti hai, jo ramp se chadh kar North Gate se bahar nikalte hain. Neev se pehle Quadillar naksha, ₹128.4 Cr budget — yaani BOQ — aur soil test lock karta hai.",
   "stage-02-b1-voice":
-    "Central park ke neeche chaar underground tunnels sabhi towers ko jodti hain jahan signal nahi hota. West tunnel mein shifted rubber water-seal par engineer Hinglish note bolte hain aur offline app dhalaai rok deti hai.",
+    "Flatbed trucks crane ke hisse laate hain aur mobile crane tower cranes assemble karti hai. Neeche underground tunnels mein white-helmet site engineer shifted rubber water-seal ke paas smartphone se offline Hinglish note record karte hain aur dhalaai ruk jaati hai.",
   "stage-03-curing":
-    "Concrete mixers boom pump ko chalate hain aur hoists ke saath 36 workers chaaro towers upar le jaate hain. Geele concrete mein lage maturity sensors strength aur garmi naapte hain taaki mold jaldi na khule.",
+    "Transit mixers boom pump ko chalate hain aur hoists ke saath 36 workers rebar tools lekar chaaro towers upar le jaate hain. Maturity sensors aur simulated drone view har tower se live progress bhejte hain.",
   "stage-04-wind":
     "Tez hawa dono lattice tower cranes par 16.4 m/s paar karti hai! Safe wind limit par Quadillar dono cranes rokta hai aur signed weather delay proof likhta hai.",
   "stage-05-steel":
-    "North Gate ke kaante aur RFID helmet gate par steel truck mein 560 kilo kam wazan aata hai. Short-steel fine rule se ₹72,800 ki katoti seedha Bill 06 par lag jaati hai.",
+    "Steel truck WB-0608 North Gate ke kaante aur RFID helmet gate par 560 kilo kam wazan ke saath aata hai. Barrier red lock hota hai aur site engineer phone se alert bhej kar Bill 06 par ₹72,800 ki katoti lagate hain.",
   "stage-06-l5-hold":
-    "Jab glass skybridges chaaro towers ko jodti hain, Flagship North Floor 5 ke X-ray view mein beam gaps aur weak test par server payment freeze karta hai. SEOR maker-checker sign-off clears hold jab lab proof ke saath engineer repair verify kare.",
+    "Jab glass skybridges chaaro towers ko jodti hain, X-ray slice aur drone view Flagship North Floor 5 ke Girder C-3 aur Core B-2 par hold dikhate hain. Server payment freeze karta hai. SEOR maker-checker sign-off clears hold jab lab proof ke saath engineer repair verify kare.",
   "stage-07-closeout":
-    "Lab proof se Floor 5 clear hote hi cranes aur hoarding hat jaati hain aur chaar-tower campus, skybridges aur central park taiyaar dikhta hai. Finance Bill 06 approve karta hai, Tally mein export hota hai, aur BSA Sec. 63 ZIP closeout pack seal ho jaata hai.",
+    "Lab proof se Floor 5 clear hote hi workers, hoists, cranes aur hoarding hat jaati hain aur chaar-tower campus, skybridges aur central park taiyaar dikhta hai. Finance Bill 06 approve karta hai, Tally mein export hota hai, aur BSA Sec. 63 ZIP closeout pack seal ho jaata hai.",
 };
 
 export const HINGLISH_EXTRA_LINES = {

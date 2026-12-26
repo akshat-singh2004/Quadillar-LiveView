@@ -10,6 +10,8 @@ import {
 import { mountConstructionFleet } from "@/lib/bim/cinema/constructionFleet";
 import {
   evaluateDirectorCameraShot,
+  getExplainerPaceBadge,
+  mapExplainerTimelapseT,
   mountCinemaChoreography,
 } from "@/lib/bim/cinema/cinemaChoreography";
 import { mountHeroSiteEngineer } from "@/lib/bim/cinema/heroSiteEngineer";
@@ -309,6 +311,19 @@ export function mountQctHqCinemaEngine(
   container.appendChild(dronePovHud);
   let lastPipCaption = "";
   let lastPipAlt = "";
+
+  // Explainer-Short Live Pacing Pill (top-left of 3D stage: 6x TIMELAPSE vs 1x FOCUS)
+  const paceHud = document.createElement("div");
+  paceHud.style.cssText =
+    "position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:9999px;pointer-events:none;z-index:8;background:rgba(9,12,18,0.78);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.34);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;font-weight:700;letter-spacing:0.03em;color:#f8fafc;box-shadow:0 6px 18px rgba(0,0,0,0.3);";
+  const paceDot = document.createElement("span");
+  paceDot.style.cssText = "width:6px;height:6px;border-radius:9999px;background:#38bdf8;flex-shrink:0;";
+  const paceText = document.createElement("span");
+  paceText.textContent = "6x TIMELAPSE • PIT EXCAVATION";
+  paceHud.appendChild(paceDot);
+  paceHud.appendChild(paceText);
+  container.appendChild(paceHud);
+  let lastPaceBadge = "";
 
   interface WorldCalloutNode {
     el: HTMLDivElement;
@@ -1225,9 +1240,23 @@ export function mountQctHqCinemaEngine(
     const nowSec = nowMs * 0.001;
 
     if (!tabHidden) {
-      evaluateTimeline(progressT, nowSec);
+      const sceneT = mapExplainerTimelapseT(progressT);
+      evaluateTimeline(sceneT, nowSec);
+      const pace = getExplainerPaceBadge(sceneT);
+      if (pace.badge !== lastPaceBadge) {
+        paceText.textContent = pace.badge;
+        paceDot.style.background =
+          pace.mode === "HERO_FOCUS" ? "#f59e0b" : pace.mode === "HANDOVER" ? "#10b981" : "#38bdf8";
+        paceHud.style.borderColor =
+          pace.mode === "HERO_FOCUS"
+            ? "rgba(245,158,11,0.55)"
+            : pace.mode === "HANDOVER"
+              ? "rgba(16,185,129,0.55)"
+              : "rgba(56,189,248,0.45)";
+        lastPaceBadge = pace.badge;
+      }
       if (autoCamera) {
-        updateAutoCameraTarget(progressT, nowSec);
+        updateAutoCameraTarget(sceneT, nowSec);
         camera.position.lerp(desiredCamPos, 1 - Math.exp(-3.4 * dtSec));
         controls.target.lerp(desiredCamTarget, 1 - Math.exp(-4.0 * dtSec));
       }
@@ -1446,6 +1475,7 @@ export function mountQctHqCinemaEngine(
       controls.dispose();
       calloutLayer.remove();
       dronePovHud.remove();
+      paceHud.remove();
       heroEngineer.dispose();
       choreography.dispose();
       fleet.dispose();

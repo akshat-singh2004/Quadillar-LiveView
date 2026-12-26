@@ -149,7 +149,7 @@ for (const j of jobs) {
 }
 
 const manifest = {
-  version: "10.1.0",
+  version: "10.6.0",
   narratorVoice: NARRATOR_VOICE,
   quadmaxVoice: QUADMAX_VOICE,
   fieldVoices: { en: FIELD_VOICE_EN, hi: FIELD_VOICE_HI },

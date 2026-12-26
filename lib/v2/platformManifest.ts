@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.5.0";
+export const PLATFORM_VERSION = "10.6.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 50,
-  phaseChecksCount: 363,
+  ciGateCount: 51,
+  phaseChecksCount: 373,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v106_explainer_short_dynamic_pacing_and_synced_audio",
+    label: "Explainer-Short Variable Time-Lapse Pacing, Live Pace HUD & Synced Real-Life Campus Audio",
+    status: "LIVE",
+    detail:
+      "Added boundary-preserving variable time-lapse pacing (mapExplainerTimelapseT) that runs excavation, 4-tower pours & demobilization in 4x-8x time-lapse while slowing to 1x hero focus on excavator ramp exit, mobile crane erection, Site Engineer phone capture, North Gate lock & Drone POV inspection, paired with regenerated 28-clip neural studio audio + SentenceBoundary timings (51 CI gates / 373 checks).",
+  },
   {
     id: "v105_hero_site_engineer_trade_crews_and_drone_pov_pip",
     label: "Hero Site Engineer with Smartphone Capture, Trade-Grounded Crews & Live Drone POV PiP",
@@ -362,8 +369,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.5.0",
+    version: "v10.6.0",
     tag: "CURRENT • LIVE",
+    title: "Real-Life Construction (Piece 3): Explainer-Short Dynamic Time-Lapse Pacing & Synced Neural Audio (51 Gates / 373 Checks)",
+    items: [
+      "Added boundary-preserving variable time-lapse pacing (4x-8x timelapse bursts over repetitive excavation/pours + 1x hero focus on digger ramp exit, flatbed crane assembly, Site Engineer smartphone capture & Floor 5 X-ray) with a live top-left pacing HUD pill.",
+      "Updated all 7 English and Hinglish stages verbatim to match every real-life detail on screen and regenerated all 28 studio neural MP3 clips + SentenceBoundary timings.json (51/51 CI gates, 373 checks).",
+    ],
+  },
+  {
+    version: "v10.5.0",
+    tag: "STABLE • LIVE",
     title: "Real-Life Construction (Piece 2): Hero Site Engineer, Trade Crews & Live Drone POV PiP (50 Gates / 363 Checks)",
     items: [
       "Built lib/bim/cinema/heroSiteEngineer.ts positioning a white-helmet Site Engineer right next to each site deviation (B1 tunnel seal, North Gate steel truck, Tower N Floor 5) raising a glowing smartphone with a capture pulse, and equipped trade crews with active tools while demobilizing them cleanly before park bloom.",

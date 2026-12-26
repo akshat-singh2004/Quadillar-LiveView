@@ -73,7 +73,7 @@ runCheck("P32.3", "Audio Manifest Regenerated at v10.1.0 with 28/28 Clips >= 4 K
     return fs.existsSync(f) && fs.statSync(f).size >= 4096;
   });
   const pass =
-    audioManifest.version === "10.1.0" &&
+    parseFloat(String(audioManifest.version || "0")) >= 10.1 &&
     valid.length === 28 &&
     audioManifest.narratorVoice === "en-IN-PrabhatNeural" &&
     audioManifest.quadmaxVoice === "en-IN-NeerjaNeural";
