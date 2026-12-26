@@ -7,6 +7,7 @@ import {
   QUADILLAR_LOGO_TOWERS,
   mountQuadillarCampusMasterplan,
 } from "@/lib/bim/cinema/quadillarCampusMasterplan";
+import { mountConstructionFleet } from "@/lib/bim/cinema/constructionFleet";
 
 export type CinemaThemeMode = "light" | "dark";
 
@@ -480,6 +481,25 @@ export function mountQctHqCinemaEngine(
   const solarCanopy = roofCrownGroup;
   void solarCanopy;
 
+  const fleet = mountConstructionFleet(
+    scene,
+    {
+      concreteMat,
+      mullionMat,
+      curtainGlassMat,
+      rebarMat,
+      formworkMat,
+      craneYellowMat,
+      craneSteelMat,
+      chevronMat,
+      truckBodyMat,
+      truckCabMat,
+      tireMat,
+      alloyRimMat,
+    },
+    { unitBox, unitCyl, unitSphere }
+  );
+
   const makeInst = (
     geo: THREE.BufferGeometry,
     mat: THREE.Material,
@@ -949,6 +969,7 @@ export function mountQctHqCinemaEngine(
     }
 
     const holdsCleared = userDefectCleared === true || t >= 0.86;
+    const gateActive = userGateFlagged === true || (t >= 0.57 && t < 0.86);
     const { highestBuiltY } = campus.update({
       structT: remappedStructT,
       rawT: t,
@@ -957,6 +978,15 @@ export function mountQctHqCinemaEngine(
       inStage2Focus,
       holdsCleared,
       isLight: currentIsLight,
+    });
+
+    fleet.update({
+      rawT: t,
+      structT: remappedStructT,
+      nowSec,
+      highestBuiltY,
+      inWindLockout,
+      gateActive,
     });
 
     // Stage 3: Glowing ASTM C1074 curing sensors on all 4 towers
@@ -1009,7 +1039,6 @@ export function mountQctHqCinemaEngine(
     windRibbonInst.instanceMatrix.needsUpdate = true;
 
     // North Gate Weighbridge
-    const gateActive = userGateFlagged === true || (t >= 0.57 && t < 0.86);
     gateAlertMat.emissive.setHex(gateActive ? 0xdc2626 : 0x059669);
     gateAlertMat.color.setHex(gateActive ? 0xef4444 : 0x10b981);
     barrierPivot.rotation.x = gateActive ? 0 : -Math.PI * 0.44;
@@ -1225,6 +1254,7 @@ export function mountQctHqCinemaEngine(
       resizeObs.disconnect();
       controls.dispose();
       calloutLayer.remove();
+      fleet.dispose();
       campus.dispose();
       concreteTex.dispose();
       asphaltTex.dispose();

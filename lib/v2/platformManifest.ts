@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.8.0";
+export const PLATFORM_VERSION = "9.9.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 43,
-  phaseChecksCount: 293,
+  ciGateCount: 44,
+  phaseChecksCount: 303,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v99_living_construction_fleet_and_workforce",
+    label: "Living Construction Fleet: Excavators, Dump Trucks, Mixers, Boom Pump, Dual Cranes, Hoists & 36 Crew",
+    status: "LIVE",
+    detail:
+      "Added lib/bim/cinema/constructionFleet.ts with 2 tracked excavators, 2 haulage dump trucks, 2 transit mixers, an articulated boom pump, second lattice tower crane TC-02, Alimak exterior hoists, RFID helmet portal, 36 animated workers, and welding sparks (44 CI gates / 303 checks).",
+  },
   {
     id: "v98_4tower_logo_masterplan_tunnels_and_skybridges",
     label: "4-Tower Quadillar Logo Masterplan, Underground Concourse Tunnels, Skybridges & Central Park",
@@ -313,8 +320,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.8.0",
+    version: "v9.9.0",
     tag: "CURRENT • LIVE",
+    title: "Mega-Campus Rebuild (Piece 2): Living Construction Fleet, Dual Cranes, Hoists & 36 Crew (44 Gates / 303 Checks)",
+    items: [
+      "Built lib/bim/cinema/constructionFleet.ts with articulated excavators, moving dump trucks, rotating transit mixers, boom pump, dual lattice cranes (TC-01 & TC-02), and climbing Alimak hoists.",
+      "Added an RFID helmet gate, 36 animated hard-hat workers, and welding spark bursts wired into qctHqCinemaEngine with clean GPU disposal (44/44 CI gates, 303 checks).",
+    ],
+  },
+  {
+    version: "v9.8.0",
+    tag: "STABLE • LIVE",
     title: "Mega-Campus Rebuild (Piece 1): 4-Tower Quadillar Logo HQ, Underground Tunnels, Skybridges & Park (43 Gates / 293 Checks)",
     items: [
       "Built lib/bim/cinema/quadillarCampusMasterplan.ts arranging 4 distinct towers (10F North Flagship, 8F West, 8F East, 7F South) on a 45° diamond plinth directly echoing the Quadillar logo, connected underground by 4 radial utility/pedestrian tunnels and above ground by 4 elevated glass skybridges.",
