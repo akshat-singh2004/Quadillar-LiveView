@@ -120,6 +120,37 @@ function createConcreteTexture(seed = 5): THREE.CanvasTexture {
   return tex;
 }
 
+function createSoilBumpTexture(): THREE.CanvasTexture {
+  const c = document.createElement("canvas");
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#8a7a68";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 4800; i++) {
+      const x = (i * 53) % 256;
+      const y = (i * 97 + Math.floor(i / 256) * 19) % 256;
+      const v = 90 + ((i * 29) % 85);
+      ctx.fillStyle = "rgb(" + v + "," + Math.round(v * 0.88) + "," + Math.round(v * 0.74) + ")";
+      ctx.fillRect(x, y, 2 + (i % 3), 2 + ((i * 7) % 3));
+    }
+    ctx.strokeStyle = "rgba(45,35,25,0.22)";
+    ctx.lineWidth = 1.5;
+    for (let y = 16; y < 256; y += 24) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(256, y + ((y % 48) - 24) * 0.15);
+      ctx.stroke();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 8);
+  return tex;
+}
+
 function createAsphaltTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -236,7 +267,27 @@ export function mountQctHqCinemaEngine(
   let frozenStructT: number | null = null;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(initialTheme === "light" ? 0xf8fafc : 0x0c0e13);
+  scene.background = new THREE.Color(initialTheme === "light" ? 0xe9f0f7 : 0x0b0f17);
+  const sceneFog = new THREE.FogExp2(initialTheme === "light" ? 0xe9f0f7 : 0x0b0f17, 0.0024);
+  scene.fog = sceneFog;
+
+  // Procedural Architectural Sky Dome (Eliminates flat Roblox void backdrop)
+  const skyGeo = new THREE.SphereGeometry(210, 28, 16);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    uniforms: {
+      uTopColor: { value: new THREE.Color(initialTheme === "light" ? 0x60a5fa : 0x090d16) },
+      uHorizonColor: { value: new THREE.Color(initialTheme === "light" ? 0xeef5fc : 0x182235) },
+      uGroundColor: { value: new THREE.Color(initialTheme === "light" ? 0xdbe4ee : 0x0b0f17) },
+    },
+    vertexShader:
+      "varying vec3 vWorldPos; void main() { vec4 wp = modelMatrix * vec4(position, 1.0); vWorldPos = wp.xyz; gl_Position = projectionMatrix * viewMatrix * wp; }",
+    fragmentShader:
+      "uniform vec3 uTopColor; uniform vec3 uHorizonColor; uniform vec3 uGroundColor; varying vec3 vWorldPos; void main() { float h = normalize(vWorldPos).y; vec3 col = h >= 0.0 ? mix(uHorizonColor, uTopColor, pow(clamp(h, 0.0, 1.0), 0.55)) : mix(uHorizonColor, uGroundColor, clamp(-h * 3.0, 0.0, 1.0)); gl_FragColor = vec4(col, 1.0); }",
+  });
+  const skyDome = new THREE.Mesh(skyGeo, skyMat);
+  scene.add(skyDome);
   scene.fog = new THREE.FogExp2(initialTheme === "light" ? 0xf8fafc : 0x0c0e13, 0.0032);
 
   const camera = new THREE.PerspectiveCamera(42, width / height, 0.2, 540);
@@ -245,6 +296,8 @@ export function mountQctHqCinemaEngine(
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = initialTheme === "light" ? 1.06 : 1.1;
 
@@ -417,6 +470,7 @@ export function mountQctHqCinemaEngine(
 
   const concreteTex = createConcreteTexture(5);
   const asphaltTex = createAsphaltTexture();
+  const soilBumpTex = createSoilBumpTexture();
   const chevronTex = createChevronTexture();
   const glassTex = createCurtainGlassTexture();
 
@@ -435,6 +489,7 @@ export function mountQctHqCinemaEngine(
     flatRingGeo,
     groundPlaneGeo,
     groundSideGeo,
+    skyGeo,
   ];
   const disposablesMat: THREE.Material[] = [];
 
@@ -467,6 +522,8 @@ export function mountQctHqCinemaEngine(
     metalness: 0.04,
   });
   const concreteMat = makeMat({
+    bumpMap: concreteTex,
+    bumpScale: 0.16,
     color: 0xd8dfe8,
     map: concreteTex,
     roughness: 0.72,
@@ -490,10 +547,17 @@ export function mountQctHqCinemaEngine(
   const interiorGlowMat = makeBasicMat({ color: 0xfde68a, transparent: true, opacity: 0.18 });
   const rebarMat = makeMat({ color: 0x9a3412, roughness: 0.48, metalness: 0.78 });
   const formworkMat = makeMat({ color: 0x475569, roughness: 0.62, metalness: 0.22 });
-  const soilMat = makeMat({ color: 0x4b4640, roughness: 0.97, metalness: 0.0 });
+  const soilMat = makeMat({
+    color: 0x6f553c,
+    map: soilBumpTex,
+    bumpMap: soilBumpTex,
+    bumpScale: 0.34,
+    roughness: 0.96,
+    metalness: 0.0,
+  });
   const pccMat = makeMat({ color: 0x64748b, roughness: 0.92, metalness: 0.02 });
   const hoardingMat = makeMat({ color: 0x1e293b, roughness: 0.58, metalness: 0.32 });
-  const craneYellowMat = makeMat({ color: 0xeab308, roughness: 0.32, metalness: 0.65 });
+  const craneYellowMat = makeMat({ color: 0xd97706, roughness: 0.42, metalness: 0.52 });
   const craneSteelMat = makeMat({ color: 0x334155, roughness: 0.35, metalness: 0.82 });
   const chevronMat = makeMat({ map: chevronTex, roughness: 0.5, metalness: 0.15 });
   const truckBodyMat = makeMat({ color: 0xe2e8f0, roughness: 0.32, metalness: 0.42 });
@@ -1014,6 +1078,10 @@ export function mountQctHqCinemaEngine(
     currentIsLight = isLight;
     const bgHex = isLight ? 0xf8fafc : 0x0c0e13;
     scene.background = new THREE.Color(bgHex);
+    sceneFog.color.setHex(bgHex);
+    skyMat.uniforms.uTopColor.value.setHex(isLight ? 0x60a5fa : 0x090d16);
+    skyMat.uniforms.uHorizonColor.value.setHex(isLight ? 0xeef5fc : 0x182235);
+    skyMat.uniforms.uGroundColor.value.setHex(isLight ? 0xdbe4ee : 0x0b0f17);
     scene.fog = new THREE.FogExp2(bgHex, isLight ? 0.0028 : 0.0038);
     renderer.toneMappingExposure = isLight ? 1.06 : 1.1;
     scene.environmentIntensity = isLight ? 0.56 : 0.78;
@@ -1306,8 +1374,14 @@ export function mountQctHqCinemaEngine(
       renderer.setViewport(0, 0, cwMain, chMain);
 
       // Full-Screen Main Viewport Drone POV Cut (Replaces small PiP window during the 4 brief causal capture snippets!)
+      const povT = mapExplainerTimelapseT(progressT);
+      const inDronePovCut =
+        (povT >= 0.052 && povT < 0.078) ||
+        (povT >= 0.354 && povT < 0.388) ||
+        (povT >= 0.646 && povT < 0.680) ||
+        (povT >= 0.768 && povT < 0.812);
       const activeFullScreenDronePov = autoCamera && sensorsVisible && droneGroup.visible;
-      if (activeFullScreenDronePov) {
+      if (activeFullScreenDronePov && inDronePovCut) {
         dronePovCam.aspect = cwMain / Math.max(1, chMain);
         dronePovCam.updateProjectionMatrix();
 
@@ -1508,6 +1582,8 @@ export function mountQctHqCinemaEngine(
       campus.dispose();
       concreteTex.dispose();
       asphaltTex.dispose();
+      soilBumpTex.dispose();
+      skyMat.dispose();
       chevronTex.dispose();
       glassTex.dispose();
       envTarget.dispose();

@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.8.0";
+export const PLATFORM_VERSION = "10.9.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 53,
-  phaseChecksCount: 393,
+  ciGateCount: 54,
+  phaseChecksCount: 403,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v109_aces_pbr_realism_equal_crew_scale_ramp_physics_and_live_ra_bill_quadmax",
+    label: "ACES Filmic PBR Realism, 1:1 Crew Scale, True Ramp Physics, Visible Drone Cuts & Quadmax Live RA Bill",
+    status: "LIVE",
+    detail:
+      "Matched Site Engineer and worker scale 1:1 (1.0x), fixed uphill YXZ sloped ramp climb for excavators, synced 24 trade workers directly onto rising floor decks, fixed drone visibility with approach/full-screen-POV/bank-away beats, added ACES Filmic tone mapping + sky dome + concrete/soil bump maps, toned down highlighters, and upgraded Quadmax AI with a Live RA Bill 06 commercial ledger sheet (54 CI gates / 403 checks).",
+  },
   {
     id: "v108_open_pit_cutout_fullscreen_drone_pov_and_engineer_workflow",
     label: "True Ground Pit Cutout, Full-Screen Drone POV Cuts, Point-Draw-Record Site Engineer & Open Gate Gap",
@@ -383,8 +390,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.8.0",
+    version: "v10.9.0",
     tag: "CURRENT • LIVE",
+    title: "Architectural PBR Realism, Fixed Scale/Ramp/Drone & Quadmax Live RA Bill 06 (v10.9.0 • 54 Gates / 403 Checks)",
+    items: [
+      "Locked Site Supervisor and workers to identical 1:1 human scale, fixed excavator uphill YXZ ramp climb physics, synced tower crews onto active rising floor decks, made the 3D drone visibly fly in and bank away around each full-screen POV cut, and added ACES Filmic tone mapping, procedural sky dome, fog, and concrete/soil bump maps.",
+      "Redesigned Quadmax AI into an executive ledger brief with citation chips and mounted a Live RA Bill 06 financial table showing Clause 42 (-₹72,800), Floor 5 hold (-₹2,45,000), HTTP 423 freeze, and certified Tally payout across all finance stages (54/54 CI gates, 403 checks).",
+    ],
+  },
+  {
+    version: "v10.8.0",
+    tag: "STABLE • LIVE",
     title: "True Open Pit, Full-Screen Drone POV & Point-to-Phone Site Engineer (v10.8.0 • 53 Gates / 393 Checks)",
     items: [
       "Carved a real 54m x 52m cutout in the global ground plane with dedicated pit/tunnel fill lighting so hydraulic excavators and all 4 Stage 2 underground tunnels are crystal clear, opened a physical 11.8m North Gate gap in the West hoarding, and hid temporary gate structures cleanly at campus handover.",

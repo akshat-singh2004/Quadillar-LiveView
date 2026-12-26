@@ -269,13 +269,13 @@ export function mountCinemaChoreography(
   };
 
   const cyanMat = trackMat(
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
   );
   const amberMat = trackMat(
-    new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
   );
   const redMat = trackMat(
-    new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
+    new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.32, side: THREE.DoubleSide })
   );
   const emeraldMat = trackMat(
     new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.68, side: THREE.DoubleSide })

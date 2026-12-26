@@ -96,9 +96,9 @@ export function mountHeroSiteEngineer(
     })
   );
 
-  // Scaled 1.45x so pointing arm & smartphone draw are unmistakable on phones & desktop
+  // Exact 1.0x human scale matching site workers (1.78m tall) — distinguished by white hard hat, blue vest & tablet
   const rig = new THREE.Group();
-  rig.scale.setScalar(1.45);
+  rig.scale.setScalar(1.0);
 
   for (const lx of [-0.15, 0.15]) {
     const leg = new THREE.Mesh(geos.unitBox, pantsMat);

@@ -134,14 +134,36 @@ export function mountQuadillarCampusMasterplan(
     return m;
   };
 
+  // Inherit procedural PBR bump/roughness depth from mats.soilMat for realistic carved strata (zero flat plastic!)
   const topsoilMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x6b533b, roughness: 0.96, metalness: 0.0 })
+    new THREE.MeshStandardMaterial({
+      color: 0x5c4a38,
+      map: mats.soilMat.map,
+      bumpMap: mats.soilMat.bumpMap,
+      bumpScale: 0.28,
+      roughness: 0.96,
+      metalness: 0.0,
+    })
   );
   const clayMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x8a6142, roughness: 0.94, metalness: 0.0 })
+    new THREE.MeshStandardMaterial({
+      color: 0x7b593f,
+      map: mats.soilMat.map,
+      bumpMap: mats.soilMat.bumpMap,
+      bumpScale: 0.34,
+      roughness: 0.95,
+      metalness: 0.0,
+    })
   );
   const murrumMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x6c5849, roughness: 0.96, metalness: 0.02 })
+    new THREE.MeshStandardMaterial({
+      color: 0x5e4e42,
+      map: mats.soilMat.map,
+      bumpMap: mats.soilMat.bumpMap,
+      bumpScale: 0.42,
+      roughness: 0.97,
+      metalness: 0.02,
+    })
   );
   const pitWallMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0x3b3530, roughness: 0.95, metalness: 0.02 })
@@ -561,7 +583,7 @@ export function mountQuadillarCampusMasterplan(
       // 2. Layered Soil Strata Physically Excavated Downward inside the Open Pit (t = 0.00 -> 0.14)
       const digTop = smoothstep(0.01, 0.055, rawT);
       const digClay = smoothstep(0.045, 0.095, rawT);
-      const digMurrum = smoothstep(0.085, 0.135, rawT);
+      const digMurrum = smoothstep(0.072, 0.104, rawT);
       const buriedByConcourse = rawT >= 0.28;
 
       soilTop.visible = !buriedByConcourse && digTop < 0.98;

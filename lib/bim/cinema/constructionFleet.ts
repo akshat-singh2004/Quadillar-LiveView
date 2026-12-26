@@ -143,6 +143,7 @@ export function mountConstructionFleet(
   // =========================================================================
   const buildExcavator = (x: number, z: number, rotY: number) => {
     const g = new THREE.Group();
+    g.rotation.order = "YXZ";
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
 
@@ -873,15 +874,18 @@ export function mountConstructionFleet(
           if (u < 0.32) {
             const k = smoothstep(0, 0.32, u);
             const px = THREE.MathUtils.lerp(startX, -21.5, k);
-            const pz = THREE.MathUtils.lerp(startZ, -10.5, k);
-            ex.g.position.set(px, pitSurfaceY + 0.05, pz);
-            ex.g.rotation.set(0, Math.atan2(-21.5 - startX, -10.5 - startZ), 0);
+            const pz = THREE.MathUtils.lerp(startZ, -10.35, k);
+            ex.g.position.set(px, -6.48, pz);
+            ex.g.rotation.set(0, Math.atan2(-21.5 - startX, -10.35 - startZ), 0);
           } else if (u < 0.68) {
+            // Physically climb the sloped earthen ramp (-6.48m -> +0.05m) with true uphill YXZ pitch!
             const k = smoothstep(0.32, 0.68, u);
-            const py = THREE.MathUtils.lerp(Math.min(-2.0, pitSurfaceY + 0.05), 0.05, k);
-            const pz = THREE.MathUtils.lerp(-10.5, INBOUND_Z, k);
+            const pz = THREE.MathUtils.lerp(-10.35, INBOUND_Z, k);
+            const rampRatio = clamp01((-10.35 - pz) / (-10.35 - INBOUND_Z));
+            const py = THREE.MathUtils.lerp(-6.48, 0.05, rampRatio);
+            const slopePitch = k > 0.88 ? THREE.MathUtils.lerp(-0.42, 0, (k - 0.88) / 0.12) : -0.42;
             ex.g.position.set(-21.5, py, pz);
-            ex.g.rotation.set(-0.34, Math.PI, 0);
+            ex.g.rotation.set(slopePitch, Math.PI, 0);
           } else {
             const k = smoothstep(0.68, 1.0, u);
             const px = THREE.MathUtils.lerp(-21.5, -60.0, k);
@@ -1089,22 +1093,25 @@ export function mountConstructionFleet(
             const ti = i % 4;
             const tw = QUADILLAR_LOGO_TOWERS[ti];
             const liveTop = towerTopYs[ti];
-            if (liveTop < 3.5) {
+            // Position crew directly on the live active construction deck (starts on Ground slab before Floor 1 finishes!)
+            const deckY = liveTop > 0.5 ? liveTop + 0.22 : 0.12;
+            if (structT < tw.tStart - 0.03) {
               hideWorker(i);
               continue;
             }
             const member = Math.floor(i / 4);
-            const gridX = (member % 3 - 1) * (tw.w * 0.28);
-            const gridZ = (member < 3 ? -1 : 1) * (tw.d * 0.25);
-            const pacing = member % 2 === 0 ? Math.sin(nowSec * 0.6 + i) * 1.4 : 0;
+            const gridX = (member % 3 - 1) * (tw.w * 0.34);
+            const gridZ = (member < 3 ? -1 : 1) * (tw.d * 0.3);
+            const workShift = Math.sin(nowSec * 1.1 + i * 1.3) * 0.95;
+            const faceTowerCenter = Math.atan2(-gridX, -gridZ);
             placeWorker(
               i,
-              tw.cx + gridX + pacing,
-              liveTop + 0.22,
-              tw.cz + gridZ,
-              member % 2 === 0 ? Math.PI * 0.5 : 0,
-              nowSec * 3.2 + i,
-              member % 2 !== 0
+              tw.cx + gridX + (member % 2 === 0 ? workShift : 0),
+              deckY,
+              tw.cz + gridZ + (member % 2 !== 0 ? workShift * 0.6 : 0),
+              faceTowerCenter,
+              nowSec * 4.4 + i,
+              true
             );
           } else {
             const k = i - 24;

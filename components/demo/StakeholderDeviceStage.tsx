@@ -6,7 +6,9 @@ import {
   ArrowRight,
   Camera,
   CheckCircle2,
+  FileSpreadsheet,
   Laptop,
+  Lock,
   MessageSquare,
   Mic,
   Radio,
@@ -200,7 +202,7 @@ export function StakeholderDeviceStage({
       : voiceGateLockedHere
         ? "Hindi Voice Parsed → ₹72,800 Clause 42 Recovery Posted to RA-06"
         : userLockedCraneHere
-          ? "IS 875 Wind Interlock Active — Tower Crane TC-01 PTW Suspended"
+          ? "IS 875 Wind Interlock Active — Tower Cranes TC-01 & TC-02 Suspended"
           : d.headline;
 
   const effectiveDesktopPct = userClearedHoldHere ? 100 : d.barPct;
@@ -254,11 +256,181 @@ export function StakeholderDeviceStage({
   const phoneInk = isLight ? "#0f172a" : "#f4f4f5";
   const phoneMuted = isLight ? "#64748b" : "#94a3b8";
 
+  // Live RA Bill 06 Ledger state pulled up whenever finance is impacted (Stages 1, 5, 6, 7)
+  const isFinanceStage =
+    beat.id === "stage-01-baseline" ||
+    beat.id === "stage-05-steel" ||
+    beat.id === "stage-06-l5-hold" ||
+    beat.id === "stage-07-closeout";
+  const steelDeducted = beat.chapterIndex >= 4;
+  const floor5Held = beat.id === "stage-06-l5-hold" && !userClearedHoldHere;
+  const billCertified = beat.id === "stage-07-closeout" || userClearedHoldHere;
+  const billNetPayable = floor5Held
+    ? "₹3,38,82,200 (FROZEN)"
+    : steelDeducted
+      ? "₹3,41,27,200"
+      : "₹128.40 Cr CAP";
+
   const devicePills = [
     { id: "DESKTOP" as const, label: "Mac", icon: Laptop },
     { id: "PHONE" as const, label: "iPhone", icon: Smartphone },
     { id: "WATCH" as const, label: "Watch", icon: Watch },
   ];
+
+  const renderLiveRaBillSheet = (compactDark: boolean) => {
+    const bg = compactDark ? "#0d1320" : isLight ? "#f8fafc" : "#111622";
+    const border = floor5Held
+      ? "rgba(239, 68, 68, 0.42)"
+      : billCertified
+        ? "rgba(16, 185, 129, 0.42)"
+        : steelDeducted
+          ? "rgba(245, 158, 11, 0.42)"
+          : compactDark
+            ? "rgba(255,255,255,0.1)"
+            : phoneBorder;
+    const ink = compactDark ? "#f8fafc" : phoneInk;
+    const muted = compactDark ? "#94a3b8" : phoneMuted;
+    const rowBg = compactDark ? "rgba(255,255,255,0.035)" : isLight ? "#ffffff" : "rgba(255,255,255,0.03)";
+
+    return (
+      <div
+        className="rounded-xl overflow-hidden"
+        style={{ backgroundColor: bg, border: `1px solid ${border}` }}
+      >
+        <div
+          className="px-3 py-1.5 flex items-center justify-between gap-2 text-[9px] font-mono font-bold"
+          style={{
+            backgroundColor: floor5Held
+              ? "rgba(239, 68, 68, 0.14)"
+              : billCertified
+                ? "rgba(16, 185, 129, 0.14)"
+                : steelDeducted
+                  ? "rgba(245, 158, 11, 0.14)"
+                  : "rgba(56, 189, 248, 0.12)",
+            borderBottom: `1px solid ${border}`,
+          }}
+        >
+          <span className="inline-flex items-center gap-1.5" style={{ color: ink }}>
+            <FileSpreadsheet className="h-3 w-3 shrink-0" style={{ color: "#38bdf8" }} />
+            <span>LIVE APP • RA BILL 06 LEDGER</span>
+          </span>
+          <span
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[8.5px]"
+            style={{
+              backgroundColor: floor5Held ? "#dc2626" : billCertified ? "#059669" : steelDeducted ? "#d97706" : "#0284c7",
+              color: "#ffffff",
+            }}
+          >
+            {floor5Held && <Lock className="h-2.5 w-2.5" />}
+            <span>
+              {floor5Held
+                ? "HTTP 423 FROZEN"
+                : billCertified
+                  ? "CERTIFIED • TALLY ₹0"
+                  : steelDeducted
+                    ? "CLAUSE 42 POSTED"
+                    : "BOQ BASELINE"}
+            </span>
+          </span>
+        </div>
+
+        <div className="p-2.5 space-y-1.5 text-[10px] font-mono">
+          <div
+            className="flex items-center justify-between px-2 py-1 rounded-lg"
+            style={{ backgroundColor: rowBg }}
+          >
+            <span style={{ color: muted }}>
+              {beat.id === "stage-01-baseline" ? "Contract BOQ Baseline" : "Gross Certified (RA-06)"}
+            </span>
+            <span className="tabular-nums font-bold" style={{ color: ink }}>
+              {beat.id === "stage-01-baseline" ? "₹128,40,00,000" : "₹3,42,00,000"}
+            </span>
+          </div>
+
+          {steelDeducted && (
+            <div
+              className="flex items-center justify-between px-2 py-1 rounded-lg"
+              style={{
+                backgroundColor: "rgba(245, 158, 11, 0.1)",
+                border: "1px solid rgba(245, 158, 11, 0.25)",
+              }}
+            >
+              <span className="truncate pr-2" style={{ color: compactDark ? "#fde68a" : "#b45309" }}>
+                Less: Clause 42 Steel (WB-0608, -560 kg)
+              </span>
+              <span className="tabular-nums font-bold shrink-0" style={{ color: compactDark ? "#fbbf24" : "#b45309" }}>
+                -₹72,800
+              </span>
+            </div>
+          )}
+
+          {(beat.id === "stage-06-l5-hold" || beat.id === "stage-07-closeout") && (
+            <div
+              className="flex items-center justify-between px-2 py-1 rounded-lg"
+              style={{
+                backgroundColor: floor5Held ? "rgba(239, 68, 68, 0.12)" : "rgba(16, 185, 129, 0.1)",
+                border: `1px solid ${floor5Held ? "rgba(239, 68, 68, 0.28)" : "rgba(16, 185, 129, 0.26)"}`,
+              }}
+            >
+              <span
+                className="truncate pr-2"
+                style={{
+                  color: floor5Held
+                    ? compactDark
+                      ? "#fecaca"
+                      : "#b91c1c"
+                    : compactDark
+                      ? "#a7f3d0"
+                      : "#047857",
+                }}
+              >
+                {floor5Held ? "Less: Tower N L5 Hold (C-3 & B-2)" : "Tower N L5 Hold (SEOR + NABL)"}
+              </span>
+              <span
+                className="tabular-nums font-bold shrink-0"
+                style={{
+                  color: floor5Held
+                    ? compactDark
+                      ? "#f87171"
+                      : "#b91c1c"
+                    : compactDark
+                      ? "#34d399"
+                      : "#047857",
+                }}
+              >
+                {floor5Held ? "-₹2,45,000" : "₹0 CLEARED ✓"}
+              </span>
+            </div>
+          )}
+
+          <div
+            className="flex items-center justify-between px-2 pt-1.5 border-t text-[10.5px]"
+            style={{ borderColor: compactDark ? "rgba(255,255,255,0.1)" : phoneBorder }}
+          >
+            <span className="font-semibold" style={{ color: muted }}>
+              {floor5Held ? "Net RTGS Release" : billCertified ? "Net Certified Payout" : "Guard Status"}
+            </span>
+            <span
+              className="tabular-nums font-bold"
+              style={{
+                color: floor5Held
+                  ? "#f87171"
+                  : billCertified
+                    ? compactDark
+                      ? "#34d399"
+                      : "#047857"
+                    : compactDark
+                      ? "#38bdf8"
+                      : "#0369a1",
+              }}
+            >
+              {billNetPayable}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="flex-1 flex flex-col justify-between gap-3 min-w-0">
@@ -305,30 +477,49 @@ export function StakeholderDeviceStage({
       {/* SINGLE-FOCUS HERO HARDWARE STAGE (Zero clutter, zero overlap, generous Keynote proportions) */}
       <div className="flex-1 flex items-center justify-center min-h-[340px] lg:min-h-[430px] py-1">
         {activeDevice === "DESKTOP" && (
-          <div key={`stage-desk-${beat.id}-${showQuadmaxPanel ? "qm" : "std"}`} className="ql-cinema-beat-in w-full space-y-3">
+          <div key={`stage-desk-${beat.id}-${showQuadmaxPanel ? "qm" : "std"}`} className="ql-cinema-beat-in w-full space-y-2.5">
             {showQuadmaxPanel && beat.quadmaxSpotlight ? (
               <div
                 className="ql-cinema-oled-shield rounded-2xl overflow-hidden flex flex-col justify-between transition-all duration-300"
                 style={{
-                  backgroundColor: "#0a0e17",
+                  backgroundColor: "#080c14",
                   color: "#f8fafc",
                   border:
                     tappingQuadmax || quadmaxState.phase !== "IDLE"
                       ? "1.5px solid rgba(56, 189, 248, 0.85)"
-                      : "1px solid rgba(56, 189, 248, 0.35)",
-                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 18px 40px rgba(2, 132, 199, 0.22)",
+                      : "1px solid rgba(56, 189, 248, 0.38)",
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08), 0 20px 44px rgba(2, 132, 199, 0.24)",
                 }}
               >
+                {/* Upgraded Apple-Grade Quadmax AI Executive Copilot Header */}
                 <div
-                  className="px-3.5 py-2 flex items-center justify-between gap-2"
-                  style={{ backgroundColor: "#111827", borderBottom: "1px solid rgba(255,255,255,0.1)" }}
+                  className="px-3.5 py-2.5 flex items-center justify-between gap-2"
+                  style={{
+                    background: "linear-gradient(90deg, #0d1526 0%, #0f1c33 100%)",
+                    borderBottom: "1px solid rgba(56, 189, 248, 0.2)",
+                  }}
                 >
-                  <div className="flex items-center gap-1.5 text-[10px] font-mono font-semibold tracking-tight" style={{ color: "#38bdf8" }}>
-                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
-                    <span>QUADMAX AI • LEDGER BRIEF</span>
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-6 w-6 rounded-lg flex items-center justify-center shrink-0"
+                      style={{
+                        background: "linear-gradient(135deg, #0284c7 0%, #38bdf8 100%)",
+                        color: "#ffffff",
+                      }}
+                    >
+                      <Sparkles className="h-3.5 w-3.5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-[10px] font-mono font-bold tracking-tight truncate" style={{ color: "#f8fafc" }}>
+                        QUADMAX AI • LEDGER BRIEF
+                      </div>
+                      <div className="text-[8.5px] font-mono truncate" style={{ color: "#94a3b8" }}>
+                        SHA-256 Chain Grounded • Zero Hallucination
+                      </div>
+                    </div>
                   </div>
                   <span
-                    className="tabular-nums text-[9px] font-mono font-bold px-2 py-0.5 rounded-full"
+                    className="tabular-nums text-[8.5px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
                     style={{
                       backgroundColor: quadmaxState.phase === "ANSWERING" ? "#0284c7" : "#059669",
                       color: "#ffffff",
@@ -342,45 +533,52 @@ export function StakeholderDeviceStage({
                   </span>
                 </div>
 
-                <div className="p-3.5 space-y-3">
+                <div className="p-3 space-y-2.5">
+                  {/* Executive Question */}
                   <div
-                    className="rounded-xl px-3 py-2 text-xs flex items-start gap-2"
-                    style={{ backgroundColor: "#151c2c", border: "1px solid rgba(255,255,255,0.09)" }}
+                    className="rounded-xl px-3 py-2 text-[11.5px] flex items-start gap-2"
+                    style={{ backgroundColor: "#131b2c", border: "1px solid rgba(255,255,255,0.08)" }}
                   >
                     <MessageSquare className="h-3.5 w-3.5 shrink-0 mt-0.5" style={{ color: "#38bdf8" }} />
-                    <div className="font-medium leading-relaxed" style={{ color: "#ffffff" }}>
+                    <div className="font-medium leading-snug" style={{ color: "#ffffff" }}>
                       “{quadmaxState.questionText || beat.quadmaxSpotlight.ownerQuestion}”
                     </div>
                   </div>
 
+                  {/* Quadmax Grounded Answer + Evidence Citation Chips */}
                   <div
-                    className="rounded-xl px-3 py-2.5 text-xs leading-relaxed"
-                    style={{ backgroundColor: "#0e1a2b", border: "1px solid rgba(56, 189, 248, 0.28)", color: "#e2e8f0" }}
+                    className="rounded-xl px-3 py-2.5 space-y-2 text-[11px] leading-relaxed"
+                    style={{
+                      background: "linear-gradient(180deg, rgba(14, 30, 52, 0.95) 0%, rgba(11, 22, 38, 0.95) 100%)",
+                      border: "1px solid rgba(56, 189, 248, 0.3)",
+                      color: "#e2e8f0",
+                    }}
                   >
-                    {quadmaxState.answerText || beat.quadmaxSpotlight.quadmaxReply}
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2">
-                    {beat.quadmaxSpotlight.bullets.map((b) => (
-                      <div
-                        key={b.label}
-                        className="rounded-xl px-2.5 py-2 min-w-0"
-                        style={{ backgroundColor: "#151c2c", border: "1px solid rgba(255,255,255,0.09)" }}
-                      >
-                        <div className="text-[8.5px] font-mono uppercase truncate" style={{ color: "#94a3b8" }}>
-                          {b.label}
-                        </div>
-                        <div
-                          className="tabular-nums text-[11px] font-mono font-bold truncate mt-0.5"
+                    <div>{quadmaxState.answerText || beat.quadmaxSpotlight.quadmaxReply}</div>
+                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                      {[
+                        { tag: "WB-0608 • -560kg", color: "#fbbf24" },
+                        { tag: "NCR-L5-C3 • ₹1.45L", color: "#f87171" },
+                        { tag: "CORE-B2 • 37.56 MPa", color: "#f87171" },
+                        { tag: "HTTP 423 LOCK", color: "#38bdf8" },
+                      ].map((ev) => (
+                        <span
+                          key={ev.tag}
+                          className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded"
                           style={{
-                            color: b.tone === "hold" ? "#f87171" : b.tone === "warn" ? "#fbbf24" : "#34d399",
+                            backgroundColor: "rgba(255,255,255,0.06)",
+                            color: ev.color,
+                            border: "1px solid rgba(255,255,255,0.08)",
                           }}
                         >
-                          {b.value}
-                        </div>
-                      </div>
-                    ))}
+                          {ev.tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
+
+                  {/* Live RA Bill 06 Ledger Pulled Up Directly Inside Quadmax */}
+                  {renderLiveRaBillSheet(true)}
                 </div>
               </div>
             ) : (
@@ -423,7 +621,7 @@ export function StakeholderDeviceStage({
                   </span>
                 </div>
 
-                <div className="p-4 space-y-4">
+                <div className="p-3.5 space-y-3">
                   <div className="flex items-start gap-2.5">
                     {effectiveDesktopTone === "hold" ? (
                       <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" style={{ color: "#ef4444" }} />
@@ -433,35 +631,40 @@ export function StakeholderDeviceStage({
                         style={{ color: accentTextHex(effectiveDesktopTone, isLight) }}
                       />
                     )}
-                    <div className="space-y-1 min-w-0">
-                      <div className="text-[10px] font-mono uppercase tracking-wider" style={{ color: phoneMuted }}>
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="text-[9.5px] font-mono uppercase tracking-wider" style={{ color: phoneMuted }}>
                         {d.windowTitle}
                       </div>
-                      <div className="text-sm font-semibold leading-snug">{effectiveDesktopHeadline}</div>
+                      <div className="text-[13px] font-semibold leading-snug">{effectiveDesktopHeadline}</div>
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <div className="flex items-center justify-between text-[10px] font-mono" style={{ color: phoneMuted }}>
-                      <span>{d.barLabel}</span>
-                      <span className="tabular-nums font-semibold" style={{ color: accentTextHex(effectiveDesktopTone, isLight) }}>
-                        {d.barValueText}
-                      </span>
-                    </div>
-                    <div
-                      className="h-2 w-full rounded-full overflow-hidden"
-                      style={{ backgroundColor: isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)" }}
-                    >
+                  {/* Pull Up Live RA Bill 06 Financial Ledger on Finance Stages */}
+                  {isFinanceStage ? (
+                    renderLiveRaBillSheet(false)
+                  ) : (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-[10px] font-mono" style={{ color: phoneMuted }}>
+                        <span>{d.barLabel}</span>
+                        <span className="tabular-nums font-semibold" style={{ color: accentTextHex(effectiveDesktopTone, isLight) }}>
+                          {d.barValueText}
+                        </span>
+                      </div>
                       <div
-                        className="h-full rounded-full transition-all duration-700"
-                        style={{
-                          width: `${effectiveDesktopPct}%`,
-                          backgroundColor: accentHex(effectiveDesktopTone),
-                          transitionTimingFunction: "var(--ql-ease-apple)",
-                        }}
-                      />
+                        className="h-2 w-full rounded-full overflow-hidden"
+                        style={{ backgroundColor: isLight ? "#e2e8f0" : "rgba(255,255,255,0.08)" }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-700"
+                          style={{
+                            width: `${effectiveDesktopPct}%`,
+                            backgroundColor: accentHex(effectiveDesktopTone),
+                            transitionTimingFunction: "var(--ql-ease-apple)",
+                          }}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   <div className="grid grid-cols-3 gap-2">
                     {d.rows.map((r) => (
@@ -512,299 +715,304 @@ export function StakeholderDeviceStage({
           <div
             key={`stage-phone-${beat.id}`}
             aria-label="Synchronized field smartphone simulation display"
-            className="ql-cinema-beat-in pointer-events-none select-none flex items-center justify-center"
+            className="ql-cinema-beat-in pointer-events-none select-none w-full flex flex-col items-center justify-center gap-2.5"
           >
-            {/* Left titanium side buttons */}
-            <div className="flex flex-col gap-2 -mr-[2px] z-0">
-              <span className="block w-[2.5px] h-4 rounded-l" style={{ backgroundColor: "#71717a" }} />
-              <span className="block w-[2.5px] h-8 rounded-l" style={{ backgroundColor: "#71717a" }} />
-              <span className="block w-[2.5px] h-8 rounded-l" style={{ backgroundColor: "#71717a" }} />
-            </div>
+            <div className="flex items-center justify-center">
+              {/* Left titanium side buttons */}
+              <div className="flex flex-col gap-2 -mr-[2px] z-0">
+                <span className="block w-[2.5px] h-4 rounded-l" style={{ backgroundColor: "#71717a" }} />
+                <span className="block w-[2.5px] h-8 rounded-l" style={{ backgroundColor: "#71717a" }} />
+                <span className="block w-[2.5px] h-8 rounded-l" style={{ backgroundColor: "#71717a" }} />
+              </div>
 
-            {/* Brushed-Titanium iPhone Pro (True 1:1.91 Pro Max Hero Proportions) */}
-            <div
-              className={`ql-titanium-phone relative z-10 rounded-[2.6rem] p-[6px] transition-all duration-500 ${
-                fullscreen ? "w-[236px] h-[448px]" : "w-[224px] h-[428px]"
-              }`}
-              style={{
-                boxShadow:
-                  tappingPhone || voiceIngressState.recording
-                    ? "0 0 0 2px rgba(56, 189, 248, 0.78), 0 24px 48px rgba(2, 132, 199, 0.3)"
-                    : `0 0 0 1.5px ${accentHex(phoneTone)}77, 0 22px 46px rgba(0, 0, 0, 0.36)`,
-              }}
-            >
+              {/* Brushed-Titanium iPhone Pro (True 1:1.91 Pro Max Hero Proportions) */}
               <div
-                className="h-full w-full rounded-[2.2rem] overflow-hidden flex flex-col justify-between"
+                className={`ql-titanium-phone relative z-10 rounded-[2.6rem] p-[6px] transition-all duration-500 ${
+                  fullscreen ? "w-[236px] h-[448px]" : "w-[224px] h-[428px]"
+                }`}
                 style={{
-                  backgroundColor: phoneSurfaceBg,
-                  color: phoneInk,
-                  border: "1px solid rgba(0, 0, 0, 0.55)",
+                  boxShadow:
+                    tappingPhone || voiceIngressState.recording
+                      ? "0 0 0 2px rgba(56, 189, 248, 0.78), 0 24px 48px rgba(2, 132, 199, 0.3)"
+                      : `0 0 0 1.5px ${accentHex(phoneTone)}77, 0 22px 46px rgba(0, 0, 0, 0.36)`,
                 }}
               >
-                <div>
-                  {/* Status Bar + Shielded Pitch-Black Dynamic Island */}
-                  <div
-                    className="px-4 pt-2.5 pb-1.5 flex items-center justify-between text-[9px] font-mono tabular-nums"
-                    style={{ color: phoneMuted }}
-                  >
-                    <span className="font-semibold" style={{ color: phoneInk }}>
-                      09:41
-                    </span>
+                <div
+                  className="h-full w-full rounded-[2.2rem] overflow-hidden flex flex-col justify-between"
+                  style={{
+                    backgroundColor: phoneSurfaceBg,
+                    color: phoneInk,
+                    border: "1px solid rgba(0, 0, 0, 0.55)",
+                  }}
+                >
+                  <div>
+                    {/* Status Bar + Shielded Pitch-Black Dynamic Island */}
                     <div
-                      className={`ql-cinema-oled-shield h-[16px] rounded-full flex items-center justify-center gap-1 transition-all duration-300 ${
-                        voiceIngressState.recording ? "w-[78px] px-2" : "w-[58px]"
-                      }`}
-                      style={{ backgroundColor: "#000000" }}
+                      className="px-4 pt-2.5 pb-1.5 flex items-center justify-between text-[9px] font-mono tabular-nums"
+                      style={{ color: phoneMuted }}
                     >
-                      {voiceIngressState.recording && (
+                      <span className="font-semibold" style={{ color: phoneInk }}>
+                        09:41
+                      </span>
+                      <div
+                        className={`ql-cinema-oled-shield h-[16px] rounded-full flex items-center justify-center gap-1 transition-all duration-300 ${
+                          voiceIngressState.recording ? "w-[78px] px-2" : "w-[58px]"
+                        }`}
+                        style={{ backgroundColor: "#000000" }}
+                      >
+                        {voiceIngressState.recording && (
+                          <>
+                            <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: "#ef4444" }} />
+                            <span className="text-[7.5px] font-mono font-bold" style={{ color: "#38bdf8" }}>
+                              MIC
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <span className="inline-flex items-center gap-0.5">
+                        {isOffline ? (
+                          <WifiOff className="h-3 w-3" style={{ color: "#f59e0b" }} />
+                        ) : (
+                          <Wifi className="h-3 w-3" style={{ color: "#10b981" }} />
+                        )}
+                        <span>{isOffline ? "OFF" : "5G"}</span>
+                      </span>
+                    </div>
+
+                    {/* App Header */}
+                    <div
+                      className="px-3.5 py-2 flex items-center justify-between gap-2"
+                      style={{ borderBottom: `1px solid ${phoneBorder}` }}
+                    >
+                      <div className="min-w-0">
+                        <div className="text-[8px] font-mono font-semibold uppercase tracking-wider truncate" style={{ color: "#0284c7" }}>
+                          {ingressSpec ? `Voice Ingress #${ingressSpec.ingressNumber}` : p.roleTitle}
+                        </div>
+                        <div className="text-xs font-semibold tracking-tight truncate">
+                          {ingressSpec ? "Field Voice Capture" : p.appTitle}
+                        </div>
+                      </div>
+                      <span
+                        className="text-[8px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
+                        style={{
+                          backgroundColor: softBgHex(phoneTone, isLight),
+                          color: accentTextHex(phoneTone, isLight),
+                        }}
+                      >
+                        {voiceIngressState.recording
+                          ? "REC ●"
+                          : ingressCompletedHere
+                            ? "SEALED ✓"
+                            : userClearedHoldHere
+                              ? "CLEARED ✓"
+                              : p.statusChip}
+                      </span>
+                    </div>
+
+                    {/* Body */}
+                    <div className="p-3 space-y-2.5">
+                      {ingressSpec ? (
                         <>
-                          <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: "#ef4444" }} />
-                          <span className="text-[7.5px] font-mono font-bold" style={{ color: "#38bdf8" }}>
-                            MIC
-                          </span>
+                          <div className="grid grid-cols-3 gap-1">
+                            {(
+                              [
+                                { id: "hinglish", label: "Hinglish" },
+                                { id: "hi", label: "हिन्दी" },
+                                { id: "en", label: "English" },
+                              ] as const
+                            ).map((lg) => {
+                              const active = voiceIngressState.language === lg.id;
+                              return (
+                                <div
+                                  key={lg.id}
+                                  className="rounded-lg py-1 text-center text-[8.5px] font-mono font-semibold"
+                                  style={{
+                                    backgroundColor: active ? "#0284c7" : phoneCardBg,
+                                    color: active ? "#ffffff" : phoneMuted,
+                                    border: `1px solid ${active ? "#0284c7" : phoneBorder}`,
+                                  }}
+                                >
+                                  {lg.label}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <div
+                            className="rounded-xl p-2.5 space-y-2"
+                            style={{
+                              backgroundColor: voiceIngressState.recording
+                                ? "rgba(2, 132, 199, 0.14)"
+                                : phoneCardBg,
+                              border: `1px solid ${
+                                voiceIngressState.recording ? "rgba(56, 189, 248, 0.55)" : phoneBorder
+                              }`,
+                            }}
+                          >
+                            <div className="flex items-center justify-between text-[8px] font-mono">
+                              <span className="inline-flex items-center gap-1 font-semibold" style={{ color: "#0284c7" }}>
+                                <Radio className="h-3 w-3" />
+                                <span>{voiceIngressState.recording ? "PARSING SPEECH" : "FIELD AUDIO"}</span>
+                              </span>
+                              <span style={{ color: phoneMuted }}>{voiceIngressState.language.toUpperCase()}</span>
+                            </div>
+
+                            <div className="flex items-end gap-[2.5px] h-6 px-0.5">
+                              {WAVE_HEIGHTS.map((h, i) => (
+                                <span
+                                  key={i}
+                                  className={`flex-1 rounded-full ${voiceIngressState.recording ? "ql-wave-bar" : ""}`}
+                                  style={{
+                                    height: `${voiceIngressState.recording ? h : Math.round(h * 0.34)}%`,
+                                    backgroundColor: voiceIngressState.recording ? "#38bdf8" : "#64748b",
+                                    animationDelay: `${i * 55}ms`,
+                                  }}
+                                />
+                              ))}
+                            </div>
+
+                            <div className="text-[10px] leading-snug line-clamp-3 min-h-[42px]" style={{ color: phoneInk }}>
+                              “{voiceIngressState.liveText || ingressSpec.samples[voiceIngressState.language]}”
+                            </div>
+                          </div>
+
+                          <div
+                            className="rounded-xl px-2.5 py-2 text-[9px] space-y-0.5"
+                            style={{
+                              backgroundColor: softBgHex(ingressCompletedHere ? "ok" : "warn", isLight),
+                              border: `1px solid ${accentHex(ingressCompletedHere ? "ok" : "warn")}44`,
+                              color: accentTextHex(ingressCompletedHere ? "ok" : "warn", isLight),
+                            }}
+                          >
+                            <div className="font-mono font-bold uppercase text-[8px]">
+                              {ingressCompletedHere ? "✓ Ledger & 3D Updated" : "Triggered Interlock"}
+                            </div>
+                            <div className="leading-snug font-medium line-clamp-2">
+                              {voiceIngressState.parsedSummary?.impact || ingressSpec.impactSummary}
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="text-[11.5px] font-semibold leading-snug line-clamp-2">
+                            {userClearedHoldHere ? "SEOR + NABL verified — Hold lifted" : p.headline}
+                          </div>
+
+                          <div
+                            className="rounded-xl p-2.5 space-y-1.5"
+                            style={{
+                              backgroundColor:
+                                p.visualType === "DRONE_SCAN" && !userClearedHoldHere
+                                  ? "rgba(239, 68, 68, 0.1)"
+                                  : phoneCardBg,
+                              border: `1px solid ${
+                                p.visualType === "DRONE_SCAN" && !userClearedHoldHere
+                                  ? "rgba(239, 68, 68, 0.45)"
+                                  : phoneBorder
+                              }`,
+                            }}
+                          >
+                            <div className="flex items-center justify-between text-[8px] font-mono">
+                              <span className="inline-flex items-center gap-1" style={{ color: phoneMuted }}>
+                                {p.visualType === "VOICE_WAVE" ? (
+                                  <Mic className="h-3 w-3" style={{ color: "#38bdf8" }} />
+                                ) : p.visualType === "DRONE_SCAN" ? (
+                                  <Camera
+                                    className="h-3 w-3"
+                                    style={{ color: userClearedHoldHere ? "#10b981" : "#f87171" }}
+                                  />
+                                ) : p.visualType === "GATE_SLIP" ? (
+                                  <Truck className="h-3 w-3" style={{ color: "#f59e0b" }} />
+                                ) : (
+                                  <Sparkles className="h-3 w-3" style={{ color: "#38bdf8" }} />
+                                )}
+                                <span>{p.visualType === "DRONE_SCAN" ? "SIMULATED 3D" : "LEDGER DATA"}</span>
+                              </span>
+                              <span
+                                className="tabular-nums font-bold"
+                                style={{
+                                  color: userClearedHoldHere ? "#10b981" : accentTextHex(phoneTone, isLight),
+                                }}
+                              >
+                                {userClearedHoldHere ? "ALL GREEN" : p.visualMetric}
+                              </span>
+                            </div>
+                            <div className="text-[9.5px] leading-snug line-clamp-2" style={{ color: phoneMuted }}>
+                              {p.visualCaption}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            {p.rows.map((r) => (
+                              <div
+                                key={r.k}
+                                className="rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2"
+                                style={{ backgroundColor: phoneCardBg, border: `1px solid ${phoneBorder}` }}
+                              >
+                                <span className="text-[8.5px] font-mono uppercase truncate" style={{ color: phoneMuted }}>
+                                  {r.k}
+                                </span>
+                                <span
+                                  className="tabular-nums text-[9.5px] font-mono font-bold truncate"
+                                  style={{ color: userClearedHoldHere ? "#10b981" : rowValColor(r.tone, isLight) }}
+                                >
+                                  {userClearedHoldHere ? "Verified ✓" : r.v}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
                         </>
                       )}
                     </div>
-                    <span className="inline-flex items-center gap-0.5">
-                      {isOffline ? (
-                        <WifiOff className="h-3 w-3" style={{ color: "#f59e0b" }} />
-                      ) : (
-                        <Wifi className="h-3 w-3" style={{ color: "#10b981" }} />
+                  </div>
+
+                  {/* Bottom Autonomous Status Capsule + Choreographed Touch Ripple */}
+                  <div className="px-3 pb-2.5 space-y-2">
+                    <div className="relative">
+                      {tappingPhone && (
+                        <span
+                          className="ql-auto-tap-ring pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 rounded-full border-2 border-sky-400 bg-sky-400/20 z-20"
+                          aria-hidden="true"
+                        />
                       )}
-                      <span>{isOffline ? "OFF" : "5G"}</span>
-                    </span>
-                  </div>
-
-                  {/* App Header */}
-                  <div
-                    className="px-3.5 py-2 flex items-center justify-between gap-2"
-                    style={{ borderBottom: `1px solid ${phoneBorder}` }}
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[8px] font-mono font-semibold uppercase tracking-wider truncate" style={{ color: "#0284c7" }}>
-                        {ingressSpec ? `Voice Ingress #${ingressSpec.ingressNumber}` : p.roleTitle}
-                      </div>
-                      <div className="text-xs font-semibold tracking-tight truncate">
-                        {ingressSpec ? "Field Voice Capture" : p.appTitle}
+                      <div
+                        className={`ql-cinema-oled-shield w-full rounded-xl py-2 px-3 flex items-center justify-center gap-1.5 text-[9.5px] font-mono font-semibold transition-all duration-300 ${
+                          tappingPhone ? "scale-[0.96]" : ""
+                        }`}
+                        style={{
+                          backgroundColor: voiceIngressState.recording
+                            ? "#dc2626"
+                            : userClearedHoldHere || ingressCompletedHere
+                              ? "#059669"
+                              : tappingPhone
+                                ? "#0284c7"
+                                : "#18181b",
+                          color: "#ffffff",
+                          border: `1px solid ${tappingPhone ? "#38bdf8" : "rgba(255,255,255,0.12)"}`,
+                        }}
+                      >
+                        {ingressSpec && <Mic className="h-3 w-3 shrink-0" />}
+                        <span className="truncate">{phoneStatusCapsule}</span>
                       </div>
                     </div>
-                    <span
-                      className="text-[8px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
-                      style={{
-                        backgroundColor: softBgHex(phoneTone, isLight),
-                        color: accentTextHex(phoneTone, isLight),
-                      }}
-                    >
-                      {voiceIngressState.recording
-                        ? "REC ●"
-                        : ingressCompletedHere
-                          ? "SEALED ✓"
-                          : userClearedHoldHere
-                            ? "CLEARED ✓"
-                            : p.statusChip}
-                    </span>
-                  </div>
-
-                  {/* Body */}
-                  <div className="p-3 space-y-2.5">
-                    {ingressSpec ? (
-                      <>
-                        <div className="grid grid-cols-3 gap-1">
-                          {(
-                            [
-                              { id: "hinglish", label: "Hinglish" },
-                              { id: "hi", label: "हिन्दी" },
-                              { id: "en", label: "English" },
-                            ] as const
-                          ).map((lg) => {
-                            const active = voiceIngressState.language === lg.id;
-                            return (
-                              <div
-                                key={lg.id}
-                                className="rounded-lg py-1 text-center text-[8.5px] font-mono font-semibold"
-                                style={{
-                                  backgroundColor: active ? "#0284c7" : phoneCardBg,
-                                  color: active ? "#ffffff" : phoneMuted,
-                                  border: `1px solid ${active ? "#0284c7" : phoneBorder}`,
-                                }}
-                              >
-                                {lg.label}
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        <div
-                          className="rounded-xl p-2.5 space-y-2"
-                          style={{
-                            backgroundColor: voiceIngressState.recording
-                              ? "rgba(2, 132, 199, 0.14)"
-                              : phoneCardBg,
-                            border: `1px solid ${
-                              voiceIngressState.recording ? "rgba(56, 189, 248, 0.55)" : phoneBorder
-                            }`,
-                          }}
-                        >
-                          <div className="flex items-center justify-between text-[8px] font-mono">
-                            <span className="inline-flex items-center gap-1 font-semibold" style={{ color: "#0284c7" }}>
-                              <Radio className="h-3 w-3" />
-                              <span>{voiceIngressState.recording ? "PARSING SPEECH" : "FIELD AUDIO"}</span>
-                            </span>
-                            <span style={{ color: phoneMuted }}>{voiceIngressState.language.toUpperCase()}</span>
-                          </div>
-
-                          <div className="flex items-end gap-[2.5px] h-6 px-0.5">
-                            {WAVE_HEIGHTS.map((h, i) => (
-                              <span
-                                key={i}
-                                className={`flex-1 rounded-full ${voiceIngressState.recording ? "ql-wave-bar" : ""}`}
-                                style={{
-                                  height: `${voiceIngressState.recording ? h : Math.round(h * 0.34)}%`,
-                                  backgroundColor: voiceIngressState.recording ? "#38bdf8" : "#64748b",
-                                  animationDelay: `${i * 55}ms`,
-                                }}
-                              />
-                            ))}
-                          </div>
-
-                          <div className="text-[10px] leading-snug line-clamp-3 min-h-[42px]" style={{ color: phoneInk }}>
-                            “{voiceIngressState.liveText || ingressSpec.samples[voiceIngressState.language]}”
-                          </div>
-                        </div>
-
-                        <div
-                          className="rounded-xl px-2.5 py-2 text-[9px] space-y-0.5"
-                          style={{
-                            backgroundColor: softBgHex(ingressCompletedHere ? "ok" : "warn", isLight),
-                            border: `1px solid ${accentHex(ingressCompletedHere ? "ok" : "warn")}44`,
-                            color: accentTextHex(ingressCompletedHere ? "ok" : "warn", isLight),
-                          }}
-                        >
-                          <div className="font-mono font-bold uppercase text-[8px]">
-                            {ingressCompletedHere ? "✓ Ledger & 3D Updated" : "Triggered Interlock"}
-                          </div>
-                          <div className="leading-snug font-medium line-clamp-2">
-                            {voiceIngressState.parsedSummary?.impact || ingressSpec.impactSummary}
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="text-[11.5px] font-semibold leading-snug line-clamp-2">
-                          {userClearedHoldHere ? "SEOR + NABL verified — Hold lifted" : p.headline}
-                        </div>
-
-                        <div
-                          className="rounded-xl p-2.5 space-y-1.5"
-                          style={{
-                            backgroundColor:
-                              p.visualType === "DRONE_SCAN" && !userClearedHoldHere
-                                ? "rgba(239, 68, 68, 0.1)"
-                                : phoneCardBg,
-                            border: `1px solid ${
-                              p.visualType === "DRONE_SCAN" && !userClearedHoldHere
-                                ? "rgba(239, 68, 68, 0.45)"
-                                : phoneBorder
-                            }`,
-                          }}
-                        >
-                          <div className="flex items-center justify-between text-[8px] font-mono">
-                            <span className="inline-flex items-center gap-1" style={{ color: phoneMuted }}>
-                              {p.visualType === "VOICE_WAVE" ? (
-                                <Mic className="h-3 w-3" style={{ color: "#38bdf8" }} />
-                              ) : p.visualType === "DRONE_SCAN" ? (
-                                <Camera
-                                  className="h-3 w-3"
-                                  style={{ color: userClearedHoldHere ? "#10b981" : "#f87171" }}
-                                />
-                              ) : p.visualType === "GATE_SLIP" ? (
-                                <Truck className="h-3 w-3" style={{ color: "#f59e0b" }} />
-                              ) : (
-                                <Sparkles className="h-3 w-3" style={{ color: "#38bdf8" }} />
-                              )}
-                              <span>{p.visualType === "DRONE_SCAN" ? "SIMULATED 3D" : "LEDGER DATA"}</span>
-                            </span>
-                            <span
-                              className="tabular-nums font-bold"
-                              style={{
-                                color: userClearedHoldHere ? "#10b981" : accentTextHex(phoneTone, isLight),
-                              }}
-                            >
-                              {userClearedHoldHere ? "ALL GREEN" : p.visualMetric}
-                            </span>
-                          </div>
-                          <div className="text-[9.5px] leading-snug line-clamp-2" style={{ color: phoneMuted }}>
-                            {p.visualCaption}
-                          </div>
-                        </div>
-
-                        <div className="space-y-1.5">
-                          {p.rows.map((r) => (
-                            <div
-                              key={r.k}
-                              className="rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2"
-                              style={{ backgroundColor: phoneCardBg, border: `1px solid ${phoneBorder}` }}
-                            >
-                              <span className="text-[8.5px] font-mono uppercase truncate" style={{ color: phoneMuted }}>
-                                {r.k}
-                              </span>
-                              <span
-                                className="tabular-nums text-[9.5px] font-mono font-bold truncate"
-                                style={{ color: userClearedHoldHere ? "#10b981" : rowValColor(r.tone, isLight) }}
-                              >
-                                {userClearedHoldHere ? "Verified ✓" : r.v}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      </>
-                    )}
-                  </div>
-                </div>
-
-                {/* Bottom Autonomous Status Capsule + Choreographed Touch Ripple */}
-                <div className="px-3 pb-2.5 space-y-2">
-                  <div className="relative">
-                    {tappingPhone && (
-                      <span
-                        className="ql-auto-tap-ring pointer-events-none absolute left-1/2 top-1/2 h-10 w-10 rounded-full border-2 border-sky-400 bg-sky-400/20 z-20"
-                        aria-hidden="true"
+                    <div className="flex justify-center">
+                      <div
+                        className="h-[3.5px] w-16 rounded-full"
+                        style={{ backgroundColor: isLight ? "#cbd5e1" : "rgba(255,255,255,0.22)" }}
                       />
-                    )}
-                    <div
-                      className={`ql-cinema-oled-shield w-full rounded-xl py-2 px-3 flex items-center justify-center gap-1.5 text-[9.5px] font-mono font-semibold transition-all duration-300 ${
-                        tappingPhone ? "scale-[0.96]" : ""
-                      }`}
-                      style={{
-                        backgroundColor: voiceIngressState.recording
-                          ? "#dc2626"
-                          : userClearedHoldHere || ingressCompletedHere
-                            ? "#059669"
-                            : tappingPhone
-                              ? "#0284c7"
-                              : "#18181b",
-                        color: "#ffffff",
-                        border: `1px solid ${tappingPhone ? "#38bdf8" : "rgba(255,255,255,0.12)"}`,
-                      }}
-                    >
-                      {ingressSpec && <Mic className="h-3 w-3 shrink-0" />}
-                      <span className="truncate">{phoneStatusCapsule}</span>
                     </div>
-                  </div>
-                  <div className="flex justify-center">
-                    <div
-                      className="h-[3.5px] w-16 rounded-full"
-                      style={{ backgroundColor: isLight ? "#cbd5e1" : "rgba(255,255,255,0.22)" }}
-                    />
                   </div>
                 </div>
               </div>
+
+              {/* Right power button */}
+              <div className="flex -ml-[2px] z-0">
+                <span className="block w-[2.5px] h-11 rounded-r" style={{ backgroundColor: "#71717a" }} />
+              </div>
             </div>
 
-            {/* Right power button */}
-            <div className="flex -ml-[2px] z-0">
-              <span className="block w-[2.5px] h-11 rounded-r" style={{ backgroundColor: "#71717a" }} />
-            </div>
+            {/* Live RA Bill 06 Ledger Drawer Pulled Up Automatically When Steel Finance Deduction Fires (Stage 5) */}
+            {beat.id === "stage-05-steel" && <div className="w-full">{renderLiveRaBillSheet(false)}</div>}
           </div>
         )}
 
