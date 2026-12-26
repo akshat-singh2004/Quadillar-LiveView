@@ -274,7 +274,7 @@ export function mountQctHqCinemaEngine(
 
   const dronePovHud = document.createElement("div");
   dronePovHud.style.cssText =
-    "position:absolute;right:10px;bottom:10px;display:none;flex-direction:column;justify-content:space-between;pointer-events:none;z-index:8;border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.55);box-shadow:0 10px 28px rgba(0,0,0,0.45);box-sizing:border-box;";
+    "position:absolute;right:10px;bottom:10px;display:none;flex-direction:column;justify-content:space-between;pointer-events:none;z-index:8;border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.65);box-shadow:0 12px 30px rgba(0,0,0,0.5);box-sizing:border-box;transition:opacity 220ms ease;";
   const pipHeader = document.createElement("div");
   pipHeader.style.cssText =
     "display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;background:rgba(9,12,18,0.72);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;font-weight:700;letter-spacing:0.04em;color:#f8fafc;";
@@ -300,16 +300,26 @@ export function mountQctHqCinemaEngine(
     "position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:9999px;background:#38bdf8;";
   pipReticle.appendChild(pipCross);
 
+  const pipFooterWrap = document.createElement("div");
+  pipFooterWrap.style.cssText =
+    "display:flex;flex-direction:column;gap:2px;padding:4px 7px;background:rgba(9,12,18,0.84);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;";
   const pipFooter = document.createElement("div");
   pipFooter.style.cssText =
-    "padding:4px 7px;background:rgba(9,12,18,0.76);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:8.5px;line-height:1.25;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    "font-size:8.5px;font-weight:700;line-height:1.2;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
   pipFooter.textContent = "PIT -7.2m CUT • PROGRESS CHECK";
+  const pipTriggerLine = document.createElement("div");
+  pipTriggerLine.style.cssText =
+    "font-size:8px;font-weight:700;line-height:1.2;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+  pipTriggerLine.textContent = "TRIGGERS: BOQ & IS 6403 LOCK";
+  pipFooterWrap.appendChild(pipFooter);
+  pipFooterWrap.appendChild(pipTriggerLine);
 
   dronePovHud.appendChild(pipHeader);
   dronePovHud.appendChild(pipReticle);
-  dronePovHud.appendChild(pipFooter);
+  dronePovHud.appendChild(pipFooterWrap);
   container.appendChild(dronePovHud);
   let lastPipCaption = "";
+  let lastPipTrigger = "";
   let lastPipAlt = "";
 
   // Explainer-Short Live Pacing Pill (top-left of 3D stage: 6x TIMELAPSE vs 1x FOCUS)
@@ -1148,19 +1158,19 @@ export function mountQctHqCinemaEngine(
     }
     windRibbonInst.instanceMatrix.needsUpdate = true;
 
-    // North Gate Weighbridge — Dynamic WB-0608 Steel Carrier Arrival/Exit & Live Barrier Arm
+    // North Gate Weighbridge — Slot 6 WB-0608 Steel Carrier (Arrives 0.525..0.575, Held 0.575..0.728, Exits West 0.728..0.772)
     const wbArriving = t >= 0.525 && t < 0.575;
-    const wbOnScale = t >= 0.575 && t < 0.855;
-    const wbExiting = t >= 0.855 && t < 0.91;
+    const wbOnScale = t >= 0.575 && t < 0.728;
+    const wbExiting = t >= 0.728 && t < 0.772;
     truckGroup.visible = wbArriving || wbOnScale || wbExiting;
     if (wbArriving) {
       const k = smoothstep(0.525, 0.575, t);
-      truckGroup.position.x = THREE.MathUtils.lerp(-24.0, 0.2, k);
+      truckGroup.position.x = THREE.MathUtils.lerp(-26.0, 0.2, k);
     } else if (wbOnScale) {
       truckGroup.position.x = 0.2;
     } else if (wbExiting) {
-      const k = smoothstep(0.855, 0.91, t);
-      truckGroup.position.x = THREE.MathUtils.lerp(0.2, 22.0, k);
+      const k = smoothstep(0.728, 0.772, t);
+      truckGroup.position.x = THREE.MathUtils.lerp(0.2, -26.0, k);
     }
 
     const barrierOpen = !gateActive && (fleetStatus.gateOpenRequested || wbExiting);
@@ -1169,34 +1179,33 @@ export function mountQctHqCinemaEngine(
     gateAlertMat.emissive.setHex(gateActive ? 0xdc2626 : barrierOpen ? 0x059669 : 0x0284c7);
     gateAlertMat.color.setHex(gateActive ? 0xef4444 : barrierOpen ? 0x10b981 : 0x38bdf8);
 
-    // Stage-Targeted Inspection Drone (Flies directly to each stage's active problem & feeds Drone POV PiP)
+    // Causal Drone Capture Glimpses ONLY (No constant drone view — appears strictly during 4 concrete capture triggers!)
     const boostActive = nowSec < droneBoostUntilSec;
-    droneGroup.visible = sensorsVisible && t >= 0.025 && t < 0.96;
+    const inGlimpsePit = t >= 0.038 && t < 0.09;
+    const inGlimpsePour = t >= 0.34 && t < 0.402;
+    const inGlimpseGate = t >= 0.63 && t < 0.695;
+    const inGlimpseL5 = t >= 0.75 && t < 0.83;
+    const droneGlimpseActive = boostActive || inGlimpsePit || inGlimpsePour || inGlimpseGate || inGlimpseL5;
+    droneGroup.visible = sensorsVisible && droneGlimpseActive;
     if (droneGroup.visible) {
-      const spd = boostActive ? 0.95 : 0.38;
+      const spd = boostActive ? 0.95 : 0.42;
       const ang = nowSec * spd;
       if (t < 0.14) {
-        droneGroup.position.set(Math.cos(ang) * 17, 13.5 + Math.sin(nowSec * 1.5) * 0.6, Math.sin(ang) * 17);
+        droneGroup.position.set(Math.cos(ang) * 16, 13.5 + Math.sin(nowSec * 1.5) * 0.5, Math.sin(ang) * 16);
         droneLookTarget.set(-2, pitSurfaceY, -1);
       } else if (t < 0.29) {
         droneGroup.position.set(-10.5 + Math.cos(ang) * 8.5, 7.5 + Math.sin(nowSec * 1.6) * 0.45, 2.5 + Math.sin(ang) * 7.5);
         droneLookTarget.set(-10.5, -3.6, 0);
       } else if (t < 0.43) {
         const dy = Math.max(15, highestBuiltY + 7.5);
-        droneGroup.position.set(Math.cos(ang) * 28, dy, -4 + Math.sin(ang) * 28);
+        droneGroup.position.set(Math.cos(ang) * 26, dy, -4 + Math.sin(ang) * 26);
         droneLookTarget.set(0, Math.max(4, highestBuiltY - 3.5), -6);
-      } else if (t < 0.57) {
-        droneGroup.position.set(-16 + Math.cos(ang) * 14, 41.5 + Math.sin(nowSec * 1.8) * 0.7, -14 + Math.sin(ang) * 14);
-        droneLookTarget.set(-16, 35.5, -14);
       } else if (t < 0.72) {
-        droneGroup.position.set(-33 + Math.cos(ang) * 9.5, 9.8 + Math.sin(nowSec * 1.5) * 0.4, -25 + Math.sin(ang) * 9.5);
+        droneGroup.position.set(-33 + Math.cos(ang) * 8.8, 9.6 + Math.sin(nowSec * 1.5) * 0.4, -25 + Math.sin(ang) * 8.8);
         droneLookTarget.set(-33, 1.8, -25);
-      } else if (t < 0.86) {
-        droneGroup.position.set(7.5 + Math.cos(ang * 0.8) * 4.5, 22.8 + Math.sin(nowSec * 1.6) * 0.4, -10.5 + Math.sin(ang * 0.8) * 3.5);
-        droneLookTarget.set(1.2, 20.4, -16.5);
       } else {
-        droneGroup.position.set(Math.cos(ang * 0.7) * 44, 34, Math.sin(ang * 0.7) * 44);
-        droneLookTarget.set(0, 14, 0);
+        droneGroup.position.set(7.5 + Math.cos(ang * 0.8) * 4.2, 22.8 + Math.sin(nowSec * 1.6) * 0.4, -10.5 + Math.sin(ang * 0.8) * 3.2);
+        droneLookTarget.set(1.2, 20.4, -16.5);
       }
       droneGroup.lookAt(droneLookTarget);
       dronePovCam.position.set(droneGroup.position.x, droneGroup.position.y - 0.35, droneGroup.position.z);
@@ -1267,11 +1276,11 @@ export function mountQctHqCinemaEngine(
       renderer.setViewport(0, 0, cwMain, chMain);
       renderer.render(scene, camera);
 
-      // Secondary WebGL Scissor Pass: Live Simulated Drone Gimbal POV Picture-in-Picture
+      // Secondary WebGL Scissor Pass: Brief Causal Drone Capture Glimpse (Hidden outside the 4 trigger windows!)
       const showPip = sensorsVisible && droneGroup.visible && cwMain >= 320 && chMain >= 200;
       if (showPip) {
-        const pipW = cwMain < 540 ? Math.min(148, Math.round(cwMain * 0.38)) : Math.min(224, Math.round(cwMain * 0.27));
-        const pipH = Math.round(pipW * 0.62);
+        const pipW = cwMain < 540 ? Math.min(164, Math.round(cwMain * 0.42)) : Math.min(242, Math.round(cwMain * 0.29));
+        const pipH = Math.round(pipW * 0.64);
         const pipMargin = 10;
         const pipLeft = Math.max(0, cwMain - pipW - pipMargin);
         const pipBottom = pipMargin;
@@ -1293,23 +1302,24 @@ export function mountQctHqCinemaEngine(
         dronePovHud.style.width = pipW + "px";
         dronePovHud.style.height = pipH + "px";
 
-        const pipCaption =
-          progressT < 0.14
-            ? "PIT -7.2m CUT • EARTHWORK TRACK"
-            : progressT < 0.29
-              ? "WEST B1 SEAL • VOICE HOLD LINK"
-              : progressT < 0.43
-                ? "4-TOWER POUR • CURING SYNC"
-                : progressT < 0.57
-                  ? "TC-01 & TC-02 • 16.4 m/s WIND"
-                  : progressT < 0.72
-                    ? "NORTH GATE • WB-0608 SCALE"
-                    : progressT < 0.86
-                      ? "TOWER N L5 • GIRDER C-3 HOLD"
-                      : "4-TOWER CAMPUS • BSA-63 PACK";
+        const glimpseT = mapExplainerTimelapseT(progressT);
+        const [pipCaption, pipTrigger, trigColor] =
+          glimpseT < 0.14
+            ? ["PIT -7.2m CUT • VOLUME CAPTURE", "TRIGGERS: BOQ & IS 6403 LOCK", "#38bdf8"]
+            : glimpseT < 0.43
+              ? ["4-TOWER POUR • SLAB CAPTURE", "TRIGGERS: PROGRESS & CURING SYNC", "#38bdf8"]
+              : glimpseT < 0.72
+                ? ["NORTH GATE • WB-0608 SCALE", "TRIGGERS: CLAUSE 42 (-₹72,800)", "#f59e0b"]
+                : ["TOWER N L5 • GIRDER C-3 HOLD", "TRIGGERS: HTTP 423 FREEZE (₹2.45L)", "#ef4444"];
         if (pipCaption !== lastPipCaption) {
           pipFooter.textContent = pipCaption;
           lastPipCaption = pipCaption;
+        }
+        if (pipTrigger !== lastPipTrigger) {
+          pipTriggerLine.textContent = pipTrigger;
+          pipTriggerLine.style.color = trigColor;
+          dronePovHud.style.borderColor = trigColor;
+          lastPipTrigger = pipTrigger;
         }
         const altLabel = "ALT " + Math.max(4, Math.round(droneGroup.position.y)) + "m";
         if (altLabel !== lastPipAlt) {

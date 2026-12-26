@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.6.0";
+export const PLATFORM_VERSION = "10.7.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 51,
-  phaseChecksCount: 373,
+  ciGateCount: 52,
+  phaseChecksCount: 383,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v107_zero_collision_gate_slots_and_causal_drone_glimpses",
+    label: "Zero-Collision Dual-Lane North Gate Schedule & Brief Causal Drone Capture Glimpses",
+    status: "LIVE",
+    detail:
+      "Separated North Gate traffic into Inbound (z=-24.6) and Outbound (z=-30.2) lanes with strict non-overlapping time slots across dump trucks, ramp-exiting excavators, mobile crane, crane flatbed, transit mixers & WB-0608; converted the Drone POV from constant clutter into 4 brief causal capture glimpses explicitly pairing what the drone sees with the exact Quadillar rule triggered (52 CI gates / 383 checks).",
+  },
   {
     id: "v106_explainer_short_dynamic_pacing_and_synced_audio",
     label: "Explainer-Short Variable Time-Lapse Pacing, Live Pace HUD & Synced Real-Life Campus Audio",
@@ -369,8 +376,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.6.0",
+    version: "v10.7.0",
     tag: "CURRENT • LIVE",
+    title: "Gate Traffic & Causal Drone Polish (v10.7.0): Zero-Collision Dual-Lane Gate & Brief Capture Glimpses (52 Gates / 383 Checks)",
+    items: [
+      "Eliminated all North Gate vehicle collisions by assigning dual inbound/outbound lanes (z=-24.6 / z=-30.2) and strict non-overlapping arrival/departure time slots across dump trucks, excavators, mobile crane, crane flatbed, concrete mixers, and steel carrier WB-0608.",
+      "Replaced the constant Drone POV overlay with 4 brief causal capture glimpses (Pit Cut, 4-Tower Pour, North Gate WB-0608, Floor 5 Girder C-3) that pop in strictly during capture and display the exact Quadillar system trigger fired (52/52 CI gates, 383 checks).",
+    ],
+  },
+  {
+    version: "v10.6.0",
+    tag: "STABLE • LIVE",
     title: "Real-Life Construction (Piece 3): Explainer-Short Dynamic Time-Lapse Pacing & Synced Neural Audio (51 Gates / 373 Checks)",
     items: [
       "Added boundary-preserving variable time-lapse pacing (4x-8x timelapse bursts over repetitive excavation/pours + 1x hero focus on digger ramp exit, flatbed crane assembly, Site Engineer smartphone capture & Floor 5 X-ray) with a live top-left pacing HUD pill.",

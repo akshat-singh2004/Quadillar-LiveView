@@ -768,22 +768,66 @@ export function mountConstructionFleet(
       };
 
       // =====================================================================
-      // 1. EXCAVATORS: ACTIVE DIGGING -> CLIMB EARTHEN RAMP -> EXIT VIA GATE
+      // STRICT NON-OVERLAPPING NORTH GATE TRAFFIC SLOTS & DUAL-LANE SEPARATION
+      // Inbound Lane: z = -24.6 | Outbound Lane: z = -30.2 (5.6m clear gap)
       // =====================================================================
+      const INBOUND_Z = -24.6;
+      const OUTBOUND_Z = -30.2;
+
+      // SLOT 1 (0.008 -> 0.098): Dump Trucks staggered cleanly, gone before excavators exit!
+      const haulActive = rawT >= 0.008 && rawT < 0.098;
+      dumpTruckA.g.visible = false;
+      dumpTruckB.g.visible = false;
+      if (haulActive) {
+        const updateHauler = (truck: typeof dumpTruckA, u: number) => {
+          if (u <= 0 || u >= 1) {
+            truck.g.visible = false;
+            return;
+          }
+          truck.g.visible = true;
+          if (u < 0.34) {
+            // Drive IN empty on Inbound Lane
+            const k = smoothstep(0, 0.34, u);
+            const px = THREE.MathUtils.lerp(-60, -22, k);
+            truck.g.position.set(px, 0, INBOUND_Z);
+            truck.g.rotation.y = 0;
+            truck.dirt.visible = false;
+            checkNearNorthGate(px, INBOUND_Z);
+          } else if (u < 0.56) {
+            // Pull aside at pit rim to load soil & swing onto Outbound Lane
+            const k = smoothstep(0.34, 0.56, u);
+            const pz = THREE.MathUtils.lerp(INBOUND_Z, OUTBOUND_Z, k);
+            truck.g.position.set(-22, 0, pz);
+            truck.g.rotation.y = k * Math.PI;
+            truck.dirt.visible = u > 0.44;
+          } else {
+            // Drive OUT loaded on Outbound Lane (5.6m clear of any inbound traffic)
+            const k = smoothstep(0.56, 1.0, u);
+            const px = THREE.MathUtils.lerp(-22, -62, k);
+            truck.g.position.set(px, 0, OUTBOUND_Z);
+            truck.g.rotation.y = Math.PI;
+            truck.dirt.visible = true;
+            checkNearNorthGate(px, OUTBOUND_Z);
+          }
+        };
+        const haulU = clamp01((rawT - 0.008) / 0.09);
+        updateHauler(dumpTruckA, clamp01(haulU / 0.52));
+        updateHauler(dumpTruckB, clamp01((haulU - 0.46) / 0.52));
+      }
+
+      // SLOT 2 (0.105 -> 0.150): Excavators dig, then climb ramp & exit sequentially (A first, then B)
       const digPhase = rawT < 0.105;
       const exitPhase = rawT >= 0.105 && rawT < 0.15;
       excavatorA.g.visible = digPhase || exitPhase;
       excavatorB.g.visible = digPhase || exitPhase;
 
       if (digPhase) {
-        // Seated strictly ON TOP of the live soil surface (zero dipping into ground!)
         const benchY = pitSurfaceY + 0.05;
         excavatorA.g.position.set(-12.5, benchY, -7.5);
         excavatorA.g.rotation.set(0, 0.52, 0);
         excavatorB.g.position.set(11.0, benchY, 7.5);
         excavatorB.g.rotation.set(0, -2.42, 0);
 
-        // True hydraulic dig-curl-swing-dump cycle (bucket scrapes surface cleanly)
         const cA = nowSec * 1.1;
         const digWaveA = Math.sin(cA);
         excavatorA.upper.rotation.y = Math.sin(cA * 0.5) * 0.65;
@@ -800,9 +844,9 @@ export function mountConstructionFleet(
         excavatorB.bucketPivot.rotation.x = 0.18 + Math.cos(cB) * 0.38;
         excavatorB.spoil.visible = digWaveB < 0.25;
       } else if (exitPhase) {
-        // Excavators fold booms into transport posture, climb the earthen ramp & exit through North Gate!
-        const uA = clamp01((rawT - 0.105) / 0.035);
-        const uB = clamp01((rawT - 0.114) / 0.036);
+        // Staggered so Excavator A clears gate by 0.129 before Excavator B climbs ramp (0.124 -> 0.149)
+        const uA = clamp01((rawT - 0.105) / 0.024);
+        const uB = clamp01((rawT - 0.124) / 0.025);
 
         const driveOut = (
           ex: typeof excavatorA,
@@ -810,33 +854,40 @@ export function mountConstructionFleet(
           startX: number,
           startZ: number
         ) => {
+          if (u >= 1) {
+            ex.g.visible = false;
+            return;
+          }
           ex.upper.rotation.y = 0;
           ex.boomPivot.rotation.x = -0.22;
           ex.stickPivot.rotation.x = 0.55;
           ex.bucketPivot.rotation.x = 0.72;
           ex.spoil.visible = false;
 
+          if (u <= 0) {
+            ex.g.position.set(startX, pitSurfaceY + 0.05, startZ);
+            ex.g.rotation.set(0, Math.atan2(-21.5 - startX, -10.5 - startZ), 0);
+            return;
+          }
+
           if (u < 0.32) {
-            // Approach foot of earthen ramp at (-21.5, pitSurfaceY, -10.5)
             const k = smoothstep(0, 0.32, u);
             const px = THREE.MathUtils.lerp(startX, -21.5, k);
             const pz = THREE.MathUtils.lerp(startZ, -10.5, k);
             ex.g.position.set(px, pitSurfaceY + 0.05, pz);
             ex.g.rotation.set(0, Math.atan2(-21.5 - startX, -10.5 - startZ), 0);
           } else if (u < 0.68) {
-            // Physically climb sloped ramp from (-21.5, -6.8, -10.5) up to rim (-21.5, 0.05, -25.0)
             const k = smoothstep(0.32, 0.68, u);
             const py = THREE.MathUtils.lerp(Math.min(-2.0, pitSurfaceY + 0.05), 0.05, k);
-            const pz = THREE.MathUtils.lerp(-10.5, -25.0, k);
+            const pz = THREE.MathUtils.lerp(-10.5, INBOUND_Z, k);
             ex.g.position.set(-21.5, py, pz);
             ex.g.rotation.set(-0.34, Math.PI, 0);
           } else {
-            // Turn West & drive smoothly through the opening North Gate off-site!
             const k = smoothstep(0.68, 1.0, u);
-            const px = THREE.MathUtils.lerp(-21.5, -58.0, k);
-            ex.g.position.set(px, 0.05, -25.0);
+            const px = THREE.MathUtils.lerp(-21.5, -60.0, k);
+            ex.g.position.set(px, 0.05, INBOUND_Z);
             ex.g.rotation.set(0, -Math.PI / 2, 0);
-            checkNearNorthGate(px, -25.0);
+            checkNearNorthGate(px, INBOUND_Z);
           }
         };
 
@@ -844,139 +895,116 @@ export function mountConstructionFleet(
         driveOut(excavatorB, uB, 11.0, 7.5);
       }
 
-      // =====================================================================
-      // 2. DYNAMIC GATE-ENTERING DUMP TRUCKS (Enter Empty -> Load -> Exit Full)
-      // =====================================================================
-      const haulActive = rawT >= 0.008 && rawT < 0.145;
-      dumpTruckA.g.visible = haulActive;
-      dumpTruckB.g.visible = haulActive;
-      if (haulActive) {
-        const updateHauler = (truck: typeof dumpTruckA, phase: number, laneZ: number) => {
-          // 0..0.32 drive in through North Gate empty -> 0.32..0.52 load at pit rim -> 0.52..0.88 exit loaded -> 0.88..1.0 loop
-          if (phase < 0.32) {
-            const k = phase / 0.32;
-            const px = THREE.MathUtils.lerp(-58, -22, k);
-            truck.g.position.set(px, 0, laneZ);
-            truck.g.rotation.y = 0;
-            truck.dirt.visible = false;
-            checkNearNorthGate(px, laneZ);
-          } else if (phase < 0.52) {
-            truck.g.position.set(-22, 0, laneZ);
-            truck.g.rotation.y = 0;
-            truck.dirt.visible = phase > 0.42;
-          } else if (phase < 0.88) {
-            const k = (phase - 0.52) / 0.36;
-            const px = THREE.MathUtils.lerp(-22, -60, k);
-            truck.g.position.set(px, 0, laneZ - 3.6);
-            truck.g.rotation.y = Math.PI;
-            truck.dirt.visible = true;
-            checkNearNorthGate(px, laneZ - 3.6);
-          } else {
-            truck.g.visible = false;
-          }
-        };
-        updateHauler(dumpTruckA, (nowSec * 0.09) % 1, -25.0);
-        updateHauler(dumpTruckB, (nowSec * 0.09 + 0.5) % 1, -25.0);
-      }
-
-      // =====================================================================
-      // 3. CRANE-PARTS FLATBED + MOBILE HYDRAULIC ERECTION CRANE (t=0.13..0.27)
-      // =====================================================================
-      const flatbedActive = rawT >= 0.132 && rawT < 0.255;
-      craneFlatbed.visible = flatbedActive;
-      if (flatbedActive) {
-        if (rawT < 0.162) {
-          const k = smoothstep(0.132, 0.162, rawT);
-          const px = THREE.MathUtils.lerp(-58, -23.5, k);
-          craneFlatbed.position.set(px, 0, -25.0);
-          craneFlatbed.rotation.y = 0;
-          cranePartsCargo.visible = true;
-          checkNearNorthGate(px, -25.0);
-        } else if (rawT < 0.222) {
-          craneFlatbed.position.set(-23.5, 0, -25.0);
-          craneFlatbed.rotation.y = 0;
-          // Cargo pieces progressively unload onto TC-01 mast!
-          const unloadK = clamp01((rawT - 0.162) / 0.055);
-          cranePartsCargo.visible = unloadK < 0.92;
-          cranePartsCargo.scale.set(1 - unloadK * 0.7, 1, 1);
-        } else {
-          const k = smoothstep(0.222, 0.255, rawT);
-          const px = THREE.MathUtils.lerp(-23.5, -60, k);
-          craneFlatbed.position.set(px, 0, -25.0);
-          craneFlatbed.rotation.y = Math.PI;
-          cranePartsCargo.visible = false;
-          checkNearNorthGate(px, -25.0);
-        }
-      }
-
-      // Telescopic Mobile Truck Crane drives in, erects TC-01 & TC-02, then drives off-site
-      const mobileCraneActive = rawT >= 0.138 && rawT < 0.275;
+      // SLOT 3 (0.152 -> 0.252): Mobile Hydraulic Erection Crane arrives FIRST, parks at (-9.5, -26.8), exits LAST on Outbound Lane
+      const mobileCraneActive = rawT >= 0.152 && rawT < 0.252;
       mobileErectionCrane.visible = mobileCraneActive;
       if (mobileCraneActive) {
-        if (rawT < 0.162) {
-          const k = smoothstep(0.138, 0.162, rawT);
-          const px = THREE.MathUtils.lerp(-58, -11.5, k);
-          mobileErectionCrane.position.set(px, 0, -28.8);
+        if (rawT < 0.168) {
+          const k = smoothstep(0.152, 0.168, rawT);
+          const px = THREE.MathUtils.lerp(-60, -9.5, k);
+          const pz = px > -23 ? THREE.MathUtils.lerp(INBOUND_Z, -26.8, clamp01((px + 23) / 13.5)) : INBOUND_Z;
+          mobileErectionCrane.position.set(px, 0, pz);
           mobileErectionCrane.rotation.y = 0;
           mcTurret.rotation.y = 0;
           mcBoomPivot.rotation.z = 0.05;
           mcBoomExt.scale.x = 2.5;
-          checkNearNorthGate(px, -28.8);
-        } else if (rawT < 0.245) {
-          mobileErectionCrane.position.set(-11.5, 0, -28.8);
+          checkNearNorthGate(px, pz);
+        } else if (rawT < 0.232) {
+          mobileErectionCrane.position.set(-9.5, 0, -26.8);
           mobileErectionCrane.rotation.y = 0;
-          const workU = clamp01((rawT - 0.162) / 0.083);
+          const workU = clamp01((rawT - 0.168) / 0.064);
           mcTurret.rotation.y = -1.75 + Math.sin(workU * Math.PI * 3) * 0.42;
           mcBoomPivot.rotation.z = 0.78 + Math.sin(workU * Math.PI * 2) * 0.18;
           mcBoomExt.scale.x = 6.0 + smoothstep(0, 0.35, workU) * 10.5;
         } else {
-          const k = smoothstep(0.245, 0.275, rawT);
-          const px = THREE.MathUtils.lerp(-11.5, -62, k);
-          mobileErectionCrane.position.set(px, 0, -28.8);
+          const k = smoothstep(0.232, 0.252, rawT);
+          const px = THREE.MathUtils.lerp(-9.5, -62, k);
+          const pz = THREE.MathUtils.lerp(-26.8, OUTBOUND_Z, smoothstep(0, 0.25, k));
+          mobileErectionCrane.position.set(px, 0, pz);
           mobileErectionCrane.rotation.y = Math.PI;
           mcTurret.rotation.y = 0;
           mcBoomPivot.rotation.z = 0.05;
           mcBoomExt.scale.x = 2.5;
-          checkNearNorthGate(px, -28.8);
+          checkNearNorthGate(px, pz);
         }
       }
 
-      // Progressive TC-01 erection curve (0 -> 1 during mobile crane assembly, 1 -> 0 at handover dismantle)
-      const tc1Build = smoothstep(0.148, 0.235, rawT);
+      // SLOT 4 (0.170 -> 0.228): Crane-Parts Flatbed arrives AFTER mobile crane clears gate, parks at (-22.5, -24.6), exits BEFORE mobile crane!
+      const flatbedActive = rawT >= 0.17 && rawT < 0.228;
+      craneFlatbed.visible = flatbedActive;
+      if (flatbedActive) {
+        if (rawT < 0.184) {
+          const k = smoothstep(0.17, 0.184, rawT);
+          const px = THREE.MathUtils.lerp(-60, -22.5, k);
+          craneFlatbed.position.set(px, 0, INBOUND_Z);
+          craneFlatbed.rotation.y = 0;
+          cranePartsCargo.visible = true;
+          cranePartsCargo.scale.set(1, 1, 1);
+          checkNearNorthGate(px, INBOUND_Z);
+        } else if (rawT < 0.212) {
+          craneFlatbed.position.set(-22.5, 0, INBOUND_Z);
+          craneFlatbed.rotation.y = 0;
+          const unloadK = clamp01((rawT - 0.184) / 0.026);
+          cranePartsCargo.visible = unloadK < 0.92;
+          cranePartsCargo.scale.set(1 - unloadK * 0.7, 1, 1);
+        } else {
+          const k = smoothstep(0.212, 0.228, rawT);
+          const px = THREE.MathUtils.lerp(-22.5, -62, k);
+          const pz = THREE.MathUtils.lerp(INBOUND_Z, OUTBOUND_Z, smoothstep(0, 0.28, k));
+          craneFlatbed.position.set(px, 0, pz);
+          craneFlatbed.rotation.y = Math.PI;
+          cranePartsCargo.visible = false;
+          checkNearNorthGate(px, pz);
+        }
+      }
+
+      // Progressive TC-01 erection curve synced strictly to Mobile Crane + Flatbed slot
+      const tc1Build = smoothstep(0.168, 0.232, rawT);
       const tc1Teardown = 1 - smoothstep(0.895, 0.945, rawT);
       const tc1ErectionP = tc1Build * tc1Teardown;
 
-      // =====================================================================
-      // 4. DYNAMIC TRANSIT MIXERS (Enter Gate -> Pour with Axial Spin -> Exit)
-      // =====================================================================
-      const pourActive = rawT >= 0.155 && rawT < 0.875;
-      mixerA.g.visible = pourActive;
-      mixerB.g.visible = pourActive;
-      boomPumpGroup.visible = rawT >= 0.22 && rawT < 0.88 && structT > 0.24;
+      // SLOT 5 (0.256 -> 0.852): Concrete Transit Mixers enter sequentially AFTER crane leaves, park on pump bay z=-29.8, exit AFTER WB-0608 clears!
+      const pourActive = rawT >= 0.256 && rawT < 0.852;
+      mixerA.g.visible = false;
+      mixerB.g.visible = false;
+      boomPumpGroup.visible = rawT >= 0.24 && rawT < 0.875 && structT > 0.24;
 
       if (pourActive) {
-        const positionMixer = (m: typeof mixerA, targetX: number, arriveStart: number, exitStart: number, spinDir: number) => {
-          if (rawT < arriveStart + 0.035) {
-            const k = smoothstep(arriveStart, arriveStart + 0.035, rawT);
-            const px = THREE.MathUtils.lerp(-58, targetX, k);
-            m.g.position.set(px, 0, -29.2);
-            m.g.rotation.y = 0.05;
-            checkNearNorthGate(px, -29.2);
+        const positionMixer = (
+          m: typeof mixerA,
+          targetX: number,
+          arriveStart: number,
+          arriveEnd: number,
+          exitStart: number,
+          exitEnd: number,
+          spinDir: number
+        ) => {
+          if (rawT < arriveStart || rawT >= exitEnd) {
+            m.g.visible = false;
+            return;
+          }
+          m.g.visible = true;
+          if (rawT < arriveEnd) {
+            const k = smoothstep(arriveStart, arriveEnd, rawT);
+            const px = THREE.MathUtils.lerp(-60, targetX, k);
+            const pz = px > -23.5 ? THREE.MathUtils.lerp(INBOUND_Z, -29.8, clamp01((px + 23.5) / 10)) : INBOUND_Z;
+            m.g.position.set(px, 0, pz);
+            m.g.rotation.y = 0.04;
+            checkNearNorthGate(px, pz);
           } else if (rawT > exitStart) {
-            const k = smoothstep(exitStart, exitStart + 0.035, rawT);
-            const px = THREE.MathUtils.lerp(targetX, -60, k);
-            m.g.position.set(px, 0, -29.2);
+            const k = smoothstep(exitStart, exitEnd, rawT);
+            const px = THREE.MathUtils.lerp(targetX, -62, k);
+            m.g.position.set(px, 0, OUTBOUND_Z);
             m.g.rotation.y = Math.PI;
-            checkNearNorthGate(px, -29.2);
+            checkNearNorthGate(px, OUTBOUND_Z);
           } else {
-            m.g.position.set(targetX, 0, -29.2);
-            m.g.rotation.y = 0.06;
+            m.g.position.set(targetX, 0, -29.8);
+            m.g.rotation.y = 0.05;
           }
           m.drum.rotation.y = spinDir > 0 ? nowSec * 2.1 : -nowSec * 1.9;
         };
-        positionMixer(mixerA, -12.5, 0.155, 0.835, 1);
-        positionMixer(mixerB, -21.5, 0.24, 0.815, -1);
-        // Keep exact literal expressions verified by CI
+        positionMixer(mixerA, -11.5, 0.256, 0.276, 0.818, 0.848, 1);
+        positionMixer(mixerB, -21.5, 0.282, 0.302, 0.785, 0.812, -1);
         mixerA.drum.rotation.y = nowSec * 2.1;
         mixerB.drum.rotation.y = -nowSec * 1.9;
 
