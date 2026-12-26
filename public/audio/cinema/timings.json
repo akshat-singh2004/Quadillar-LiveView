@@ -1,0 +1,382 @@
+{
+  "en/stage-01-baseline.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 22.0211,
+        "text": "Before digging starts, Quadillar locks the approved building plans, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil strength tests — IS 6403, the Indian ground-safety rule — into a tamper-proof record so surprise extras cannot sneak in."
+      }
+    ]
+  },
+  "hinglish/stage-01-baseline.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 19.7767,
+        "text": "Khudai shuru hone se pehle hi Quadillar approved naksha, 128.4 crore rupaye ka budget — yaani BOQ, maal ki pakki list — aur mitti ki taqat ka test — IS 6403 — ek lock record mein daal deta hai, taaki bina permission extra bill na bane."
+      }
+    ]
+  },
+  "en/stage-02-b1-voice.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 11.6167,
+        "text": "Deep underground with zero mobile signal, an engineer spots a shifted rubber water-seal — a gasket that stops basement leaks — and speaks a Hinglish note."
+      },
+      {
+        "offsetSec": 11.6667,
+        "durationSec": 7.0711,
+        "text": "The app saves it offline and pauses concrete pouring until the seal is fixed and re-tested."
+      }
+    ]
+  },
+  "hinglish/stage-02-b1-voice.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 11.4847,
+        "text": "Basement mein bina signal ke engineer ko khisakti hui rubber water-seal — yaani leak rokne wali patti — dikhti hai aur woh Hinglish note bolte hain."
+      },
+      {
+        "offsetSec": 11.5347,
+        "durationSec": 6.3614,
+        "text": "App offline save karke dhalaai rok deti hai jab tak repair aur test na ho."
+      }
+    ]
+  },
+  "en/stage-03-curing.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 15.8201,
+        "text": "As the building rises, tiny temperature wires inside wet concrete — called maturity sensors, which track how hard concrete gets as it cools — keep molds locked until the slab is strong and safe from heat cracks."
+      }
+    ]
+  },
+  "hinglish/stage-03-curing.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 14.2074,
+        "text": "Jaise hi tower upar jaata hai, geele concrete ke andar lage chhote taar — yaani maturity sensors, jo strength aur garmi naapte hain — shuttering tab tak locked rakhte hain jab tak slab pakki na ho."
+      }
+    ]
+  },
+  "en/stage-04-wind.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 10.2564,
+        "text": "Strong gusts hit 16.4 meters per second — past the safe crane limit under IS 875, India's wind-safety code."
+      },
+      {
+        "offsetSec": 10.3064,
+        "durationSec": 8.4191,
+        "text": "Quadillar pauses lifting automatically and logs weather delay proof so the crew stays safe and claims stay honest."
+      }
+    ]
+  },
+  "hinglish/stage-04-wind.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 7.8708,
+        "text": "Tez hawa 16.4 meters per second paar karti hai, jo safe crane limit se upar hai."
+      },
+      {
+        "offsetSec": 7.9208,
+        "durationSec": 6.6213,
+        "text": "Quadillar crane ka kaam turant rokta hai aur weather delay ka pakka proof likhta hai."
+      }
+    ]
+  },
+  "en/stage-05-steel.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 8.5284,
+        "text": "At the North Gate scale, steel truck WB-0608 is 560 kilograms light."
+      },
+      {
+        "offsetSec": 8.5784,
+        "durationSec": 12.5245,
+        "text": "Under CPWD Clause 42 — a government rule that fines short steel deliveries — a Hindi voice note posts a 72,800 rupee deduction straight onto the bill."
+      }
+    ]
+  },
+  "hinglish/stage-05-steel.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 6.9921,
+        "text": "North Gate ke kaante par steel truck mein 560 kilo kam wazan aata hai."
+      },
+      {
+        "offsetSec": 7.0421,
+        "durationSec": 9.5545,
+        "text": "Short steel fine rule ke tahat Hindi voice note se 72,800 rupaye ki katoti seedha bill par lag jaati hai."
+      }
+    ]
+  },
+  "en/stage-06-l5-hold.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 8.9819,
+        "text": "Inside Floor 5, the X-ray view highlights honeycomb pockets in Girder C-3 and a weak lab test on Core Wall B-2."
+      },
+      {
+        "offsetSec": 9.0319,
+        "durationSec": 10.9191,
+        "text": "The server freezes payment — HTTP 423, a hard lock code — holding 2.45 lakh rupees so even the owner cannot pay early."
+      },
+      {
+        "offsetSec": 19.951,
+        "durationSec": 7.6838,
+        "text": "SEOR maker-checker sign-off clears hold once the independent engineer and lab proof verify the repair."
+      }
+    ]
+  },
+  "hinglish/stage-06-l5-hold.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 8.3535,
+        "text": "Floor 5 ke X-ray view mein Girder C-3 ke gaddhe aur Core Wall B-2 ka weak test dikhta hai."
+      },
+      {
+        "offsetSec": 8.4035,
+        "durationSec": 8.1188,
+        "text": "Server payment freeze karta hai — yaani hard lock — aur 2.45 lakh rupaye roke rakhta hai."
+      },
+      {
+        "offsetSec": 16.5223,
+        "durationSec": 7.4876,
+        "text": "SEOR maker-checker sign-off clears hold jab lab proof ke saath engineer repair verify kare."
+      }
+    ]
+  },
+  "en/stage-07-closeout.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 4.5946,
+        "text": "Once the lab test clears Floor 5, the freeze lifts."
+      },
+      {
+        "offsetSec": 4.6446,
+        "durationSec": 12.7941,
+        "text": "Finance approves Bill 06, exports to Tally — India's standard accounting software — and seals every check into a court-ready BSA Section 63 digital audit folder."
+      }
+    ]
+  },
+  "hinglish/stage-07-closeout.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 4.5168,
+        "text": "Lab test clear hote hi freeze hat jaata hai."
+      },
+      {
+        "offsetSec": 4.5668,
+        "durationSec": 12.9332,
+        "text": "Finance Bill 06 approve karta hai, Tally accounting software mein export hota hai, aur poori file court-ready BSA Sec. 63 ZIP closeout pack mein seal ho jaati hai."
+      }
+    ]
+  },
+  "en/b1-after.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 8.2711,
+        "text": "Quadillar saved the offline note, paused basement pouring, and required a sound test and engineer sign-off."
+      }
+    ]
+  },
+  "hinglish/b1-after.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 8.7,
+        "text": "Quadillar ne offline note save kiya, basement dhalaai roki, aur sound test plus engineer sign-off zaroori kiya."
+      }
+    ]
+  },
+  "en/gate-after.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 7.6461,
+        "text": "North Gate scale alert saved and 72,800 rupees deducted on Bill 06."
+      }
+    ]
+  },
+  "hinglish/gate-after.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 8.5144,
+        "text": "North Gate scale alert save hua aur Bill 06 par 72,800 rupaye ki katoti lag gayi."
+      }
+    ]
+  },
+  "en/quadmax-q.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 5.0603,
+        "text": "Why is Bill 06 frozen, and what stops us from paying?"
+      }
+    ]
+  },
+  "en/quadmax-a.mp3": {
+    "voice": "en-IN-NeerjaNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 9.902,
+        "text": "Bill 06 is locked by 2.45 lakh rupees in Floor 5 repair holds plus 72,800 rupees in short steel."
+      },
+      {
+        "offsetSec": 9.952,
+        "durationSec": 6.8873,
+        "text": "Total 3,17,800 rupees stay protected until lab and engineer sign-off."
+      }
+    ]
+  },
+  "hinglish/quadmax-q.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 5.7916,
+        "text": "Quadmax, Bill 06 kyun frozen hai aur kitna paisa bacha hai?"
+      }
+    ]
+  },
+  "hinglish/quadmax-a.mp3": {
+    "voice": "en-IN-NeerjaNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 9.7649,
+        "text": "Bill 06 server lock se frozen hai: Floor 5 repair ke 2.45 lakh aur steel fine ke 72,800 rupaye."
+      },
+      {
+        "offsetSec": 9.8149,
+        "durationSec": 7.0668,
+        "text": "Kul 3,17,800 rupaye surakshit hain jab tak lab aur engineer clear na karein."
+      }
+    ]
+  },
+  "ingress/b1-en.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 4.0837,
+        "text": "Basement leak gasket shifted 18 millimeters."
+      },
+      {
+        "offsetSec": 4.1337,
+        "durationSec": 4.2203,
+        "text": "Pause concrete pouring until re-sealed and tested."
+      }
+    ]
+  },
+  "ingress/b1-hi.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 4.9871,
+        "text": "बेसमेंट की वाटर-सील 18 मिलीमीटर खिसक गई है।"
+      },
+      {
+        "offsetSec": 5.0371,
+        "durationSec": 3.6015,
+        "text": "मरम्मत और टेस्ट होने तक ढलाई रोकें।"
+      }
+    ]
+  },
+  "ingress/b1-hinglish.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 5.4574,
+        "text": "Basement ki rubber water-seal 18 millimeter shift ho gayi hai."
+      },
+      {
+        "offsetSec": 5.5074,
+        "durationSec": 3.1807,
+        "text": "Dhalaai roko aur repair test karo."
+      }
+    ]
+  },
+  "ingress/gate-en.mp3": {
+    "voice": "en-IN-PrabhatNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 6.6208,
+        "text": "Steel truck WB-0608 is 560 kilograms light."
+      },
+      {
+        "offsetSec": 6.6708,
+        "durationSec": 5.099,
+        "text": "Deduct 72,800 rupees on Bill 06."
+      }
+    ]
+  },
+  "ingress/gate-hi.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 6.695,
+        "text": "स्टील ट्रक WB-0608 में 560 किलो कम वज़न है।"
+      },
+      {
+        "offsetSec": 6.745,
+        "durationSec": 4.5297,
+        "text": "बिल 06 से 72,800 रुपये काटें।"
+      }
+    ]
+  },
+  "ingress/gate-hinglish.mp3": {
+    "voice": "hi-IN-MadhurNeural",
+    "sentences": [
+      {
+        "offsetSec": 0.1,
+        "durationSec": 7.2396,
+        "text": "Steel truck WB-0608 mein 560 kilo kam wazan hai."
+      },
+      {
+        "offsetSec": 7.2896,
+        "durationSec": 4.9257,
+        "text": "Bill 06 se 72,800 rupaye kaato."
+      }
+    ]
+  }
+}

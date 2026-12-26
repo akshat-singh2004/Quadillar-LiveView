@@ -69,7 +69,7 @@ runCheck("P24.3", "3D Viewport Callouts Purge Stale 'LiDAR Inspection Drone' & T
     eng.includes('"3D Drone (Simulated Visual)"') &&
     eng.includes('"Simulated 3D • C-3 Soffit View"') &&
     eng.includes('"SEOR Cleared • RA-BILL-06 Certified"') &&
-    eng.includes('"G–L4 ASTM C1074 Cure (+ Conceptual 3DCP)"');
+    eng.includes('"Strength Wires • Curing Active"');
   return { pass, detail: `viewportCalloutsHonest=${pass}` };
 });
 

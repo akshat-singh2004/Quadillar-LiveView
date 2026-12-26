@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.6.0";
+export const PLATFORM_VERSION = "9.7.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 41,
-  phaseChecksCount: 273,
+  ciGateCount: 42,
+  phaseChecksCount: 283,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v97_vc_eli5_narration_sentence_sync_and_catalyst_camera",
+    label: "VC-Ready ELI5 Narration, SentenceBoundary Audio Sync & Catalyst X-Ray Camera",
+    status: "LIVE",
+    detail:
+      "Unified narration on en-IN-PrabhatNeural / en-IN-NeerjaNeural with SentenceBoundary timings.json sync, added plain-English ELI5 explanations for non-technical VCs, X-ray cutaway spotlight on Floor 5, glowing curing nodes, viewport-clamped 3D callouts, and 01-07 mobile scrubber tabs (42 CI gates / 283 checks).",
+  },
   {
     id: "v96_cinema_pbr_architecture_and_7stage_engine",
     label: "Studio-Grade PBR Architectural 3D Engine, Open-Lattice Crane & 7-Stage Camera Parity",
@@ -299,8 +306,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.6.0",
+    version: "v9.7.0",
     tag: "CURRENT • LIVE",
+    title: "Pitch-Deck Master (v9.7.0): ELI5 Narration, Exact Audio Sync & Catalyst X-Ray 3D (42 Gates / 283 Checks)",
+    items: [
+      "Unified all narration on a single Indian executive voice cast, exported SentenceBoundary timings.json alongside all 28 studio MP3s, and added plain-English explanations after technical terms for non-technical VCs.",
+      "Turned camera movement into a subject-locked catalyst with a Floor 5 X-ray cutaway, curing sensors, wind ribbons, clean plaza markings, and viewport-clamped callouts (42/42 CI gates, 283 checks).",
+    ],
+  },
+  {
+    version: "v9.6.0",
+    tag: "STABLE • LIVE",
     title: "Studio Rebuild (Piece 3): PBR Architectural 3D Engine, Open-Lattice Crane & 7-Stage Camera Parity (41 Gates / 273 Checks)",
     items: [
       "Rebuilt qctHqCinemaEngine with RoomEnvironment PMREM reflections, 4 procedural canvas PBR textures (board-formed concrete, asphalt, safety chevrons, curtain glazing), physical reflective glass with 300 anodized vertical mullions, warm interior ceiling lights, Level 5 cantilever deck, and a rooftop louver + solar crown.",

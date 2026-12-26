@@ -84,7 +84,7 @@ runCheck("P25.4", "Zero Robotic Browser speechSynthesis or 9s Keep-Alive Timer i
 
 runCheck("P25.5", "Phonetic TTS Scripts Pronounce Currency & IS Codes Naturally (Zero Raw ₹ / INR Strings in TTS)", () => {
   const badTts = story.CINEMA_STORY_BEATS.filter((b) => /[₹]|\bINR\b/.test(b.ttsLineEn + " " + b.ttsLineHinglish));
-  const pass = badTts.length === 0 && beatsSrc.includes("128.4 crore rupee") && beatsSrc.includes("I S 875");
+  const pass = badTts.length === 0 && beatsSrc.includes("128.4 crore rupee") && beatsSrc.includes("IS 875");
   return { pass, detail: `cleanPhoneticScripts=${pass} | rawSymbolCount=${badTts.length}` };
 });
 
@@ -114,7 +114,7 @@ runCheck("P25.7", "True 7-Stage Chronological Project Sequence Covered End-to-En
 
 runCheck("P25.8", "Reusable Neural Audio Generator Script Committed (scripts/audio/render-cinema-studio-audio.mjs)", () => {
   const gen = read("scripts/audio/render-cinema-studio-audio.mjs");
-  const pass = gen.includes("en-US-AndrewMultilingualNeural") && gen.includes("edge_tts.Communicate");
+  const pass = gen.includes("en-IN-PrabhatNeural") && gen.includes("edge_tts.Communicate");
   return { pass, detail: `reproducibleGenerator=${pass}` };
 });
 

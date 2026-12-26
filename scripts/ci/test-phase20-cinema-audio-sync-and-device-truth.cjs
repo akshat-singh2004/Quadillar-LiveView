@@ -58,7 +58,7 @@ runCheck("P20.1", "CinemaAudioDirector Uses Pure Studio Neural MP3s (Zero Roboti
 
 runCheck("P20.2", "Fresh Studio Neural MP3 Manifest Present on Disk Matching 7-Stage Script", () => {
   const mf = JSON.parse(read("public/audio/cinema/manifest.json"));
-  const pass = mf.clipCount >= 26 && mf.narratorVoice === "en-US-AndrewMultilingualNeural";
+  const pass = mf.clipCount === 28 && mf.narratorVoice === "en-IN-PrabhatNeural";
   return { pass, detail: `clips=${mf.clipCount} | voice=${mf.narratorVoice}` };
 });
 
@@ -68,7 +68,7 @@ runCheck("P20.3", "Hinglish Narrator & Extra Lines Purged of Stale Drone/Watch-P
     !beats.includes("Bilkul instant") &&
     !beats.includes("zero material leakage") &&
     !beats.includes("hold apne aap green ho jaata hai") &&
-    beats.includes("SEOR maker-checker sign-off with NABL proof hold clear karta hai") &&
+    beats.includes("SEOR maker-checker sign-off clears hold") &&
     beats.includes("BSA Sec. 63 ZIP closeout pack");
   return { pass, detail: `hinglishTruthAligned=${pass}` };
 });

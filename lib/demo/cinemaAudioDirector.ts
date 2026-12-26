@@ -13,6 +13,31 @@ export interface SpeechProgressEvent {
   language: SpokenLang;
 }
 
+interface ClipTimingEntry {
+  sentences?: Array<{ offsetSec: number; durationSec: number; text: string }>;
+}
+
+let timingsPromise: Promise<Record<string, ClipTimingEntry>> | null = null;
+let timingsMap: Record<string, ClipTimingEntry> | null = null;
+
+function loadClipTimings(): Promise<Record<string, ClipTimingEntry>> {
+  if (timingsMap) return Promise.resolve(timingsMap);
+  if (typeof window === "undefined") return Promise.resolve({});
+  if (!timingsPromise) {
+    timingsPromise = fetch("/audio/cinema/timings.json", { cache: "force-cache" })
+      .then((r) => (r.ok ? (r.json() as Promise<Record<string, ClipTimingEntry>>) : {}))
+      .then((data) => {
+        timingsMap = data || {};
+        return timingsMap;
+      })
+      .catch(() => {
+        timingsMap = {};
+        return {};
+      });
+  }
+  return timingsPromise;
+}
+
 export class CinemaAudioDirector {
   private generation = 0;
   private activeAudio: HTMLAudioElement | null = null;
@@ -163,9 +188,8 @@ export class CinemaAudioDirector {
     this.clearActive();
     const rate = Math.max(0.75, Math.min(1.5, opts.rate ?? 1.0));
 
-    // Punctuation-weighted word cadence locked to exact studio MP3 duration
     const weights = words.map((w) => {
-      let base = Math.max(2.5, w.length + 1);
+      let base = Math.max(2.6, w.length + 1);
       if (/[.!?]$/.test(w)) base += 5.5;
       else if (/[,;:—–-]$/.test(w)) base += 3.0;
       return base;
@@ -226,62 +250,88 @@ export class CinemaAudioDirector {
       return;
     }
 
-    // Pure Studio Neural MP3 playback — zero browser TTS chopping
-    const audio = new Audio(opts.audioUrl);
-    audio.preload = "auto";
-    audio.volume = this.volume;
-    audio.muted = this.muted;
-    audio.playbackRate = rate;
-    (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
-    this.activeAudio = audio;
-    this.speaking = true;
-
-    let finished = false;
-    const finishOnce = () => {
-      if (finished || gen !== this.generation) return;
-      finished = true;
-      this.speaking = false;
-      if (this.rafId) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = 0;
-      }
-      emitIfChanged(1, false, true);
-      opts.onDone?.();
-    };
-
-    const syncLoop = () => {
-      if (finished || gen !== this.generation) return;
-      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
-      const p = dur > 0 ? Math.min(1, audio.currentTime / dur) : 0;
-      emitIfChanged(p, !audio.paused && !audio.ended);
-      this.rafId = requestAnimationFrame(syncLoop);
-    };
-
-    audio.onended = finishOnce;
-    audio.onerror = () => {
+    const relKey = opts.audioUrl.replace(/^\/audio\/cinema\//, "");
+    void loadClipTimings().then((map) => {
       if (gen !== this.generation) return;
-      this.clearActive();
-      runSilentCaptions();
-    };
+      const entry = map[relKey];
+      const sents = Array.isArray(entry?.sentences) ? entry.sentences : [];
 
-    emitIfChanged(0, true, true);
-    audio
-      .play()
-      .then(() => {
-        if (gen !== this.generation) {
-          audio.pause();
-          return;
+      const audio = new Audio(opts.audioUrl);
+      audio.preload = "auto";
+      audio.volume = this.volume;
+      audio.muted = this.muted;
+      audio.playbackRate = rate;
+      (audio as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+      this.activeAudio = audio;
+      this.speaking = true;
+
+      let finished = false;
+      const finishOnce = () => {
+        if (finished || gen !== this.generation) return;
+        finished = true;
+        this.speaking = false;
+        if (this.rafId) {
+          cancelAnimationFrame(this.rafId);
+          this.rafId = 0;
         }
-        this.autoplayBlocked = false;
-        this.onAutoplayBlockedCb?.(false);
+        emitIfChanged(1, false, true);
+        opts.onDone?.();
+      };
+
+      const computeProgress = (curSec: number, durSec: number): number => {
+        const linearP = durSec > 0 ? Math.min(1, curSec / durSec) : 0;
+        if (sents.length === 0 || durSec <= 0) return linearP;
+        const last = sents[sents.length - 1];
+        const totalSentSpan = Math.max(0.01, (last.offsetSec || 0) + (last.durationSec || 0));
+        if (curSec >= totalSentSpan) return Math.max(linearP, 0.96);
+        let activeIdx = 0;
+        for (let i = 0; i < sents.length; i++) {
+          if (curSec >= sents[i].offsetSec) activeIdx = i;
+        }
+        const s = sents[activeIdx];
+        const sDur = Math.max(0.25, s.durationSec || 1);
+        const within = clamp01Safe((curSec - s.offsetSec) / sDur);
+        const startRatio = clamp01Safe(activeIdx / sents.length);
+        const endRatio = clamp01Safe((activeIdx + 1) / sents.length);
+        const sentP = startRatio + within * (endRatio - startRatio);
+        return Math.min(1, sentP * 0.72 + linearP * 0.28);
+      };
+
+      const syncLoop = () => {
+        if (finished || gen !== this.generation) return;
+        const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+        const linearClock = dur > 0 ? Math.min(1, audio.currentTime / dur) : 0;
+        const p = sents.length > 0 ? computeProgress(audio.currentTime, dur) : linearClock;
+        emitIfChanged(p, !audio.paused && !audio.ended);
         this.rafId = requestAnimationFrame(syncLoop);
-      })
-      .catch(() => {
+      };
+
+      audio.onended = finishOnce;
+      audio.onerror = () => {
         if (gen !== this.generation) return;
-        this.autoplayBlocked = true;
-        this.onAutoplayBlockedCb?.(true);
+        this.clearActive();
         runSilentCaptions();
-      });
+      };
+
+      emitIfChanged(0, true, true);
+      audio
+        .play()
+        .then(() => {
+          if (gen !== this.generation) {
+            audio.pause();
+            return;
+          }
+          this.autoplayBlocked = false;
+          this.onAutoplayBlockedCb?.(false);
+          this.rafId = requestAnimationFrame(syncLoop);
+        })
+        .catch(() => {
+          if (gen !== this.generation) return;
+          this.autoplayBlocked = true;
+          this.onAutoplayBlockedCb?.(true);
+          runSilentCaptions();
+        });
+    });
   }
 
   dispose() {
@@ -293,4 +343,8 @@ export class CinemaAudioDirector {
       this.audioCtx = null;
     }
   }
+}
+
+function clamp01Safe(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
 }

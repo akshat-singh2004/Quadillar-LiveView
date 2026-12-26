@@ -1,9 +1,6 @@
 #!/usr/bin/env node
 /**
- * Quadillar LiveView — Canonical Verification Gatekeeper (v9.6.0)
- * Executes TypeScript compilation, Edge Gateway resilience test,
- * Phases 1-27 adversarial suites (273 checks), scale/billing/security suites,
- * and static UI/ghost-data/banned-claims/manifest-sync guardrails.
+ * Quadillar LiveView — Canonical Verification Gatekeeper (v9.7.0)
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -43,17 +40,18 @@ const GATES = [
   { id: "G27", label: "Phase 25: Studio Neural Audio Integrity & True 7-Stage Project Flow (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase25-studio-neural-audio-7stage-flow.cjs"] },
   { id: "G28", label: "Phase 26: Single-Focus Keynote UI, Light-Mode OLED Shield & Mobile Fullscreen (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase26-keynote-single-focus-and-oled-shield.cjs"] },
   { id: "G29", label: "Phase 27: PBR Architectural 3D Engine & 7-Stage Camera Parity (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase27-cinema-pbr-architecture.cjs"] },
-  { id: "G30", label: "Edge Gateway Pilot Shift Simulation", cmd: nodeCmd, args: ["scripts/edge/choke-point-gateway.mjs", "--pilot-sim", "--allow-demo-key"] },
-  { id: "G31", label: "Edge Choke-Point Adapter Dry-Run", cmd: nodeCmd, args: ["scripts/edge/adapters/choke-point-adapter.mjs", "--dry-run"] },
-  { id: "G32", label: "v5.9.6 Multi-Project Contagion & Ripple", cmd: nodeCmd, args: ["scripts/ci/test-v596-multi-project-ripple.mjs"] },
-  { id: "G33", label: "v5.9.5 10x Scale & DEFLATE BSA-63", cmd: nodeCmd, args: ["scripts/ci/test-v595-10x-scale.mjs"] },
-  { id: "G34", label: "v5.9.0 Reconciliation Grid Stress", cmd: nodeCmd, args: ["scripts/ci/test-v590-reconciliation-grid.mjs"] },
-  { id: "G35", label: "v5.9.3 Tier-1 RA Bill & Tally XML Parity", cmd: nodeCmd, args: ["scripts/ci/test-v592-ra-bill-backtest.mjs"] },
-  { id: "G36", label: "v5.7.0 RLS Immutability & Route Auth", cmd: nodeCmd, args: ["scripts/ci/test-v570-swarm-security.mjs"] },
-  { id: "G37", label: "UI-Trails Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-ui-trails.mjs"] },
-  { id: "G38", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
-  { id: "G39", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
-  { id: "G40", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
+  { id: "G30", label: "Phase 28: VC ELI5 Clarity, Sentence Timing Sync & Catalyst 3D Camera (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase28-vc-eli5-sync-and-director-camera.cjs"] },
+  { id: "G31", label: "Edge Gateway Pilot Shift Simulation", cmd: nodeCmd, args: ["scripts/edge/choke-point-gateway.mjs", "--pilot-sim", "--allow-demo-key"] },
+  { id: "G32", label: "Edge Choke-Point Adapter Dry-Run", cmd: nodeCmd, args: ["scripts/edge/adapters/choke-point-adapter.mjs", "--dry-run"] },
+  { id: "G33", label: "v5.9.6 Multi-Project Contagion & Ripple", cmd: nodeCmd, args: ["scripts/ci/test-v596-multi-project-ripple.mjs"] },
+  { id: "G34", label: "v5.9.5 10x Scale & DEFLATE BSA-63", cmd: nodeCmd, args: ["scripts/ci/test-v595-10x-scale.mjs"] },
+  { id: "G35", label: "v5.9.0 Reconciliation Grid Stress", cmd: nodeCmd, args: ["scripts/ci/test-v590-reconciliation-grid.mjs"] },
+  { id: "G36", label: "v5.9.3 Tier-1 RA Bill & Tally XML Parity", cmd: nodeCmd, args: ["scripts/ci/test-v592-ra-bill-backtest.mjs"] },
+  { id: "G37", label: "v5.7.0 RLS Immutability & Route Auth", cmd: nodeCmd, args: ["scripts/ci/test-v570-swarm-security.mjs"] },
+  { id: "G38", label: "UI-Trails Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-ui-trails.mjs"] },
+  { id: "G39", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
+  { id: "G40", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
+  { id: "G41", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
 ];
 
 const startedAt = Date.now();
@@ -61,10 +59,7 @@ console.log(`\n=== QUADILLAR LIVEVIEW UNIFIED VERIFICATION GATE (${GATES.length 
 
 for (const g of GATES) {
   const t0 = Date.now();
-  const res = spawnSync(g.cmd, g.args, {
-    stdio: "inherit",
-    env: process.env,
-  });
+  const res = spawnSync(g.cmd, g.args, { stdio: "inherit", env: process.env });
   const ms = Date.now() - t0;
   if (res.status !== 0) {
     console.error(`\n[FAIL] ${g.id} :: ${g.label} (exit=${res.status}, ${ms}ms)`);
@@ -73,7 +68,6 @@ for (const g of GATES) {
   console.log(`[GATE PASS] ${g.id} :: ${g.label} (${ms}ms)`);
 }
 
-// Built-in Edge Gateway disk-spool outage survival test (503 retain -> 200+422 drain)
 const { appendToSpool, createSpoolRecord, flushSpoolOnce, readSpool } = await import(
   "../edge/choke-point-gateway.mjs"
 );
@@ -100,7 +94,7 @@ try {
   if (drain.delivered !== 2 || drain.interlocks !== 1 || drain.retained !== 0) {
     throw new Error(`Edge spool failed clean drain on reconnect: ${JSON.stringify(drain)}`);
   }
-  console.log(`[GATE PASS] G41 :: Edge Spool Outage Survival & Reconnect Drain (503->2 retained, 200+422->0 retained)`);
+  console.log(`[GATE PASS] G42 :: Edge Spool Outage Survival & Reconnect Drain (503->2 retained, 200+422->0 retained)`);
 } finally {
   fs.rmSync(spool, { force: true });
 }

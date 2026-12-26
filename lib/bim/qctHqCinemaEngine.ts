@@ -56,14 +56,14 @@ const ORBIT_KEYFRAMES: Array<{
   camY: number;
   target: [number, number, number];
 }> = [
-  { t: 0.0, angle: 0.76, radius: 42, camY: 25, target: [0, -1.2, 0] },           // Stage 1: Baseline & Excavation
-  { t: 0.14, angle: 1.65, radius: 34, camY: 15, target: [-5.5, -1.8, 4.0] },    // Stage 2: B1 Grid A-1 Voice Hold
-  { t: 0.29, angle: 0.66, radius: 42, camY: 23, target: [1.2, 8.5, 0] },        // Stage 3: Superstructure & ASTM C1074
-  { t: 0.43, angle: 2.24, radius: 48, camY: 33, target: [-5.5, 19.5, 4.0] },    // Stage 4: IS 875 Wind Crane Lock
-  { t: 0.57, angle: -2.05, radius: 34, camY: 13, target: [-13.5, 1.8, -11.5] }, // Stage 5: North Gate Weighbridge
-  { t: 0.72, angle: 0.56, radius: 38, camY: 26, target: [2.0, 19.2, 1.5] },     // Stage 6: Level 5 Hold & SEOR Lock
-  { t: 0.86, angle: 0.82, radius: 46, camY: 29, target: [1.5, 17.5, 0] },       // Stage 7: Certified L6-L8 & Crown
-  { t: 1.0, angle: 0.64, radius: 52, camY: 31, target: [1.0, 15.0, 0] },        // Handover Hero Reveal
+  { t: 0.0, angle: 0.76, radius: 32, camY: 18, target: [0, -3.5, 0] },           // Stage 1: Zoom to Excavation Pit
+  { t: 0.14, angle: 1.85, radius: 24, camY: 9, target: [-7.5, -1.5, 5.5] },      // Stage 2: Zoom to B1 Waterstop Seal
+  { t: 0.29, angle: 0.58, radius: 33, camY: 16, target: [0, 11.0, 0] },         // Stage 3: Zoom to Curing Slab Wires
+  { t: 0.43, angle: 2.38, radius: 36, camY: 37, target: [-13.5, 34.0, 9.0] },   // Stage 4: Zoom to Crane TC-01 Wind
+  { t: 0.57, angle: -2.18, radius: 23, camY: 8.5, target: [-14.5, 1.4, -13.0] }, // Stage 5: Zoom to North Gate Scale
+  { t: 0.72, angle: 0.68, radius: 25, camY: 21.5, target: [1.5, 20.4, 2.0] },   // Stage 6: X-Ray Zoom to Floor 5 Holds
+  { t: 0.86, angle: 0.78, radius: 44, camY: 28, target: [1.0, 17.0, 0] },       // Stage 7: Full Building Handover
+  { t: 1.0, angle: 0.62, radius: 50, camY: 30, target: [0.5, 15.0, 0] },        // Final Reveal
 ];
 
 function clamp01(v: number): number {
@@ -489,13 +489,14 @@ export function mountQctHqCinemaEngine(
   roadMesh.receiveShadow = true;
   scene.add(roadMesh);
 
-  const gridLight = new THREE.GridHelper(160, 32, 0x94a3b8, 0xdbe3ee);
-  gridLight.position.y = 0.03;
-  scene.add(gridLight);
-
-  const gridDark = new THREE.GridHelper(160, 32, 0x273142, 0x161d29);
-  gridDark.position.y = 0.03;
-  scene.add(gridDark);
+  // Architectural roadway centerline markings (replaces raw full-canvas GridHelper)
+  const laneStripeMat = makeBasicMat({ color: 0xe2e8f0, transparent: true, opacity: 0.45 });
+  const laneStripe = new THREE.Mesh(unitBox, laneStripeMat);
+  laneStripe.position.set(-14.5, 0.05, -24.5);
+  laneStripe.scale.set(86, 0.03, 0.24);
+  scene.add(laneStripe);
+  const gridLight = new THREE.Group();
+  const gridDark = new THREE.Group();
 
   const makeInst = (
     geo: THREE.BufferGeometry,
@@ -869,9 +870,17 @@ export function mountQctHqCinemaEngine(
   const windRibbonMat = makeBasicMat({
     color: 0xf87171,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.65,
   });
-  const windRibbonInst = makeInst(unitBox, windRibbonMat, 8, scene, false);
+  const windRibbonInst = makeInst(unitBox, windRibbonMat, 18, scene, false);
+
+  const curingNodeMat = makeMat({
+    color: 0x38bdf8,
+    emissive: 0x0284c7,
+    emissiveIntensity: 0.85,
+    roughness: 0.25,
+  });
+  const curingNodeInst = makeInst(unitSphere, curingNodeMat, 8, scene, false);
 
   // =========================================================================
   // NORTH GATE WEIGHBRIDGE, ARCHITECTURAL CABIN, ANPR & 10-WHEELER TRUCK
@@ -1098,7 +1107,7 @@ export function mountQctHqCinemaEngine(
     const span = Math.max(0.0001, next.t - prev.t);
     const alpha = prev === next ? 0 : smoothstep(0, 1, (t - prev.t) / span);
     const angle = lerpAngle(prev.angle, next.angle, alpha) + Math.sin(nowSec * 0.2) * 0.045;
-    const radius = Math.max(28, THREE.MathUtils.lerp(prev.radius, next.radius, alpha));
+    const radius = Math.max(21, THREE.MathUtils.lerp(prev.radius, next.radius, alpha));
     const camY = THREE.MathUtils.lerp(prev.camY, next.camY, alpha);
 
     const tx = THREE.MathUtils.lerp(prev.target[0], next.target[0], alpha);
@@ -1118,9 +1127,10 @@ export function mountQctHqCinemaEngine(
     const inStage2Focus =
       userB1VoiceHold === true ? true : t >= 0.14 && t <= 0.29 && userDefectCleared !== true;
 
-    const targetOpacity = inStage6Focus ? 0.68 : 1.0;
-    concreteMat.opacity += (targetOpacity - concreteMat.opacity) * 0.14;
-    concreteMat.depthWrite = concreteMat.opacity > 0.92;
+    const targetOpacity = inStage6Focus ? 0.34 : 1.0;
+    concreteMat.opacity += (targetOpacity - concreteMat.opacity) * 0.16;
+    concreteMat.depthWrite = concreteMat.opacity > 0.85;
+    curtainGlassMat.opacity += ((inStage6Focus ? 0.14 : 0.46) - curtainGlassMat.opacity) * 0.16;
 
     // Perimeter construction hoarding (dismantles smoothly at handover)
     const hoardP = smoothstep(0.005, 0.03, t) * (1 - smoothstep(0.90, 0.96, t));
@@ -1357,18 +1367,33 @@ export function mountQctHqCinemaEngine(
       }
     }
 
+    const inCuringStage = t >= 0.29 && t < 0.43;
     for (let i = 0; i < 8; i++) {
+      if (inCuringStage && highestBuiltY > 4) {
+        const fl = Math.min(FLOOR_LEVELS.length - 1, 1 + (i % 4));
+        const lvl = FLOOR_LEVELS[fl];
+        const sx = (i % 2 === 0 ? -1 : 1) * 7.2;
+        const sz = (i < 4 ? -1 : 1) * 4.6;
+        const pulse = 0.85 + Math.sin(nowSec * 5 + i) * 0.35;
+        setBoxInst(curingNodeInst, i, sx, lvl.yTop + 0.35, sz, pulse, pulse, pulse);
+      } else {
+        setBoxInst(curingNodeInst, i, 0, -50, 0, 0.001, 0.001, 0.001);
+      }
+    }
+    curingNodeInst.instanceMatrix.needsUpdate = true;
+
+    for (let i = 0; i < 18; i++) {
       if (inWindLockout && craneVisible) {
-        const phase = ((nowSec * 0.85 + i * 0.19) % 1) * 42 - 21;
+        const phase = ((nowSec * 0.9 + i * 0.13) % 1) * 48 - 24;
         setBoxInst(
           windRibbonInst,
           i,
           -15.5 + phase,
-          28 + (i % 4) * 4.2,
-          10 + ((i % 3) - 1) * 4.8,
-          6.5,
-          0.11,
-          0.11
+          24 + (i % 6) * 3.8,
+          10 + ((i % 3) - 1) * 5.2,
+          7.8,
+          0.14,
+          0.14
         );
       } else {
         setBoxInst(windRibbonInst, i, 0, -50, 0, 0.001, 0.001, 0.001);
@@ -1470,8 +1495,10 @@ export function mountQctHqCinemaEngine(
             node.el.style.display = "none";
             return;
           }
-          const sx = Math.round((projVec.x * 0.5 + 0.5) * cw);
-          const sy = Math.round((-projVec.y * 0.5 + 0.5) * ch);
+          const rawX = (projVec.x * 0.5 + 0.5) * cw;
+          const rawY = (-projVec.y * 0.5 + 0.5) * ch;
+          const sx = Math.round(Math.max(88, Math.min(cw - 88, rawX)));
+          const sy = Math.round(Math.max(42, Math.min(ch - 26, rawY)));
           node.el.style.display = "inline-flex";
           node.el.style.transform = `translate3d(${sx}px,${sy}px,0) translate(-50%,-100%)`;
           if (node.lastText !== label) {
@@ -1494,19 +1521,19 @@ export function mountQctHqCinemaEngine(
         };
 
         if (progressT < 0.14) {
-          placeCallout(0, true, 0, -4.0, 0, "Excavation -7.20m • IS 6403 Baseline", "info");
+          placeCallout(0, true, 0, -4.0, 0, "Pit -7.2m • Budget & Soil Locked", "info");
         } else if (progressT < 0.29) {
-          placeCallout(0, true, -7.5, 0.8, 5.5, "Grid A-1 • Hinglish Voice Hold", "warn");
+          placeCallout(0, true, -7.5, 0.8, 5.5, "B1 Leak Seal • Voice Hold", "warn");
         } else if (progressT < 0.43) {
-          placeCallout(0, true, 9.5, 11.2, -1.5, "G–L4 ASTM C1074 Cure (+ Conceptual 3DCP)", "info");
+          placeCallout(0, true, 6.5, 12.2, 0, "Strength Wires • Curing Active", "info");
         } else if (progressT < 0.57) {
-          placeCallout(0, true, -15.5, craneHead.position.y + 4.0, 10.0, "TC-01 Wind Lock • 16.4 m/s", "hold");
+          placeCallout(0, true, -15.5, craneHead.position.y + 4.0, 10.0, "Crane Lock • 16.4 m/s Gust", "hold");
         } else if (progressT < 0.72) {
-          placeCallout(0, true, -14.5, 5.6, -13.0, "North Gate WB-0608 • -560 kg Steel", "warn");
+          placeCallout(0, true, -14.5, 5.4, -13.0, "Gate Scale • -560 kg Steel", "warn");
         } else if (progressT < 0.86) {
-          placeCallout(0, true, 3.2, 21.4, 2.5, "L5 Holds • HTTP 423 & SEOR Gate", "hold");
+          placeCallout(0, true, 2.5, 21.2, 2.0, "X-Ray Floor 5 • Lock Active", "hold");
         } else {
-          placeCallout(0, true, 1.5, 35.5, 0, "SEOR Cleared • RA-BILL-06 Certified", "ok");
+          placeCallout(0, true, 1.5, 35.2, 0, "SEOR Cleared • RA-BILL-06 Certified", "ok");
         }
 
         const showDroneTag = cw >= 560 && sensorsVisible && progressT >= 0.04 && progressT < 0.96;

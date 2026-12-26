@@ -1137,7 +1137,7 @@ export function ProjectLifecycleTimelapse({
                   }}
                 >
                   <Zap className="h-3.5 w-3.5 shrink-0" style={{ color: "#38bdf8" }} />
-                  <span className="truncate">{liveEffectBanner}</span>
+                  <span className="line-clamp-2 text-center">{liveEffectBanner}</span>
                 </div>
               </div>
             )}
@@ -1346,7 +1346,8 @@ export function ProjectLifecycleTimelapse({
                     }}
                   />
                 </div>
-                <div className="text-[10px] font-mono font-semibold truncate">{ch.title}</div>
+                <div className="md:hidden text-[10px] font-mono font-bold text-center">{ch.shortCode}</div>
+                <div className="hidden md:block text-[10px] font-mono font-semibold truncate">{ch.title}</div>
                 <div className="hidden md:block text-[9px] truncate opacity-70">{ch.subtitle}</div>
               </button>
             );
