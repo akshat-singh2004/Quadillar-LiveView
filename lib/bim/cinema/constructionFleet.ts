@@ -697,6 +697,7 @@ export function mountConstructionFleet(
   const workerArmRInst = makeInst(geos.unitBox, vestMat, WORKER_COUNT, false);
   const workerHeadInst = makeInst(geos.unitSphere, skinMat, WORKER_COUNT, false);
   const helmetInst = makeInst(geos.unitSphere, helmetMat, WORKER_COUNT, false);
+  const tradeToolInst = makeInst(geos.unitBox, mats.rebarMat, WORKER_COUNT, false);
   const sparkInst = makeInst(geos.unitSphere, sparkMat, 12, false);
 
   const hideWorker = (i: number) => {
@@ -707,6 +708,7 @@ export function mountConstructionFleet(
     setInst(workerArmRInst, i, 0, -80, 0, 0.0001, 0.0001, 0.0001);
     setInst(workerHeadInst, i, 0, -80, 0, 0.0001, 0.0001, 0.0001);
     setInst(helmetInst, i, 0, -80, 0, 0.0001, 0.0001, 0.0001);
+    setInst(tradeToolInst, i, 0, -80, 0, 0.0001, 0.0001, 0.0001);
   };
 
   const placeWorker = (
@@ -730,6 +732,23 @@ export function mountConstructionFleet(
     setInst(workerArmRInst, i, x + cosF * 0.31, y + 1.12, z - sinF * 0.31, 0.14, 0.56, 0.16, facing, working ? armSwing * 0.85 : -armSwing);
     setInst(workerHeadInst, i, x, y + 1.62, z, 0.3, 0.32, 0.3, facing, 0);
     setInst(helmetInst, i, x, y + 1.76, z, 0.38, 0.22, 0.4, facing, 0);
+    // Trade tool (rebar tying bar / concrete screed rod) held cleanly in active worker hands
+    if (working) {
+      setInst(
+        tradeToolInst,
+        i,
+        x + sinF * 0.42,
+        y + 0.92 + Math.sin(stridePhase * 1.8) * 0.08,
+        z + cosF * 0.42,
+        0.08,
+        0.08,
+        1.15,
+        facing,
+        0.35
+      );
+    } else {
+      setInst(tradeToolInst, i, 0, -80, 0, 0.0001, 0.0001, 0.0001);
+    }
   };
 
   scene.add(group);
@@ -1013,8 +1032,8 @@ export function mountConstructionFleet(
       rfidArcMat.color.setHex(gateActive ? 0xf59e0b : 0x38bdf8);
       rfidArcMat.opacity = 0.45 + Math.sin(nowSec * 4.5) * 0.2;
 
-      // 8. 36 Articulated Workers (Demobilize cleanly before park landscaping opens!)
-      const crewActive = rawT >= 0.03 && rawT < 0.86;
+      // 8. 36 Articulated Trade Workers (Strictly on active work zones — zero workers in finished park!)
+      const crewActive = rawT >= 0.03 && rawT < 0.80;
       for (let i = 0; i < WORKER_COUNT; i++) {
         if (!crewActive) {
           hideWorker(i);
@@ -1074,6 +1093,7 @@ export function mountConstructionFleet(
       workerArmRInst.instanceMatrix.needsUpdate = true;
       workerHeadInst.instanceMatrix.needsUpdate = true;
       helmetInst.instanceMatrix.needsUpdate = true;
+      tradeToolInst.instanceMatrix.needsUpdate = true;
 
       // 9. Welding / Fabrication Sparks Strictly on Live Built Top Slabs
       const sparkOn = crewActive && rawT >= 0.26 && !inWindLockout && Math.sin(nowSec * 3.4) > 0.35;

@@ -57,7 +57,7 @@ runCheck("P33.1", "Open Stepped Excavation Pit with Strictly Bounded Perimeter P
 });
 
 runCheck("P33.2", "Masterplan Exports Live Per-Tower towerTopYs[4] for Grounded Hoists & Slab Crew", () => {
-  const pass = mp.includes("towerTopYs: [number, number, number, number]") && /const\s*\{\s*highestBuiltY\s*,\s*towerTopYs[^}]*\}\s*=\s*campus\.update\(/.test(eng);
+  const pass = mp.includes("towerTopYs: [number, number, number, number]") && /const\s*\{[^}]*\btowerTopYs\b[^}]*\}\s*=\s*campus\.update\(/.test(eng);
   return { pass, detail: `liveTowerHeights=${pass}` };
 });
 

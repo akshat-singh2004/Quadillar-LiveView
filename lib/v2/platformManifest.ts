@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.4.0";
+export const PLATFORM_VERSION = "10.5.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 49,
-  phaseChecksCount: 353,
+  ciGateCount: 50,
+  phaseChecksCount: 363,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v105_hero_site_engineer_trade_crews_and_drone_pov_pip",
+    label: "Hero Site Engineer with Smartphone Capture, Trade-Grounded Crews & Live Drone POV PiP",
+    status: "LIVE",
+    detail:
+      "Added lib/bim/cinema/heroSiteEngineer.ts depicting a white-helmet Site Engineer raising a glowing smartphone right beside every stage deviation (West B1 tunnel seal, North Gate WB-0608, Floor 5 Girder C-3), equipped trade crews with rebar/screed tools while clearing them before park bloom, and mounted a secondary WebGL scissor Drone POV Picture-in-Picture gimbal feed (50 CI gates / 363 checks).",
+  },
   {
     id: "v104_real_hydraulics_ramp_exit_gate_traffic_and_crane_assembly",
     label: "Real Hydraulic Excavators, Earthen Ramp Exit, Gate-Controlled Fleet & Section-by-Section Crane Assembly",
@@ -355,8 +362,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.4.0",
+    version: "v10.5.0",
     tag: "CURRENT • LIVE",
+    title: "Real-Life Construction (Piece 2): Hero Site Engineer, Trade Crews & Live Drone POV PiP (50 Gates / 363 Checks)",
+    items: [
+      "Built lib/bim/cinema/heroSiteEngineer.ts positioning a white-helmet Site Engineer right next to each site deviation (B1 tunnel seal, North Gate steel truck, Tower N Floor 5) raising a glowing smartphone with a capture pulse, and equipped trade crews with active tools while demobilizing them cleanly before park bloom.",
+      "Replaced generic drone orbiting with stage-targeted inspection passes and a live secondary WebGL scissor Drone POV Picture-in-Picture inset showing what the drone records and feeds into Quadillar (50/50 CI gates, 363 checks).",
+    ],
+  },
+  {
+    version: "v10.4.0",
+    tag: "STABLE • LIVE",
     title: "Real-Life Construction (Piece 1): Hydraulic Excavators, Ramp Exit, Dynamic Gate Fleet & Crane Assembly (49 Gates / 353 Checks)",
     items: [
       "Rebuilt excavators with true hydraulic cylinders, rollers, counterweight & 4-tooth buckets; added a sloped earthen haul ramp so both diggers physically climb out and exit through the opening North Gate before underground tunnels appear.",
