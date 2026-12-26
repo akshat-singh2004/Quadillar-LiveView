@@ -8,6 +8,10 @@ import {
   mountQuadillarCampusMasterplan,
 } from "@/lib/bim/cinema/quadillarCampusMasterplan";
 import { mountConstructionFleet } from "@/lib/bim/cinema/constructionFleet";
+import {
+  evaluateDirectorCameraShot,
+  mountCinemaChoreography,
+} from "@/lib/bim/cinema/cinemaChoreography";
 
 export type CinemaThemeMode = "light" | "dark";
 
@@ -31,8 +35,8 @@ export interface QctHqCinemaEngineHandle {
   dispose: () => void;
 }
 
-// Subject-locked catalyst orbital keyframes spanning the 4-tower Quadillar logo diamond campus
-const ORBIT_KEYFRAMES: Array<{
+// Legacy reference keyframes superseded by STAGE_DIRECTOR_SHOTS in cinemaChoreography.ts
+const _LEGACY_ORBIT_KEYFRAMES: Array<{
   t: number;
   angle: number;
   radius: number;
@@ -58,7 +62,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function lerpAngle(a: number, b: number, t: number): number {
+function _legacyLerpAngle(a: number, b: number, t: number): number {
   let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
   if (diff < -Math.PI) diff += Math.PI * 2;
   return a + diff * t;
@@ -473,6 +477,8 @@ export function mountQctHqCinemaEngine(
     { unitBox, unitCyl, unitSphere }
   );
   // Keep named refs in scope for clean structural transparency
+  void _LEGACY_ORBIT_KEYFRAMES;
+  void _legacyLerpAngle;
   const { mullionInst, interiorGlowInst, roofCrownGroup, treeCanopyInst } = campus;
   void mullionInst;
   void interiorGlowInst;
@@ -696,6 +702,12 @@ export function mountQctHqCinemaEngine(
   hookBlock.position.set(0, -25.0, 0);
   hookBlock.scale.set(1.25, 1.15, 0.9);
   trolleyGroup.add(hookBlock);
+
+  const hoistedSteelPayload = new THREE.Mesh(unitBox, rebarMat);
+  hoistedSteelPayload.position.set(0, -26.8, 0);
+  hoistedSteelPayload.scale.set(4.4, 0.65, 1.05);
+  hoistedSteelPayload.castShadow = true;
+  trolleyGroup.add(hoistedSteelPayload);
   craneHead.add(trolleyGroup);
 
   const beaconMat = makeBasicMat({ color: 0x10b981 });
@@ -883,6 +895,13 @@ export function mountQctHqCinemaEngine(
   sensorLayerGroup.add(pulseRing);
   scene.add(sensorLayerGroup);
 
+  const choreography = mountCinemaChoreography(scene, {
+    unitBox,
+    unitCyl,
+    unitSphere,
+    flatRingGeo,
+  });
+
   const applyTheme = (theme: CinemaThemeMode) => {
     const isLight = theme === "light";
     currentIsLight = isLight;
@@ -916,30 +935,16 @@ export function mountQctHqCinemaEngine(
   const desiredCamTarget = new THREE.Vector3();
 
   const updateAutoCameraTarget = (t: number, nowSec: number) => {
-    let prev = ORBIT_KEYFRAMES[0];
-    let next = ORBIT_KEYFRAMES[ORBIT_KEYFRAMES.length - 1];
-    for (let i = 0; i < ORBIT_KEYFRAMES.length; i++) {
-      if (t >= ORBIT_KEYFRAMES[i].t) prev = ORBIT_KEYFRAMES[i];
-      if (t <= ORBIT_KEYFRAMES[i].t) {
-        next = ORBIT_KEYFRAMES[i];
-        break;
-      }
-    }
-    const span = Math.max(0.0001, next.t - prev.t);
-    const alpha = prev === next ? 0 : smoothstep(0, 1, (t - prev.t) / span);
-    const angle = lerpAngle(prev.angle, next.angle, alpha) + Math.sin(nowSec * 0.18) * 0.04;
-    const radius = Math.max(21, THREE.MathUtils.lerp(prev.radius, next.radius, alpha));
-    const camY = THREE.MathUtils.lerp(prev.camY, next.camY, alpha);
-
-    const tx = THREE.MathUtils.lerp(prev.target[0], next.target[0], alpha);
-    const ty = THREE.MathUtils.lerp(prev.target[1], next.target[1], alpha);
-    const tz = THREE.MathUtils.lerp(prev.target[2], next.target[2], alpha);
+    const holdsCleared = userDefectCleared === true || t >= 0.86;
+    const shot = evaluateDirectorCameraShot(t, nowSec, holdsCleared);
+    const radius = Math.max(21, shot.radius);
+    const [tx, ty, tz] = shot.target;
 
     desiredCamTarget.set(tx, ty, tz);
     desiredCamPos.set(
-      tx * 0.3 + Math.cos(angle) * radius,
-      camY,
-      tz * 0.3 + Math.sin(angle) * radius
+      tx * 0.3 + Math.cos(shot.angle) * radius,
+      shot.camY,
+      tz * 0.3 + Math.sin(shot.angle) * radius
     );
   };
 
@@ -988,6 +993,19 @@ export function mountQctHqCinemaEngine(
       inWindLockout,
       gateActive,
     });
+
+    choreography.update({
+      rawT: t,
+      nowSec,
+      highestBuiltY,
+      inWindLockout,
+      gateActive,
+      inStage2Focus,
+      inStage6Focus,
+      holdsCleared,
+      sensorsVisible,
+    });
+    hoistedSteelPayload.visible = t >= 0.20 && t < 0.88 && !inWindLockout;
 
     // Stage 3: Glowing ASTM C1074 curing sensors on all 4 towers
     const inCuringStage = t >= 0.29 && t < 0.43;
@@ -1254,6 +1272,7 @@ export function mountQctHqCinemaEngine(
       resizeObs.disconnect();
       controls.dispose();
       calloutLayer.remove();
+      choreography.dispose();
       fleet.dispose();
       campus.dispose();
       concreteTex.dispose();

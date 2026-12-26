@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.9.0";
+export const PLATFORM_VERSION = "10.0.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 44,
-  phaseChecksCount: 303,
+  ciGateCount: 45,
+  phaseChecksCount: 313,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v100_causal_choreography_and_stage_locked_director",
+    label: "Causal Problem-to-Solution 3D Choreography & Stage-Locked Director Camera",
+    status: "LIVE",
+    detail:
+      "Built lib/bim/cinema/cinemaChoreography.ts with 7 stage-locked director camera envelopes (16% ease-in, zero mid-sentence drift), IS 6403 geotech probes, B1 tunnel containment beacon, multi-tower curing beams & concrete pour stream, dual-crane IS 875 exclusion rings, North Gate weighbridge data-link packets, Floor 5 X-ray laser slice, and 45° logo handover halo (45 CI gates / 313 checks).",
+  },
   {
     id: "v99_living_construction_fleet_and_workforce",
     label: "Living Construction Fleet: Excavators, Dump Trucks, Mixers, Boom Pump, Dual Cranes, Hoists & 36 Crew",
@@ -320,8 +327,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.9.0",
+    version: "v10.0.0",
     tag: "CURRENT • LIVE",
+    title: "Mega-Campus Rebuild (Piece 3): Causal Problem-to-Solution 3D Choreography & Stage-Locked Director (45 Gates / 313 Checks)",
+    items: [
+      "Added lib/bim/cinema/cinemaChoreography.ts locking the camera onto the exact spoken subject across all 7 stages (eliminating mid-sentence drift) and culminating in a 45° isometric Quadillar logo campus finale.",
+      "Added live 3D visual catalysts for every governance rail — geotech piezometer probes, B1 tunnel hold beacon, concrete pour stream, hoisted steel rebar load, dual-crane wind exclusion zones, North Gate-to-HQ data packets, and an X-ray Floor 5 laser slice plane (45/45 CI gates, 313 checks).",
+    ],
+  },
+  {
+    version: "v9.9.0",
+    tag: "STABLE • LIVE",
     title: "Mega-Campus Rebuild (Piece 2): Living Construction Fleet, Dual Cranes, Hoists & 36 Crew (44 Gates / 303 Checks)",
     items: [
       "Built lib/bim/cinema/constructionFleet.ts with articulated excavators, moving dump trucks, rotating transit mixers, boom pump, dual lattice cranes (TC-01 & TC-02), and climbing Alimak hoists.",
