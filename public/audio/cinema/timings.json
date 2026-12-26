@@ -4,8 +4,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 22.0211,
-        "text": "Before digging starts, Quadillar locks the approved building plans, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil strength tests — IS 6403, the Indian ground-safety rule — into a tamper-proof record so surprise extras cannot sneak in."
+        "durationSec": 10.1461,
+        "text": "Building a four-tower headquarters with underground tunnels and skybridges starts with heavy excavators scooping layered soil into dump trucks."
+      },
+      {
+        "offsetSec": 10.1961,
+        "durationSec": 19.5956,
+        "text": "Before the foundation begins, Quadillar locks the drawings, the 128.4 crore rupee budget — called the BOQ, or shopping list of materials — and soil-bearing checks — IS 6403, the Indian ground-safety rule — so surprise extras cannot sneak in."
       }
     ]
   },
@@ -14,8 +19,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 19.7767,
-        "text": "Khudai shuru hone se pehle hi Quadillar approved naksha, 128.4 crore rupaye ka budget — yaani BOQ, maal ki pakki list — aur mitti ki taqat ka test — IS 6403 — ek lock record mein daal deta hai, taaki bina permission extra bill na bane."
+        "durationSec": 10.3955,
+        "text": "Chaar towers, underground tunnels aur skybridges wale headquarters ki shuruaat bhaari excavators aur dump trucks ki khudai se hoti hai."
+      },
+      {
+        "offsetSec": 10.4455,
+        "durationSec": 17.2772,
+        "text": "Neev se pehle hi Quadillar naksha, 128.4 crore rupaye ka budget — yaani BOQ, maal ki pakki list — aur mitti ki taqat ka test — IS 6403 — lock kar deta hai, taaki bina permission extra bill na bane."
       }
     ]
   },
@@ -24,13 +34,18 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 11.6167,
-        "text": "Deep underground with zero mobile signal, an engineer spots a shifted rubber water-seal — a gasket that stops basement leaks — and speaks a Hinglish note."
+        "durationSec": 8.4181,
+        "text": "Deep beneath the central park, four underground utility tunnels link all four towers with zero mobile signal."
       },
       {
-        "offsetSec": 11.6667,
-        "durationSec": 7.0711,
-        "text": "The app saves it offline and pauses concrete pouring until the seal is fixed and re-tested."
+        "offsetSec": 8.4681,
+        "durationSec": 8.9338,
+        "text": "An engineer spots a shifted rubber water-seal — a gasket that stops groundwater leaks — and speaks a Hinglish note."
+      },
+      {
+        "offsetSec": 17.402,
+        "durationSec": 10.1838,
+        "text": "The offline app saves it, raises a hold on the West tunnel, and pauses concrete pouring until the seal is re-welded and sound-tested."
       }
     ]
   },
@@ -39,13 +54,18 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 11.4847,
-        "text": "Basement mein bina signal ke engineer ko khisakti hui rubber water-seal — yaani leak rokne wali patti — dikhti hai aur woh Hinglish note bolte hain."
+        "durationSec": 8.9723,
+        "text": "Central park ke neeche chaar underground tunnels sabhi towers ko jodti hain jahan mobile signal bilkul nahi hota."
       },
       {
-        "offsetSec": 11.5347,
-        "durationSec": 6.3614,
-        "text": "App offline save karke dhalaai rok deti hai jab tak repair aur test na ho."
+        "offsetSec": 9.0223,
+        "durationSec": 10.5693,
+        "text": "Engineer ko West tunnel mein khisakti hui rubber water-seal — yaani leak rokne wali patti — dikhti hai aur woh Hinglish note bolte hain."
+      },
+      {
+        "offsetSec": 19.5916,
+        "durationSec": 6.4233,
+        "text": "Offline app turant dhalaai rok deti hai jab tak repair aur sound test na ho."
       }
     ]
   },
@@ -54,8 +74,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 15.8201,
-        "text": "As the building rises, tiny temperature wires inside wet concrete — called maturity sensors, which track how hard concrete gets as it cools — keep molds locked until the slab is strong and safe from heat cracks."
+        "durationSec": 9.2147,
+        "text": "Transit mixers feed the concrete boom pump while exterior hoists and thirty-six workers raise all four towers in parallel."
+      },
+      {
+        "offsetSec": 9.2647,
+        "durationSec": 17.2794,
+        "text": "Tiny temperature wires inside wet slabs — called maturity sensors, which track how hard concrete gets as it cools — beam live strength updates from every tower so molds stay locked until slabs are strong and safe from heat cracks."
       }
     ]
   },
@@ -64,8 +89,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 14.2074,
-        "text": "Jaise hi tower upar jaata hai, geele concrete ke andar lage chhote taar — yaani maturity sensors, jo strength aur garmi naapte hain — shuttering tab tak locked rakhte hain jab tak slab pakki na ho."
+        "durationSec": 9.752,
+        "text": "Concrete mixers boom pump ko chalate hain aur hoists ke saath 36 workers chaaro towers ek saath upar le jaate hain."
+      },
+      {
+        "offsetSec": 9.802,
+        "durationSec": 12.0916,
+        "text": "Geele concrete mein lage maturity sensors — jo strength aur garmi naapte hain — har tower se live update bhejte hain taaki safe strength se pehle shuttering na khule."
       }
     ]
   },
@@ -74,13 +104,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 10.2564,
-        "text": "Strong gusts hit 16.4 meters per second — past the safe crane limit under IS 875, India's wind-safety code."
+        "durationSec": 13.2711,
+        "text": "Strong gusts sweep across both lattice tower cranes at 16.4 meters per second — past the safe lift limit under IS 875, India's wind-safety code."
       },
       {
-        "offsetSec": 10.3064,
-        "durationSec": 8.4191,
-        "text": "Quadillar pauses lifting automatically and logs weather delay proof so the crew stays safe and claims stay honest."
+        "offsetSec": 13.3211,
+        "durationSec": 11.7647,
+        "text": "Quadillar locks both crane permits automatically, pauses heavy steel hoisting, and logs signed weather delay proof so crews stay safe and delay claims stay honest."
       }
     ]
   },
@@ -89,13 +119,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 7.8708,
-        "text": "Tez hawa 16.4 meters per second paar karti hai, jo safe crane limit se upar hai."
+        "durationSec": 11.398,
+        "text": "Tez hawa dono lattice tower cranes par 16.4 meters per second paar karti hai, jo IS 875 safe wind limit se upar hai."
       },
       {
-        "offsetSec": 7.9208,
-        "durationSec": 6.6213,
-        "text": "Quadillar crane ka kaam turant rokta hai aur weather delay ka pakka proof likhta hai."
+        "offsetSec": 11.448,
+        "durationSec": 9.5792,
+        "text": "Quadillar dono cranes ka permit turant lock karta hai, bhaari steel lifting rokta hai, aur signed weather delay proof likhta hai."
       }
     ]
   },
@@ -104,13 +134,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.5284,
-        "text": "At the North Gate scale, steel truck WB-0608 is 560 kilograms light."
+        "durationSec": 13.5529,
+        "text": "At the North Gate weighbridge scale and RFID helmet checkpoint, steel carrier WB-0608 weighs 560 kilograms light against our structural bar list."
       },
       {
-        "offsetSec": 8.5784,
-        "durationSec": 12.5245,
-        "text": "Under CPWD Clause 42 — a government rule that fines short steel deliveries — a Hindi voice note posts a 72,800 rupee deduction straight onto the bill."
+        "offsetSec": 13.6029,
+        "durationSec": 15.0613,
+        "text": "Under CPWD Clause 42 — a government rule that fines short steel deliveries — a Hindi voice note streams straight from the gate to headquarters and deducts 72,800 rupees from Bill 06."
       }
     ]
   },
@@ -119,13 +149,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 6.9921,
-        "text": "North Gate ke kaante par steel truck mein 560 kilo kam wazan aata hai."
+        "durationSec": 11.1752,
+        "text": "North Gate ke kaante aur RFID helmet gate par steel truck WB-0608 mein 560 kilo kam wazan aata hai."
       },
       {
-        "offsetSec": 7.0421,
-        "durationSec": 9.5545,
-        "text": "Short steel fine rule ke tahat Hindi voice note se 72,800 rupaye ki katoti seedha bill par lag jaati hai."
+        "offsetSec": 11.2252,
+        "durationSec": 12.4134,
+        "text": "CPWD Clause 42 short-steel fine rule ke tahat Hindi voice note seedha HQ jaata hai aur Bill 06 se 72,800 rupaye kaat deta hai."
       }
     ]
   },
@@ -134,16 +164,16 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.9819,
-        "text": "Inside Floor 5, the X-ray view highlights honeycomb pockets in Girder C-3 and a weak lab test on Core Wall B-2."
+        "durationSec": 14.9377,
+        "text": "As elevated glass skybridges connect the four towers, our X-ray slice cuts into Floor 5 of the Flagship North Tower, exposing beam pockets in Girder C-3 and a weak lab test on Core Wall B-2."
       },
       {
-        "offsetSec": 9.0319,
+        "offsetSec": 14.9877,
         "durationSec": 10.9191,
         "text": "The server freezes payment — HTTP 423, a hard lock code — holding 2.45 lakh rupees so even the owner cannot pay early."
       },
       {
-        "offsetSec": 19.951,
+        "offsetSec": 25.9069,
         "durationSec": 7.6838,
         "text": "SEOR maker-checker sign-off clears hold once the independent engineer and lab proof verify the repair."
       }
@@ -154,16 +184,16 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.3535,
-        "text": "Floor 5 ke X-ray view mein Girder C-3 ke gaddhe aur Core Wall B-2 ka weak test dikhta hai."
+        "durationSec": 14.2074,
+        "text": "Jab glass skybridges chaaro towers ko jodti hain, hamara X-ray slice Flagship North Tower ke Floor 5 mein Girder C-3 ke gaddhe aur Core Wall B-2 ka weak test pakadta hai."
       },
       {
-        "offsetSec": 8.4035,
-        "durationSec": 8.1188,
-        "text": "Server payment freeze karta hai — yaani hard lock — aur 2.45 lakh rupaye roke rakhta hai."
+        "offsetSec": 14.2574,
+        "durationSec": 6.8317,
+        "text": "Server payment freeze karta hai aur 2.45 lakh rupaye roke rakhta hai."
       },
       {
-        "offsetSec": 16.5223,
+        "offsetSec": 21.0891,
         "durationSec": 7.4876,
         "text": "SEOR maker-checker sign-off clears hold jab lab proof ke saath engineer repair verify kare."
       }
@@ -174,13 +204,18 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 4.5946,
-        "text": "Once the lab test clears Floor 5, the freeze lifts."
+        "durationSec": 4.4721,
+        "text": "Once lab proof clears Floor 5, the freeze lifts."
       },
       {
-        "offsetSec": 4.6446,
-        "durationSec": 12.7941,
-        "text": "Finance approves Bill 06, exports to Tally — India's standard accounting software — and seals every check into a court-ready BSA Section 63 digital audit folder."
+        "offsetSec": 4.5221,
+        "durationSec": 9.3627,
+        "text": "Cranes and hoarding pack away, revealing our completed four-tower campus, glass skybridges, and central park reflection pool."
+      },
+      {
+        "offsetSec": 13.8848,
+        "durationSec": 15.4902,
+        "text": "Finance approves Bill 06, exports clean books to Tally — India's standard accounting software — and seals every drawing, sensor check, and rupee into a court-ready BSA Section 63 digital audit folder."
       }
     ]
   },
@@ -189,13 +224,18 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 4.5168,
-        "text": "Lab test clear hote hi freeze hat jaata hai."
+        "durationSec": 5.4698,
+        "text": "Lab proof se Floor 5 clear hote hi freeze hat jaata hai."
       },
       {
-        "offsetSec": 4.5668,
-        "durationSec": 12.9332,
-        "text": "Finance Bill 06 approve karta hai, Tally accounting software mein export hota hai, aur poori file court-ready BSA Sec. 63 ZIP closeout pack mein seal ho jaati hai."
+        "offsetSec": 5.5198,
+        "durationSec": 8.8119,
+        "text": "Cranes aur hoarding hat kar hamara chaar-tower campus, glass skybridges aur central park taiyaar dikhta hai."
+      },
+      {
+        "offsetSec": 14.3317,
+        "durationSec": 12.4381,
+        "text": "Finance Bill 06 approve karta hai, Tally accounting software mein export hota hai, aur poori history BSA Sec. 63 ZIP closeout pack mein seal ho jaati hai."
       }
     ]
   },
@@ -204,8 +244,8 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.2711,
-        "text": "Quadillar saved the offline note, paused basement pouring, and required a sound test and engineer sign-off."
+        "durationSec": 8.5775,
+        "text": "Quadillar saved the offline note, paused West tunnel pouring, and required a sound test and engineer sign-off."
       }
     ]
   },
@@ -214,8 +254,8 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.7,
-        "text": "Quadillar ne offline note save kiya, basement dhalaai roki, aur sound test plus engineer sign-off zaroori kiya."
+        "durationSec": 8.898,
+        "text": "Quadillar ne offline note save kiya, West tunnel dhalaai roki, aur sound test plus engineer sign-off zaroori kiya."
       }
     ]
   },
@@ -224,8 +264,8 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 7.6461,
-        "text": "North Gate scale alert saved and 72,800 rupees deducted on Bill 06."
+        "durationSec": 9.1412,
+        "text": "North Gate scale alert streamed to headquarters and 72,800 rupees were deducted on Bill 06."
       }
     ]
   },
@@ -234,8 +274,8 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 8.5144,
-        "text": "North Gate scale alert save hua aur Bill 06 par 72,800 rupaye ki katoti lag gayi."
+        "durationSec": 8.601,
+        "text": "North Gate scale alert HQ pahuncha aur Bill 06 par 72,800 rupaye ki katoti lag gayi."
       }
     ]
   },
@@ -254,11 +294,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 9.902,
-        "text": "Bill 06 is locked by 2.45 lakh rupees in Floor 5 repair holds plus 72,800 rupees in short steel."
+        "durationSec": 11.875,
+        "text": "Bill 06 is locked by 2.45 lakh rupees in Flagship North Floor 5 repair holds plus 72,800 rupees in short steel from North Gate."
       },
       {
-        "offsetSec": 9.952,
+        "offsetSec": 11.925,
         "durationSec": 6.8873,
         "text": "Total 3,17,800 rupees stay protected until lab and engineer sign-off."
       }
@@ -279,11 +319,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 9.7649,
-        "text": "Bill 06 server lock se frozen hai: Floor 5 repair ke 2.45 lakh aur steel fine ke 72,800 rupaye."
+        "durationSec": 11.3366,
+        "text": "Bill 06 server lock se frozen hai: Flagship North Floor 5 repair ke 2.45 lakh aur North Gate steel fine ke 72,800 rupaye."
       },
       {
-        "offsetSec": 9.8149,
+        "offsetSec": 11.3866,
         "durationSec": 7.0668,
         "text": "Kul 3,17,800 rupaye surakshit hain jab tak lab aur engineer clear na karein."
       }
@@ -294,13 +334,13 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 4.0837,
-        "text": "Basement leak gasket shifted 18 millimeters."
+        "durationSec": 4.2322,
+        "text": "West tunnel leak gasket shifted 18 millimeters."
       },
       {
-        "offsetSec": 4.1337,
-        "durationSec": 4.2203,
-        "text": "Pause concrete pouring until re-sealed and tested."
+        "offsetSec": 4.2822,
+        "durationSec": 4.146,
+        "text": "Pause concrete pouring until re-welded and tested."
       }
     ]
   },
@@ -309,11 +349,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 4.9871,
-        "text": "बेसमेंट की वाटर-सील 18 मिलीमीटर खिसक गई है।"
+        "durationSec": 5.2347,
+        "text": "वेस्ट टनल की वाटर-सील 18 मिलीमीटर खिसक गई है।"
       },
       {
-        "offsetSec": 5.0371,
+        "offsetSec": 5.2847,
         "durationSec": 3.6015,
         "text": "मरम्मत और टेस्ट होने तक ढलाई रोकें।"
       }
@@ -324,11 +364,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 5.4574,
-        "text": "Basement ki rubber water-seal 18 millimeter shift ho gayi hai."
+        "durationSec": 5.6926,
+        "text": "West tunnel ki rubber water-seal 18 millimeter shift ho gayi hai."
       },
       {
-        "offsetSec": 5.5074,
+        "offsetSec": 5.7426,
         "durationSec": 3.1807,
         "text": "Dhalaai roko aur repair test karo."
       }
@@ -339,11 +379,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 6.6208,
-        "text": "Steel truck WB-0608 is 560 kilograms light."
+        "durationSec": 7.9203,
+        "text": "Steel carrier WB-0608 is 560 kilograms light at North Gate."
       },
       {
-        "offsetSec": 6.6708,
+        "offsetSec": 7.9703,
         "durationSec": 5.099,
         "text": "Deduct 72,800 rupees on Bill 06."
       }
@@ -354,11 +394,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 6.695,
-        "text": "स्टील ट्रक WB-0608 में 560 किलो कम वज़न है।"
+        "durationSec": 7.846,
+        "text": "नॉर्थ गेट पर स्टील ट्रक WB-0608 में 560 किलो कम वज़न है।"
       },
       {
-        "offsetSec": 6.745,
+        "offsetSec": 7.896,
         "durationSec": 4.5297,
         "text": "बिल 06 से 72,800 रुपये काटें।"
       }
@@ -369,11 +409,11 @@
     "sentences": [
       {
         "offsetSec": 0.1,
-        "durationSec": 7.2396,
-        "text": "Steel truck WB-0608 mein 560 kilo kam wazan hai."
+        "durationSec": 8.4277,
+        "text": "North Gate par steel truck WB-0608 mein 560 kilo kam wazan hai."
       },
       {
-        "offsetSec": 7.2896,
+        "offsetSec": 8.4777,
         "durationSec": 4.9257,
         "text": "Bill 06 se 72,800 rupaye kaato."
       }

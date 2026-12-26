@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.0.0";
+export const PLATFORM_VERSION = "10.1.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 45,
-  phaseChecksCount: 313,
+  ciGateCount: 46,
+  phaseChecksCount: 323,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v101_megacampus_vc_story_and_neural_audio",
+    label: "Mega-Campus VC ELI5 Narration, Verbatim Audio Sync & Complete 4-Piece 3D Suite",
+    status: "LIVE",
+    detail:
+      "Rewrote all 7 stages and regenerated all 28 unified studio neural MP3 clips + SentenceBoundary timings.json (en-IN-PrabhatNeural / en-IN-NeerjaNeural / hi-IN-MadhurNeural) to narrate the 4-tower logo campus, excavators, underground tunnels, mixers, dual cranes, North Gate RFID + scale, glass skybridges, and central park in VC-ready plain English (46 CI gates / 323 checks).",
+  },
   {
     id: "v100_causal_choreography_and_stage_locked_director",
     label: "Causal Problem-to-Solution 3D Choreography & Stage-Locked Director Camera",
@@ -327,8 +334,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.0.0",
+    version: "v10.1.0",
     tag: "CURRENT • LIVE",
+    title: "Mega-Campus Rebuild (Piece 4): VC-Ready ELI5 Narrative & Regenerated Studio Neural Audio (46 Gates / 323 Checks)",
+    items: [
+      "Aligned all 7 English and Hinglish narration stages verbatim to the 4-tower Quadillar logo mega-campus, tracked excavators, underground utility tunnels, transit mixers, 36-worker crew, dual cranes, North Gate scale + RFID portal, glass skybridges, and central park.",
+      "Regenerated all 28 studio neural MP3s + SentenceBoundary timings.json on the unified Indian executive voice cast and locked the complete 4-piece overhaul under Phase 32 CI verification (46/46 CI gates, 323 checks).",
+    ],
+  },
+  {
+    version: "v10.0.0",
+    tag: "STABLE • LIVE",
     title: "Mega-Campus Rebuild (Piece 3): Causal Problem-to-Solution 3D Choreography & Stage-Locked Director (45 Gates / 313 Checks)",
     items: [
       "Added lib/bim/cinema/cinemaChoreography.ts locking the camera onto the exact spoken subject across all 7 stages (eliminating mid-sentence drift) and culminating in a 45° isometric Quadillar logo campus finale.",
