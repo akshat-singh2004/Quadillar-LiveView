@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "9.7.0";
+export const PLATFORM_VERSION = "9.8.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 42,
-  phaseChecksCount: 283,
+  ciGateCount: 43,
+  phaseChecksCount: 293,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v98_4tower_logo_masterplan_tunnels_and_skybridges",
+    label: "4-Tower Quadillar Logo Masterplan, Underground Concourse Tunnels, Skybridges & Central Park",
+    status: "LIVE",
+    detail:
+      "Architected modular lib/bim/cinema/quadillarCampusMasterplan.ts matching the isometric diamond Quadillar logo (10F Flagship North, 8F West, 8F East, 7F South) linked by 4 radial underground tunnels, 4 elevated ±45° glass skybridges, layered receding soil strata, and a central park with reflection pool (43 CI gates / 293 checks).",
+  },
   {
     id: "v97_vc_eli5_narration_sentence_sync_and_catalyst_camera",
     label: "VC-Ready ELI5 Narration, SentenceBoundary Audio Sync & Catalyst X-Ray Camera",
@@ -306,8 +313,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v9.7.0",
+    version: "v9.8.0",
     tag: "CURRENT • LIVE",
+    title: "Mega-Campus Rebuild (Piece 1): 4-Tower Quadillar Logo HQ, Underground Tunnels, Skybridges & Park (43 Gates / 293 Checks)",
+    items: [
+      "Built lib/bim/cinema/quadillarCampusMasterplan.ts arranging 4 distinct towers (10F North Flagship, 8F West, 8F East, 7F South) on a 45° diamond plinth directly echoing the Quadillar logo, connected underground by 4 radial utility/pedestrian tunnels and above ground by 4 elevated glass skybridges.",
+      "Added multi-strata soil excavation (topsoil, clay, murrum receding sequentially), a central landscaped campus park with mirror reflection pool, and 16 multi-tower curing sensors ahead of Piece 2 living machinery & workforce (43/43 CI gates, 293 checks).",
+    ],
+  },
+  {
+    version: "v9.7.0",
+    tag: "STABLE • LIVE",
     title: "Pitch-Deck Master (v9.7.0): ELI5 Narration, Exact Audio Sync & Catalyst X-Ray 3D (42 Gates / 283 Checks)",
     items: [
       "Unified all narration on a single Indian executive voice cast, exported SentenceBoundary timings.json alongside all 28 studio MP3s, and added plain-English explanations after technical terms for non-technical VCs.",
