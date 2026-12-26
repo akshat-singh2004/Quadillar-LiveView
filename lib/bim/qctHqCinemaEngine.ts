@@ -272,44 +272,45 @@ export function mountQctHqCinemaEngine(
   const dronePovCam = new THREE.PerspectiveCamera(52, 16 / 10, 0.35, 220);
   const droneLookTarget = new THREE.Vector3(0, 0, 0);
 
+  // Full-Screen Main-Viewport Drone Gimbal Viewfinder HUD (Zero small PiP window!)
   const dronePovHud = document.createElement("div");
   dronePovHud.style.cssText =
-    "position:absolute;right:10px;bottom:10px;display:none;flex-direction:column;justify-content:space-between;pointer-events:none;z-index:8;border-radius:12px;overflow:hidden;border:1px solid rgba(56,189,248,0.65);box-shadow:0 12px 30px rgba(0,0,0,0.5);box-sizing:border-box;transition:opacity 220ms ease;";
+    "position:absolute;inset:0;display:none;flex-direction:column;justify-content:space-between;align-items:center;padding:44px 12px 38px;pointer-events:none;z-index:11;box-sizing:border-box;border:2px solid rgba(56,189,248,0.55);";
   const pipHeader = document.createElement("div");
   pipHeader.style.cssText =
-    "display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 7px;background:rgba(9,12,18,0.72);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9px;font-weight:700;letter-spacing:0.04em;color:#f8fafc;";
+    "align-self:flex-end;display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border-radius:9999px;background:rgba(9,12,18,0.82);backdrop-filter:blur(8px);border:1px solid rgba(56,189,248,0.55);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:700;letter-spacing:0.04em;color:#f8fafc;";
   const pipTitleWrap = document.createElement("span");
-  pipTitleWrap.style.cssText = "display:inline-flex;align-items:center;gap:5px;";
+  pipTitleWrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
   const pipDot = document.createElement("span");
-  pipDot.style.cssText = "width:6px;height:6px;border-radius:9999px;background:#ef4444;flex-shrink:0;";
+  pipDot.style.cssText = "width:7px;height:7px;border-radius:9999px;background:#ef4444;flex-shrink:0;";
   const pipTitleText = document.createElement("span");
   pipTitleText.textContent = "SIMULATED DRONE POV";
   pipTitleWrap.appendChild(pipDot);
   pipTitleWrap.appendChild(pipTitleText);
   const pipAltText = document.createElement("span");
-  pipAltText.style.cssText = "color:#38bdf8;font-size:8.5px;";
+  pipAltText.style.cssText = "color:#38bdf8;font-size:9.5px;";
   pipAltText.textContent = "ALT 18m";
   pipHeader.appendChild(pipTitleWrap);
   pipHeader.appendChild(pipAltText);
 
   const pipReticle = document.createElement("div");
   pipReticle.style.cssText =
-    "position:absolute;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);border:1px solid rgba(56,189,248,0.7);border-radius:4px;box-shadow:0 0 0 1px rgba(0,0,0,0.25);";
+    "position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border:1.5px solid rgba(56,189,248,0.78);border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,0.3);";
   const pipCross = document.createElement("div");
   pipCross.style.cssText =
-    "position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border-radius:9999px;background:#38bdf8;";
+    "position:absolute;left:50%;top:50%;width:5px;height:5px;transform:translate(-50%,-50%);border-radius:9999px;background:#38bdf8;";
   pipReticle.appendChild(pipCross);
 
   const pipFooterWrap = document.createElement("div");
   pipFooterWrap.style.cssText =
-    "display:flex;flex-direction:column;gap:2px;padding:4px 7px;background:rgba(9,12,18,0.84);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;";
+    "display:flex;flex-direction:column;align-items:center;gap:2px;max-width:92%;padding:6px 12px;border-radius:10px;background:rgba(9,12,18,0.86);backdrop-filter:blur(8px);border:1px solid rgba(56,189,248,0.45);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;";
   const pipFooter = document.createElement("div");
   pipFooter.style.cssText =
-    "font-size:8.5px;font-weight:700;line-height:1.2;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    "font-size:10px;font-weight:700;line-height:1.25;color:#f8fafc;";
   pipFooter.textContent = "PIT -7.2m CUT • PROGRESS CHECK";
   const pipTriggerLine = document.createElement("div");
   pipTriggerLine.style.cssText =
-    "font-size:8px;font-weight:700;line-height:1.2;color:#38bdf8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+    "font-size:9.5px;font-weight:700;line-height:1.25;color:#38bdf8;";
   pipTriggerLine.textContent = "TRIGGERS: BOQ & IS 6403 LOCK";
   pipFooterWrap.appendChild(pipFooter);
   pipFooterWrap.appendChild(pipTriggerLine);
@@ -325,7 +326,7 @@ export function mountQctHqCinemaEngine(
   // Explainer-Short Live Pacing Pill (top-left of 3D stage: 6x TIMELAPSE vs 1x FOCUS)
   const paceHud = document.createElement("div");
   paceHud.style.cssText =
-    "position:absolute;left:10px;top:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:9999px;pointer-events:none;z-index:8;background:rgba(9,12,18,0.78);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.34);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;font-weight:700;letter-spacing:0.03em;color:#f8fafc;box-shadow:0 6px 18px rgba(0,0,0,0.3);";
+    "position:absolute;left:10px;bottom:10px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:9999px;pointer-events:none;z-index:12;background:rgba(9,12,18,0.82);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.38);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:9.5px;font-weight:700;letter-spacing:0.03em;color:#f8fafc;box-shadow:0 6px 18px rgba(0,0,0,0.35);";
   const paceDot = document.createElement("span");
   paceDot.style.cssText = "width:6px;height:6px;border-radius:9999px;background:#38bdf8;flex-shrink:0;";
   const paceText = document.createElement("span");
@@ -408,6 +409,9 @@ export function mountQctHqCinemaEngine(
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+  const pitFillLight = new THREE.PointLight(0xe0f2fe, 1.8, 90);
+  pitFillLight.position.set(0, 6, 0);
+  scene.add(pitFillLight);
   rimLight.position.set(-54, 34, -44);
   scene.add(rimLight);
 
@@ -421,7 +425,8 @@ export function mountQctHqCinemaEngine(
   const unitSphere = new THREE.SphereGeometry(0.5, 14, 10);
   const flatRingGeo = new THREE.RingGeometry(0.7, 1.0, 32);
   flatRingGeo.rotateX(-Math.PI / 2);
-  const groundPlaneGeo = new THREE.PlaneGeometry(320, 320);
+  const groundPlaneGeo = new THREE.PlaneGeometry(320, 134);
+  const groundSideGeo = new THREE.PlaneGeometry(133, 52);
 
   const disposablesGeo: THREE.BufferGeometry[] = [
     unitBox,
@@ -429,6 +434,7 @@ export function mountQctHqCinemaEngine(
     unitSphere,
     flatRingGeo,
     groundPlaneGeo,
+    groundSideGeo,
   ];
   const disposablesMat: THREE.Material[] = [];
 
@@ -505,12 +511,32 @@ export function mountQctHqCinemaEngine(
   });
   const solarPanelMat = makeMat({ color: 0x0f2942, roughness: 0.16, metalness: 0.72 });
 
-  // Ground Plane, Approach Roadway & Clean Markings
-  const groundMesh = new THREE.Mesh(groundPlaneGeo, groundMat);
-  groundMesh.rotation.x = -Math.PI / 2;
-  groundMesh.position.y = -0.09;
-  groundMesh.receiveShadow = true;
-  scene.add(groundMesh);
+  // 4-Panel Outer Ground Plane Framing a TRUE 54m x 52m Open Excavation Pit Cutout (Zero Lid Over Pit/Tunnels!)
+  const groundGroup = new THREE.Group();
+  const groundNorth = new THREE.Mesh(groundPlaneGeo, groundMat);
+  groundNorth.rotation.x = -Math.PI / 2;
+  groundNorth.position.set(0, -0.09, -93);
+  groundNorth.receiveShadow = true;
+  groundGroup.add(groundNorth);
+
+  const groundSouth = new THREE.Mesh(groundPlaneGeo, groundMat);
+  groundSouth.rotation.x = -Math.PI / 2;
+  groundSouth.position.set(0, -0.09, 93);
+  groundSouth.receiveShadow = true;
+  groundGroup.add(groundSouth);
+
+  const groundWest = new THREE.Mesh(groundSideGeo, groundMat);
+  groundWest.rotation.x = -Math.PI / 2;
+  groundWest.position.set(-93.5, -0.09, 0);
+  groundWest.receiveShadow = true;
+  groundGroup.add(groundWest);
+
+  const groundEast = new THREE.Mesh(groundSideGeo, groundMat);
+  groundEast.rotation.x = -Math.PI / 2;
+  groundEast.position.set(93.5, -0.09, 0);
+  groundEast.receiveShadow = true;
+  groundGroup.add(groundEast);
+  scene.add(groundGroup);
 
   const roadMesh = new THREE.Mesh(unitBox, groundMat);
   roadMesh.position.set(-20, -0.02, -37.5);
@@ -1090,7 +1116,10 @@ export function mountQctHqCinemaEngine(
     });
     hoistedSteelPayload.visible = t >= 0.20 && t < 0.88 && !inWindLockout;
 
-    heroEngineer.update({
+    pitFillLight.intensity = t < 0.34 ? 2.2 : 0.0;
+    gateGroup.visible = t < 0.91;
+
+    const engPhase = heroEngineer.update({
       rawT: t,
       nowSec,
       pitSurfaceY,
@@ -1100,6 +1129,7 @@ export function mountQctHqCinemaEngine(
       gateActive,
       holdsCleared,
     });
+    void engPhase;
 
     // Stage 3: Glowing ASTM C1074 curing sensors on all 4 towers
     const inCuringStage = t >= 0.29 && t < 0.43;
@@ -1274,34 +1304,19 @@ export function mountQctHqCinemaEngine(
       const chMain = renderer.domElement.clientHeight || height;
       renderer.setScissorTest(false);
       renderer.setViewport(0, 0, cwMain, chMain);
-      renderer.render(scene, camera);
 
-      // Secondary WebGL Scissor Pass: Brief Causal Drone Capture Glimpse (Hidden outside the 4 trigger windows!)
-      const showPip = sensorsVisible && droneGroup.visible && cwMain >= 320 && chMain >= 200;
-      if (showPip) {
-        const pipW = cwMain < 540 ? Math.min(164, Math.round(cwMain * 0.42)) : Math.min(242, Math.round(cwMain * 0.29));
-        const pipH = Math.round(pipW * 0.64);
-        const pipMargin = 10;
-        const pipLeft = Math.max(0, cwMain - pipW - pipMargin);
-        const pipBottom = pipMargin;
-
-        dronePovCam.aspect = pipW / Math.max(1, pipH);
+      // Full-Screen Main Viewport Drone POV Cut (Replaces small PiP window during the 4 brief causal capture snippets!)
+      const activeFullScreenDronePov = autoCamera && sensorsVisible && droneGroup.visible;
+      if (activeFullScreenDronePov) {
+        dronePovCam.aspect = cwMain / Math.max(1, chMain);
         dronePovCam.updateProjectionMatrix();
 
         const wasDroneVis = droneGroup.visible;
         droneGroup.visible = false;
-        renderer.setScissorTest(true);
-        renderer.setViewport(pipLeft, pipBottom, pipW, pipH);
-        renderer.setScissor(pipLeft, pipBottom, pipW, pipH);
         renderer.render(scene, dronePovCam);
-        renderer.setScissorTest(false);
-        renderer.setViewport(0, 0, cwMain, chMain);
         droneGroup.visible = wasDroneVis;
 
         dronePovHud.style.display = "flex";
-        dronePovHud.style.width = pipW + "px";
-        dronePovHud.style.height = pipH + "px";
-
         const glimpseT = mapExplainerTimelapseT(progressT);
         const [pipCaption, pipTrigger, trigColor] =
           glimpseT < 0.14
@@ -1327,6 +1342,7 @@ export function mountQctHqCinemaEngine(
           lastPipAlt = altLabel;
         }
       } else {
+        renderer.render(scene, camera);
         dronePovHud.style.display = "none";
       }
 

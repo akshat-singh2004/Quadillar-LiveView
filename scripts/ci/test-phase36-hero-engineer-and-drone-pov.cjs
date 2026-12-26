@@ -84,13 +84,13 @@ runCheck("P36.5", "Stage-Targeted Drone Inspection Paths Replace Generic Circula
   return { pass, detail: `targetedDroneFlights=${pass}` };
 });
 
-runCheck("P36.6", "Secondary WebGL Scissor Gimbal Camera Renders Live Drone POV Picture-in-Picture", () => {
+runCheck("P36.6", "Full-Screen Main Viewport Drone POV Camera Cut (Zero Small PiP Clutter)", () => {
   const pass =
     eng.includes("const dronePovCam = new THREE.PerspectiveCamera(") &&
-    eng.includes("renderer.setScissorTest(true);") &&
+    eng.includes("activeFullScreenDronePov") &&
     eng.includes("renderer.render(scene, dronePovCam);") &&
     eng.includes("droneGroup.visible = false;");
-  return { pass, detail: `liveWebglScissorPip=${pass}` };
+  return { pass, detail: `fullScreenDronePovCut=${pass}` };
 });
 
 runCheck("P36.7", "Drone POV HUD Displays Honest 'SIMULATED DRONE POV' Badge, Reticle & Stage Feed Caption", () => {

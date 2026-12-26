@@ -1056,7 +1056,8 @@ export function mountConstructionFleet(
       alimakMastInst.instanceMatrix.needsUpdate = true;
       alimakInst.instanceMatrix.needsUpdate = true;
 
-      // 7. RFID Helmet Gate Portal
+      // 7. RFID Helmet Gate Portal (Demobilizes cleanly before campus handover reveal)
+      rfidGateGroup.visible = rawT >= 0.02 && rawT < 0.91;
       rfidArcMat.color.setHex(gateActive ? 0xf59e0b : 0x38bdf8);
       rfidArcMat.opacity = 0.45 + Math.sin(nowSec * 4.5) * 0.2;
 

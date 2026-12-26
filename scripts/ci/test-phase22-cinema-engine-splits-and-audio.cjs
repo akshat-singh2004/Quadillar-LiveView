@@ -116,7 +116,7 @@ runCheck("P22.8", "CinemaAudioDirector Uses Pure Studio MP3 Audio Clock (Zero sp
 runCheck("P22.9", "Punctuation-Weighted Caption Timing & Honest Beat 6/8 Live Toasts", () => {
   const pass =
     cad.includes("/[.!?]$/") &&
-    plt.includes("IS 875 Interlock → Tower Crane TC-01 PTW locked & HTTP 423 active") &&
+    plt.includes("IS 875 Interlock → Tower Crane TC-01 & TC-02 PTWs locked & HTTP 423 active") &&
     plt.includes("SEOR + NABL Sign-Off → Floor 5 hold cleared & RA-06 unlocked");
   return { pass, detail: `punctuationAndToasts=${pass}` };
 });

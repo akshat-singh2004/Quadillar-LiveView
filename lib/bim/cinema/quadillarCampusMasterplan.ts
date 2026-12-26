@@ -553,7 +553,8 @@ export function mountQuadillarCampusMasterplan(
       const hoardP = smoothstep(0.004, 0.025, rawT) * (1 - smoothstep(0.89, 0.96, rawT));
       setInst(hoardingInst, 0, 0, 1.1 * hoardP, -32.6, 68 * hoardP, 2.2 * hoardP, 0.25);
       setInst(hoardingInst, 1, 0, 1.1 * hoardP, 32.6, 68 * hoardP, 2.2 * hoardP, 0.25);
-      setInst(hoardingInst, 2, -33.8, 1.1 * hoardP, 0, 0.25, 2.2 * hoardP, 65.4 * hoardP);
+      // Leave z=-32.6..-20.5 physically open as the dual-lane North Gate roadway so vehicles never clip the fence!
+      setInst(hoardingInst, 2, -33.8, 1.1 * hoardP, 6.05, 0.25, 2.2 * hoardP, 53.1 * hoardP);
       setInst(hoardingInst, 3, 33.8, 1.1 * hoardP, 0, 0.25, 2.2 * hoardP, 65.4 * hoardP);
       hoardingInst.instanceMatrix.needsUpdate = true;
 

@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.7.0";
+export const PLATFORM_VERSION = "10.8.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 52,
-  phaseChecksCount: 383,
+  ciGateCount: 53,
+  phaseChecksCount: 393,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v108_open_pit_cutout_fullscreen_drone_pov_and_engineer_workflow",
+    label: "True Ground Pit Cutout, Full-Screen Drone POV Cuts, Point-Draw-Record Site Engineer & Open Gate Gap",
+    status: "LIVE",
+    detail:
+      "Carved a true 54m x 52m cutout in the global ground plane with interior pit/tunnel fill lighting (zero lid hiding excavators or Stage 2 tunnels), replaced small Drone PiP with full-screen main-viewport Drone POV cuts during the 4 capture glimpses, upgraded Hero Site Engineer to a 3-step Point -> Draw Smartphone -> Record workflow, opened an 11.8m physical West hoarding gate gap, and polished mobile overlays (53 CI gates / 393 checks).",
+  },
   {
     id: "v107_zero_collision_gate_slots_and_causal_drone_glimpses",
     label: "Zero-Collision Dual-Lane North Gate Schedule & Brief Causal Drone Capture Glimpses",
@@ -376,8 +383,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.7.0",
+    version: "v10.8.0",
     tag: "CURRENT • LIVE",
+    title: "True Open Pit, Full-Screen Drone POV & Point-to-Phone Site Engineer (v10.8.0 • 53 Gates / 393 Checks)",
+    items: [
+      "Carved a real 54m x 52m cutout in the global ground plane with dedicated pit/tunnel fill lighting so hydraulic excavators and all 4 Stage 2 underground tunnels are crystal clear, opened a physical 11.8m North Gate gap in the West hoarding, and hid temporary gate structures cleanly at campus handover.",
+      "Replaced the small Drone PiP with full-screen main-viewport Drone POV cuts during the 4 causal capture snippets and upgraded the Hero Site Engineer to physically point at each defect, pull out his smartphone, and transmit the hold to Quadillar (53/53 CI gates, 393 checks).",
+    ],
+  },
+  {
+    version: "v10.7.0",
+    tag: "STABLE • LIVE",
     title: "Gate Traffic & Causal Drone Polish (v10.7.0): Zero-Collision Dual-Lane Gate & Brief Capture Glimpses (52 Gates / 383 Checks)",
     items: [
       "Eliminated all North Gate vehicle collisions by assigning dual inbound/outbound lanes (z=-24.6 / z=-30.2) and strict non-overlapping arrival/departure time slots across dump trucks, excavators, mobile crane, crane flatbed, concrete mixers, and steel carrier WB-0608.",

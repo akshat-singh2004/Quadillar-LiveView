@@ -9,6 +9,8 @@ export interface HeroEngineerSharedGeos {
   flatRingGeo: THREE.BufferGeometry;
 }
 
+export type EngineerWorkflowPhase = "IDLE" | "POINTING" | "DRAWING_PHONE" | "RECORDING";
+
 export interface HeroEngineerHandle {
   group: THREE.Group;
   update: (opts: {
@@ -20,8 +22,12 @@ export interface HeroEngineerHandle {
     inStage6Focus: boolean;
     gateActive: boolean;
     holdsCleared: boolean;
-  }) => void;
+  }) => EngineerWorkflowPhase;
   dispose: () => void;
+}
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
 export function mountHeroSiteEngineer(
@@ -43,14 +49,12 @@ export function mountHeroSiteEngineer(
     new THREE.MeshStandardMaterial({
       color: 0x0284c7,
       emissive: 0x0369a1,
-      emissiveIntensity: 0.25,
-      roughness: 0.45,
+      emissiveIntensity: 0.28,
+      roughness: 0.42,
       metalness: 0.08,
     })
   );
-  const stripeMat = trackMat(
-    new THREE.MeshBasicMaterial({ color: 0xe2e8f0 })
-  );
+  const stripeMat = trackMat(new THREE.MeshBasicMaterial({ color: 0xe2e8f0 }));
   const skinMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0xd9a074, roughness: 0.75, metalness: 0.02 })
   );
@@ -58,7 +62,7 @@ export function mountHeroSiteEngineer(
     new THREE.MeshStandardMaterial({
       color: 0xf8fafc,
       emissive: 0xe2e8f0,
-      emissiveIntensity: 0.2,
+      emissiveIntensity: 0.25,
       roughness: 0.28,
       metalness: 0.12,
     })
@@ -66,14 +70,20 @@ export function mountHeroSiteEngineer(
   const phoneBodyMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.3, metalness: 0.7 })
   );
-  const phoneScreenMat = trackMat(
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+  const phoneScreenMat = trackMat(new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  const pointBeamMat = trackMat(
+    new THREE.MeshBasicMaterial({
+      color: 0xf59e0b,
+      transparent: true,
+      opacity: 0.52,
+      side: THREE.DoubleSide,
+    })
   );
   const captureBeamMat = trackMat(
     new THREE.MeshBasicMaterial({
       color: 0xf59e0b,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.44,
       side: THREE.DoubleSide,
     })
   );
@@ -81,16 +91,15 @@ export function mountHeroSiteEngineer(
     new THREE.MeshBasicMaterial({
       color: 0xf59e0b,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
       side: THREE.DoubleSide,
     })
   );
 
-  // Scaled 1.25x for unmistakable architectural legibility in director camera shots
+  // Scaled 1.45x so pointing arm & smartphone draw are unmistakable on phones & desktop
   const rig = new THREE.Group();
-  rig.scale.setScalar(1.25);
+  rig.scale.setScalar(1.45);
 
-  // Legs + boots
   for (const lx of [-0.15, 0.15]) {
     const leg = new THREE.Mesh(geos.unitBox, pantsMat);
     leg.position.set(lx, 0.44, 0);
@@ -99,7 +108,6 @@ export function mountHeroSiteEngineer(
     rig.add(leg);
   }
 
-  // Supervisory Vest Torso + Reflective Safety Stripes
   const torso = new THREE.Mesh(geos.unitBox, vestMat);
   torso.position.set(0, 1.18, 0);
   torso.scale.set(0.52, 0.68, 0.3);
@@ -111,7 +119,6 @@ export function mountHeroSiteEngineer(
   stripe.scale.set(0.54, 0.09, 0.32);
   rig.add(stripe);
 
-  // Head + White Site Engineer Hard Hat with Front Brim
   const head = new THREE.Mesh(geos.unitSphere, skinMat);
   head.position.set(0, 1.68, 0);
   head.scale.set(0.32, 0.34, 0.32);
@@ -127,14 +134,24 @@ export function mountHeroSiteEngineer(
   hatBrim.scale.set(0.38, 0.04, 0.22);
   rig.add(hatBrim);
 
-  // Left Arm Holding Inspection Clipboard/Tablet
+  // LEFT ARM: Points straight out toward the defect during Phase A, then holds tablet during Phase B/C
   const leftArmPivot = new THREE.Group();
   leftArmPivot.position.set(-0.34, 1.42, 0);
-  leftArmPivot.rotation.x = -0.55;
   const leftArm = new THREE.Mesh(geos.unitBox, vestMat);
-  leftArm.position.set(0, -0.26, 0);
-  leftArm.scale.set(0.15, 0.56, 0.16);
+  leftArm.position.set(0, -0.27, 0);
+  leftArm.scale.set(0.15, 0.58, 0.16);
   leftArmPivot.add(leftArm);
+
+  const pointingHand = new THREE.Mesh(geos.unitSphere, skinMat);
+  pointingHand.position.set(0, -0.58, 0.06);
+  pointingHand.scale.set(0.13, 0.13, 0.22);
+  leftArmPivot.add(pointingHand);
+
+  // Glowing sightline ray from pointing hand directly toward the spotted defect
+  const pointBeam = new THREE.Mesh(geos.unitCyl, pointBeamMat);
+  pointBeam.position.set(0, -1.75, 0.06);
+  pointBeam.scale.set(0.08, 2.2, 0.08);
+  leftArmPivot.add(pointBeam);
 
   const tablet = new THREE.Mesh(geos.unitBox, phoneBodyMat);
   tablet.position.set(0.06, -0.52, 0.18);
@@ -143,40 +160,44 @@ export function mountHeroSiteEngineer(
   leftArmPivot.add(tablet);
   rig.add(leftArmPivot);
 
-  // Right Arm Pivot Raising Glowing Smartphone Toward the Active Defect
+  // RIGHT ARM: Reaches to hip pocket -> pulls out smartphone -> raises & records deviation
   const phoneArmPivot = new THREE.Group();
   phoneArmPivot.position.set(0.34, 1.42, 0);
 
   const rightArm = new THREE.Mesh(geos.unitBox, vestMat);
-  rightArm.position.set(0, -0.26, 0);
+  rightArm.position.set(0, -0.27, 0);
   rightArm.scale.set(0.15, 0.58, 0.16);
   phoneArmPivot.add(rightArm);
 
   const smartphone = new THREE.Mesh(geos.unitBox, phoneBodyMat);
-  smartphone.position.set(0, -0.56, 0.12);
-  smartphone.scale.set(0.16, 0.28, 0.04);
+  smartphone.position.set(0, -0.58, 0.12);
+  smartphone.scale.set(0.18, 0.32, 0.045);
   phoneArmPivot.add(smartphone);
 
   const phoneScreen = new THREE.Mesh(geos.unitBox, phoneScreenMat);
-  phoneScreen.position.set(0, -0.56, 0.145);
-  phoneScreen.scale.set(0.13, 0.23, 0.015);
+  phoneScreen.position.set(0, -0.58, 0.15);
+  phoneScreen.scale.set(0.15, 0.26, 0.015);
   phoneArmPivot.add(phoneScreen);
 
-  // Capture signal beam radiating from phone toward defect while recording
   const captureBeam = new THREE.Mesh(geos.unitCyl, captureBeamMat);
-  captureBeam.position.set(0, -0.56, 1.45);
+  captureBeam.position.set(0, -0.58, 1.45);
   captureBeam.rotation.x = Math.PI / 2;
-  captureBeam.scale.set(0.18, 2.5, 0.18);
+  captureBeam.scale.set(0.2, 2.5, 0.2);
   phoneArmPivot.add(captureBeam);
 
   rig.add(phoneArmPivot);
   group.add(rig);
 
-  // Grounded capture ring beneath the Site Engineer's boots so viewers spot him immediately
+  // Grounded halo ring + rising Quadillar uplink pulse ring when phone transmits
   const engineerRing = new THREE.Mesh(geos.flatRingGeo, captureRingMat);
-  engineerRing.position.set(0, 0.12, 0);
-  engineerRing.scale.setScalar(1.85);
+  engineerRing.position.set(0, 0.14, 0);
+  engineerRing.scale.setScalar(2.0);
   group.add(engineerRing);
+
+  const uplinkRing = new THREE.Mesh(geos.flatRingGeo, captureRingMat);
+  uplinkRing.position.set(0, 2.6, 0);
+  uplinkRing.scale.setScalar(1.4);
+  group.add(uplinkRing);
 
   scene.add(group);
 
@@ -192,65 +213,119 @@ export function mountHeroSiteEngineer(
       gateActive,
       holdsCleared,
     }) {
-      // Demobilize cleanly before finished park & handover finale (zero safety vests in finished park)
       const visible = rawT >= 0.02 && rawT < 0.86;
       group.visible = visible;
-      if (!visible) return;
+      if (!visible) return "IDLE";
 
-      let recording = false;
+      let stageLocalU = 0;
+      let workflowActive = false;
       let accentHex = 0x38bdf8;
 
       if (rawT < 0.14) {
-        // Stage 1: Inspecting open excavation pit & soil probes from NW rim
         group.position.set(-22.5, 0.05, -18.5);
         group.rotation.y = 0.72;
-        recording = false;
+        stageLocalU = clamp01(rawT / 0.14);
+        workflowActive = false;
         accentHex = 0x38bdf8;
       } else if (rawT < 0.29) {
-        // Stage 2: Standing right beside West B1 tunnel shifted water-seal, raising phone to record Hinglish hold
+        // Stage 2: West B1 tunnel shifted water-seal — Spot -> Point -> Pull Phone -> Record Hold
         group.position.set(-10.5, Math.min(-5.8, pitSurfaceY + 0.04), 3.6);
-        group.rotation.y = Math.PI; // facing -Z straight toward b1JointMesh (-10.5, -3.6, 0)
-        recording = true;
+        group.rotation.y = Math.PI;
+        stageLocalU = clamp01((rawT - 0.14) / 0.15);
+        workflowActive = true;
         accentHex = inStage2Focus ? 0xf59e0b : 0x10b981;
       } else if (rawT < 0.43) {
-        // Stage 3: Inspecting concrete curing strength wires on North Flagship live top slab
         const topY = Math.max(4.4, flagshipTopY + 0.22);
         group.position.set(4.0, topY, -16.5);
         group.rotation.y = -0.6;
-        recording = true;
+        stageLocalU = clamp01((rawT - 0.29) / 0.14);
+        workflowActive = true;
         accentHex = 0x38bdf8;
       } else if (rawT < 0.57) {
-        // Stage 4: Standing clear outside TC-01 red wind exclusion zone logging wind lock
         group.position.set(-27.2, 0.05, -21.2);
         group.rotation.y = 0.85;
-        recording = true;
+        stageLocalU = clamp01((rawT - 0.43) / 0.14);
+        workflowActive = true;
         accentHex = 0xef4444;
       } else if (rawT < 0.72) {
-        // Stage 5: Standing right beside North Gate weighbridge facing WB-0608 steel truck, recording shortage
+        // Stage 5: North Gate weighbridge beside WB-0608 — Spot -> Point -> Pull Phone -> Stream Clause 42 Alert
         group.position.set(-33.0, 0.05, -20.6);
-        group.rotation.y = Math.PI; // facing -Z straight toward truckGroup (-33, 0.78, -25)
-        recording = gateActive;
+        group.rotation.y = Math.PI;
+        stageLocalU = clamp01((rawT - 0.57) / 0.15);
+        workflowActive = gateActive;
         accentHex = gateActive ? 0xf59e0b : 0x10b981;
       } else {
-        // Stage 6: Inside North Flagship Floor 5 X-ray cutaway inspecting Girder C-3 & Core B-2 with smartphone
+        // Stage 6: Floor 5 X-ray cutaway beside Girder C-3 & Core B-2 — Spot -> Point -> Pull Phone -> Verify
         group.position.set(1.2, 18.85, -15.6);
         group.rotation.y = 0.52;
-        recording = inStage6Focus;
+        stageLocalU = clamp01((rawT - 0.72) / 0.14);
+        workflowActive = inStage6Focus;
         accentHex = holdsCleared ? 0x10b981 : 0xef4444;
       }
 
-      // Smoothly lift right arm + glowing phone when recording a site deviation
-      const targetArmX = recording ? -1.42 + Math.sin(nowSec * 3.8) * 0.06 : -0.25;
-      phoneArmPivot.rotation.x += (targetArmX - phoneArmPivot.rotation.x) * 0.16;
+      // 3-Step Physical Workflow Cycle:
+      // 0.00..0.32 -> POINTING at defect | 0.32..0.50 -> DRAWING_PHONE from pocket | 0.50..1.00 -> RECORDING & transmitting
+      let phase: EngineerWorkflowPhase = "IDLE";
+      let targetLeftArmX = -0.55;
+      let targetRightArmX = -0.15;
+      let showPointBeam = false;
+      let showPhone = false;
+      let showCapture = false;
 
-      captureBeam.visible = recording;
+      if (workflowActive) {
+        if (stageLocalU < 0.32) {
+          phase = "POINTING";
+          targetLeftArmX = -1.52 + Math.sin(nowSec * 5.0) * 0.08;
+          targetRightArmX = 0.12;
+          showPointBeam = true;
+          showPhone = false;
+          showCapture = false;
+        } else if (stageLocalU < 0.5) {
+          phase = "DRAWING_PHONE";
+          const drawK = clamp01((stageLocalU - 0.32) / 0.18);
+          targetLeftArmX = THREE.MathUtils.lerp(-1.52, -0.55, drawK);
+          targetRightArmX = THREE.MathUtils.lerp(0.28, -1.46, drawK);
+          showPointBeam = false;
+          showPhone = drawK > 0.25;
+          showCapture = false;
+        } else {
+          phase = "RECORDING";
+          targetLeftArmX = -0.55;
+          targetRightArmX = -1.46 + Math.sin(nowSec * 3.8) * 0.06;
+          showPointBeam = false;
+          showPhone = true;
+          showCapture = true;
+        }
+      }
+
+      leftArmPivot.rotation.x += (targetLeftArmX - leftArmPivot.rotation.x) * 0.18;
+      phoneArmPivot.rotation.x += (targetRightArmX - phoneArmPivot.rotation.x) * 0.18;
+
+      tablet.visible = !showPointBeam;
+      pointBeam.visible = showPointBeam;
+      smartphone.visible = showPhone;
+      phoneScreen.visible = showPhone;
+      captureBeam.visible = showCapture;
+
+      pointBeamMat.color.setHex(accentHex);
       phoneScreenMat.color.setHex(accentHex);
       captureBeamMat.color.setHex(accentHex);
       captureRingMat.color.setHex(accentHex);
 
       const pulse = 1.0 + Math.sin(nowSec * 5.2) * 0.2;
-      engineerRing.scale.setScalar(1.75 * pulse);
-      captureBeamMat.opacity = recording ? 0.34 + Math.sin(nowSec * 6.5) * 0.16 : 0;
+      engineerRing.scale.setScalar(1.9 * pulse);
+      pointBeamMat.opacity = showPointBeam ? 0.45 + Math.sin(nowSec * 7.0) * 0.2 : 0;
+      captureBeamMat.opacity = showCapture ? 0.36 + Math.sin(nowSec * 6.5) * 0.16 : 0;
+
+      // Rising uplink pulse ring when phone is actively transmitting to Quadillar
+      uplinkRing.visible = showCapture;
+      if (showCapture) {
+        const up = (nowSec * 0.85) % 1;
+        uplinkRing.position.y = 2.4 + up * 4.2;
+        uplinkRing.scale.setScalar(1.1 + up * 2.4);
+      }
+
+      return phase;
     },
     dispose() {
       for (const m of localMats) m.dispose();

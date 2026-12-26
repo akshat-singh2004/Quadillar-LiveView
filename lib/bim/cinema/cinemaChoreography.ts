@@ -54,15 +54,15 @@ export const STAGE_DIRECTOR_SHOTS: StageCameraShot[] = [
     target: [0, 12.5, -4],
   },
   {
-    // Stage 4: Wide dual-crane shot framing TC-01, TC-02, red exclusion rings & wind ribbons
+    // Stage 4: Portrait-safe dual-crane shot framing BOTH TC-01 & TC-02, exclusion rings & wind ribbons
     stageIndex: 3,
     tStart: 0.43,
     tEnd: 0.57,
-    angle: 2.28,
+    angle: 2.05,
     orbitSweep: 0.16,
-    radius: 56,
-    camY: 34,
-    target: [-2.0, 20.0, -2.0],
+    radius: 64,
+    camY: 32,
+    target: [0.0, 17.0, 0.0],
   },
   {
     // Stage 5: Tight focus on North Gate weighbridge WB-0608, steel truck & RFID portal
@@ -76,14 +76,14 @@ export const STAGE_DIRECTOR_SHOTS: StageCameraShot[] = [
     target: [-33.0, 1.8, -25.0],
   },
   {
-    // Stage 6: Unobstructed X-ray cutaway framing Floor 5 Girder C-3 & Core Wall B-2
+    // Stage 6: Unobstructed X-ray cutaway framing Floor 5 Girder C-3, Core B-2 & Site Engineer
     stageIndex: 5,
     tStart: 0.72,
     tEnd: 0.86,
     angle: 0.62,
     orbitSweep: 0.14,
-    radius: 32,
-    camY: 27.0,
+    radius: 36,
+    camY: 29.0,
     target: [0.5, 20.5, -18.0],
   },
   {

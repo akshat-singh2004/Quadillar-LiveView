@@ -574,7 +574,7 @@ export function ProjectLifecycleTimelapse({
           droneBoostNonce,
           pulseTarget: "CRANE",
         });
-        showToast("IS 875 Interlock → Tower Crane TC-01 PTW locked & HTTP 423 active");
+        showToast("IS 875 Interlock → Tower Crane TC-01 & TC-02 PTWs locked & HTTP 423 active");
         beatPhaseProgressRef.current = 1;
         if (!(await waitMs(token, 900))) return;
         setAutoTapTarget(null);
