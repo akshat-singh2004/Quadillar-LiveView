@@ -271,6 +271,8 @@ export function mountQuadillarCampusMasterplan(
     castShadow = true
   ) => {
     const inst = new THREE.InstancedMesh(geo, mat, count);
+    // CRITICAL: Disable origin-box frustum culling so towers, glass & slabs NEVER vanish on pan or reload!
+    inst.frustumCulled = false;
     inst.castShadow = castShadow;
     inst.receiveShadow = true;
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -537,6 +539,7 @@ export function mountQuadillarCampusMasterplan(
   ];
   const treeTrunkInst = makeInst(geos.unitCyl, mats.treeTrunkMat, treeCoords.length, true);
   const treeCanopyInst = makeInst(geos.unitSphere, mats.treeFoliageMat, treeCoords.length, true);
+  const treeCanopyUpperInst = makeInst(geos.unitSphere, mats.treeFoliageMat, treeCoords.length, true);
 
   // 9. North Flagship Tower Floor 5 Quality Hold Markers
   const holdC3Mesh = new THREE.Mesh(geos.unitBox, holdMatC3);
@@ -816,10 +819,12 @@ export function mountQuadillarCampusMasterplan(
       for (let i = 0; i < treeCoords.length; i++) {
         const [tx, tz] = treeCoords[i];
         setInst(treeTrunkInst, i, tx, 1.15 * treeP, tz, 0.36 * treeP, 2.3 * treeP, 0.36 * treeP);
-        setInst(treeCanopyInst, i, tx, 3.05 * treeP, tz, 2.75 * treeP, 3.0 * treeP, 2.75 * treeP);
+        setInst(treeCanopyInst, i, tx, 2.85 * treeP, tz, 3.0 * treeP, 2.35 * treeP, 3.0 * treeP);
+        setInst(treeCanopyUpperInst, i, tx + 0.35 * treeP, 4.15 * treeP, tz - 0.25 * treeP, 2.15 * treeP, 2.1 * treeP, 2.15 * treeP);
       }
       treeTrunkInst.instanceMatrix.needsUpdate = true;
       treeCanopyInst.instanceMatrix.needsUpdate = true;
+      treeCanopyUpperInst.instanceMatrix.needsUpdate = true;
 
       // 8. North Flagship Level 5 Structural Hold Markers
       const showHolds = rawT >= 0.72 && !holdsCleared;

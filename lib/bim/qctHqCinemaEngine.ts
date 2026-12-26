@@ -15,6 +15,13 @@ import {
   mountCinemaChoreography,
 } from "@/lib/bim/cinema/cinemaChoreography";
 import { mountHeroSiteEngineer } from "@/lib/bim/cinema/heroSiteEngineer";
+import { createPbrTextureAtlas } from "@/lib/bim/cinema/pbrTextureAtlas";
+import { mountSiteRealismDetails } from "@/lib/bim/cinema/siteRealismDetails";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 export type CinemaThemeMode = "light" | "dark";
 
@@ -314,7 +321,23 @@ export function mountQctHqCinemaEngine(
   container.style.overflow = "hidden";
   renderer.domElement.style.cssText =
     "position:absolute;inset:0;width:100%;height:100%;display:block;";
+  // Reload/StrictMode safety: remove any orphaned canvas before mounting fresh WebGL surface
+  container.querySelectorAll("canvas").forEach((c) => c.remove());
   container.appendChild(renderer.domElement);
+
+  let composer: EffectComposer | null = null;
+  let renderPass: RenderPass | null = null;
+  let gtaoPass: GTAOPass | null = null;
+  let bloomPass: UnrealBloomPass | null = null;
+
+  const onContextLost = (ev: Event) => {
+    ev.preventDefault();
+  };
+  const onContextRestored = () => {
+    evaluateTimeline(mapExplainerTimelapseT(progressT), performance.now() / 1000);
+  };
+  renderer.domElement.addEventListener("webglcontextlost", onContextLost, false);
+  renderer.domElement.addEventListener("webglcontextrestored", onContextRestored, false);
 
   const calloutLayer = document.createElement("div");
   calloutLayer.style.cssText =
@@ -421,7 +444,14 @@ export function mountQctHqCinemaEngine(
     camera.updateProjectionMatrix();
     const maxDpr = w < 640 ? 1.5 : w < 1024 ? 1.75 : 2;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    renderer.setSize(w, h, false);
+    if (w >= 16 && h >= 16) {
+      renderer.setSize(w, h, false);
+      if (composer) {
+        composer.setSize(w, h);
+        gtaoPass?.setSize(w, h);
+        bloomPass?.setSize(w, h);
+      }
+    }
   };
   applyResponsiveOptics(width, height);
 
@@ -471,6 +501,7 @@ export function mountQctHqCinemaEngine(
   const concreteTex = createConcreteTexture(5);
   const asphaltTex = createAsphaltTexture();
   const soilBumpTex = createSoilBumpTexture();
+  const pbrAtlas = createPbrTextureAtlas();
   const chevronTex = createChevronTexture();
   const glassTex = createCurtainGlassTexture();
 
@@ -510,10 +541,12 @@ export function mountQctHqCinemaEngine(
   };
 
   const groundMat = makeMat({
-    color: 0x161a22,
-    map: asphaltTex,
-    roughness: 0.9,
-    metalness: 0.05,
+    color: initialTheme === "light" ? 0xd8dee7 : 0x262c36,
+    map: pbrAtlas.asphaltRoadMap,
+    bumpMap: pbrAtlas.asphaltRoadBump,
+    bumpScale: 0.14,
+    roughness: 0.92,
+    metalness: 0.04,
   });
   const concreteApronMat = makeMat({
     color: 0xcbd5e1,
@@ -523,9 +556,9 @@ export function mountQctHqCinemaEngine(
   });
   const concreteMat = makeMat({
     bumpMap: concreteTex,
-    bumpScale: 0.16,
+    map: pbrAtlas.boardConcreteMap,
+    bumpScale: 0.22,
     color: 0xd8dfe8,
-    map: concreteTex,
     roughness: 0.72,
     metalness: 0.06,
     transparent: true,
@@ -556,7 +589,14 @@ export function mountQctHqCinemaEngine(
     metalness: 0.0,
   });
   const pccMat = makeMat({ color: 0x64748b, roughness: 0.92, metalness: 0.02 });
-  const hoardingMat = makeMat({ color: 0x1e293b, roughness: 0.58, metalness: 0.32 });
+  const hoardingMat = makeMat({
+    color: 0xffffff,
+    map: pbrAtlas.hoardingRibMap,
+    bumpMap: pbrAtlas.hoardingRibBump,
+    bumpScale: 0.18,
+    roughness: 0.52,
+    metalness: 0.42,
+  });
   const craneYellowMat = makeMat({ color: 0xd97706, roughness: 0.42, metalness: 0.52 });
   const craneSteelMat = makeMat({ color: 0x334155, roughness: 0.35, metalness: 0.82 });
   const chevronMat = makeMat({ map: chevronTex, roughness: 0.5, metalness: 0.15 });
@@ -1025,32 +1065,94 @@ export function mountQctHqCinemaEngine(
   // Secondary Simulated Drone + Pulse Ring
   const sensorLayerGroup = new THREE.Group();
   const droneGroup = new THREE.Group();
-  const droneBody = new THREE.Mesh(unitBox, mullionMat);
-  droneBody.scale.set(1.15, 0.28, 0.72);
+  const droneCarbonMat = makeMat({ color: 0x18181b, roughness: 0.35, metalness: 0.72 });
+  const droneAccentMat = makeMat({ color: 0x0284c7, roughness: 0.3, metalness: 0.55 });
+  const rotorBlurMat = new THREE.MeshBasicMaterial({
+    color: 0xe2e8f0,
+    transparent: true,
+    opacity: 0.32,
+    side: THREE.DoubleSide,
+  });
+  disposablesMat.push(rotorBlurMat);
+  const strobeRedMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
+  const strobeGreenMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+  disposablesMat.push(strobeRedMat, strobeGreenMat);
+
+  const droneBody = new THREE.Mesh(unitBox, droneCarbonMat);
+  droneBody.scale.set(1.15, 0.36, 1.35);
+  droneBody.castShadow = true;
   droneGroup.add(droneBody);
 
-  const droneArmsA = new THREE.Mesh(unitBox, craneSteelMat);
-  droneArmsA.scale.set(2.2, 0.1, 0.12);
+  const droneTopShell = new THREE.Mesh(unitBox, droneAccentMat);
+  droneTopShell.position.set(0, 0.22, -0.05);
+  droneTopShell.scale.set(0.86, 0.14, 0.95);
+  droneGroup.add(droneTopShell);
+
+  const gpsMast = new THREE.Mesh(unitCyl, droneCarbonMat);
+  gpsMast.position.set(0, 0.42, -0.2);
+  gpsMast.scale.set(0.16, 0.3, 0.16);
+  droneGroup.add(gpsMast);
+
+  for (const sx of [-0.52, 0.52]) {
+    const skid = new THREE.Mesh(unitBox, droneCarbonMat);
+    skid.position.set(sx, -0.52, 0);
+    skid.scale.set(0.08, 0.08, 1.45);
+    droneGroup.add(skid);
+    const strut = new THREE.Mesh(unitBox, droneCarbonMat);
+    strut.position.set(sx * 0.85, -0.26, 0);
+    strut.scale.set(0.07, 0.48, 0.12);
+    droneGroup.add(strut);
+  }
+
+  const gimbalHousing = new THREE.Mesh(unitSphere, droneCarbonMat);
+  gimbalHousing.position.set(0, -0.34, 0.42);
+  gimbalHousing.scale.set(0.32, 0.28, 0.34);
+  droneGroup.add(gimbalHousing);
+
+  const gimbalLens = new THREE.Mesh(unitSphere, strobeGreenMat);
+  gimbalLens.position.set(0, -0.34, 0.58);
+  gimbalLens.scale.set(0.14, 0.14, 0.1);
+  droneGroup.add(gimbalLens);
+
+  const droneArmsA = new THREE.Mesh(unitBox, droneCarbonMat);
   droneArmsA.rotation.y = Math.PI / 4;
+  droneArmsA.scale.set(2.9, 0.1, 0.14);
   droneGroup.add(droneArmsA);
 
-  const droneArmsB = new THREE.Mesh(unitBox, craneSteelMat);
-  droneArmsB.scale.set(2.2, 0.1, 0.12);
+  const droneArmsB = new THREE.Mesh(unitBox, droneCarbonMat);
   droneArmsB.rotation.y = -Math.PI / 4;
+  droneArmsB.scale.set(2.9, 0.1, 0.14);
   droneGroup.add(droneArmsB);
 
-  const rotorDiscMat = makeBasicMat({ color: 0x94a3b8, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
-  for (const [rx, rz] of [
-    [-0.78, -0.78],
-    [0.78, -0.78],
-    [-0.78, 0.78],
-    [0.78, 0.78],
-  ]) {
-    const disc = new THREE.Mesh(flatRingGeo, rotorDiscMat);
-    disc.position.set(rx, 0.14, rz);
-    disc.scale.setScalar(0.45);
+  const rotorDiscs: THREE.Mesh[] = [];
+  const motorCoords: Array<[number, number, boolean]> = [
+    [-1.02, -1.02, true],
+    [1.02, -1.02, false],
+    [-1.02, 1.02, true],
+    [1.02, 1.02, false],
+  ];
+  for (const [mx, mz, isPort] of motorCoords) {
+    const motor = new THREE.Mesh(unitCyl, droneCarbonMat);
+    motor.position.set(mx, 0.12, mz);
+    motor.scale.set(0.24, 0.22, 0.24);
+    droneGroup.add(motor);
+
+    const navLed = new THREE.Mesh(unitSphere, isPort ? strobeRedMat : strobeGreenMat);
+    navLed.position.set(mx, -0.02, mz);
+    navLed.scale.setScalar(0.12);
+    droneGroup.add(navLed);
+
+    const disc = new THREE.Mesh(unitCyl, rotorBlurMat);
+    disc.position.set(mx, 0.25, mz);
+    disc.scale.set(1.05, 0.025, 1.05);
     droneGroup.add(disc);
+    rotorDiscs.push(disc);
   }
+  const smoothDronePos = new THREE.Vector3(16, 14, 16);
+  const smoothDroneTarget = new THREE.Vector3(0, 0, 0);
+  const desiredDronePos = new THREE.Vector3(16, 14, 16);
+  const desiredDroneTarget = new THREE.Vector3(0, 0, 0);
+  let droneInitialized = false;
   sensorLayerGroup.add(droneGroup);
 
   const pulseMat = makeBasicMat({ color: 0x0284c7, transparent: true, opacity: 0, side: THREE.DoubleSide });
@@ -1072,6 +1174,43 @@ export function mountQctHqCinemaEngine(
     unitSphere,
     flatRingGeo,
   });
+
+  const siteDetails = mountSiteRealismDetails(scene, {
+    unitBox,
+    unitCyl,
+    unitSphere,
+  });
+
+  // Desktop Real-Time Ground-Truth Ambient Occlusion (GTAO) + Subtle Architectural Specular Bloom
+  const enableDesktopPostFx = width >= 768;
+  if (enableDesktopPostFx) {
+    try {
+      composer = new EffectComposer(renderer);
+      renderPass = new RenderPass(scene, camera);
+      composer.addPass(renderPass);
+
+      gtaoPass = new GTAOPass(scene, camera, Math.max(320, width), Math.max(200, height));
+      gtaoPass.output = GTAOPass.OUTPUT.Default;
+      gtaoPass.updateGtaoMaterial({
+        radius: 0.75,
+        distanceExponent: 1.7,
+        thickness: 1.5,
+        scale: 1.15,
+        samples: 12,
+      });
+      composer.addPass(gtaoPass);
+
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.max(320, width), Math.max(200, height)), 0.16, 0.45, 0.92);
+      composer.addPass(bloomPass);
+
+      composer.addPass(new OutputPass());
+    } catch {
+      composer = null;
+      renderPass = null;
+      gtaoPass = null;
+      bloomPass = null;
+    }
+  }
 
   const applyTheme = (theme: CinemaThemeMode) => {
     const isLight = theme === "light";
@@ -1198,6 +1337,7 @@ export function mountQctHqCinemaEngine(
       holdsCleared,
     });
     void engPhase;
+    siteDetails.update({ rawT: t, nowSec, isLight: currentIsLight });
 
     // Stage 3: Glowing ASTM C1074 curing sensors on all 4 towers
     const inCuringStage = t >= 0.29 && t < 0.43;
@@ -1305,9 +1445,23 @@ export function mountQctHqCinemaEngine(
         droneGroup.position.set(7.5 + Math.cos(ang * 0.8) * 4.2, 22.8 + Math.sin(nowSec * 1.6) * 0.4, -10.5 + Math.sin(ang * 0.8) * 3.2);
         droneLookTarget.set(1.2, 20.4, -16.5);
       }
-      droneGroup.lookAt(droneLookTarget);
-      dronePovCam.position.set(droneGroup.position.x, droneGroup.position.y - 0.35, droneGroup.position.z);
-      dronePovCam.lookAt(droneLookTarget);
+      desiredDronePos.copy(droneGroup.position);
+      desiredDroneTarget.copy(droneLookTarget);
+      if (!droneInitialized || smoothDronePos.distanceTo(desiredDronePos) > 42) {
+        smoothDronePos.copy(desiredDronePos);
+        smoothDroneTarget.copy(desiredDroneTarget);
+        droneInitialized = true;
+      } else {
+        smoothDronePos.lerp(desiredDronePos, 0.14);
+        smoothDroneTarget.lerp(desiredDroneTarget, 0.14);
+      }
+      droneGroup.position.copy(smoothDronePos);
+      droneGroup.lookAt(smoothDroneTarget);
+      for (let ri = 0; ri < rotorDiscs.length; ri++) {
+        rotorDiscs[ri].rotation.y = nowSec * (ri % 2 === 0 ? 34 : -34);
+      }
+      dronePovCam.position.set(smoothDronePos.x, smoothDronePos.y - 0.42, smoothDronePos.z);
+      dronePovCam.lookAt(smoothDroneTarget);
     }
 
     // Interlock Pulse Wave
@@ -1334,6 +1488,12 @@ export function mountQctHqCinemaEngine(
   document.addEventListener("visibilitychange", onVisibilityChange);
 
   const resizeObs = new ResizeObserver((entries) => {
+    const cr = entries[0]?.contentRect;
+    if (cr) {
+      const w = cr.width;
+      const h = cr.height;
+      if (w < 16 || h < 16) return;
+    }
     const entry = entries[0];
     if (!entry) return;
     applyResponsiveOptics(Math.max(entry.contentRect.width, 280), Math.max(entry.contentRect.height, 220));
@@ -1387,7 +1547,13 @@ export function mountQctHqCinemaEngine(
 
         const wasDroneVis = droneGroup.visible;
         droneGroup.visible = false;
-        renderer.render(scene, dronePovCam);
+        if (composer && renderPass && gtaoPass) {
+          renderPass.camera = dronePovCam;
+          gtaoPass.camera = dronePovCam;
+          composer.render();
+        } else {
+          renderer.render(scene, dronePovCam);
+        }
         droneGroup.visible = wasDroneVis;
 
         dronePovHud.style.display = "flex";
@@ -1416,7 +1582,13 @@ export function mountQctHqCinemaEngine(
           lastPipAlt = altLabel;
         }
       } else {
-        renderer.render(scene, camera);
+        if (composer && renderPass && gtaoPass) {
+          renderPass.camera = camera;
+          gtaoPass.camera = camera;
+          composer.render();
+        } else {
+          renderer.render(scene, camera);
+        }
         dronePovHud.style.display = "none";
       }
 
@@ -1505,6 +1677,11 @@ export function mountQctHqCinemaEngine(
   };
   rafId = requestAnimationFrame(renderLoop);
 
+  // Deterministic Frame-1 architectural build before first paint (fixes reload glitch!)
+  const bootT = mapExplainerTimelapseT(progressT);
+  evaluateTimeline(bootT, performance.now() / 1000);
+  updateAutoCameraTarget(bootT, performance.now() / 1000);
+
   return {
     setSiteOverrides(ov) {
       const nowSec = performance.now() * 0.001;
@@ -1574,6 +1751,13 @@ export function mountQctHqCinemaEngine(
       resizeObs.disconnect();
       controls.dispose();
       calloutLayer.remove();
+      renderer.domElement.removeEventListener("webglcontextlost", onContextLost, false);
+      renderer.domElement.removeEventListener("webglcontextrestored", onContextRestored, false);
+      gtaoPass?.dispose();
+      bloomPass?.dispose();
+      composer?.dispose();
+      siteDetails.dispose();
+      pbrAtlas.dispose();
       dronePovHud.remove();
       paceHud.remove();
       heroEngineer.dispose();

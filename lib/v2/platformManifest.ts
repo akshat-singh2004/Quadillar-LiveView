@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.9.0";
+export const PLATFORM_VERSION = "11.0.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 54,
-  phaseChecksCount: 403,
+  ciGateCount: 55,
+  phaseChecksCount: 413,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v110_gtao_pbr_atlas_site_details_zero_cull_and_reload_proof_cinema",
+    label: "Real-Time GTAO + Bloom Post-FX, 1024px Multi-Channel PBR Atlas, Site Props, Zero-Cull Crew & Reload-Proof Engine",
+    status: "LIVE",
+    detail:
+      "Eliminated origin-box frustum culling across all InstancedMeshes (fixing missing workers and reload breaks permanently), hardened mount/resize/context recovery, added Three.js GTAOPass + UnrealBloomPass EffectComposer on desktop, built lib/bim/cinema/pbrTextureAtlas.ts (1024px interior-lit glass, board-formed concrete, asphalt, ribbed hoarding) and lib/bim/cinema/siteRealismDetails.ts (portacabin office, Jersey barriers, rebar racks, pallets, floodlights, boulevard street lamps), and rebuilt the inspection drone with spinning rotors and smooth damped flight (55 CI gates / 413 checks).",
+  },
   {
     id: "v109_aces_pbr_realism_equal_crew_scale_ramp_physics_and_live_ra_bill_quadmax",
     label: "ACES Filmic PBR Realism, 1:1 Crew Scale, True Ramp Physics, Visible Drone Cuts & Quadmax Live RA Bill",
@@ -390,8 +397,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.9.0",
+    version: "v11.0.0",
     tag: "CURRENT • LIVE",
+    title: "Next-Gen WebGL Realism & Zero-Break Reload (v11.0.0 • 55 Gates / 413 Checks)",
+    items: [
+      "Fixed missing workers and broken architecture on reload by disabling origin-box frustum culling across all InstancedMeshes, purging stale canvases on remount, guarding 0x0 ResizeObserver ticks, and forcing deterministic frame-1 evaluation.",
+      "Upgraded visual fidelity with desktop real-time Ground-Truth Ambient Occlusion (GTAOPass) + subtle UnrealBloomPass, a 1024px multi-channel PBR atlas (interior-lit curtain wall glass, tie-rod concrete, worn asphalt, corrugated hoarding), real construction site & boulevard props, and a smooth spinning-rotor inspection drone (55/55 CI gates, 413 checks).",
+    ],
+  },
+  {
+    version: "v10.9.0",
+    tag: "STABLE • LIVE",
     title: "Architectural PBR Realism, Fixed Scale/Ramp/Drone & Quadmax Live RA Bill 06 (v10.9.0 • 54 Gates / 403 Checks)",
     items: [
       "Locked Site Supervisor and workers to identical 1:1 human scale, fixed excavator uphill YXZ ramp climb physics, synced tower crews onto active rising floor decks, made the 3D drone visibly fly in and bank away around each full-screen POV cut, and added ACES Filmic tone mapping, procedural sky dome, fog, and concrete/soil bump maps.",

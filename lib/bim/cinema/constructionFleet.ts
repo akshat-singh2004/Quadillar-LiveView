@@ -130,6 +130,8 @@ export function mountConstructionFleet(
     castShadow = true
   ) => {
     const inst = new THREE.InstancedMesh(geo, mat, count);
+    // CRITICAL: Disable origin-box frustum culling so all 36 workers, tools & hoists NEVER vanish!
+    inst.frustumCulled = false;
     inst.castShadow = castShadow;
     inst.receiveShadow = true;
     inst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
