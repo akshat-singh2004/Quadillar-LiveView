@@ -569,6 +569,8 @@ export function mountQctHqCinemaEngine(
   craneBase.castShadow = true;
   craneGroup.add(craneBase);
 
+  const craneMastGroup = new THREE.Group();
+  craneMastGroup.position.set(0, 1.1, 0);
   const mastHeight = 46;
   const chordOff = 0.72;
   for (const [cx, cz] of [
@@ -578,38 +580,39 @@ export function mountQctHqCinemaEngine(
     [chordOff, chordOff],
   ]) {
     const chord = new THREE.Mesh(unitBox, craneYellowMat);
-    chord.position.set(cx, 1.1 + mastHeight * 0.5, cz);
+    chord.position.set(cx, mastHeight * 0.5, cz);
     chord.scale.set(0.18, mastHeight, 0.18);
     chord.castShadow = true;
-    craneGroup.add(chord);
+    craneMastGroup.add(chord);
   }
-  for (let y = 3.2; y < mastHeight; y += 2.6) {
+  for (let y = 2.1; y < mastHeight; y += 2.6) {
     const tieA = new THREE.Mesh(unitBox, craneYellowMat);
     tieA.position.set(0, y, chordOff);
     tieA.scale.set(chordOff * 2, 0.11, 0.11);
-    craneGroup.add(tieA);
+    craneMastGroup.add(tieA);
 
     const tieB = new THREE.Mesh(unitBox, craneYellowMat);
     tieB.position.set(0, y, -chordOff);
     tieB.scale.set(chordOff * 2, 0.11, 0.11);
-    craneGroup.add(tieB);
+    craneMastGroup.add(tieB);
 
     const tieC = new THREE.Mesh(unitBox, craneYellowMat);
     tieC.position.set(chordOff, y, 0);
     tieC.scale.set(0.11, 0.11, chordOff * 2);
-    craneGroup.add(tieC);
+    craneMastGroup.add(tieC);
 
     const tieD = new THREE.Mesh(unitBox, craneYellowMat);
     tieD.position.set(-chordOff, y, 0);
     tieD.scale.set(0.11, 0.11, chordOff * 2);
-    craneGroup.add(tieD);
+    craneMastGroup.add(tieD);
 
     const diag = new THREE.Mesh(unitBox, craneSteelMat);
     diag.position.set(0, y - 1.3, chordOff);
     diag.rotation.z = 0.92;
     diag.scale.set(2.3, 0.08, 0.08);
-    craneGroup.add(diag);
+    craneMastGroup.add(diag);
   }
+  craneGroup.add(craneMastGroup);
 
   const craneHead = new THREE.Group();
   craneHead.position.set(0, mastHeight + 1.2, 0);
@@ -986,7 +989,7 @@ export function mountQctHqCinemaEngine(
       isLight: currentIsLight,
     });
 
-    fleet.update({
+    const fleetStatus = fleet.update({
       rawT: t,
       structT: remappedStructT,
       nowSec,
@@ -1027,10 +1030,18 @@ export function mountQctHqCinemaEngine(
     }
     curingNodeInst.instanceMatrix.needsUpdate = true;
 
-    // Tower Crane TC-01 + Stage 4 IS 875 Wind Ribbons
-    const craneVisible = t >= 0.03 && t < 0.94;
+    // Tower Crane TC-01 Progressive Assembly (Plinth -> Mast Stack -> Slewing Head & Jib)
+    const tc1P = fleetStatus.tc1ErectionP;
+    const craneVisible = t >= 0.13 && t < 0.945;
     craneGroup.visible = craneVisible;
     if (craneVisible) {
+      const mastP = smoothstep(0.05, 0.76, tc1P);
+      const headP = smoothstep(0.70, 1.0, tc1P);
+      craneMastGroup.visible = mastP > 0.01;
+      craneMastGroup.scale.set(1, Math.max(0.01, mastP), 1);
+      craneHead.visible = headP > 0.02;
+      craneHead.position.y = 1.1 + mastHeight * mastP + 0.1;
+      craneHead.scale.setScalar(Math.max(0.01, headP));
       if (!inWindLockout) {
         craneHead.rotation.y = Math.sin(nowSec * 0.22 + t * 4.2) * 0.72;
         trolleyGroup.position.x = 13.5 + Math.sin(nowSec * 0.45) * 4.8;
@@ -1059,11 +1070,26 @@ export function mountQctHqCinemaEngine(
     }
     windRibbonInst.instanceMatrix.needsUpdate = true;
 
-    // North Gate Weighbridge
-    gateAlertMat.emissive.setHex(gateActive ? 0xdc2626 : 0x059669);
-    gateAlertMat.color.setHex(gateActive ? 0xef4444 : 0x10b981);
-    barrierPivot.rotation.x = gateActive ? 0 : -Math.PI * 0.44;
-    truckGroup.position.x = gateActive ? 0.2 : 2.8;
+    // North Gate Weighbridge — Dynamic WB-0608 Steel Carrier Arrival/Exit & Live Barrier Arm
+    const wbArriving = t >= 0.525 && t < 0.575;
+    const wbOnScale = t >= 0.575 && t < 0.855;
+    const wbExiting = t >= 0.855 && t < 0.91;
+    truckGroup.visible = wbArriving || wbOnScale || wbExiting;
+    if (wbArriving) {
+      const k = smoothstep(0.525, 0.575, t);
+      truckGroup.position.x = THREE.MathUtils.lerp(-24.0, 0.2, k);
+    } else if (wbOnScale) {
+      truckGroup.position.x = 0.2;
+    } else if (wbExiting) {
+      const k = smoothstep(0.855, 0.91, t);
+      truckGroup.position.x = THREE.MathUtils.lerp(0.2, 22.0, k);
+    }
+
+    const barrierOpen = !gateActive && (fleetStatus.gateOpenRequested || wbExiting);
+    const targetBarrierX = barrierOpen ? -Math.PI * 0.44 : 0;
+    barrierPivot.rotation.x += (targetBarrierX - barrierPivot.rotation.x) * 0.16;
+    gateAlertMat.emissive.setHex(gateActive ? 0xdc2626 : barrierOpen ? 0x059669 : 0x0284c7);
+    gateAlertMat.color.setHex(gateActive ? 0xef4444 : barrierOpen ? 0x10b981 : 0x38bdf8);
 
     // Simulated Drone
     const boostActive = nowSec < droneBoostUntilSec;

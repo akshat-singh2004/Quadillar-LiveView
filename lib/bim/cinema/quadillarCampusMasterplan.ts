@@ -345,6 +345,15 @@ export function mountQuadillarCampusMasterplan(
   pccBlinding.receiveShadow = true;
   group.add(pccBlinding);
 
+  // Sloped Earthen Haul Ramp on NW pit edge so excavators physically climb out to North Gate
+  const excavationRamp = new THREE.Mesh(geos.unitBox, clayMat);
+  excavationRamp.position.set(-21.5, -3.45, -17.8);
+  excavationRamp.rotation.x = 0.43;
+  excavationRamp.scale.set(5.8, 0.9, 16.4);
+  excavationRamp.receiveShadow = true;
+  excavationRamp.castShadow = true;
+  group.add(excavationRamp);
+
   // 3. Perimeter Construction Hoarding & 48 Secant Shoring Piles
   const hoardingInst = makeInst(geos.unitBox, mats.hoardingMat, 4, true);
   const pileCoords: Array<[number, number]> = [];
@@ -585,6 +594,7 @@ export function mountQuadillarCampusMasterplan(
         pitSurfaceY = -6.8;
       }
 
+      excavationRamp.visible = rawT >= 0.015 && rawT < 0.155;
       const pccP = smoothstep(0.085, 0.135, rawT);
       pccBlinding.visible = pccP > 0.01 && rawT < 0.32;
       pccBlinding.position.set(0, -7.65, 0);

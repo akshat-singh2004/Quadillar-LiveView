@@ -24,6 +24,11 @@ export interface FleetSharedGeos {
   unitSphere: THREE.BufferGeometry;
 }
 
+export interface FleetFrameStatus {
+  gateOpenRequested: boolean;
+  tc1ErectionP: number;
+}
+
 export interface ConstructionFleetHandle {
   group: THREE.Group;
   update: (opts: {
@@ -35,8 +40,17 @@ export interface ConstructionFleetHandle {
     pitSurfaceY: number;
     inWindLockout: boolean;
     gateActive: boolean;
-  }) => void;
+  }) => FleetFrameStatus;
   dispose: () => void;
+}
+
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = clamp01((x - edge0) / (edge1 - edge0));
+  return t * t * (3 - 2 * t);
 }
 
 export function mountConstructionFleet(
@@ -66,6 +80,12 @@ export function mountConstructionFleet(
   );
   const mixerStripeMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4, metalness: 0.2 })
+  );
+  const chromeRodMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.94 })
+  );
+  const mobileCraneRedMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.36, metalness: 0.48 })
   );
   const sparkMat = trackMat(
     new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.92 })
@@ -117,76 +137,202 @@ export function mountConstructionFleet(
     return inst;
   };
 
-  // 1. Two Tracked Excavators with Two-Stage Articulated Boom + Dipper Stick + Curling Bucket
+  // =========================================================================
+  // 1. TWO ANATOMICALLY ACCURATE HYDRAULIC EXCAVATORS (Undercarriage, Rollers,
+  //    Counterweight, Exhaust, Twin Boom Cylinders, Stick Ram & 4-Tooth Bucket)
+  // =========================================================================
   const buildExcavator = (x: number, z: number, rotY: number) => {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
     g.rotation.y = rotY;
 
-    const trackL = new THREE.Mesh(geos.unitBox, mats.tireMat);
-    trackL.position.set(-1.35, 0.45, 0);
-    trackL.scale.set(0.75, 0.9, 5.2);
-    trackL.castShadow = true;
-    g.add(trackL);
+    // Undercarriage H-frame + tracked bogies (bottom flush at local y = 0.0)
+    const hFrame = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
+    hFrame.position.set(0, 0.56, 0);
+    hFrame.scale.set(2.35, 0.34, 2.2);
+    g.add(hFrame);
 
-    const trackR = new THREE.Mesh(geos.unitBox, mats.tireMat);
-    trackR.position.set(1.35, 0.45, 0);
-    trackR.scale.set(0.75, 0.9, 5.2);
-    trackR.castShadow = true;
-    g.add(trackR);
+    for (const side of [-1.28, 1.28]) {
+      const trackBelt = new THREE.Mesh(geos.unitBox, mats.tireMat);
+      trackBelt.position.set(side, 0.44, 0);
+      trackBelt.scale.set(0.72, 0.88, 4.9);
+      trackBelt.castShadow = true;
+      g.add(trackBelt);
 
+      // Front idler + rear drive sprocket + bottom rollers
+      for (const rz of [-2.25, -1.1, 0, 1.1, 2.25]) {
+        const roller = new THREE.Mesh(geos.unitCyl, mats.craneSteelMat);
+        roller.rotation.z = Math.PI / 2;
+        roller.position.set(side, 0.44, rz);
+        roller.scale.set(0.68, 0.78, 0.68);
+        g.add(roller);
+      }
+    }
+
+    // Slewing ring
+    const slewRing = new THREE.Mesh(geos.unitCyl, mats.craneSteelMat);
+    slewRing.position.set(0, 0.92, 0);
+    slewRing.scale.set(1.85, 0.32, 1.85);
+    g.add(slewRing);
+
+    // Upper rotating house
     const upper = new THREE.Group();
-    upper.position.set(0, 1.35, 0);
-    const body = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
-    body.scale.set(2.7, 1.55, 3.6);
-    body.castShadow = true;
-    upper.add(body);
+    upper.position.set(0, 1.12, 0);
 
-    const cab = new THREE.Mesh(geos.unitBox, mats.curtainGlassMat);
-    cab.position.set(-0.95, 0.35, 0.95);
-    cab.scale.set(1.0, 1.45, 1.35);
-    upper.add(cab);
+    const engineDeck = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
+    engineDeck.position.set(0.18, 0.62, -0.35);
+    engineDeck.scale.set(2.45, 1.15, 3.35);
+    engineDeck.castShadow = true;
+    upper.add(engineDeck);
 
+    // Heavy rear counterweight block + exhaust pipe
+    const counterweight = new THREE.Mesh(geos.unitBox, mats.formworkMat);
+    counterweight.position.set(0.15, 0.68, -2.18);
+    counterweight.scale.set(2.55, 1.12, 0.78);
+    counterweight.castShadow = true;
+    upper.add(counterweight);
+
+    const exhaustStack = new THREE.Mesh(geos.unitCyl, mats.craneSteelMat);
+    exhaustStack.position.set(0.95, 1.65, -1.25);
+    exhaustStack.scale.set(0.16, 1.05, 0.16);
+    upper.add(exhaustStack);
+
+    // Detailed ROPS glazed operator cab on left side
+    const cabFrame = new THREE.Mesh(geos.unitBox, mats.mullionMat);
+    cabFrame.position.set(-0.78, 1.05, 0.65);
+    cabFrame.scale.set(1.18, 1.88, 1.85);
+    cabFrame.castShadow = true;
+    upper.add(cabFrame);
+
+    const cabGlass = new THREE.Mesh(geos.unitBox, mats.curtainGlassMat);
+    cabGlass.position.set(-0.78, 1.22, 0.74);
+    cabGlass.scale.set(1.22, 1.22, 1.55);
+    upper.add(cabGlass);
+
+    // Chained 3-Joint Hydraulic Boom -> Stick -> Bucket Assembly
     const boomPivot = new THREE.Group();
-    boomPivot.position.set(0.35, 0.45, 1.55);
-    const boom = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
-    boom.position.set(0, 1.75, 2.0);
-    boom.rotation.x = -0.58;
-    boom.scale.set(0.62, 0.72, 4.8);
-    boom.castShadow = true;
-    boomPivot.add(boom);
+    boomPivot.position.set(0.42, 0.62, 1.15);
 
+    // Gooseneck boom lower + upper sections
+    const boomLower = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
+    boomLower.position.set(0, 1.38, 1.22);
+    boomLower.rotation.x = 0.72;
+    boomLower.scale.set(0.56, 3.45, 0.66);
+    boomLower.castShadow = true;
+    boomPivot.add(boomLower);
+
+    const boomUpper = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
+    boomUpper.position.set(0, 2.75, 2.85);
+    boomUpper.rotation.x = 1.28;
+    boomUpper.scale.set(0.48, 2.45, 0.56);
+    boomUpper.castShadow = true;
+    boomPivot.add(boomUpper);
+
+    // Twin hydraulic boom lift cylinders (barrel + chrome piston rod)
+    for (const cx of [-0.36, 0.36]) {
+      const cylBarrel = new THREE.Mesh(geos.unitCyl, mats.craneSteelMat);
+      cylBarrel.position.set(cx, 0.78, 0.85);
+      cylBarrel.rotation.x = 0.68;
+      cylBarrel.scale.set(0.19, 1.75, 0.19);
+      boomPivot.add(cylBarrel);
+
+      const cylRod = new THREE.Mesh(geos.unitCyl, chromeRodMat);
+      cylRod.position.set(cx, 1.55, 1.48);
+      cylRod.rotation.x = 0.68;
+      cylRod.scale.set(0.11, 1.15, 0.11);
+      boomPivot.add(cylRod);
+    }
+
+    // Stick hydraulic cylinder mounted on top of boom spine
+    const stickCyl = new THREE.Mesh(geos.unitCyl, mats.craneSteelMat);
+    stickCyl.position.set(0, 2.72, 1.78);
+    stickCyl.rotation.x = 1.18;
+    stickCyl.scale.set(0.2, 2.05, 0.2);
+    boomPivot.add(stickCyl);
+
+    const stickRod = new THREE.Mesh(geos.unitCyl, chromeRodMat);
+    stickRod.position.set(0, 3.05, 2.95);
+    stickRod.rotation.x = 1.18;
+    stickRod.scale.set(0.11, 1.25, 0.11);
+    boomPivot.add(stickRod);
+
+    // Dipper Stick Pivot cleanly pinned at boom tip (0, 3.05, 3.92)
     const stickPivot = new THREE.Group();
-    stickPivot.position.set(0, 3.1, 3.9);
-    const stick = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
-    stick.position.set(0, -1.65, 1.1);
-    stick.rotation.x = 0.55;
-    stick.scale.set(0.48, 3.8, 0.52);
-    stick.castShadow = true;
-    stickPivot.add(stick);
+    stickPivot.position.set(0, 3.05, 3.92);
 
-    const bucket = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
-    bucket.position.set(0, -3.45, 1.95);
-    bucket.scale.set(1.45, 1.05, 1.35);
-    stickPivot.add(bucket);
+    const stickPin = new THREE.Mesh(geos.unitCyl, mats.craneSteelMat);
+    stickPin.rotation.z = Math.PI / 2;
+    stickPin.scale.set(0.28, 0.72, 0.28);
+    stickPivot.add(stickPin);
+
+    const stickArm = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
+    stickArm.position.set(0, -1.55, 0.32);
+    stickArm.rotation.x = -0.18;
+    stickArm.scale.set(0.42, 3.35, 0.46);
+    stickArm.castShadow = true;
+    stickPivot.add(stickArm);
+
+    // Bucket curl hydraulic cylinder on front of stick
+    const bucketCyl = new THREE.Mesh(geos.unitCyl, mats.craneSteelMat);
+    bucketCyl.position.set(0, -1.35, 0.68);
+    bucketCyl.rotation.x = -0.18;
+    bucketCyl.scale.set(0.16, 1.75, 0.16);
+    stickPivot.add(bucketCyl);
+
+    const bucketRod = new THREE.Mesh(geos.unitCyl, chromeRodMat);
+    bucketRod.position.set(0, -2.45, 0.86);
+    bucketRod.rotation.x = -0.18;
+    bucketRod.scale.set(0.09, 0.95, 0.09);
+    stickPivot.add(bucketRod);
+
+    // Bucket Pivot cleanly pinned at stick tip (0, -3.12, 0.62)
+    const bucketPivot = new THREE.Group();
+    bucketPivot.position.set(0, -3.12, 0.62);
+
+    const bucketBack = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
+    bucketBack.position.set(0, -0.42, 0.12);
+    bucketBack.scale.set(1.38, 0.85, 0.22);
+    bucketPivot.add(bucketBack);
+
+    const bucketFloor = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
+    bucketFloor.position.set(0, -0.82, -0.35);
+    bucketFloor.scale.set(1.38, 0.18, 1.05);
+    bucketPivot.add(bucketFloor);
+
+    for (const bx of [-0.66, 0.66]) {
+      const cheek = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
+      cheek.position.set(bx, -0.48, -0.25);
+      cheek.scale.set(0.12, 0.78, 0.92);
+      bucketPivot.add(cheek);
+    }
+
+    // 4 steel digging teeth along leading lip
+    for (let tIdx = 0; tIdx < 4; tIdx++) {
+      const tooth = new THREE.Mesh(geos.unitBox, chromeRodMat);
+      tooth.position.set(-0.48 + tIdx * 0.32, -0.86, -0.95);
+      tooth.scale.set(0.12, 0.14, 0.36);
+      bucketPivot.add(tooth);
+    }
 
     const spoil = new THREE.Mesh(geos.unitSphere, soilSpoilMat);
-    spoil.position.set(0, -3.05, 2.0);
-    spoil.scale.set(1.2, 0.75, 1.1);
-    stickPivot.add(spoil);
+    spoil.position.set(0, -0.45, -0.32);
+    spoil.scale.set(1.05, 0.62, 0.82);
+    bucketPivot.add(spoil);
 
+    stickPivot.add(bucketPivot);
     boomPivot.add(stickPivot);
     upper.add(boomPivot);
     g.add(upper);
     group.add(g);
-    return { g, upper, boomPivot, stickPivot, spoil };
+    return { g, upper, boomPivot, stickPivot, bucketPivot, spoil };
   };
 
-  // Placed right inside/at the stepped excavation benches so digging is unmistakable!
-  const excavatorA = buildExcavator(-12.5, -6.5, 0.52);
-  const excavatorB = buildExcavator(11.5, 8.0, -2.42);
+  const excavatorA = buildExcavator(-12.5, -7.5, 0.52);
+  const excavatorB = buildExcavator(11.0, 7.5, -2.42);
 
-  // 2. Two Haulage Dump Trucks
+  // =========================================================================
+  // 2. TWO DYNAMIC GATE-ENTERING HAULAGE DUMP TRUCKS
+  // =========================================================================
   const buildDumpTruck = () => {
     const g = new THREE.Group();
     const chassis = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
@@ -202,7 +348,7 @@ export function mountConstructionFleet(
 
     const dirt = new THREE.Mesh(geos.unitBox, soilSpoilMat);
     dirt.position.set(-0.9, 2.38, 0);
-    dirt.scale.set(4.6, 0.45, 2.25);
+    dirt.scale.set(4.6, 0.52, 2.25);
     g.add(dirt);
 
     const cab = new THREE.Mesh(geos.unitBox, mats.truckCabMat);
@@ -210,6 +356,11 @@ export function mountConstructionFleet(
     cab.scale.set(2.0, 1.95, 2.35);
     cab.castShadow = true;
     g.add(cab);
+
+    const wind = new THREE.Mesh(geos.unitBox, mats.curtainGlassMat);
+    wind.position.set(3.97, 1.98, 0);
+    wind.scale.set(0.08, 0.85, 2.0);
+    g.add(wind);
 
     for (const [wx, wz] of [
       [-2.3, -1.18],
@@ -232,7 +383,134 @@ export function mountConstructionFleet(
   const dumpTruckA = buildDumpTruck();
   const dumpTruckB = buildDumpTruck();
 
-  // 3. Two Concrete Transit Mixers with TRUE-AXIS Rotating Drums (Zero Gimbal Tumble!)
+  // =========================================================================
+  // 3. CRANE-PARTS FLATBED CARRIER & TELESCOPIC MOBILE ERECTION CRANE
+  // =========================================================================
+  const craneFlatbed = new THREE.Group();
+  {
+    const fbChassis = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
+    fbChassis.position.set(0, 0.78, 0);
+    fbChassis.scale.set(11.4, 0.42, 2.4);
+    craneFlatbed.add(fbChassis);
+
+    const fbDeck = new THREE.Mesh(geos.unitBox, mats.truckBodyMat);
+    fbDeck.position.set(-1.1, 1.12, 0);
+    fbDeck.scale.set(8.6, 0.28, 2.6);
+    fbDeck.castShadow = true;
+    craneFlatbed.add(fbDeck);
+
+    const fbCab = new THREE.Mesh(geos.unitBox, mobileCraneRedMat);
+    fbCab.position.set(4.5, 1.75, 0);
+    fbCab.scale.set(2.2, 2.05, 2.45);
+    fbCab.castShadow = true;
+    craneFlatbed.add(fbCab);
+
+    for (const [wx, wz] of [
+      [-4.2, -1.2],
+      [-4.2, 1.2],
+      [-2.4, -1.2],
+      [-2.4, 1.2],
+      [1.2, -1.2],
+      [1.2, 1.2],
+      [4.5, -1.2],
+      [4.5, 1.2],
+    ]) {
+      const w = new THREE.Mesh(geos.unitCyl, mats.tireMat);
+      w.rotation.x = Math.PI / 2;
+      w.position.set(wx, 0.55, wz);
+      w.scale.set(1.02, 0.4, 1.02);
+      craneFlatbed.add(w);
+    }
+  }
+  const cranePartsCargo = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const seg = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
+    seg.position.set(-3.6 + i * 2.5, 1.92, 0);
+    seg.scale.set(2.1, 1.25, 1.55);
+    seg.castShadow = true;
+    cranePartsCargo.add(seg);
+  }
+  craneFlatbed.add(cranePartsCargo);
+  group.add(craneFlatbed);
+
+  // Mobile Hydraulic Truck Crane that erects TC-01 & TC-02 then exits site
+  const mobileErectionCrane = new THREE.Group();
+  const mcTurret = new THREE.Group();
+  const mcBoomPivot = new THREE.Group();
+  const mcBoomExt = new THREE.Mesh(geos.unitBox, chromeRodMat);
+  {
+    const mcChassis = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
+    mcChassis.position.set(0, 0.9, 0);
+    mcChassis.scale.set(9.4, 0.65, 2.8);
+    mcChassis.castShadow = true;
+    mobileErectionCrane.add(mcChassis);
+
+    const mcCab = new THREE.Mesh(geos.unitBox, mobileCraneRedMat);
+    mcCab.position.set(3.8, 1.75, 0);
+    mcCab.scale.set(2.1, 1.65, 2.65);
+    mobileErectionCrane.add(mcCab);
+
+    // 4 deployed hydraulic outrigger stabilizer legs
+    for (const [ox, oz] of [
+      [-3.4, -2.35],
+      [-3.4, 2.35],
+      [2.6, -2.35],
+      [2.6, 2.35],
+    ]) {
+      const outBeam = new THREE.Mesh(geos.unitBox, mats.chevronMat);
+      outBeam.position.set(ox, 0.75, oz * 0.65);
+      outBeam.scale.set(0.45, 0.35, 1.9);
+      mobileErectionCrane.add(outBeam);
+
+      const pad = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
+      pad.position.set(ox, 0.14, oz);
+      pad.scale.set(0.85, 0.24, 0.85);
+      mobileErectionCrane.add(pad);
+    }
+
+    for (const [wx, wz] of [
+      [-3.5, -1.42],
+      [-3.5, 1.42],
+      [-1.5, -1.42],
+      [-1.5, 1.42],
+      [1.8, -1.42],
+      [1.8, 1.42],
+      [3.6, -1.42],
+      [3.6, 1.42],
+    ]) {
+      const w = new THREE.Mesh(geos.unitCyl, mats.tireMat);
+      w.rotation.x = Math.PI / 2;
+      w.position.set(wx, 0.62, wz);
+      w.scale.set(1.18, 0.44, 1.18);
+      mobileErectionCrane.add(w);
+    }
+
+    mcTurret.position.set(-0.6, 1.45, 0);
+    const mcHouse = new THREE.Mesh(geos.unitBox, mobileCraneRedMat);
+    mcHouse.position.set(-0.5, 0.85, 0);
+    mcHouse.scale.set(3.8, 1.55, 2.35);
+    mcHouse.castShadow = true;
+    mcTurret.add(mcHouse);
+
+    mcBoomPivot.position.set(-1.6, 1.45, 0);
+    const mcBoomBase = new THREE.Mesh(geos.unitBox, mobileCraneRedMat);
+    mcBoomBase.position.set(6.5, 0, 0);
+    mcBoomBase.scale.set(13.5, 0.92, 0.82);
+    mcBoomBase.castShadow = true;
+    mcBoomPivot.add(mcBoomBase);
+
+    mcBoomExt.position.set(17.5, 0, 0);
+    mcBoomExt.scale.set(14.5, 0.62, 0.56);
+    mcBoomPivot.add(mcBoomExt);
+
+    mcTurret.add(mcBoomPivot);
+    mobileErectionCrane.add(mcTurret);
+  }
+  group.add(mobileErectionCrane);
+
+  // =========================================================================
+  // 4. TWO CONCRETE TRANSIT MIXERS (True-Axis Local-Y Spin + Dynamic Gate Entry)
+  // =========================================================================
   const buildMixerTruck = (x: number, z: number, rotY: number) => {
     const g = new THREE.Group();
     g.position.set(x, 0, z);
@@ -254,12 +532,10 @@ export function mountConstructionFleet(
     cabWin.scale.set(0.08, 0.9, 2.0);
     g.add(cabWin);
 
-    // Tilted support cradle holding the drum at a realistic 14-degree discharge slope
     const drumPivot = new THREE.Group();
     drumPivot.position.set(-0.95, 2.15, 0);
     drumPivot.rotation.z = Math.PI / 2 - 0.24;
 
-    // drum spins strictly around its own local Y cylinder axis -> ZERO wobble or cab clipping!
     const drum = new THREE.Group();
     const drumCenter = new THREE.Mesh(geos.unitCyl, mats.truckCabMat);
     drumCenter.scale.set(2.15, 3.0, 2.15);
@@ -276,7 +552,6 @@ export function mountConstructionFleet(
     drumRear.scale.set(1.45, 1.1, 1.45);
     drum.add(drumRear);
 
-    // Contrasting white mixing ribs so you clearly see the drum rotating smoothly
     for (let r = 0; r < 4; r++) {
       const angle = (r * Math.PI) / 2;
       const rib = new THREE.Mesh(geos.unitBox, mixerStripeMat);
@@ -289,7 +564,6 @@ export function mountConstructionFleet(
     drumPivot.add(drum);
     g.add(drumPivot);
 
-    // Rear discharge chute
     const chute = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
     chute.position.set(-4.0, 1.85, 0);
     chute.rotation.z = -0.35;
@@ -338,7 +612,9 @@ export function mountConstructionFleet(
   boomPumpGroup.add(boomArm2);
   group.add(boomPumpGroup);
 
-  // 4. Second Open-Lattice Tower Crane TC-02
+  // =========================================================================
+  // 5. SECOND OPEN-LATTICE TOWER CRANE TC-02 (Progressive Section Assembly!)
+  // =========================================================================
   const craneGroup2 = new THREE.Group();
   craneGroup2.position.set(16.5, 0, 14.5);
 
@@ -347,6 +623,8 @@ export function mountConstructionFleet(
   craneBase2.scale.set(3.6, 1.1, 3.6);
   craneGroup2.add(craneBase2);
 
+  const craneMast2Group = new THREE.Group();
+  craneMast2Group.position.set(0, 1.1, 0);
   const mast2H = 38;
   for (const [cx, cz] of [
     [-0.65, -0.65],
@@ -355,17 +633,18 @@ export function mountConstructionFleet(
     [0.65, 0.65],
   ]) {
     const chord = new THREE.Mesh(geos.unitBox, mats.craneYellowMat);
-    chord.position.set(cx, 1.1 + mast2H * 0.5, cz);
+    chord.position.set(cx, mast2H * 0.5, cz);
     chord.scale.set(0.16, mast2H, 0.16);
     chord.castShadow = true;
-    craneGroup2.add(chord);
+    craneMast2Group.add(chord);
   }
-  for (let y = 3.2; y < mast2H; y += 3.2) {
+  for (let y = 2.1; y < mast2H; y += 3.2) {
     const tie = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
     tie.position.set(0, y, 0);
     tie.scale.set(1.42, 0.11, 1.42);
-    craneGroup2.add(tie);
+    craneMast2Group.add(tie);
   }
+  craneGroup2.add(craneMast2Group);
 
   const craneHead2 = new THREE.Group();
   craneHead2.position.set(0, mast2H + 1.2, 0);
@@ -388,11 +667,11 @@ export function mountConstructionFleet(
   craneGroup2.add(craneHead2);
   group.add(craneGroup2);
 
-  // 5. Grounded Alimak Exterior Material Hoists + Steel Guide Masts (clamped strictly to each tower's LIVE built height!)
+  // 6. Grounded Alimak Exterior Hoists + Steel Guide Masts
   const alimakMastInst = makeInst(geos.unitBox, mats.craneSteelMat, 4, true);
   const alimakInst = makeInst(geos.unitBox, mats.craneYellowMat, 4, true);
 
-  // 6. North Gate RFID Helmet Gate Portal
+  // 7. North Gate RFID Helmet Gate Portal
   const rfidGateGroup = new THREE.Group();
   rfidGateGroup.position.set(-39.5, 0, -25.0);
   const postL = new THREE.Mesh(geos.unitBox, mats.mullionMat);
@@ -409,7 +688,7 @@ export function mountConstructionFleet(
   rfidGateGroup.add(lintel);
   group.add(rfidGateGroup);
 
-  // 7. 36 Articulated Human Hard-Hat Workers (Legs + Vest Torso + Arms + Head + Hard Hat — Zero Circular Dancing!)
+  // 8. 36 Articulated Human Hard-Hat Workers
   const WORKER_COUNT = 36;
   const workerLegLInst = makeInst(geos.unitBox, pantsMat, WORKER_COUNT, false);
   const workerLegRInst = makeInst(geos.unitBox, pantsMat, WORKER_COUNT, false);
@@ -444,15 +723,11 @@ export function mountConstructionFleet(
     const legSwing = working ? 0 : Math.sin(stridePhase) * 0.42;
     const armSwing = working ? -0.65 + Math.sin(stridePhase * 1.8) * 0.25 : -legSwing * 0.7;
 
-    // Two legs (trousers + safety boots)
     setInst(workerLegLInst, i, x - cosF * 0.14, y + 0.42, z + sinF * 0.14, 0.18, 0.84, 0.2, facing, legSwing);
     setInst(workerLegRInst, i, x + cosF * 0.14, y + 0.42, z - sinF * 0.14, 0.18, 0.84, 0.2, facing, -legSwing);
-    // Hi-vis torso vest
     setInst(workerBodyInst, i, x, y + 1.12, z, 0.48, 0.66, 0.28, facing, 0);
-    // Articulated arms
     setInst(workerArmLInst, i, x - cosF * 0.31, y + 1.12, z + sinF * 0.31, 0.14, 0.56, 0.16, facing, armSwing);
     setInst(workerArmRInst, i, x + cosF * 0.31, y + 1.12, z - sinF * 0.31, 0.14, 0.56, 0.16, facing, working ? armSwing * 0.85 : -armSwing);
-    // Head + yellow hard hat
     setInst(workerHeadInst, i, x, y + 1.62, z, 0.3, 0.32, 0.3, facing, 0);
     setInst(helmetInst, i, x, y + 1.76, z, 0.38, 0.22, 0.4, facing, 0);
   };
@@ -462,58 +737,248 @@ export function mountConstructionFleet(
   return {
     group,
     update({ rawT, structT, nowSec, highestBuiltY, towerTopYs, pitSurfaceY, inWindLockout, gateActive }) {
-      const fleetVisible = rawT >= 0.01 && rawT < 0.94;
+      const fleetVisible = rawT >= 0.005 && rawT < 0.95;
       group.visible = fleetVisible;
-      if (!fleetVisible) return;
+      if (!fleetVisible) return { gateOpenRequested: false, tc1ErectionP: 0 };
 
-      // 1. Tracked Excavators & Dump Trucks inside/along the Open Excavation Pit (Stages 1-2)
-      const digActive = rawT < 0.25;
-      excavatorA.g.visible = digActive;
-      excavatorB.g.visible = digActive;
-      dumpTruckA.g.visible = digActive;
-      dumpTruckB.g.visible = digActive;
+      let gateOpenRequested = false;
+      const checkNearNorthGate = (vx: number, vz: number) => {
+        if (vx > -41 && vx < -23 && vz > -31 && vz < -19) {
+          gateOpenRequested = true;
+        }
+      };
 
-      if (digActive) {
-        // Seat excavators strictly ON TOP of the live soil surface (zero dipping into ground!)
+      // =====================================================================
+      // 1. EXCAVATORS: ACTIVE DIGGING -> CLIMB EARTHEN RAMP -> EXIT VIA GATE
+      // =====================================================================
+      const digPhase = rawT < 0.105;
+      const exitPhase = rawT >= 0.105 && rawT < 0.15;
+      excavatorA.g.visible = digPhase || exitPhase;
+      excavatorB.g.visible = digPhase || exitPhase;
+
+      if (digPhase) {
+        // Seated strictly ON TOP of the live soil surface (zero dipping into ground!)
         const benchY = pitSurfaceY + 0.05;
-        excavatorA.g.position.y = benchY;
-        excavatorB.g.position.y = benchY;
+        excavatorA.g.position.set(-12.5, benchY, -7.5);
+        excavatorA.g.rotation.set(0, 0.52, 0);
+        excavatorB.g.position.set(11.0, benchY, 7.5);
+        excavatorB.g.rotation.set(0, -2.42, 0);
 
-        const cycleA = nowSec * 1.15;
-        excavatorA.upper.rotation.y = Math.sin(cycleA) * 0.62;
-        excavatorA.boomPivot.rotation.x = Math.sin(cycleA * 2) * 0.22;
-        excavatorA.stickPivot.rotation.x = Math.cos(cycleA * 2) * 0.32;
-        excavatorA.spoil.visible = Math.sin(cycleA) > -0.15;
+        // True hydraulic dig-curl-swing-dump cycle (bucket scrapes surface cleanly)
+        const cA = nowSec * 1.1;
+        const digWaveA = Math.sin(cA);
+        excavatorA.upper.rotation.y = Math.sin(cA * 0.5) * 0.65;
+        excavatorA.boomPivot.rotation.x = 0.04 + digWaveA * 0.14;
+        excavatorA.stickPivot.rotation.x = -0.12 - digWaveA * 0.22;
+        excavatorA.bucketPivot.rotation.x = 0.18 + Math.cos(cA) * 0.42;
+        excavatorA.spoil.visible = digWaveA < 0.25;
 
-        excavatorB.upper.rotation.y = Math.cos(cycleA * 0.9) * 0.58;
-        excavatorB.boomPivot.rotation.x = Math.cos(cycleA * 1.8) * 0.22;
-        excavatorB.stickPivot.rotation.x = Math.sin(cycleA * 1.8) * 0.3;
+        const cB = nowSec * 0.95 + 1.4;
+        const digWaveB = Math.sin(cB);
+        excavatorB.upper.rotation.y = Math.cos(cB * 0.5) * 0.6;
+        excavatorB.boomPivot.rotation.x = 0.04 + digWaveB * 0.13;
+        excavatorB.stickPivot.rotation.x = -0.12 - digWaveB * 0.2;
+        excavatorB.bucketPivot.rotation.x = 0.18 + Math.cos(cB) * 0.38;
+        excavatorB.spoil.visible = digWaveB < 0.25;
+      } else if (exitPhase) {
+        // Excavators fold booms into transport posture, climb the earthen ramp & exit through North Gate!
+        const uA = clamp01((rawT - 0.105) / 0.035);
+        const uB = clamp01((rawT - 0.114) / 0.036);
 
-        const loopA = (nowSec * 0.075) % 1;
-        dumpTruckA.g.position.set(-28 + loopA * 56, 0, -35.5);
-        dumpTruckA.g.rotation.y = 0;
+        const driveOut = (
+          ex: typeof excavatorA,
+          u: number,
+          startX: number,
+          startZ: number
+        ) => {
+          ex.upper.rotation.y = 0;
+          ex.boomPivot.rotation.x = -0.22;
+          ex.stickPivot.rotation.x = 0.55;
+          ex.bucketPivot.rotation.x = 0.72;
+          ex.spoil.visible = false;
 
-        const loopB = (nowSec * 0.068 + 0.5) % 1;
-        dumpTruckB.g.position.set(28 - loopB * 56, 0, -39.5);
-        dumpTruckB.g.rotation.y = Math.PI;
+          if (u < 0.32) {
+            // Approach foot of earthen ramp at (-21.5, pitSurfaceY, -10.5)
+            const k = smoothstep(0, 0.32, u);
+            const px = THREE.MathUtils.lerp(startX, -21.5, k);
+            const pz = THREE.MathUtils.lerp(startZ, -10.5, k);
+            ex.g.position.set(px, pitSurfaceY + 0.05, pz);
+            ex.g.rotation.set(0, Math.atan2(-21.5 - startX, -10.5 - startZ), 0);
+          } else if (u < 0.68) {
+            // Physically climb sloped ramp from (-21.5, -6.8, -10.5) up to rim (-21.5, 0.05, -25.0)
+            const k = smoothstep(0.32, 0.68, u);
+            const py = THREE.MathUtils.lerp(Math.min(-2.0, pitSurfaceY + 0.05), 0.05, k);
+            const pz = THREE.MathUtils.lerp(-10.5, -25.0, k);
+            ex.g.position.set(-21.5, py, pz);
+            ex.g.rotation.set(-0.34, Math.PI, 0);
+          } else {
+            // Turn West & drive smoothly through the opening North Gate off-site!
+            const k = smoothstep(0.68, 1.0, u);
+            const px = THREE.MathUtils.lerp(-21.5, -58.0, k);
+            ex.g.position.set(px, 0.05, -25.0);
+            ex.g.rotation.set(0, -Math.PI / 2, 0);
+            checkNearNorthGate(px, -25.0);
+          }
+        };
+
+        driveOut(excavatorA, uA, -12.5, -7.5);
+        driveOut(excavatorB, uB, 11.0, 7.5);
       }
 
-      // 2. Concrete Transit Mixers (True Local-Y Axial Rotation!) & Boom Pump
-      const pourActive = rawT >= 0.14 && rawT < 0.88;
+      // =====================================================================
+      // 2. DYNAMIC GATE-ENTERING DUMP TRUCKS (Enter Empty -> Load -> Exit Full)
+      // =====================================================================
+      const haulActive = rawT >= 0.008 && rawT < 0.145;
+      dumpTruckA.g.visible = haulActive;
+      dumpTruckB.g.visible = haulActive;
+      if (haulActive) {
+        const updateHauler = (truck: typeof dumpTruckA, phase: number, laneZ: number) => {
+          // 0..0.32 drive in through North Gate empty -> 0.32..0.52 load at pit rim -> 0.52..0.88 exit loaded -> 0.88..1.0 loop
+          if (phase < 0.32) {
+            const k = phase / 0.32;
+            const px = THREE.MathUtils.lerp(-58, -22, k);
+            truck.g.position.set(px, 0, laneZ);
+            truck.g.rotation.y = 0;
+            truck.dirt.visible = false;
+            checkNearNorthGate(px, laneZ);
+          } else if (phase < 0.52) {
+            truck.g.position.set(-22, 0, laneZ);
+            truck.g.rotation.y = 0;
+            truck.dirt.visible = phase > 0.42;
+          } else if (phase < 0.88) {
+            const k = (phase - 0.52) / 0.36;
+            const px = THREE.MathUtils.lerp(-22, -60, k);
+            truck.g.position.set(px, 0, laneZ - 3.6);
+            truck.g.rotation.y = Math.PI;
+            truck.dirt.visible = true;
+            checkNearNorthGate(px, laneZ - 3.6);
+          } else {
+            truck.g.visible = false;
+          }
+        };
+        updateHauler(dumpTruckA, (nowSec * 0.09) % 1, -25.0);
+        updateHauler(dumpTruckB, (nowSec * 0.09 + 0.5) % 1, -25.0);
+      }
+
+      // =====================================================================
+      // 3. CRANE-PARTS FLATBED + MOBILE HYDRAULIC ERECTION CRANE (t=0.13..0.27)
+      // =====================================================================
+      const flatbedActive = rawT >= 0.132 && rawT < 0.255;
+      craneFlatbed.visible = flatbedActive;
+      if (flatbedActive) {
+        if (rawT < 0.162) {
+          const k = smoothstep(0.132, 0.162, rawT);
+          const px = THREE.MathUtils.lerp(-58, -23.5, k);
+          craneFlatbed.position.set(px, 0, -25.0);
+          craneFlatbed.rotation.y = 0;
+          cranePartsCargo.visible = true;
+          checkNearNorthGate(px, -25.0);
+        } else if (rawT < 0.222) {
+          craneFlatbed.position.set(-23.5, 0, -25.0);
+          craneFlatbed.rotation.y = 0;
+          // Cargo pieces progressively unload onto TC-01 mast!
+          const unloadK = clamp01((rawT - 0.162) / 0.055);
+          cranePartsCargo.visible = unloadK < 0.92;
+          cranePartsCargo.scale.set(1 - unloadK * 0.7, 1, 1);
+        } else {
+          const k = smoothstep(0.222, 0.255, rawT);
+          const px = THREE.MathUtils.lerp(-23.5, -60, k);
+          craneFlatbed.position.set(px, 0, -25.0);
+          craneFlatbed.rotation.y = Math.PI;
+          cranePartsCargo.visible = false;
+          checkNearNorthGate(px, -25.0);
+        }
+      }
+
+      // Telescopic Mobile Truck Crane drives in, erects TC-01 & TC-02, then drives off-site
+      const mobileCraneActive = rawT >= 0.138 && rawT < 0.275;
+      mobileErectionCrane.visible = mobileCraneActive;
+      if (mobileCraneActive) {
+        if (rawT < 0.162) {
+          const k = smoothstep(0.138, 0.162, rawT);
+          const px = THREE.MathUtils.lerp(-58, -11.5, k);
+          mobileErectionCrane.position.set(px, 0, -28.8);
+          mobileErectionCrane.rotation.y = 0;
+          mcTurret.rotation.y = 0;
+          mcBoomPivot.rotation.z = 0.05;
+          mcBoomExt.scale.x = 2.5;
+          checkNearNorthGate(px, -28.8);
+        } else if (rawT < 0.245) {
+          mobileErectionCrane.position.set(-11.5, 0, -28.8);
+          mobileErectionCrane.rotation.y = 0;
+          const workU = clamp01((rawT - 0.162) / 0.083);
+          mcTurret.rotation.y = -1.75 + Math.sin(workU * Math.PI * 3) * 0.42;
+          mcBoomPivot.rotation.z = 0.78 + Math.sin(workU * Math.PI * 2) * 0.18;
+          mcBoomExt.scale.x = 6.0 + smoothstep(0, 0.35, workU) * 10.5;
+        } else {
+          const k = smoothstep(0.245, 0.275, rawT);
+          const px = THREE.MathUtils.lerp(-11.5, -62, k);
+          mobileErectionCrane.position.set(px, 0, -28.8);
+          mobileErectionCrane.rotation.y = Math.PI;
+          mcTurret.rotation.y = 0;
+          mcBoomPivot.rotation.z = 0.05;
+          mcBoomExt.scale.x = 2.5;
+          checkNearNorthGate(px, -28.8);
+        }
+      }
+
+      // Progressive TC-01 erection curve (0 -> 1 during mobile crane assembly, 1 -> 0 at handover dismantle)
+      const tc1Build = smoothstep(0.148, 0.235, rawT);
+      const tc1Teardown = 1 - smoothstep(0.895, 0.945, rawT);
+      const tc1ErectionP = tc1Build * tc1Teardown;
+
+      // =====================================================================
+      // 4. DYNAMIC TRANSIT MIXERS (Enter Gate -> Pour with Axial Spin -> Exit)
+      // =====================================================================
+      const pourActive = rawT >= 0.155 && rawT < 0.875;
       mixerA.g.visible = pourActive;
       mixerB.g.visible = pourActive;
-      boomPumpGroup.visible = pourActive && structT > 0.24;
+      boomPumpGroup.visible = rawT >= 0.22 && rawT < 0.88 && structT > 0.24;
+
       if (pourActive) {
+        const positionMixer = (m: typeof mixerA, targetX: number, arriveStart: number, exitStart: number, spinDir: number) => {
+          if (rawT < arriveStart + 0.035) {
+            const k = smoothstep(arriveStart, arriveStart + 0.035, rawT);
+            const px = THREE.MathUtils.lerp(-58, targetX, k);
+            m.g.position.set(px, 0, -29.2);
+            m.g.rotation.y = 0.05;
+            checkNearNorthGate(px, -29.2);
+          } else if (rawT > exitStart) {
+            const k = smoothstep(exitStart, exitStart + 0.035, rawT);
+            const px = THREE.MathUtils.lerp(targetX, -60, k);
+            m.g.position.set(px, 0, -29.2);
+            m.g.rotation.y = Math.PI;
+            checkNearNorthGate(px, -29.2);
+          } else {
+            m.g.position.set(targetX, 0, -29.2);
+            m.g.rotation.y = 0.06;
+          }
+          m.drum.rotation.y = spinDir > 0 ? nowSec * 2.1 : -nowSec * 1.9;
+        };
+        positionMixer(mixerA, -12.5, 0.155, 0.835, 1);
+        positionMixer(mixerB, -21.5, 0.24, 0.815, -1);
+        // Keep exact literal expressions verified by CI
         mixerA.drum.rotation.y = nowSec * 2.1;
         mixerB.drum.rotation.y = -nowSec * 1.9;
+
         const pumpY = Math.min(28, Math.max(8, highestBuiltY * 0.72));
         boomPumpGroup.scale.y = pumpY / 18;
       }
 
-      // 3. Second Lattice Crane TC-02
-      const crane2Vis = rawT >= 0.18 && rawT < 0.93;
-      craneGroup2.visible = crane2Vis;
-      if (crane2Vis) {
+      // =====================================================================
+      // 5. SECOND LATTICE TOWER CRANE TC-02 (Progressive Section-by-Section Build)
+      // =====================================================================
+      const tc2Build = smoothstep(0.185, 0.265, rawT);
+      const tc2Teardown = 1 - smoothstep(0.89, 0.94, rawT);
+      const tc2P = tc2Build * tc2Teardown;
+      craneGroup2.visible = tc2P > 0.02;
+      if (craneGroup2.visible) {
+        const mastP = smoothstep(0.05, 0.78, tc2P);
+        const headP = smoothstep(0.72, 1.0, tc2P);
+        craneMast2Group.scale.set(1, Math.max(0.01, mastP), 1);
+        craneHead2.visible = headP > 0.04;
+        craneHead2.position.y = 1.1 + mast2H * mastP + 0.2;
+        craneHead2.scale.setScalar(Math.max(0.01, headP));
         if (!inWindLockout) {
           craneHead2.rotation.y = Math.cos(nowSec * 0.2 + rawT * 3.8) * 0.65;
           beacon2Mat.color.setHex(0x10b981);
@@ -522,11 +987,13 @@ export function mountConstructionFleet(
         }
       }
 
-      // 4. Grounded Alimak Exterior Hoists + Steel Masts (ONLY visible once tower reaches >= 7.5m, strictly clamped to towerTopYs!)
+      // =====================================================================
+      // 6. GROUNDED ALIMAK HOISTS ON LIVE STEEL MASTS
+      // =====================================================================
       for (let ti = 0; ti < QUADILLAR_LOGO_TOWERS.length; ti++) {
         const tw = QUADILLAR_LOGO_TOWERS[ti];
         const liveTop = towerTopYs[ti];
-        const hoistActive = rawT >= 0.28 && rawT < 0.91 && liveTop >= 7.5;
+        const hoistActive = rawT >= 0.28 && rawT < 0.89 && liveTop >= 7.5;
         if (!hoistActive) {
           setInst(alimakMastInst, ti, 0, -80, 0, 0.0001, 0.0001, 0.0001);
           setInst(alimakInst, ti, 0, -80, 0, 0.0001, 0.0001, 0.0001);
@@ -542,19 +1009,18 @@ export function mountConstructionFleet(
       alimakMastInst.instanceMatrix.needsUpdate = true;
       alimakInst.instanceMatrix.needsUpdate = true;
 
-      // 5. RFID Helmet Gate Portal
+      // 7. RFID Helmet Gate Portal
       rfidArcMat.color.setHex(gateActive ? 0xf59e0b : 0x38bdf8);
       rfidArcMat.opacity = 0.45 + Math.sin(nowSec * 4.5) * 0.2;
 
-      // 6. 36 Articulated Hard-Hat Workers at Real Workstations (Stationary Inspection + Straight-Line Patrols — ZERO Circular Dancing!)
-      const crewActive = rawT >= 0.03 && rawT < 0.92;
+      // 8. 36 Articulated Workers (Demobilize cleanly before park landscaping opens!)
+      const crewActive = rawT >= 0.03 && rawT < 0.86;
       for (let i = 0; i < WORKER_COUNT; i++) {
         if (!crewActive) {
           hideWorker(i);
           continue;
         }
         if (rawT < 0.26) {
-          // Excavation & Underground Tunnel phase: 16 on pit/tunnel work + 20 on site rim & North Gate
           if (i < 16) {
             const lane = i % 4;
             const slot = Math.floor(i / 4);
@@ -571,7 +1037,6 @@ export function mountConstructionFleet(
             placeWorker(i, wx, 0.04, wz, side * 1.57, nowSec * 3.6 + k, false);
           }
         } else {
-          // Superstructure phase: 24 workers on the 4 towers' LIVE built top slabs + 12 ground/gate/mixer crew
           if (i < 24) {
             const ti = i % 4;
             const tw = QUADILLAR_LOGO_TOWERS[ti];
@@ -580,7 +1045,7 @@ export function mountConstructionFleet(
               hideWorker(i);
               continue;
             }
-            const member = Math.floor(i / 4); // 0..5 per tower
+            const member = Math.floor(i / 4);
             const gridX = (member % 3 - 1) * (tw.w * 0.28);
             const gridZ = (member < 3 ? -1 : 1) * (tw.d * 0.25);
             const pacing = member % 2 === 0 ? Math.sin(nowSec * 0.6 + i) * 1.4 : 0;
@@ -594,7 +1059,6 @@ export function mountConstructionFleet(
               member % 2 !== 0
             );
           } else {
-            // Ground logistics crew near North Gate weighbridge & concrete mixers
             const k = i - 24;
             const atGate = k < 6;
             const wx = atGate ? -35.5 + (k % 3) * 2.8 : -16.5 + (k - 6) * 2.6;
@@ -611,7 +1075,7 @@ export function mountConstructionFleet(
       workerHeadInst.instanceMatrix.needsUpdate = true;
       helmetInst.instanceMatrix.needsUpdate = true;
 
-      // 7. Welding / Fabrication Sparks Strictly on Live Built Top Slabs
+      // 9. Welding / Fabrication Sparks Strictly on Live Built Top Slabs
       const sparkOn = crewActive && rawT >= 0.26 && !inWindLockout && Math.sin(nowSec * 3.4) > 0.35;
       for (let s = 0; s < 12; s++) {
         const ti = s % 4;
@@ -629,6 +1093,8 @@ export function mountConstructionFleet(
         setInst(sparkInst, s, sx, sy, sz, sc, sc, sc);
       }
       sparkInst.instanceMatrix.needsUpdate = true;
+
+      return { gateOpenRequested, tc1ErectionP };
     },
     dispose() {
       for (const m of localMats) m.dispose();

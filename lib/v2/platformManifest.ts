@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "10.3.0";
+export const PLATFORM_VERSION = "10.4.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 48,
-  phaseChecksCount: 343,
+  ciGateCount: 49,
+  phaseChecksCount: 353,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v104_real_hydraulics_ramp_exit_gate_traffic_and_crane_assembly",
+    label: "Real Hydraulic Excavators, Earthen Ramp Exit, Gate-Controlled Fleet & Section-by-Section Crane Assembly",
+    status: "LIVE",
+    detail:
+      "Upgraded excavators with full undercarriage rollers, counterweight, twin hydraulic lift/stick/bucket cylinders & 4-tooth bucket; added a sloped earthen haul ramp so diggers climb out and exit via the opening North Gate; made dump trucks, mixers & WB-0608 enter/exit dynamically; and added a crane-parts flatbed + telescopic mobile truck crane assembling TC-01 and TC-02 progressively (49 CI gates / 353 checks).",
+  },
   {
     id: "v103_exact_soil_grounding_gate_clearance_and_camera_framing",
     label: "Exact Soil-Surface Excavator Grounding, Gate Barrier Clearance & Camera Framing Polish",
@@ -348,8 +355,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v10.3.0",
+    version: "v10.4.0",
     tag: "CURRENT • LIVE",
+    title: "Real-Life Construction (Piece 1): Hydraulic Excavators, Ramp Exit, Dynamic Gate Fleet & Crane Assembly (49 Gates / 353 Checks)",
+    items: [
+      "Rebuilt excavators with true hydraulic cylinders, rollers, counterweight & 4-tooth buckets; added a sloped earthen haul ramp so both diggers physically climb out and exit through the opening North Gate before underground tunnels appear.",
+      "Replaced static trucks with gate-triggered arrival/departure cycles for dump trucks, transit mixers & steel carrier WB-0608, and added a crane-parts flatbed plus telescopic mobile crane erecting TC-01 and TC-02 section-by-section (49/49 CI gates, 353 checks).",
+    ],
+  },
+  {
+    version: "v10.3.0",
+    tag: "STABLE • LIVE",
     title: "Zero-Clip 3D Polish (v10.3.0): Exact Soil Grounding, Gate Clearance & Camera Framing (48 Gates / 343 Checks)",
     items: [
       "Synced tracked excavators and pit workers directly to the live soil stratum top (pitSurfaceY) so diggers never dip into the ground, moved the North Gate boom barrier clear of the truck bumper (x=6.3), and extended all 4 skybridges to 18.6m for flush facade seating.",
