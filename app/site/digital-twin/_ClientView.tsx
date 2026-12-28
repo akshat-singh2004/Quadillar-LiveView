@@ -30,7 +30,7 @@ const DISCIPLINES: Array<{ id: QctHqDiscipline; label: string }> = [
   { id: "STRUCTURAL", label: "Structural RCC & Core" },
   { id: "ARCHITECTURE", label: "L5 Deck & Curtain Wall" },
   { id: "WING_3DCP", label: "R&D Wing (Conceptual 3DCP)" },
-  { id: "SITE_PLANT", label: "Weighbridge & Crane TC-01" },
+  { id: "SITE_PLANT", label: "Weighbridge WB-0608 & Cranes TC-01/TC-02" },
 ];
 
 function detectAppTheme(): TwinThemeMode {

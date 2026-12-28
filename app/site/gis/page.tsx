@@ -284,7 +284,7 @@ export default function SiteGisAndCraneRadarPage() {
               />
             </div>
             <div className="text-[11px] text-emerald-400 bg-emerald-950/30 border border-emerald-500/30 p-2.5 rounded-xl">
-              ✔ Anti-Collision Radar Active: 20.6m radial buffer maintained against BIT-3 (+54.0m) diagrid core.
+              ✔ Anti-Collision Buffer Active: 20.6m radial envelope maintained across Dual Tower Cranes TC-01 & TC-02 (QCT-HQ-01 4-Tower Campus).
             </div>
           </div>
 

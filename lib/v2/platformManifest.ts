@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.2.0";
+export const PLATFORM_VERSION = "11.3.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 57,
-  phaseChecksCount: 433,
+  ciGateCount: 58,
+  phaseChecksCount: 443,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v113_canonical_4tower_campus_truth_and_minute_demo_to_3d_parity",
+    label: "Canonical QCT-HQ-01 4-Tower Campus Ground-Truth & Minute-Level Demo-to-3D Parity",
+    status: "LIVE",
+    detail:
+      "Created lib/sandbox/campusGroundTruth.ts and synchronized referenceProject.ts, serverEngines.ts, cinemaTimelineData.ts, /sandbox/workspace, and all inner spatial pages (/site/qr-anchors, /site/vr-walkthrough, /site/360-tour, /site/gis, /site/digital-twin) to 100% minute-level parity with the 7-stage 4-Tower Diamond Campus walkthrough (Towers N/W/E/S, West B1 Link Tunnel 18mm waterstop, 16 ASTM C1074 curing wires at 54.2C, Dual Cranes TC-01 & TC-02 at 16.4 m/s, WB-HQ-2026-0608 -560kg/-₹72,800, Tower N Floor 5 Girder C-3 380x140mm & Core B-2 37.56 MPa, ₹3.42 Cr RA Bill 06), enforced permanently by Phase 44 CI parity gate (58 CI gates / 443 checks).",
+  },
   {
     id: "v112_unified_site_physics_100frame_audit_and_hybrid_video_stage",
     label: "Unified Site Physics Engine, 100-Frame Zero-Float Audit & Hybrid D5/Enscape Video-Synced Cinema Stage",
@@ -411,8 +418,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v11.2.0",
+    version: "v11.3.0",
     tag: "CURRENT • LIVE",
+    title: "Minute-Level 3D-to-Demo Parity Across Every QCT-HQ-01 Module (v11.3.0 • 58 Gates / 443 Checks)",
+    items: [
+      "Created lib/sandbox/campusGroundTruth.ts and locked every metric across referenceProject.ts, serverEngines.ts, cinemaTimelineData.ts, and /sandbox/workspace to match the 3D walkthrough down to the last millimeter and rupee (4-Tower Diamond Campus, West B1 Link Tunnel 18mm gasket, Dual Cranes TC-01 & TC-02 at 16.4 m/s, WB-0608 -560 kg / -₹72,800, Tower N Floor 5 Girder C-3 380x140mm & Core B-2 37.56 MPa).",
+      "Purged legacy Hotel/Level-14/BIT-3 mockup strings across /site/qr-anchors, /site/vr-walkthrough, /site/360-tour, /site/gis, and /site/digital-twin, guarded permanently by Phase 44 CI parity assertions (58/58 CI gates, 443 checks).",
+    ],
+  },
+  {
+    version: "v11.2.0",
+    tag: "STABLE • LIVE",
     title: "Unified Site Physics, 100-Frame Automated Audit & Hybrid Video-Synced Stage (v11.2.0 • 57 Gates / 433 Checks)",
     items: [
       "Built lib/bim/cinema/sitePhysicsEngine.ts unifying the earthen ramp top surface (-6.80m -> 0.00m flush), mathematically proven uphill excavator pitch, pit-safe North apron routes for dump trucks/flatbed/crane/mixers, exact TC-02 pile cap alignment (16.5, 14.5), solid concrete decks beneath the Site Engineer, and 9.81 m/s^2 gravity welding sparks — proven by a 100-frame CI physics audit.",

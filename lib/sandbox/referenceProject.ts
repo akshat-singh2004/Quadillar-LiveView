@@ -1,10 +1,11 @@
 import type { ProjectReadinessManifest } from "@/app/api/v2/project-readiness/route";
+import { QCT_HQ_CAMPUS_TRUTH } from "@/lib/sandbox/campusGroundTruth";
 
 export const SANDBOX_PROJECT_META = {
   projectId: "QCT-HQ-01",
   code: "QCT-HQ-LKO",
   name: "Quadillar ConTech Headquarters",
-  subtitle: "G+8 + 2B Commercial Campus Reference Build (Day-1 Governance + Optional BIM & R&D Wing)",
+  subtitle: "4-Tower Diamond Campus (Towers N/W/E/S) + 2B Underground Tunnels & Skybridges (Day-1 Governance + Optional BIM & R&D Wing)",
   city: "Gomti Nagar Extension, Lucknow, Uttar Pradesh",
   scaleTier: "COMMERCIAL_MIDRISE" as const,
   contractValueCr: 128.4,
@@ -12,7 +13,16 @@ export const SANDBOX_PROJECT_META = {
   certifiedGrossRaBillInr: 34200000,
   openNcrLienInr: 245000,
   clause42RecoveryInr: 72800,
-  currentStage: "Level 5 Innovation Deck & Cantilever Transfer Slab (+18.60m RL)",
+  currentStage: "Tower N Level 5 Transfer Girder & Skybridge Deck (+18.60m RL)",
+  campusTopology: QCT_HQ_CAMPUS_TRUTH.campusTopology,
+  soilBearingKpa: QCT_HQ_CAMPUS_TRUTH.stage1Geotech.soilBearingKpa,
+  curingSensorCount: QCT_HQ_CAMPUS_TRUTH.stage3CuringAndFleet.curingSensorCount,
+  curingPeakTempC: QCT_HQ_CAMPUS_TRUTH.stage3CuringAndFleet.peakCoreTempC,
+  activeWorkersCount: QCT_HQ_CAMPUS_TRUTH.stage3CuringAndFleet.activeWorkers,
+  alimakHoistCount: QCT_HQ_CAMPUS_TRUTH.stage3CuringAndFleet.alimakHoists,
+  towerCranes: QCT_HQ_CAMPUS_TRUTH.stage4DualCraneWind.cranes,
+  windGustMs: QCT_HQ_CAMPUS_TRUTH.stage4DualCraneWind.gustMs,
+  windLimitMs: QCT_HQ_CAMPUS_TRUTH.stage4DualCraneWind.limitMs,
   scheduleDeltaDays: 2,
 };
 
@@ -87,7 +97,7 @@ export const SANDBOX_NCR_RECORDS = [
   {
     id: "qct_hq_ncr_01",
     ncrNo: "NCR-HQ-2026-001",
-    zoneOrElement: "Level 5 Cantilever Transfer Girder • Grid C-3 (M50)",
+    zoneOrElement: "Tower N • Level 5 Cantilever Transfer Girder • Grid C-3 (M50)",
     severity: "MAJOR" as const,
     status: "OPEN" as const,
     summary:
@@ -101,7 +111,7 @@ export const SANDBOX_NCR_RECORDS = [
   {
     id: "qct_hq_ncr_02",
     ncrNo: "NCR-HQ-2026-002",
-    zoneOrElement: "Core Shear Wall • Grid B-2 (+14.40m to +18.60m RL, M40)",
+    zoneOrElement: "Tower N • Core Shear Wall • Grid B-2 (+14.40m to +18.60m RL, M40)",
     severity: "CRITICAL" as const,
     status: "OPEN" as const,
     summary:
@@ -115,7 +125,7 @@ export const SANDBOX_NCR_RECORDS = [
   {
     id: "qct_hq_ncr_03",
     ncrNo: "NCR-HQ-2026-003",
-    zoneOrElement: "Basement B1 Construction Joint & PVC Waterstop • Grid A-1",
+    zoneOrElement: "West B1 Link Tunnel Construction Joint & Rubber Waterstop • Grid A-1 (-5.00m RL)",
     severity: "MINOR" as const,
     status: "VERIFIED_CLOSED" as const,
     summary:
@@ -132,7 +142,7 @@ export const SANDBOX_POUR_CARDS = [
   {
     id: "qct_hq_pc_01",
     pourCardNo: "PC-HQ-2026-021",
-    structuralLocation: "Level 5 Cantilever Transfer Girder • Grid C-3 (+18.60m RL)",
+    structuralLocation: "Tower N • Level 5 Cantilever Transfer Girder • Grid C-3 (+18.60m RL)",
     gradeMpa: 50,
     volumeM3: 62.0,
     mixDesignRef: "QCT-HQ-M50-OPC53-SF08",
@@ -146,7 +156,7 @@ export const SANDBOX_POUR_CARDS = [
   {
     id: "qct_hq_pc_02",
     pourCardNo: "PC-HQ-2026-022",
-    structuralLocation: "Core Shear Wall • Grid B-2 (+14.40m to +18.60m RL — NCR-HQ-2026-002)",
+    structuralLocation: "Tower N • Core Shear Wall • Grid B-2 (+14.40m to +18.60m RL — NCR-HQ-2026-002)",
     gradeMpa: 40,
     volumeM3: 24.5,
     mixDesignRef: "QCT-HQ-M40-OPC53-FA20",
@@ -177,9 +187,9 @@ export const SANDBOX_PTW_RECORDS = [
   {
     id: "qct_hq_ptw_01",
     permitNumber: "PTW-HQ-2026-014",
-    title: "Tower Crane TC-01 Unitized Curtain-Wall & Steel Truss Hoisting",
+    title: "Dual Tower Cranes TC-01 & TC-02 Steel & Curtain-Wall Hoisting",
     category: "HEAVY_CRANE_LIFT" as const,
-    locationZone: "Level 6 Perimeter & North Innovation Atrium",
+    locationZone: "Towers N/W/E/S Perimeter & Elevated Skybridge Hoist Zone",
     contractor: "Quadillar Structural Facade Package",
     supervisor: "D. Chauhan (Lead HSE Engineer)",
     windThresholdMs: 15.0,
@@ -192,7 +202,7 @@ export const SANDBOX_PTW_RECORDS = [
     permitNumber: "PTW-HQ-2026-015",
     title: "Basement B2 Chiller Plant & STP Sump Chemical Epoxy Lining",
     category: "CONFINED_SPACE" as const,
-    locationZone: "Basement Level B2 • Utility Core",
+    locationZone: "West B1 Link Tunnel & Basement B2 Utility Core (-5.00m RL)",
     contractor: "Indus MEP & Waterproofing Consortium",
     supervisor: "D. Chauhan (Lead HSE Engineer)",
     windThresholdMs: 12.5,
@@ -203,9 +213,9 @@ export const SANDBOX_PTW_RECORDS = [
   {
     id: "qct_hq_ptw_03",
     permitNumber: "PTW-HQ-2026-016",
-    title: "Podium Roof Structural Steel Canopy Welding & High-Strength Bolting",
+    title: "4-Tower Glass Skybridge Structural Steel Welding & High-Strength Bolting",
     category: "HOT_WORK_WELDING" as const,
-    locationZone: "Level 2 Podium Atrium Roof",
+    locationZone: "Towers N–E & N–W Elevated Skybridge Deck",
     contractor: "Quadillar Structural Steel Division",
     supervisor: "D. Chauhan (Lead HSE Engineer)",
     windThresholdMs: 12.5,
@@ -263,7 +273,7 @@ export const SANDBOX_WEIGHBRIDGE_ENTRIES = [
 export const SANDBOX_NDT_READINGS = [
   {
     id: "qct_hq_ndt_01",
-    elementRef: "Core Shear Wall • Grid B-2 (M40 — Linked to NCR-HQ-2026-002)",
+    elementRef: "Tower N • Core Shear Wall • Grid B-2 (M40 — Linked to NCR-HQ-2026-002)",
     designFck: 40,
     pathLengthMm: 300,
     transitTimeUs: 91.5,
@@ -277,7 +287,7 @@ export const SANDBOX_NDT_READINGS = [
   },
   {
     id: "qct_hq_ndt_02",
-    elementRef: "Level 5 Cantilever Transfer Girder • Grid C-3 (M50)",
+    elementRef: "Tower N • Level 5 Cantilever Transfer Girder • Grid C-3 (M50)",
     designFck: 50,
     pathLengthMm: 300,
     transitTimeUs: 65.8,

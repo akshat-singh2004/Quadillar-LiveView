@@ -13,12 +13,12 @@ interface AnchorSpec {
 }
 
 const DEFAULT_ANCHORS: AnchorSpec[] = [
-  { id: "A1", zoneId: "ZONE-1", bimGlobalId: "SLAB-Z1", floor: "Ground / Plinth", location: "Stairwell A Landing", datumRl: "+0.45m RL" },
-  { id: "A2", zoneId: "ZONE-2", bimGlobalId: "SLAB-Z2", floor: "Level 1", location: "East Bay Column C-04", datumRl: "+4.20m RL" },
-  { id: "A3", zoneId: "ZONE-3", bimGlobalId: "SLAB-Z3", floor: "Level 2", location: "Hotel Core Lift Lobby", datumRl: "+8.00m RL" },
-  { id: "A4", zoneId: "ZONE-4", bimGlobalId: "STRUCT-G03", floor: "Level 3 Podium", location: "Primary Structural Girder Soffit", datumRl: "+12.60m RL" },
-  { id: "A5", zoneId: "ZONE-5", bimGlobalId: "CORE-Z5", floor: "Level 4", location: "MEP Riser Shaft North", datumRl: "+16.40m RL" },
-  { id: "A6", zoneId: "ZONE-6", bimGlobalId: "CORE-Z6", floor: "Terrace / Crown", location: "Weather & Roof Anchor", datumRl: "+54.00m RL" },
+  { id: "A1", zoneId: "WEST-B1-TUNNEL", bimGlobalId: "NCR-HQ-2026-003", floor: "Basement B1", location: "West B1 Link Tunnel • Grid A-1 Waterstop", datumRl: "-5.00m RL" },
+  { id: "A2", zoneId: "NORTH-GATE-WB", bimGlobalId: "WB-HQ-2026-0608", floor: "Ground Gate", location: "North Gate Weighbridge & RFID Portal", datumRl: "+0.00m RL" },
+  { id: "A3", zoneId: "TOWER-N-L05-C3", bimGlobalId: "NCR-HQ-2026-001", floor: "Tower N • L5", location: "Level 5 Cantilever Girder Grid C-3 (M50)", datumRl: "+18.60m RL" },
+  { id: "A4", zoneId: "TOWER-N-L05-B2", bimGlobalId: "NCR-HQ-2026-002", floor: "Tower N • L5", location: "Core Shear Wall Grid B-2 (M40 • 37.56 MPa)", datumRl: "+18.60m RL" },
+  { id: "A5", zoneId: "SKYBRIDGE-NE", bimGlobalId: "PTW-HQ-2026-016", floor: "Skybridge Deck", location: "Towers N–E Elevated Glass Skybridge", datumRl: "+22.40m RL" },
+  { id: "A6", zoneId: "CRANES-TC01-TC02", bimGlobalId: "PTW-HQ-2026-014", floor: "Crane Mast", location: "Dual Tower Cranes TC-01 & TC-02 Wind Mast", datumRl: "+36.00m RL" },
   { id: "A7", zoneId: "FOAP-PILOT", bimGlobalId: "FOAP-BAY-01", floor: "FOAP Studio", location: "AKTU FOAP NIC Incubation Bay", datumRl: "+0.00m Local" },
 ];
 

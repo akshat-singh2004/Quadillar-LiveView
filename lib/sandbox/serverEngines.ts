@@ -96,7 +96,7 @@ export function buildSandboxCpmScheduleResponse() {
     {
       id: "hq-wbs-02",
       code: "HQ-02",
-      name: "Basement B2–B1 Foundation Raft & Retaining Wall",
+      name: "4-Tower Basement B2–B1 Raft, West B1 Link Tunnel & Retaining Wall",
       durationDays: 60,
       predecessors: [{ predId: "hq-wbs-01", type: "FS", lagDays: 0 }],
       budgetInr: 168000000,
@@ -192,7 +192,7 @@ export function buildSandboxCpmScheduleResponse() {
 export const SANDBOX_HQ_MB_LINES: MbLineInput[] = [
   {
     boqCode: "QCT-STR-501",
-    description: "M50 High-Strength RCC — Level 5 Cantilever Transfer Girder (Grid C-3)",
+    description: "M50 High-Strength RCC — Tower N Level 5 Cantilever Transfer Girder (Grid C-3)",
     unit: "cum",
     nos: 2,
     lengthM: 28,
@@ -204,7 +204,7 @@ export const SANDBOX_HQ_MB_LINES: MbLineInput[] = [
   },
   {
     boqCode: "QCT-STR-502",
-    description: "M40 Core Shear Wall Concrete — Grid B-2 (+18.60m RL)",
+    description: "M40 Core Shear Wall Concrete — Tower N Grid B-2 (+18.60m RL)",
     unit: "cum",
     nos: 4,
     lengthM: 14,
@@ -264,13 +264,13 @@ export function buildSandboxProjectLedgerSnapshot(): ProjectLedgerSnapshot {
     {
       source: "NCR_ESCROW_GATE",
       holdId: "NCR-HQ-2026-001",
-      reason: "Level 5 Cantilever Girder Grid C-3 soffit honeycombing (210mm x 85mm)",
+      reason: "Tower N Level 5 Cantilever Girder Grid C-3 soffit honeycombing (380mm x 140mm)",
       amountInr: 145000,
     },
     {
       source: "NCR_ESCROW_GATE",
       holdId: "NCR-HQ-2026-002",
-      reason: "Core Shear Wall Grid B-2 M40 28-day cube fail (37.56 MPa) & UPV 3.28 km/s hold",
+      reason: "Tower N Core Shear Wall Grid B-2 M40 28-day cube fail (37.56 MPa) & UPV 3.28 km/s hold",
       amountInr: 100000,
     },
     {
@@ -1051,7 +1051,7 @@ export function buildSandboxRippleCascadeData(
       actualOrForecastDurationDays: 365,
       shiftDay: 150,
       windInput: {
-        siteLabel: "QCT HQ Roof Tower Crane",
+        siteLabel: "QCT-HQ-01 Dual Tower Cranes TC-01 & TC-02",
         basicWindSpeedMs: 47,
         siteGustSpeedMs: 7.2,
       },
@@ -1174,7 +1174,7 @@ export function buildSandboxRippleCascadeData(
     actualOrForecastDurationDays: 374,
     shiftDay: 142,
     windInput: {
-      siteLabel: "QCT HQ Roof Tower Crane",
+      siteLabel: "QCT-HQ-01 Dual Tower Cranes TC-01 & TC-02",
       basicWindSpeedMs: 47,
       siteGustSpeedMs: 17.6,
     },

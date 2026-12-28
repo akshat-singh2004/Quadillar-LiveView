@@ -57,7 +57,7 @@ export default function VolumetricRealityTourPage() {
     {
       snagId: "NCR-009-SCAN",
       bitId: "BIT-4",
-      targetElement: "Column C2 Post-Grout Laser Verification",
+      targetElement: "Tower N Level 5 Girder C-3 Epoxy Grout Verification",
       discipline: "STRUCTURAL",
       deviationMm: 0.8,
       severity: "RESOLVED_CERTIFIED",
@@ -68,7 +68,7 @@ export default function VolumetricRealityTourPage() {
     {
       snagId: "SCAN-VGD-304",
       bitId: "BIT-3",
-      targetElement: "14th Fl Diagrid Node & Lift Core Riser",
+      targetElement: "West B1 Link Tunnel Grid A-1 Waterstop & MEP Riser",
       discipline: "HVAC",
       deviationMm: 1.1,
       severity: "NOMINAL",

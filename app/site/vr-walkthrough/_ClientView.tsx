@@ -36,10 +36,10 @@ export interface VRSessionRecord {
 
 const FALLBACK_VR: VRSessionRecord = {
   id: "vr-fb-1",
-  project_id: "PRJ-01-LIVE",
+  project_id: "QCT-HQ-01",
   session_code: "VR-IMM-009",
   model_bim_urn: "",
-  active_viewpoint: "Tower A - Level 14 Mechanical Core",
+  active_viewpoint: "Tower N - Level 5 Girder C-3 & Core B-2 (+18.60m RL)",
   headset_device: "Browser WebGL Viewport (Optional WebXR Preview)",
   latency_ms: 14,
   fps_rendered: 90,
@@ -49,13 +49,13 @@ const FALLBACK_VR: VRSessionRecord = {
 
 export default function VrWalkthroughPage() {
   const { project } = useActiveRole();
-  const projectId = (project as any)?.project_id || (project as any)?.id || "PRJ-01-LIVE";
-  const projectName = (project as any)?.project_name || (project as any)?.name || "Project 01 / Main Shell";
+  const projectId = (project as any)?.project_id || (project as any)?.id || "QCT-HQ-01";
+  const projectName = (project as any)?.project_name || (project as any)?.name || "Quadillar ConTech Headquarters (4-Tower Campus)";
 
   const [session, setSession] = useState<VRSessionRecord>(FALLBACK_VR);
   const [loading, setLoading] = useState(true);
   const [isFallbackMode, setIsFallbackMode] = useState(false);
-  const [activeViewpoint, setActiveViewpoint] = useState("Tower A - Level 14 Mechanical Core");
+  const [activeViewpoint, setActiveViewpoint] = useState("Tower N - Level 5 Girder C-3 & Core B-2 (+18.60m RL)");
 
   const loadVRSession = useCallback(async () => {
     setLoading(true);
@@ -219,10 +219,10 @@ export default function VrWalkthroughPage() {
 
             <div className="space-y-2.5">
               {[
-                "Tower A - Level 14 Mechanical Core",
-                "Basement 2 - Main Pump & Chiller Station",
-                "Podium Level - Entrance Atrium & Curtain Wall",
-                "Roof Level 32 - Elevator Machine Room",
+                "Tower N - Level 5 Girder C-3 & Core B-2 (+18.60m RL)",
+                "West B1 Link Tunnel - Grid A-1 Waterstop Joint (-5.00m RL)",
+                "North Gate - Weighbridge WB-0608 & RFID Portal",
+                "4-Tower Glass Skybridges & Central Reflection Park",
               ].map((point) => {
                 const isSelected = activeViewpoint === point;
                 return (

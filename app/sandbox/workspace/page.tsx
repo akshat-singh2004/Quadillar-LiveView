@@ -50,7 +50,7 @@ const SANDBOX_MODULES = [
         badge: "2 OPEN • ₹2.45L",
         roles: ["OWNER", "SEOR", "QS", "FIELD"] as RoleFilter[],
         icon: ShieldAlert,
-        desc: "Level 5 Cantilever Girder Grid C-3 honeycombing & Core Shear Wall Grid B-2 M40 hold.",
+        desc: "Tower N Level 5 Girder C-3 (380x140mm, ₹1.45L) & Core Wall B-2 (37.56 MPa, ₹1.00L) holds.",
       },
       {
         title: "Pour Cards & IS 516 Cubes",
@@ -66,7 +66,7 @@ const SANDBOX_MODULES = [
         badge: "3 ACTIVE • IS 875",
         roles: ["FIELD", "OWNER"] as RoleFilter[],
         icon: HardHat,
-        desc: "Test the 15.0 m/s tower-crane wind lockout and Basement B2 confined-space O₂/LEL interlock.",
+        desc: "Dual Tower Cranes TC-01 & TC-02 IS 875 15.0 m/s wind lockout (16.4 m/s gust) & West B1 Link Tunnel PTW.",
       },
       {
         title: "Gate Inward & Weighbridge",
@@ -297,7 +297,7 @@ export default function SandboxDemoWorkspacePage() {
             <div className="text-xl font-mono font-semibold mt-1">
               ₹{SANDBOX_PROJECT_META.contractValueCr.toFixed(2)} Cr
             </div>
-            <div className="text-[11px] text-zinc-400 mt-0.5">G+8 + 2B ConTech Campus</div>
+            <div className="text-[11px] text-zinc-400 mt-0.5">4-Tower Diamond Campus • 2B Tunnels</div>
           </div>
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4">
             <div className="text-[10px] font-mono uppercase text-zinc-500">Artifact Pipeline</div>
@@ -350,7 +350,11 @@ export default function SandboxDemoWorkspacePage() {
             </Link>
             <span className="text-zinc-500">→</span>
             <Link href="/site/gate-inward" className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 hover:border-zinc-600">
-              WB-HQ-2026-0608 (-560 kg Steel)
+              WB-HQ-2026-0608 (-560 kg Steel • -₹72.8K)
+            </Link>
+            <span className="text-zinc-500">→</span>
+            <Link href="/safety/ptw" className="rounded-md border border-zinc-800 bg-zinc-950 px-2 py-1 hover:border-zinc-600">
+              TC-01 & TC-02 (16.4 m/s Lock)
             </Link>
           </div>
         </div>
