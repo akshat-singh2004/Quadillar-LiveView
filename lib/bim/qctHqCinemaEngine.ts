@@ -959,24 +959,24 @@ export function mountQctHqCinemaEngine(
   gateGroup.add(curbS);
 
   const cabin = new THREE.Mesh(unitBox, spandrelMat);
-  cabin.position.set(-3.0, 1.45, -4.4);
+  cabin.position.set(-1.5, 1.45, 4.4);
   cabin.scale.set(4.0, 2.8, 2.8);
   cabin.castShadow = true;
   gateGroup.add(cabin);
 
   const cabinRoof = new THREE.Mesh(unitBox, mullionMat);
-  cabinRoof.position.set(-3.0, 2.95, -4.1);
+  cabinRoof.position.set(-1.5, 2.95, 4.1);
   cabinRoof.scale.set(5.2, 0.24, 3.8);
   cabinRoof.castShadow = true;
   gateGroup.add(cabinRoof);
 
   const cabinGlass = new THREE.Mesh(unitBox, curtainGlassMat);
-  cabinGlass.position.set(-3.0, 1.7, -2.96);
+  cabinGlass.position.set(-1.5, 1.7, 3.25);
   cabinGlass.scale.set(3.2, 1.3, 0.1);
   gateGroup.add(cabinGlass);
 
   const anprMast = new THREE.Mesh(unitCyl, craneSteelMat);
-  anprMast.position.set(4.6, 2.2, -3.2);
+  anprMast.position.set(1.5, 2.2, 3.2);
   anprMast.scale.set(0.22, 4.4, 0.22);
   gateGroup.add(anprMast);
 
@@ -989,9 +989,9 @@ export function mountQctHqCinemaEngine(
   // Positioned cleanly in front of the truck's front bumper (x=5.1) so the arm NEVER clips the cab!
   barrierPivot.position.set(6.3, 1.25, 2.4);
   const barrierPost = new THREE.Mesh(unitBox, chevronMat);
-  barrierPost.position.set(0, -0.55, 0);
+  barrierPost.position.set(6.3, 0.7, 2.4);
   barrierPost.scale.set(0.52, 1.3, 0.52);
-  barrierPivot.add(barrierPost);
+  gateGroup.add(barrierPost);
 
   const barrierArm = new THREE.Mesh(unitBox, gateAlertMat);
   barrierArm.position.set(0, 0, -2.5);
@@ -1039,6 +1039,7 @@ export function mountQctHqCinemaEngine(
     truckGroup.add(bundle);
   }
 
+  const wbRollMeshes: THREE.Mesh[] = [];
   for (const [wx, wz] of [
     [-2.8, -1.18],
     [-2.8, 1.18],
@@ -1060,6 +1061,7 @@ export function mountQctHqCinemaEngine(
     rim.position.set(wx, -0.05, wz + (wz > 0 ? 0.04 : -0.04));
     rim.scale.set(0.52, 0.34, 0.52);
     truckGroup.add(rim);
+    wbRollMeshes.push(tire, rim);
   }
   gateGroup.add(truckGroup);
   scene.add(gateGroup);
@@ -1427,7 +1429,11 @@ export function mountQctHqCinemaEngine(
       truckGroup.position.x = THREE.MathUtils.lerp(0.2, -26.0, k);
     }
 
-    const barrierOpen = !gateActive && (fleetStatus.gateOpenRequested || wbExiting);
+    const wbWheelAngle = -(truckGroup.position.x + 26.0) / 0.48;
+    for (let wi = 0; wi < wbRollMeshes.length; wi++) {
+      wbRollMeshes[wi].rotation.y = wbWheelAngle;
+    }
+    const barrierOpen = !gateActive && !wbArriving && !wbOnScale && !wbExiting && fleetStatus.gateOpenRequested;
     const targetBarrierX = barrierOpen ? -Math.PI * 0.44 : 0;
     barrierPivot.rotation.x += (targetBarrierX - barrierPivot.rotation.x) * 0.16;
     gateAlertMat.emissive.setHex(gateActive ? 0xdc2626 : barrierOpen ? 0x059669 : 0x0284c7);

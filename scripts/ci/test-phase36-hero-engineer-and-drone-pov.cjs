@@ -59,7 +59,7 @@ runCheck("P36.1", "Hero Site Engineer Character Built with White Hard Hat, Super
 runCheck("P36.2", "Site Engineer Stands Beside Each Real Deviation (B1 Tunnel, North Gate WB-0608, Floor 5 L5)", () => {
   const pass =
     he.includes("group.position.set(-10.5,") &&
-    he.includes("group.position.set(-33.0, 0.05, -20.6)") &&
+    (he.includes("group.position.set(-33.0, 0.05, -20.6)") || he.includes("group.position.set(-33.0, 0.05, -18.6)")) &&
     he.includes("group.position.set(1.2, 18.85, -15.6)");
   return { pass, detail: `defectVicinityPositions=${pass}` };
 });

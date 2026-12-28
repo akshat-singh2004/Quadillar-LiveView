@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.3.0";
+export const PLATFORM_VERSION = "11.4.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 58,
-  phaseChecksCount: 443,
+  ciGateCount: 59,
+  phaseChecksCount: 453,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v114_spatial_clash_registry_ackermann_kinematics_real_gate_and_blender_pipeline",
+    label: "One-Go ID Spatial Clash Auditor, Ackermann Vehicle Kinematics, Zero-Moonwalk Crew, Real Gate Logic & Blender 4.x Pipeline",
+    status: "LIVE",
+    detail:
+      "Built lib/bim/cinema/spatialClashRegistry.ts & lib/bim/cinema/vehicleKinematics.ts assigning Class + Individual IDs to every static and dynamic site entity with one-command npm run audit:clashes auditing static clashes, dynamic crossovers, vehicle drift, worker moonwalk, and North Gate logic across 121 frames; relocated weighbridge cabin clear of outbound lane, detached fixed barrier post from rotating boom arm, locked barrier closed during WB-0608 rejected reversal, added tangent-aligned S-curves & rolling wheels, and shipped scripts/blender/build_quadillar_campus_scene.py for Blender 4.x photoreal rendering (59 CI gates / 453 checks).",
+  },
   {
     id: "v113_canonical_4tower_campus_truth_and_minute_demo_to_3d_parity",
     label: "Canonical QCT-HQ-01 4-Tower Campus Ground-Truth & Minute-Level Demo-to-3D Parity",
@@ -418,8 +425,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v11.3.0",
+    version: "v11.4.0",
     tag: "CURRENT • LIVE",
+    title: "ID-Indexed Clash Auditor, Real Vehicle/Worker Kinematics, Fixed Gate & Blender 4.x Pipeline (v11.4.0 • 59 Gates / 453 Checks)",
+    items: [
+      "Built an ID-indexed OBB spatial clash & kinematic registry (spatialClashRegistry.ts + npm run audit:clashes) catching static clashes, dynamic crossovers, vehicle drift, worker moonwalking, and gate faults in one command across 121 frames with zero violations.",
+      "Replaced sideways sliding vehicles with Ackermann tangent-aligned S-curves and rolling tires, fixed North Gate physics (relocated weighbridge cabin clear of outbound lane, vertical fixed barrier post, locked barrier on rejected WB-0608 reversal), eliminated worker moonwalking & prop clipping, and shipped the Blender 4.x Python photoreal scene builder & batch renderer (59/59 CI gates, 453 checks).",
+    ],
+  },
+  {
+    version: "v11.3.0",
+    tag: "STABLE • LIVE",
     title: "Minute-Level 3D-to-Demo Parity Across Every QCT-HQ-01 Module (v11.3.0 • 58 Gates / 443 Checks)",
     items: [
       "Created lib/sandbox/campusGroundTruth.ts and locked every metric across referenceProject.ts, serverEngines.ts, cinemaTimelineData.ts, and /sandbox/workspace to match the 3D walkthrough down to the last millimeter and rupee (4-Tower Diamond Campus, West B1 Link Tunnel 18mm gasket, Dual Cranes TC-01 & TC-02 at 16.4 m/s, WB-0608 -560 kg / -₹72,800, Tower N Floor 5 Girder C-3 380x140mm & Core B-2 37.56 MPa).",

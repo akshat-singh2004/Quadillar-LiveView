@@ -65,13 +65,16 @@ runCheck("P35.2", "Sloped Earthen Haul Ramp Mounted in Masterplan Until Excavato
 runCheck("P35.3", "Excavators Fold Booms, Climb Ramp & Exit North Gate Before Underground Tunnels Pour", () => {
   const pass =
     fl.includes("const exitPhase = rawT >= 0.105 && rawT < 0.15;") &&
-    fl.includes("driveOut(excavatorA") &&
-    fl.includes("driveOut(excavatorB");
+    (fl.includes("driveOut(excavatorA") || fl.includes('driveOut("EXCAVATOR-A", excavatorA')) &&
+    (fl.includes("driveOut(excavatorB") || fl.includes('driveOut("EXCAVATOR-B", excavatorB'));
   return { pass, detail: `excavatorRampExit=${pass}` };
 });
 
 runCheck("P35.4", "Dynamic Gate-Entering Dump Trucks (Enter Empty -> Load Soil -> Exit Loaded)", () => {
-  const pass = fl.includes("updateHauler") && fl.includes("truck.dirt.visible = false;") && fl.includes("truck.dirt.visible = true;");
+  const vk = fs.readFileSync(path.join(process.cwd(), "lib/bim/cinema/vehicleKinematics.ts"), "utf8");
+  const pass =
+    (fl.includes("updateHauler") && fl.includes("truck.dirt.visible = false;") && fl.includes("truck.dirt.visible = true;")) ||
+    (fl.includes("evaluateDumpTruckPose(rawT, which)") && fl.includes("truck.dirt.visible = Boolean(pose.dirtLoaded);") && vk.includes("dirtLoaded: false") && vk.includes("dirtLoaded: true"));
   return { pass, detail: `dynamicDumpTrucks=${pass}` };
 });
 
@@ -101,7 +104,8 @@ runCheck("P35.7", "Dynamic Transit Mixers Enter via Gate on Demand & Exit After 
 runCheck("P35.8", "Steel Carrier WB-0608 Arrives Dynamically for Stage 5 & North Gate Barrier Actuates Live", () => {
   const pass =
     eng.includes("const wbArriving = t >= 0.525 && t < 0.575;") &&
-    eng.includes("const barrierOpen = !gateActive && (fleetStatus.gateOpenRequested || wbExiting);");
+    (eng.includes("const barrierOpen = !gateActive && (fleetStatus.gateOpenRequested || wbExiting);") ||
+      eng.includes("const barrierOpen = !gateActive && !wbArriving && !wbOnScale && !wbExiting && fleetStatus.gateOpenRequested;"));
   return { pass, detail: `dynamicWb0608AndGateBarrier=${pass}` };
 });
 

@@ -2,6 +2,17 @@
 
 import * as THREE from "three";
 import { SITE_LANES, computeExcavatorRampPose, sampleGravitySpark, sampleSiteSurface } from "@/lib/bim/cinema/sitePhysicsEngine";
+import {
+  evaluateCraneFlatbedPose,
+  evaluateDumpTruckPose,
+  evaluateMixerPose,
+  evaluateMobileCranePose,
+  shouldInboundBarrierOpen,
+} from "@/lib/bim/cinema/vehicleKinematics";
+import {
+  WORKER_CARRIER_CORRIDORS,
+  evaluateCarrierWorker,
+} from "@/lib/bim/cinema/spatialClashRegistry";
 import { QUADILLAR_LOGO_TOWERS } from "@/lib/bim/cinema/quadillarCampusMasterplan";
 
 export interface FleetMaterialKit {
@@ -339,6 +350,7 @@ export function mountConstructionFleet(
   // =========================================================================
   const buildDumpTruck = () => {
     const g = new THREE.Group();
+    const wheels: THREE.Mesh[] = [];
     const chassis = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
     chassis.position.set(0, 0.78, 0);
     chassis.scale.set(7.6, 0.42, 2.2);
@@ -379,9 +391,10 @@ export function mountConstructionFleet(
       wheel.position.set(wx, 0.55, wz);
       wheel.scale.set(1.05, 0.42, 1.05);
       g.add(wheel);
+      wheels.push(wheel);
     }
     group.add(g);
-    return { g, bed, dirt };
+    return { g, bed, dirt, wheels };
   };
 
   const dumpTruckA = buildDumpTruck();
@@ -391,6 +404,7 @@ export function mountConstructionFleet(
   // 3. CRANE-PARTS FLATBED CARRIER & TELESCOPIC MOBILE ERECTION CRANE
   // =========================================================================
   const craneFlatbed = new THREE.Group();
+  const fbWheels: THREE.Mesh[] = [];
   {
     const fbChassis = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
     fbChassis.position.set(0, 0.78, 0);
@@ -424,6 +438,7 @@ export function mountConstructionFleet(
       w.position.set(wx, 0.55, wz);
       w.scale.set(1.02, 0.4, 1.02);
       craneFlatbed.add(w);
+      fbWheels.push(w);
     }
   }
   const cranePartsCargo = new THREE.Group();
@@ -439,6 +454,7 @@ export function mountConstructionFleet(
 
   // Mobile Hydraulic Truck Crane that erects TC-01 & TC-02 then exits site
   const mobileErectionCrane = new THREE.Group();
+  const mcWheels: THREE.Mesh[] = [];
   const mcTurret = new THREE.Group();
   const mcBoomPivot = new THREE.Group();
   const mcBoomExt = new THREE.Mesh(geos.unitBox, chromeRodMat);
@@ -487,6 +503,7 @@ export function mountConstructionFleet(
       w.position.set(wx, 0.62, wz);
       w.scale.set(1.18, 0.44, 1.18);
       mobileErectionCrane.add(w);
+      mcWheels.push(w);
     }
 
     mcTurret.position.set(-0.6, 1.45, 0);
@@ -570,6 +587,7 @@ export function mountConstructionFleet(
 
     const chute = new THREE.Mesh(geos.unitBox, mats.craneSteelMat);
     chute.position.set(-4.0, 1.85, 0);
+    const mixerWheels: THREE.Mesh[] = [];
     chute.rotation.z = -0.35;
     chute.scale.set(1.4, 0.22, 0.65);
     g.add(chute);
@@ -587,9 +605,10 @@ export function mountConstructionFleet(
       wheel.position.set(wx, 0.55, wz);
       wheel.scale.set(1.02, 0.4, 1.02);
       g.add(wheel);
+      mixerWheels.push(wheel);
     }
     group.add(g);
-    return { g, drum };
+    return { g, drum, wheels: mixerWheels };
   };
 
   const mixerA = buildMixerTruck(-12.5, -29.2, 0.08);
@@ -812,45 +831,40 @@ export function mountConstructionFleet(
       const OUTBOUND_Z = -30.2;
       const NORTH_APRON_Z = SITE_LANES.northApronZ; // -27.6m: strictly outside the -26.0m pit cutout!
 
-      // SLOT 1 (0.008 -> 0.098): Dump Trucks stay 100% on solid NW rim (x=-29.2 <= -27.0 pit wall — ZERO floating over pit!)
+      const spinWheels = (wheels: THREE.Mesh[], distM: number, radiusM = 0.55) => {
+        const ang = -distM / radiusM;
+        for (let wi = 0; wi < wheels.length; wi++) {
+          wheels[wi].rotation.y = ang;
+        }
+      };
+
+      const inboundGateTraffic: Array<{ id: string; x: number; z: number; isReverse: boolean; stoppedAtGate: boolean }> = [];
+      const registerGateTraffic = (id: string, x: number, z: number, isReverse: boolean, stoppedAtGate: boolean) => {
+        inboundGateTraffic.push({ id, x, z, isReverse, stoppedAtGate });
+        if (!isReverse && !stoppedAtGate && z >= -28.0 && z <= -22.8 && x >= -36.5 && x <= -20.0) {
+          checkNearNorthGate(x, z);
+        }
+      };
+
+      // SLOT 1 (0.008 -> 0.098): Dump Trucks A & B with weighbridge pause, smooth S-curve & rolling wheels!
       const haulActive = rawT >= 0.008 && rawT < 0.098;
-      dumpTruckA.g.visible = false;
-      dumpTruckB.g.visible = false;
-      if (haulActive) {
-        const updateHauler = (truck: typeof dumpTruckA, u: number) => {
-          if (u <= 0 || u >= 1) {
-            truck.g.visible = false;
-            return;
-          }
-          truck.g.visible = true;
-          if (u < 0.34) {
-            const k = smoothstep(0, 0.34, u);
-            const px = THREE.MathUtils.lerp(-60, SITE_LANES.dumpLoadX, k);
-            truck.g.position.set(px, 0, INBOUND_Z);
-            truck.g.rotation.y = 0;
-            truck.dirt.visible = false;
-            checkNearNorthGate(px, INBOUND_Z);
-          } else if (u < 0.56) {
-            const k = smoothstep(0.34, 0.56, u);
-            const pz = THREE.MathUtils.lerp(INBOUND_Z, OUTBOUND_Z, k);
-            truck.g.position.set(SITE_LANES.dumpLoadX, 0, pz);
-            truck.g.rotation.y = k * Math.PI;
-            truck.dirt.visible = u > 0.44;
-          } else {
-            const k = smoothstep(0.56, 1.0, u);
-            const px = THREE.MathUtils.lerp(SITE_LANES.dumpLoadX, -62, k);
-            truck.g.position.set(px, 0, OUTBOUND_Z);
-            truck.g.rotation.y = Math.PI;
-            truck.dirt.visible = true;
-            checkNearNorthGate(px, OUTBOUND_Z);
-          }
-        };
-        const haulU = clamp01((rawT - 0.008) / 0.09);
-        updateHauler(dumpTruckA, clamp01(haulU / 0.52));
-        updateHauler(dumpTruckB, clamp01((haulU - 0.46) / 0.52));
+      void haulActive;
+      for (const [id, truck, which] of [
+        ["TRUCK-DUMP-A", dumpTruckA, "A"] as const,
+        ["TRUCK-DUMP-B", dumpTruckB, "B"] as const,
+      ]) {
+        const pose = evaluateDumpTruckPose(rawT, which);
+        truck.g.visible = pose.visible;
+        if (pose.visible) {
+          truck.g.position.set(pose.x, pose.y, pose.z);
+          truck.g.rotation.y = pose.yawY;
+          truck.dirt.visible = Boolean(pose.dirtLoaded);
+          spinWheels(truck.wheels, pose.travelDistM, 0.52);
+          registerGateTraffic(id, pose.x, pose.z, pose.isReverse, pose.stoppedAtGate);
+        }
       }
 
-      // SLOT 2 (0.105 -> 0.150): Excavators dig, then climb exact top face of SITE_RAMP (verified uphill pitch & zero sinking!)
+      // SLOT 2 (0.105 -> 0.150): Excavators dig, then climb exact top face of SITE_RAMP & exit sequentially (A: 0.105..0.129, B: 0.124..0.149)
       const digPhase = rawT < 0.105;
       const exitPhase = rawT >= 0.105 && rawT < 0.15;
       excavatorA.g.visible = digPhase || exitPhase;
@@ -883,6 +897,7 @@ export function mountConstructionFleet(
         const uB = clamp01((rawT - 0.124) / 0.025);
 
         const driveOut = (
+          id: string,
           ex: typeof excavatorA,
           u: number,
           startX: number,
@@ -901,75 +916,52 @@ export function mountConstructionFleet(
           const pose = computeExcavatorRampPose(u, startX, startZ, pitSurfaceY);
           ex.g.position.set(pose.x, pose.y, pose.z);
           ex.g.rotation.set(pose.pitchX, pose.yawY, 0);
-          if (pose.nearNorthGate) checkNearNorthGate(pose.x, pose.z);
+          if (pose.nearNorthGate) registerGateTraffic(id, pose.x, pose.z, false, false);
         };
 
-        driveOut(excavatorA, uA, -12.5, -7.5);
-        driveOut(excavatorB, uB, 11.0, 7.5);
+        driveOut("EXCAVATOR-A", excavatorA, uA, -12.5, -7.5);
+        driveOut("EXCAVATOR-B", excavatorB, uB, 11.0, 7.5);
       }
 
-      // SLOT 3 (0.152 -> 0.252): Mobile Hydraulic Erection Crane transitions onto solid NORTH_APRON_Z BEFORE x=-27.0 pit edge!
+      // SLOT 3 (0.152 -> 0.252): Mobile Hydraulic Erection Crane (Ackermann S-curve entry + reverse-gear exit)
       const mobileCraneActive = rawT >= 0.152 && rawT < 0.252;
-      mobileErectionCrane.visible = mobileCraneActive;
-      if (mobileCraneActive) {
-        if (rawT < 0.168) {
-          const k = smoothstep(0.152, 0.168, rawT);
-          const px = THREE.MathUtils.lerp(-60, -9.5, k);
-          const pz = px > -32.0 ? THREE.MathUtils.lerp(INBOUND_Z, -26.8, clamp01((px + 32.0) / 4.5)) : INBOUND_Z;
-          mobileErectionCrane.position.set(px, 0, pz);
-          mobileErectionCrane.rotation.y = 0;
-          mcTurret.rotation.y = 0;
-          mcBoomPivot.rotation.z = 0.05;
-          mcBoomExt.scale.x = 2.5;
-          checkNearNorthGate(px, pz);
-        } else if (rawT < 0.232) {
-          mobileErectionCrane.position.set(-9.5, 0, -26.8);
-          mobileErectionCrane.rotation.y = 0;
-          const workU = clamp01((rawT - 0.168) / 0.064);
+      void mobileCraneActive;
+      const mcPose = evaluateMobileCranePose(rawT);
+      mobileErectionCrane.visible = mcPose.visible;
+      if (mcPose.visible) {
+        mobileErectionCrane.position.set(mcPose.x, mcPose.y, mcPose.z);
+        mobileErectionCrane.rotation.y = mcPose.yawY;
+        spinWheels(mcWheels, mcPose.travelDistM, 0.62);
+        if (mcPose.craneWorking) {
+          const workU = mcPose.craneWorkU || 0;
           mcTurret.rotation.y = -1.75 + Math.sin(workU * Math.PI * 3) * 0.42;
           mcBoomPivot.rotation.z = 0.78 + Math.sin(workU * Math.PI * 2) * 0.18;
           mcBoomExt.scale.x = 6.0 + smoothstep(0, 0.35, workU) * 10.5;
         } else {
-          const k = smoothstep(0.232, 0.252, rawT);
-          const px = THREE.MathUtils.lerp(-9.5, -62, k);
-          const pz = THREE.MathUtils.lerp(-26.8, OUTBOUND_Z, smoothstep(0, 0.25, k));
-          mobileErectionCrane.position.set(px, 0, pz);
-          mobileErectionCrane.rotation.y = Math.PI;
           mcTurret.rotation.y = 0;
           mcBoomPivot.rotation.z = 0.05;
           mcBoomExt.scale.x = 2.5;
-          checkNearNorthGate(px, pz);
+          registerGateTraffic("TRUCK-MOBILE-CRANE", mcPose.x, mcPose.z, mcPose.isReverse, mcPose.stoppedAtGate);
         }
       }
 
-      // SLOT 4 (0.170 -> 0.228): Crane-Parts Flatbed parks on solid NORTH_APRON_Z (-27.6m) — ZERO floating over open pit!
+      // SLOT 4 (0.170 -> 0.228): Crane-Parts Flatbed (Smooth S-curve onto NORTH_APRON_Z + reverse-gear exit)
       const flatbedActive = rawT >= 0.17 && rawT < 0.228;
-      craneFlatbed.visible = flatbedActive;
-      if (flatbedActive) {
-        if (rawT < 0.184) {
-          const k = smoothstep(0.17, 0.184, rawT);
-          const px = THREE.MathUtils.lerp(-60, -22.5, k);
-          const pz = px > -32.0 ? THREE.MathUtils.lerp(INBOUND_Z, NORTH_APRON_Z, clamp01((px + 32.0) / 4.5)) : INBOUND_Z;
-          craneFlatbed.position.set(px, 0, pz);
-          craneFlatbed.rotation.y = 0;
-          cranePartsCargo.visible = true;
-          cranePartsCargo.scale.set(1, 1, 1);
-          checkNearNorthGate(px, pz);
-        } else if (rawT < 0.212) {
+      void flatbedActive;
+      const fbPose = evaluateCraneFlatbedPose(rawT);
+      craneFlatbed.visible = fbPose.visible;
+      if (fbPose.visible) {
+        if (fbPose.speed === 0 && !fbPose.stoppedAtGate) {
           craneFlatbed.position.set(-22.5, 0, NORTH_APRON_Z);
-          craneFlatbed.rotation.y = 0;
-          const unloadK = clamp01((rawT - 0.184) / 0.026);
-          cranePartsCargo.visible = unloadK < 0.92;
-          cranePartsCargo.scale.set(1 - unloadK * 0.7, 1, 1);
         } else {
-          const k = smoothstep(0.212, 0.228, rawT);
-          const px = THREE.MathUtils.lerp(-22.5, -62, k);
-          const pz = THREE.MathUtils.lerp(NORTH_APRON_Z, OUTBOUND_Z, smoothstep(0, 0.28, k));
-          craneFlatbed.position.set(px, 0, pz);
-          craneFlatbed.rotation.y = Math.PI;
-          cranePartsCargo.visible = false;
-          checkNearNorthGate(px, pz);
+          craneFlatbed.position.set(fbPose.x, fbPose.y, fbPose.z);
         }
+        craneFlatbed.rotation.y = fbPose.yawY;
+        spinWheels(fbWheels, fbPose.travelDistM, 0.55);
+        const cScale = fbPose.cargoScale ?? 0;
+        cranePartsCargo.visible = cScale > 0.05;
+        if (cranePartsCargo.visible) cranePartsCargo.scale.set(cScale, 1, 1);
+        registerGateTraffic("TRUCK-CRANE-FLATBED", fbPose.x, fbPose.z, fbPose.isReverse, fbPose.stoppedAtGate);
       }
 
       // Progressive TC-01 erection curve synced strictly to Mobile Crane + Flatbed slot
@@ -977,10 +969,24 @@ export function mountConstructionFleet(
       const tc1Teardown = 1 - smoothstep(0.895, 0.945, rawT);
       const tc1ErectionP = tc1Build * tc1Teardown;
 
-      // SLOT 5 (0.256 -> 0.852): Concrete Transit Mixers enter sequentially AFTER crane leaves, park on pump bay z=-29.8, exit AFTER WB-0608 clears!
-      const pourActive = rawT >= 0.256 && rawT < 0.852;
-      mixerA.g.visible = false;
-      mixerB.g.visible = false;
+      // SLOT 5 (0.256 -> 0.820, exit 0.785+): Transit Mixers A (Far Bay) & B (West Bay) with Ackermann S-curves & rolling wheels
+      for (const [id, m, which] of [
+        ["TRUCK-MIXER-A", mixerA, "A"] as const,
+        ["TRUCK-MIXER-B", mixerB, "B"] as const,
+      ]) {
+        const pose = evaluateMixerPose(rawT, which);
+        m.g.visible = pose.visible;
+        if (pose.visible) {
+          m.g.position.set(pose.x, pose.y, pose.z);
+          m.g.rotation.y = pose.yawY;
+          m.drum.rotation.y = nowSec * 1.45;
+          spinWheels(m.wheels, pose.travelDistM, 0.51);
+          registerGateTraffic(id, pose.x, pose.z, pose.isReverse, pose.stoppedAtGate);
+        }
+      }
+      gateOpenRequested = shouldInboundBarrierOpen(rawT, gateActive, inboundGateTraffic);
+
+      const pourActive = rawT >= 0.256 && rawT < 0.82;
       boomPumpGroup.visible = rawT >= 0.24 && rawT < 0.875 && structT > 0.24;
 
       if (pourActive) {
@@ -1150,45 +1156,38 @@ export function mountConstructionFleet(
             );
           }
         } else if (i < 28) {
-          // GROUND MATERIAL CARRIERS (Strictly on solid exterior apron |x| > 29.5 — carrying steel/timber!)
-          const ci = i - 24;
-          const walkCycle = (nowSec * 0.22 + ci * 0.25) % 1;
-          const onEastApron = ci % 2 === 0;
-          const wx = onEastApron ? 29.6 + (ci % 2) * 1.2 : -14 + walkCycle * 28;
-          const wz = onEastApron ? -18 + walkCycle * 36 : 29.8;
-          const facing = onEastApron ? 0 : Math.PI / 2;
-          placeWorker(i, wx, resolveGroundY(wx, wz), wz, facing, nowSec * 5.2 + ci, true);
+          // CLASH-FREE ZERO-MOONWALK MATERIAL CARRIERS (Velocity-aligned facing + meters-walked stride!)
+          const corridor = WORKER_CARRIER_CORRIDORS[i - 24];
+          const w = evaluateCarrierWorker(corridor, nowSec);
+          placeWorker(i, w.x, resolveGroundY(w.x, w.z), w.z, w.facing, w.stridePhase, false);
         } else if (i < 30) {
-          // SITE SURVEYOR (at yellow Total Station) & RODMAN (holding prism staff 16m South on East rim!)
           const isSurveyor = i === 28;
           const wx = 28.4;
-          const wz = isSurveyor ? -19.2 : -2.1;
+          const wz = isSurveyor ? -19.55 : -2.1;
           const facing = isSurveyor ? 0 : Math.PI;
-          placeWorker(i, wx, resolveGroundY(wx, wz), wz, facing, nowSec * 1.4, !isSurveyor);
+          placeWorker(i, wx, resolveGroundY(wx, wz), wz, facing, nowSec * 1.2, true);
         } else if (i < 32) {
-          // NORTH GATE TRAFFIC MARSHALS (Strictly on solid asphalt beside weighbridge — never inside pit!)
           const mi = i - 30;
-          const wx = mi === 0 ? -36.8 : -29.8;
-          const wz = mi === 0 ? -21.8 : -21.8;
-          placeWorker(i, wx, resolveGroundY(wx, wz), wz, Math.PI, nowSec * 3.8 + mi, true);
+          const wx = mi === 0 ? -37.2 : -30.0;
+          const wz = mi === 0 ? -19.5 : -20.6;
+          placeWorker(i, wx, resolveGroundY(wx, wz), wz, Math.PI, nowSec * 3.2 + mi, true);
         } else {
-          // ACTIVE EXCAVATION / BASEMENT CONCOURSE CREW (Grounded strictly to pitSurfaceY or -6.45m slab!)
-          const bi = i - 32; // 0..3
-          if (rawT < 0.04 || rawT >= 0.28) {
+          const bi = i - 32;
+          const pitCrewSafe = (rawT >= 0.04 && rawT < 0.102) || (rawT >= 0.152 && rawT < 0.28);
+          if (!pitCrewSafe) {
             hideWorker(i);
             continue;
           }
           const spots: Array<[number, number, number]> = [
             [-6.5, -4.5, 0.8],
             [6.5, 4.5, -2.2],
-            [-14.2, 3.2, 2.4],
+            [-16.2, 5.5, 2.4],
             [8.2, -7.5, -0.6],
           ];
           const [bx, bz, rot] = spots[bi];
           const by = resolveGroundY(bx, bz);
           placeWorker(i, bx, by, bz, rot, nowSec * 3.4 + bi, true);
-          if (rawT >= 0.15 && bi === 0) {
-            // Basement tunnel rebar cage welder during Stage 2!
+          if (rawT >= 0.152 && bi === 0) {
             emitWeldArc(bx + 0.45, by + 0.95, bz + 0.35, 99);
           }
         }

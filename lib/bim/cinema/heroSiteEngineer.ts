@@ -257,7 +257,7 @@ export function mountHeroSiteEngineer(
         accentHex = 0xef4444;
       } else if (rawT < 0.72) {
         // Stage 5: North Gate weighbridge beside WB-0608 — Spot -> Point -> Pull Phone -> Stream Clause 42 Alert
-        group.position.set(-33.0, 0.05, -20.6);
+        group.position.set(-33.0, 0.05, -18.6);
         group.rotation.y = Math.PI;
         stageLocalU = clamp01((rawT - 0.57) / 0.15);
         workflowActive = gateActive;
