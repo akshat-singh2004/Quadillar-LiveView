@@ -222,27 +222,35 @@ export function mountHeroSiteEngineer(
       let accentHex = 0x38bdf8;
 
       if (rawT < 0.14) {
-        group.position.set(-22.5, 0.05, -18.5);
-        group.rotation.y = 0.72;
+        // Stage 1: Standing on solid NW concrete perimeter rim (x=-28.6 outside -27m pit!) overlooking ramp & pit
+        group.position.set(-28.6, 0.02, -19.2);
+        group.rotation.y = 1.05;
         stageLocalU = clamp01(rawT / 0.14);
         workflowActive = false;
         accentHex = 0x38bdf8;
       } else if (rawT < 0.29) {
-        // Stage 2: West B1 tunnel shifted water-seal — Spot -> Point -> Pull Phone -> Record Hold
-        group.position.set(-10.5, Math.min(-5.8, pitSurfaceY + 0.04), 3.6);
+        // Stage 2: Standing solidly on -5.0m concrete inspection deck right in front of the 18mm shifted rubber gasket
+        void pitSurfaceY;
+        group.position.set(-10.5, -5.0, 2.75);
         group.rotation.y = Math.PI;
         stageLocalU = clamp01((rawT - 0.14) / 0.15);
         workflowActive = true;
         accentHex = inStage2Focus ? 0xf59e0b : 0x10b981;
       } else if (rawT < 0.43) {
-        const topY = Math.max(4.4, flagshipTopY + 0.22);
-        group.position.set(4.0, topY, -16.5);
-        group.rotation.y = -0.6;
+        // Stage 3: Only stands on Tower N slab once Floor 1 exists (flagshipTopY >= 2.0), else solid North apron!
+        if (flagshipTopY >= 2.0) {
+          group.position.set(2.8, flagshipTopY + 0.18, -16.2);
+          group.rotation.y = -0.6;
+        } else {
+          group.position.set(-28.6, 0.02, -19.2);
+          group.rotation.y = 1.05;
+        }
         stageLocalU = clamp01((rawT - 0.29) / 0.14);
         workflowActive = true;
         accentHex = 0x38bdf8;
       } else if (rawT < 0.57) {
-        group.position.set(-27.2, 0.05, -21.2);
+        // Stage 4: Solid NW concrete rim outside both pit & TC-01 wind exclusion ring
+        group.position.set(-29.2, 0.02, -19.0);
         group.rotation.y = 0.85;
         stageLocalU = clamp01((rawT - 0.43) / 0.14);
         workflowActive = true;

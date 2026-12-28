@@ -52,7 +52,7 @@ runCheck("P42.1", "Both Tower Cranes Grounded via -6.8m Concrete Pile Caps & Sub
   const pass =
     dio.includes("craneFoundGroup") &&
     dio.includes("[-16, -14]") &&
-    dio.includes("[16, 14]") &&
+    (dio.includes("[16.5, 14.5]") || dio.includes("[16, 14]")) &&
     dio.includes("pileCap.position.set(0, -6.55, 0);");
   return { pass, detail: `groundedCranePileCaps=${pass}` };
 });
@@ -66,7 +66,7 @@ runCheck("P42.2", "Physics Surface Grounding (resolveGroundY) & Strict Slab Marg
 
 runCheck("P42.3", "Excavator Climbs Earthen Ramp Nose-UP (+0.42 rad) Through Clear Shoring Pile Throat", () => {
   const pass =
-    fl.includes("THREE.MathUtils.lerp(0.42, 0, (k - 0.88) / 0.12) : 0.42;") &&
+    fl.includes("computeExcavatorRampPose(") &&
     mp.includes("const isRampGap =");
   return { pass, detail: `uphillRampAndShoringGap=${pass}` };
 });

@@ -27,6 +27,10 @@ import {
 import { isSandboxMode } from "@/lib/sandbox/mode";
 import { getTimelineStamp } from "@/lib/demo/cinemaTimelineData";
 import {
+  CINEMA_VIDEO_MANIFEST,
+  getVideoClipForBeat,
+} from "@/lib/demo/cinemaVideoManifest";
+import {
   CINEMA_STORY_BEATS,
   getActiveStoryBeat,
   getIngressAudioUrl,
@@ -100,6 +104,9 @@ export function ProjectLifecycleTimelapse({
   const sectionRef = useRef<HTMLElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<QctHqCinemaEngineHandle | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [preferVideoMode, setPreferVideoMode] = useState<boolean>(CINEMA_VIDEO_MANIFEST.enabled);
+  const [videoLoadFailed, setVideoLoadFailed] = useState<boolean>(false);
   const audioRef = useRef<CinemaAudioDirector | null>(null);
 
   // High-frequency refs (60fps engine progression with ZERO React re-render storm)
@@ -189,7 +196,34 @@ export function ProjectLifecycleTimelapse({
     [scheduleTimer]
   );
 
-  const setProgressImmediately = useCallback((nextVal: number) => {
+  const activeVideoClip = useMemo(
+    () => (CINEMA_VIDEO_MANIFEST.enabled && preferVideoMode && !videoLoadFailed ? getVideoClipForBeat(beat.id) : null),
+    [beat.id, preferVideoMode, videoLoadFailed]
+  );
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid || !activeVideoClip) return;
+    vid.playbackRate = tempo;
+    if (playing) {
+      void vid.play().catch(() => {});
+    } else {
+      vid.pause();
+    }
+  }, [activeVideoClip, playing, tempo]);
+
+  useEffect(() => {
+    const vid = videoRef.current;
+    if (!vid || !activeVideoClip || !Number.isFinite(vid.duration) || vid.duration <= 0) return;
+    const span = Math.max(0.001, beat.tEnd - beat.tStart);
+    const localU = Math.max(0, Math.min(1, (progress - beat.tStart) / span));
+    const targetSec = localU * vid.duration;
+    if (Math.abs(vid.currentTime - targetSec) > 0.75) {
+      vid.currentTime = targetSec;
+    }
+  }, [activeVideoClip, beat.tEnd, beat.tStart, progress]);
+
+    const setProgressImmediately = useCallback((nextVal: number) => {
     const clamped = Math.max(0, Math.min(1, nextVal));
     progressRef.current = clamped;
     beatStartTRef.current = clamped;
@@ -1135,7 +1169,7 @@ export function ProjectLifecycleTimelapse({
             </div>
 
             {liveEffectBanner && (
-              <div className="pointer-events-none absolute bottom-3 inset-x-3 z-20 flex justify-center">
+              <div className="pointer-events-none absolute bottom-11 inset-x-3 z-20 flex justify-center">
                 <div
                   className="ql-cinema-oled-shield inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[11px] font-mono font-semibold shadow-lg backdrop-blur-md"
                   style={{
@@ -1157,7 +1191,7 @@ export function ProjectLifecycleTimelapse({
                   setAutoCamera(true);
                   engineRef.current?.resetCamera();
                 }}
-                className="absolute top-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer shadow-sm"
+                className="absolute top-12 right-2.5 sm:top-2.5 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer shadow-sm"
                 style={{
                   backgroundColor: isLight ? "rgba(255,255,255,0.92)" : "rgba(15,23,42,0.9)",
                   color: isLight ? "#0f172a" : "#f8fafc",
@@ -1169,6 +1203,35 @@ export function ProjectLifecycleTimelapse({
             )}
 
             <div ref={mountRef} className="absolute inset-0 w-full h-full" />
+
+            {activeVideoClip && (
+              <video
+                ref={videoRef}
+                data-hybrid-cinema-video="true"
+                key={activeVideoClip.src}
+                src={activeVideoClip.src}
+                muted
+                playsInline
+                preload="auto"
+                onError={() => setVideoLoadFailed(true)}
+                className="absolute inset-0 z-[5] w-full h-full object-cover"
+              />
+            )}
+
+            {CINEMA_VIDEO_MANIFEST.enabled && !videoLoadFailed && (
+              <button
+                type="button"
+                onClick={() => setPreferVideoMode((v) => !v)}
+                className="absolute bottom-2.5 right-2.5 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer shadow-sm"
+                style={{
+                  backgroundColor: isLight ? "rgba(255,255,255,0.92)" : "rgba(15,23,42,0.9)",
+                  color: isLight ? "#0f172a" : "#f8fafc",
+                  border: `1px solid ${isLight ? "#cbd5e1" : "#3f3f46"}`,
+                }}
+              >
+                {preferVideoMode ? "Switch to Interactive 3D" : "Switch to Rendered Film"}
+              </button>
+            )}
 
             <div
               className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-[3px]"

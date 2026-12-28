@@ -56,8 +56,7 @@ runCheck("P40.1", "Site Supervisor & Site Workers Locked to Identical 1:1 Human 
 runCheck("P40.2", "Excavator Uses YXZ Euler Order & Exact Sloped Ramp Elevation (-6.48m -> +0.05m)", () => {
   const pass =
     fl.includes('g.rotation.order = "YXZ";') &&
-    fl.includes("const rampRatio = clamp01((-10.35 - pz) / (-10.35 - INBOUND_Z));") &&
-    fl.includes("const py = THREE.MathUtils.lerp(-6.48, 0.05, rampRatio);");
+    (fl.includes("computeExcavatorRampPose(u, startX, startZ, pitSurfaceY)") || fl.includes("const py = THREE.MathUtils.lerp(-6.48, 0.05, rampRatio);"));
   return { pass, detail: `trueSlopedRampClimb=${pass}` };
 });
 

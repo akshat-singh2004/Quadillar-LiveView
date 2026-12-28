@@ -1,6 +1,7 @@
 "use client";
 
 import * as THREE from "three";
+import { SITE_RAMP } from "@/lib/bim/cinema/sitePhysicsEngine";
 
 export interface TowerSpec {
   id: "NORTH_FLAGSHIP" | "WEST_ENG" | "EAST_QA" | "SOUTH_CMD";
@@ -369,11 +370,11 @@ export function mountQuadillarCampusMasterplan(
   pccBlinding.receiveShadow = true;
   group.add(pccBlinding);
 
-  // Sloped Earthen Haul Ramp on NW pit edge so excavators physically climb out to North Gate
+  // Sloped Earthen Haul Ramp built from exact SITE_RAMP physics constants (top face flush from -6.80m -> 0.00m!)
   const excavationRamp = new THREE.Mesh(geos.unitBox, clayMat);
-  excavationRamp.position.set(-21.5, -3.45, -17.8);
-  excavationRamp.rotation.x = 0.43;
-  excavationRamp.scale.set(5.8, 0.9, 16.4);
+  excavationRamp.position.set(SITE_RAMP.x, SITE_RAMP.meshY, SITE_RAMP.meshZ);
+  excavationRamp.rotation.x = SITE_RAMP.slopeAngle;
+  excavationRamp.scale.set(SITE_RAMP.width, SITE_RAMP.thickness, SITE_RAMP.length);
   excavationRamp.receiveShadow = true;
   excavationRamp.castShadow = true;
   group.add(excavationRamp);

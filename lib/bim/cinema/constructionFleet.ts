@@ -1,6 +1,7 @@
 "use client";
 
 import * as THREE from "three";
+import { SITE_LANES, computeExcavatorRampPose, sampleGravitySpark, sampleSiteSurface } from "@/lib/bim/cinema/sitePhysicsEngine";
 import { QUADILLAR_LOGO_TOWERS } from "@/lib/bim/cinema/quadillarCampusMasterplan";
 
 export interface FleetMaterialKit {
@@ -809,8 +810,9 @@ export function mountConstructionFleet(
       // =====================================================================
       const INBOUND_Z = -24.6;
       const OUTBOUND_Z = -30.2;
+      const NORTH_APRON_Z = SITE_LANES.northApronZ; // -27.6m: strictly outside the -26.0m pit cutout!
 
-      // SLOT 1 (0.008 -> 0.098): Dump Trucks staggered cleanly, gone before excavators exit!
+      // SLOT 1 (0.008 -> 0.098): Dump Trucks stay 100% on solid NW rim (x=-29.2 <= -27.0 pit wall — ZERO floating over pit!)
       const haulActive = rawT >= 0.008 && rawT < 0.098;
       dumpTruckA.g.visible = false;
       dumpTruckB.g.visible = false;
@@ -822,24 +824,21 @@ export function mountConstructionFleet(
           }
           truck.g.visible = true;
           if (u < 0.34) {
-            // Drive IN empty on Inbound Lane
             const k = smoothstep(0, 0.34, u);
-            const px = THREE.MathUtils.lerp(-60, -22, k);
+            const px = THREE.MathUtils.lerp(-60, SITE_LANES.dumpLoadX, k);
             truck.g.position.set(px, 0, INBOUND_Z);
             truck.g.rotation.y = 0;
             truck.dirt.visible = false;
             checkNearNorthGate(px, INBOUND_Z);
           } else if (u < 0.56) {
-            // Pull aside at pit rim to load soil & swing onto Outbound Lane
             const k = smoothstep(0.34, 0.56, u);
             const pz = THREE.MathUtils.lerp(INBOUND_Z, OUTBOUND_Z, k);
-            truck.g.position.set(-22, 0, pz);
+            truck.g.position.set(SITE_LANES.dumpLoadX, 0, pz);
             truck.g.rotation.y = k * Math.PI;
             truck.dirt.visible = u > 0.44;
           } else {
-            // Drive OUT loaded on Outbound Lane (5.6m clear of any inbound traffic)
             const k = smoothstep(0.56, 1.0, u);
-            const px = THREE.MathUtils.lerp(-22, -62, k);
+            const px = THREE.MathUtils.lerp(SITE_LANES.dumpLoadX, -62, k);
             truck.g.position.set(px, 0, OUTBOUND_Z);
             truck.g.rotation.y = Math.PI;
             truck.dirt.visible = true;
@@ -851,7 +850,7 @@ export function mountConstructionFleet(
         updateHauler(dumpTruckB, clamp01((haulU - 0.46) / 0.52));
       }
 
-      // SLOT 2 (0.105 -> 0.150): Excavators dig, then climb ramp & exit sequentially (A first, then B)
+      // SLOT 2 (0.105 -> 0.150): Excavators dig, then climb exact top face of SITE_RAMP (verified uphill pitch & zero sinking!)
       const digPhase = rawT < 0.105;
       const exitPhase = rawT >= 0.105 && rawT < 0.15;
       excavatorA.g.visible = digPhase || exitPhase;
@@ -880,7 +879,6 @@ export function mountConstructionFleet(
         excavatorB.bucketPivot.rotation.x = 0.18 + Math.cos(cB) * 0.38;
         excavatorB.spoil.visible = digWaveB < 0.25;
       } else if (exitPhase) {
-        // Staggered so Excavator A clears gate by 0.129 before Excavator B climbs ramp (0.124 -> 0.149)
         const uA = clamp01((rawT - 0.105) / 0.024);
         const uB = clamp01((rawT - 0.124) / 0.025);
 
@@ -900,48 +898,24 @@ export function mountConstructionFleet(
           ex.bucketPivot.rotation.x = 0.72;
           ex.spoil.visible = false;
 
-          if (u <= 0) {
-            ex.g.position.set(startX, pitSurfaceY + 0.05, startZ);
-            ex.g.rotation.set(0, Math.atan2(-21.5 - startX, -10.5 - startZ), 0);
-            return;
-          }
-
-          if (u < 0.32) {
-            const k = smoothstep(0, 0.32, u);
-            const px = THREE.MathUtils.lerp(startX, -21.5, k);
-            const pz = THREE.MathUtils.lerp(startZ, -10.35, k);
-            ex.g.position.set(px, -6.48, pz);
-            ex.g.rotation.set(0, Math.atan2(-21.5 - startX, -10.35 - startZ), 0);
-          } else if (u < 0.68) {
-            // Physically climb the sloped earthen ramp (-6.48m -> +0.05m) with true uphill YXZ pitch!
-            const k = smoothstep(0.32, 0.68, u);
-            const pz = THREE.MathUtils.lerp(-10.35, INBOUND_Z, k);
-            const rampRatio = clamp01((-10.35 - pz) / (-10.35 - INBOUND_Z));
-            const py = THREE.MathUtils.lerp(-6.48, 0.05, rampRatio);
-            const slopePitch = k > 0.88 ? THREE.MathUtils.lerp(0.42, 0, (k - 0.88) / 0.12) : 0.42;
-            ex.g.position.set(-21.5, py, pz);
-            ex.g.rotation.set(slopePitch, Math.PI, 0);
-          } else {
-            const k = smoothstep(0.68, 1.0, u);
-            const px = THREE.MathUtils.lerp(-21.5, -60.0, k);
-            ex.g.position.set(px, 0.05, INBOUND_Z);
-            ex.g.rotation.set(0, -Math.PI / 2, 0);
-            checkNearNorthGate(px, INBOUND_Z);
-          }
+          const pose = computeExcavatorRampPose(u, startX, startZ, pitSurfaceY);
+          ex.g.position.set(pose.x, pose.y, pose.z);
+          ex.g.rotation.set(pose.pitchX, pose.yawY, 0);
+          if (pose.nearNorthGate) checkNearNorthGate(pose.x, pose.z);
         };
 
         driveOut(excavatorA, uA, -12.5, -7.5);
         driveOut(excavatorB, uB, 11.0, 7.5);
       }
 
-      // SLOT 3 (0.152 -> 0.252): Mobile Hydraulic Erection Crane arrives FIRST, parks at (-9.5, -26.8), exits LAST on Outbound Lane
+      // SLOT 3 (0.152 -> 0.252): Mobile Hydraulic Erection Crane transitions onto solid NORTH_APRON_Z BEFORE x=-27.0 pit edge!
       const mobileCraneActive = rawT >= 0.152 && rawT < 0.252;
       mobileErectionCrane.visible = mobileCraneActive;
       if (mobileCraneActive) {
         if (rawT < 0.168) {
           const k = smoothstep(0.152, 0.168, rawT);
           const px = THREE.MathUtils.lerp(-60, -9.5, k);
-          const pz = px > -23 ? THREE.MathUtils.lerp(INBOUND_Z, -26.8, clamp01((px + 23) / 13.5)) : INBOUND_Z;
+          const pz = px > -32.0 ? THREE.MathUtils.lerp(INBOUND_Z, -26.8, clamp01((px + 32.0) / 4.5)) : INBOUND_Z;
           mobileErectionCrane.position.set(px, 0, pz);
           mobileErectionCrane.rotation.y = 0;
           mcTurret.rotation.y = 0;
@@ -968,20 +942,21 @@ export function mountConstructionFleet(
         }
       }
 
-      // SLOT 4 (0.170 -> 0.228): Crane-Parts Flatbed arrives AFTER mobile crane clears gate, parks at (-22.5, -24.6), exits BEFORE mobile crane!
+      // SLOT 4 (0.170 -> 0.228): Crane-Parts Flatbed parks on solid NORTH_APRON_Z (-27.6m) — ZERO floating over open pit!
       const flatbedActive = rawT >= 0.17 && rawT < 0.228;
       craneFlatbed.visible = flatbedActive;
       if (flatbedActive) {
         if (rawT < 0.184) {
           const k = smoothstep(0.17, 0.184, rawT);
           const px = THREE.MathUtils.lerp(-60, -22.5, k);
-          craneFlatbed.position.set(px, 0, INBOUND_Z);
+          const pz = px > -32.0 ? THREE.MathUtils.lerp(INBOUND_Z, NORTH_APRON_Z, clamp01((px + 32.0) / 4.5)) : INBOUND_Z;
+          craneFlatbed.position.set(px, 0, pz);
           craneFlatbed.rotation.y = 0;
           cranePartsCargo.visible = true;
           cranePartsCargo.scale.set(1, 1, 1);
-          checkNearNorthGate(px, INBOUND_Z);
+          checkNearNorthGate(px, pz);
         } else if (rawT < 0.212) {
-          craneFlatbed.position.set(-22.5, 0, INBOUND_Z);
+          craneFlatbed.position.set(-22.5, 0, NORTH_APRON_Z);
           craneFlatbed.rotation.y = 0;
           const unloadK = clamp01((rawT - 0.184) / 0.026);
           cranePartsCargo.visible = unloadK < 0.92;
@@ -989,7 +964,7 @@ export function mountConstructionFleet(
         } else {
           const k = smoothstep(0.212, 0.228, rawT);
           const px = THREE.MathUtils.lerp(-22.5, -62, k);
-          const pz = THREE.MathUtils.lerp(INBOUND_Z, OUTBOUND_Z, smoothstep(0, 0.28, k));
+          const pz = THREE.MathUtils.lerp(NORTH_APRON_Z, OUTBOUND_Z, smoothstep(0, 0.28, k));
           craneFlatbed.position.set(px, 0, pz);
           craneFlatbed.rotation.y = Math.PI;
           cranePartsCargo.visible = false;
@@ -1026,7 +1001,7 @@ export function mountConstructionFleet(
           if (rawT < arriveEnd) {
             const k = smoothstep(arriveStart, arriveEnd, rawT);
             const px = THREE.MathUtils.lerp(-60, targetX, k);
-            const pz = px > -23.5 ? THREE.MathUtils.lerp(INBOUND_Z, -29.8, clamp01((px + 23.5) / 10)) : INBOUND_Z;
+            const pz = px > -32.0 ? THREE.MathUtils.lerp(INBOUND_Z, -29.8, clamp01((px + 32.0) / 4.8)) : INBOUND_Z;
             m.g.position.set(px, 0, pz);
             m.g.rotation.y = 0.04;
             checkNearNorthGate(px, pz);
@@ -1107,11 +1082,8 @@ export function mountConstructionFleet(
 
       // Exact physics surface resolver so NO ground worker ever floats over the excavated pit void!
       const resolveGroundY = (wx: number, wz: number): number => {
-        const insidePit = Math.abs(wx) < 26.8 && Math.abs(wz) < 25.8;
-        if (!insidePit) return 0.02;
-        if (rawT < 0.145) return pitSurfaceY + 0.02;
-        if (rawT < 0.285) return -6.45;
-        return 0.02;
+        const s = sampleSiteSurface(wx, wz, rawT, pitSurfaceY);
+        return s.y + 0.02;
       };
 
       let sparkCursor = 0;
@@ -1131,9 +1103,8 @@ export function mountConstructionFleet(
           if (flicker) {
             const life = (nowSec * 2.6 + seed * 0.37 + k * 0.33) % 1;
             const ang = seed * 2.1 + k * 2.2 + nowSec * 1.4;
-            const spread = 0.35 + life * 1.15;
-            const sy = wy + 0.25 * life - 1.35 * life * life;
-            setInst(sparkInst, sparkCursor, wx + Math.cos(ang) * spread, Math.max(-6.4, sy), wz + Math.sin(ang) * spread, 0.09, 0.09, 0.09);
+            const sp = sampleGravitySpark(wx, wy, wz, Math.max(-6.75, wy - 0.95), life, ang);
+            setInst(sparkInst, sparkCursor, sp.x, sp.y, sp.z, 0.09, 0.09, 0.09);
           } else {
             setInst(sparkInst, sparkCursor, 0, -80, 0, 0.0001, 0.0001, 0.0001);
           }

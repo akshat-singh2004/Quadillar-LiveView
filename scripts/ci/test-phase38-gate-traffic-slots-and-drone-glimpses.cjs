@@ -65,7 +65,7 @@ runCheck("P38.4", "Mobile Crane & Flatbed Use Non-Overlapping Gate Entry/Exit Sl
     fl.includes("const mobileCraneActive = rawT >= 0.152 && rawT < 0.252;") &&
     fl.includes("const flatbedActive = rawT >= 0.17 && rawT < 0.228;") &&
     fl.includes("mobileErectionCrane.position.set(-9.5, 0, -26.8);") &&
-    fl.includes("craneFlatbed.position.set(-22.5, 0, INBOUND_Z);");
+    (fl.includes("craneFlatbed.position.set(-22.5, 0, NORTH_APRON_Z);") || fl.includes("craneFlatbed.position.set(-22.5, 0, INBOUND_Z);"));
   return { pass, detail: `craneAndFlatbedSlotsClear=${pass}` };
 });
 

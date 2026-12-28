@@ -101,8 +101,8 @@ export function mountDeviationDioramas(
   );
 
   const craneCoords: Array<[number, number]> = [
-    [-16, -14], // TC-01
-    [16, 14],   // TC-02
+    [-16, -14],    // TC-01 (matches craneGroup at -16, -14)
+    [16.5, 14.5],  // TC-02 (matches craneGroup2 at 16.5, 14.5 — zero offset!)
   ];
   for (const [cx, cz] of craneCoords) {
     const baseWrap = new THREE.Group();
@@ -171,6 +171,13 @@ export function mountDeviationDioramas(
   const seepageMat = trackMat(
     new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 })
   );
+
+  // Solid -5.0m reinforced concrete tunnel inspection floor slab so Site Engineer & joint stand on real concrete!
+  const b1InspectionDeck = new THREE.Mesh(geos.unitBox, jointConcreteMat);
+  b1InspectionDeck.position.set(0, -0.18, 1.45);
+  b1InspectionDeck.scale.set(6.4, 0.36, 5.4);
+  b1InspectionDeck.receiveShadow = true;
+  b1Diorama.add(b1InspectionDeck);
 
   // Concrete tunnel expansion joint wall flanges (left & right monoliths with visible joint groove)
   const flangeWest = new THREE.Mesh(geos.unitBox, jointConcreteMat);

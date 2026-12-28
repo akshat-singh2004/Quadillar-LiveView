@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.1.0";
+export const PLATFORM_VERSION = "11.2.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 56,
-  phaseChecksCount: 423,
+  ciGateCount: 57,
+  phaseChecksCount: 433,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v112_unified_site_physics_100frame_audit_and_hybrid_video_stage",
+    label: "Unified Site Physics Engine, 100-Frame Zero-Float Audit & Hybrid D5/Enscape Video-Synced Cinema Stage",
+    status: "LIVE",
+    detail:
+      "Built lib/bim/cinema/sitePhysicsEngine.ts as the single source of truth for pit bounds, flush earthen haul ramp top-face geometry, proven uphill YXZ pitch, pit-safe North concrete apron vehicle lanes, grounded Site Engineer decks & 9.81 m/s^2 gravity welding sparks; verified via a 100-frame automated CI physics gate and mounted a non-breaking Hybrid Video-Synced Cinema Layer (lib/demo/cinemaVideoManifest.ts + docs/cinema-d5-render-shotlist.md) inside ProjectLifecycleTimelapse.tsx (57 CI gates / 433 checks).",
+  },
   {
     id: "v111_grounded_cranes_workers_6_trades_and_deviation_ghost_macro_zooms",
     label: "Grounded Crane Pile Caps, Zero-Float Crew, 6 Real-World Trades & Blinking Dotted Deviation Ghosts",
@@ -404,8 +411,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v11.1.0",
+    version: "v11.2.0",
     tag: "CURRENT • LIVE",
+    title: "Unified Site Physics, 100-Frame Automated Audit & Hybrid Video-Synced Stage (v11.2.0 • 57 Gates / 433 Checks)",
+    items: [
+      "Built lib/bim/cinema/sitePhysicsEngine.ts unifying the earthen ramp top surface (-6.80m -> 0.00m flush), mathematically proven uphill excavator pitch, pit-safe North apron routes for dump trucks/flatbed/crane/mixers, exact TC-02 pile cap alignment (16.5, 14.5), solid concrete decks beneath the Site Engineer, and 9.81 m/s^2 gravity welding sparks — proven by a 100-frame CI physics audit.",
+      "Mounted the non-breaking Hybrid Photorealistic Video-Synced Cinema Layer (lib/demo/cinemaVideoManifest.ts + exact millisecond D5 Render/Enscape shot list in docs/cinema-d5-render-shotlist.md) with 1-tap Interactive 3D fallback and fixed mobile toast/Auto Camera HUD overlaps (57/57 CI gates, 433 checks).",
+    ],
+  },
+  {
+    version: "v11.1.0",
+    tag: "STABLE • LIVE",
     title: "Grounded Cranes & Workers, 6 Active Trades & Macro Deviation Ghosts (v11.1.0 • 56 Gates / 423 Checks)",
     items: [
       "Eliminated floating tower cranes and floating workers via -6.8m crane foundation pile caps, physics surface grounding (resolveGroundY), true uphill +0.42 excavator ramp climb with shoring-pile opening, and 6 distinct real-world trades including welding arc flashes, falling sparks, and a yellow Total Station laser surveyor.",
