@@ -1,0 +1,139 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+const fs = require("node:fs");
+const path = require("node:path");
+const Module = require("node:module");
+const ts = require("typescript");
+
+const ROOT = process.cwd();
+const origResolve = Module._resolveFilename;
+Module._resolveFilename = function (request, parent, isMain, options) {
+  let mapped = request.startsWith("@/") ? path.join(ROOT, request.slice(2)) : request;
+  if (mapped.startsWith(".") || path.isAbsolute(mapped)) {
+    const base = mapped.startsWith(".") && parent ? path.resolve(path.dirname(parent.filename), mapped) : mapped;
+    for (const cand of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) {
+      if (fs.existsSync(cand) && fs.statSync(cand).isFile()) return cand;
+    }
+  }
+  return origResolve.call(this, mapped, parent, isMain, options);
+};
+require.extensions[".ts"] = function (mod, filename) {
+  const src = fs.readFileSync(filename, "utf8");
+  const out = ts.transpileModule(src, {
+    fileName: filename,
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
+  });
+  mod._compile(out.outputText, filename);
+};
+
+const manifest = require("@/lib/v2/platformManifest");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+
+const results = [];
+function runCheck(id, title, fn) {
+  try {
+    const { pass, detail } = fn();
+    results.push({ id, title, pass, detail });
+    console.log(`  [${pass ? "PASS" : "FAIL"}] ${id} :: ${title}\n         -> ${detail}`);
+  } catch (err) {
+    results.push({ id, title, pass: false, detail: `THREW: ${err.message}` });
+    console.log(`  [FAIL] ${id} :: ${title}\n         -> THREW: ${err.message}`);
+  }
+}
+
+console.log("=== PHASE 42: GROUNDED CRANES & WORKERS, 6 REAL TRADES & BLINKING DEVIATION GHOSTS (10 CHECKS) ===\n");
+
+const dio = read("lib/bim/cinema/deviationDioramas.ts");
+const fl = read("lib/bim/cinema/constructionFleet.ts");
+const ch = read("lib/bim/cinema/cinemaChoreography.ts");
+const eng = read("lib/bim/qctHqCinemaEngine.ts");
+const mp = read("lib/bim/cinema/quadillarCampusMasterplan.ts");
+
+runCheck("P42.1", "Both Tower Cranes Grounded via -6.8m Concrete Pile Caps & Sub-Grade Steel Masts (Zero Floating Cranes)", () => {
+  const pass =
+    dio.includes("craneFoundGroup") &&
+    dio.includes("[-16, -14]") &&
+    dio.includes("[16, 14]") &&
+    dio.includes("pileCap.position.set(0, -6.55, 0);");
+  return { pass, detail: `groundedCranePileCaps=${pass}` };
+});
+
+runCheck("P42.2", "Physics Surface Grounding (resolveGroundY) & Strict Slab Margins Prevent Floating Workers", () => {
+  const pass =
+    fl.includes("const resolveGroundY = (wx: number, wz: number): number => {") &&
+    fl.includes("if (liveTop < 1.8 || (rawT >= 0.72 && ti === 0)) {");
+  return { pass, detail: `zeroFloatingWorkers=${pass}` };
+});
+
+runCheck("P42.3", "Excavator Climbs Earthen Ramp Nose-UP (+0.42 rad) Through Clear Shoring Pile Throat", () => {
+  const pass =
+    fl.includes("THREE.MathUtils.lerp(0.42, 0, (k - 0.88) / 0.12) : 0.42;") &&
+    mp.includes("const isRampGap =");
+  return { pass, detail: `uphillRampAndShoringGap=${pass}` };
+});
+
+runCheck("P42.4", "6 Real-World Worker Trades Active Including Welding Arc Flashes, Parabolic Sparks & Total Station Surveyor", () => {
+  const pass =
+    fl.includes("const emitWeldArc =") &&
+    fl.includes("weldFlashInst") &&
+    fl.includes("surveyorStationGroup") &&
+    fl.includes("surveyLaser");
+  return { pass, detail: `sixTradesWeldAndSurveyor=${pass}` };
+});
+
+runCheck("P42.5", "Stage 2 West B1 Tunnel Expansion Joint Diorama Shows 18mm Shifted Gasket + Blinking Dotted As-Designed Target", () => {
+  const pass =
+    dio.includes("shiftedGasketGroup") &&
+    dio.includes("gasketTargetGhost") &&
+    dio.includes("new THREE.LineDashedMaterial(") &&
+    dio.includes("dashedWire.computeLineDistances();");
+  return { pass, detail: `b1GasketBlinkingGhost=${pass}` };
+});
+
+runCheck("P42.6", "Stage 5 Missing 560kg Steel Ghost & Stage 6 Girder C-3 / Core B-2 Blinking Dotted Ghosts Mounted", () => {
+  const pass =
+    dio.includes("steelMissingGhost") &&
+    dio.includes("girderTargetGhost") &&
+    dio.includes("coreTargetGhost");
+  return { pass, detail: `stage5And6BlinkingGhosts=${pass}` };
+});
+
+runCheck("P42.7", "Macro Deviation Zoom-In Cameras Active for Stage 2 Gasket, Stage 5 Gate & Unobstructed Stage 6 Floor 5", () => {
+  const pass =
+    ch.includes("radius = THREE.MathUtils.lerp(radius, 12.2, engBlend);") &&
+    ch.includes("radius = THREE.MathUtils.lerp(radius, 16.2, gateBlend);") &&
+    ch.includes("radius = THREE.MathUtils.lerp(radius, 21.5, l5Blend);");
+  return { pass, detail: `macroDeviationZooms=${pass}` };
+});
+
+runCheck("P42.8", "Drone POV Hides Overlapping 3D Callouts, Stage 3 Drone Raised Clear of Formwork & Orbit Clamped Above Ground", () => {
+  const pass =
+    eng.includes('calloutLayer.style.opacity = "0";') &&
+    eng.includes("const dy = Math.max(24, highestBuiltY + 12.0);") &&
+    eng.includes("controls.maxPolarAngle = Math.PI / 2 - 0.06;") &&
+    eng.includes("deviationDioramas.dispose();");
+  return { pass, detail: `cleanDronePovAndOrbitClamp=${pass}` };
+});
+
+runCheck("P42.9", "Zero Banned Overclaims Across New Deviation Dioramas & Updated 3D Modules", () => {
+  const cfg = JSON.parse(read("config/claims-banned.json"));
+  const combined = [dio, fl, ch, eng, mp].join("\n");
+  const hit = cfg.banned.find((p) => new RegExp(`\\b${p.replace(/[.*+?^$()|[\\]\\\\]/g, "\\\\$&")}\\b`, "i").test(combined));
+  return { pass: !hit, detail: hit ? `MATCHED: ${hit}` : "zeroBannedHits=true" };
+});
+
+runCheck("P42.10", "Universal 8/8 Manifest Lockstep Parity: v11.1.0, 56 Gates & >=423 Phase Checks", () => {
+  const runnerSrc = read("scripts/ci/run-all-gates.mjs");
+  const actualGates = (runnerSrc.match(/\{\s*id:\s*"G\d+"/g) || []).length + 1;
+  const pass =
+    manifest.RECENT_SHIPPED_RELEASES[0]?.version === `v${manifest.PLATFORM_VERSION}` &&
+    manifest.PLATFORM_METRICS.ciGateCount === actualGates &&
+    manifest.PLATFORM_METRICS.phaseChecksCount >= 423;
+  return {
+    pass,
+    detail: `v${manifest.PLATFORM_VERSION} | gates=${manifest.PLATFORM_METRICS.ciGateCount}/${actualGates} | checks=${manifest.PLATFORM_METRICS.phaseChecksCount}`,
+  };
+});
+
+const passed = results.filter((r) => r.pass).length;
+console.log(`\n=== PHASE 42 SUMMARY: ${passed}/${results.length} CHECKS PASSED ===\n`);
+if (passed !== results.length) process.exit(1);

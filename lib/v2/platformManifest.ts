@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.0.0";
+export const PLATFORM_VERSION = "11.1.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 55,
-  phaseChecksCount: 413,
+  ciGateCount: 56,
+  phaseChecksCount: 423,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v111_grounded_cranes_workers_6_trades_and_deviation_ghost_macro_zooms",
+    label: "Grounded Crane Pile Caps, Zero-Float Crew, 6 Real-World Trades & Blinking Dotted Deviation Ghosts",
+    status: "LIVE",
+    detail:
+      "Anchored TC-01 & TC-02 with deep -6.8m reinforced concrete pile caps and steel sub-masts, physics-grounded every worker via resolveGroundY, fixed uphill +0.42 excavator ramp climb & shoring gap, upgraded workers into 6 active real-world trades (welders with flickering blue-white arcs & sparks, screed/vibrator crew, rebar fixers, carpenters, Total Station surveyor with laser, material carriers), built lib/bim/cinema/deviationDioramas.ts with blinking dotted wireframe + translucent As-Designed ghosts for Stage 2 B1 rubber gasket, Stage 5 missing 560kg steel & Stage 6 Floor 5 Girder C-3/Core B-2 with macro zoom-ins, and fixed every HUD/Drone POV overlap (56 CI gates / 423 checks).",
+  },
   {
     id: "v110_gtao_pbr_atlas_site_details_zero_cull_and_reload_proof_cinema",
     label: "Real-Time GTAO + Bloom Post-FX, 1024px Multi-Channel PBR Atlas, Site Props, Zero-Cull Crew & Reload-Proof Engine",
@@ -397,8 +404,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v11.0.0",
+    version: "v11.1.0",
     tag: "CURRENT • LIVE",
+    title: "Grounded Cranes & Workers, 6 Active Trades & Macro Deviation Ghosts (v11.1.0 • 56 Gates / 423 Checks)",
+    items: [
+      "Eliminated floating tower cranes and floating workers via -6.8m crane foundation pile caps, physics surface grounding (resolveGroundY), true uphill +0.42 excavator ramp climb with shoring-pile opening, and 6 distinct real-world trades including welding arc flashes, falling sparks, and a yellow Total Station laser surveyor.",
+      "Built close-up Deviation Dioramas with blinking dotted-wireframe & translucent As-Designed target overlays + macro camera zoom-ins for the 18mm shifted B1 rubber water-seal gasket, missing 560 kg WB-0608 steel bundle, and Floor 5 Girder C-3/Core B-2 holds, while eliminating Drone POV callout and toast overlaps (56/56 CI gates, 423 checks).",
+    ],
+  },
+  {
+    version: "v11.0.0",
+    tag: "STABLE • LIVE",
     title: "Next-Gen WebGL Realism & Zero-Break Reload (v11.0.0 • 55 Gates / 413 Checks)",
     items: [
       "Fixed missing workers and broken architecture on reload by disabling origin-box frustum culling across all InstancedMeshes, purging stale canvases on remount, guarding 0x0 ResizeObserver ticks, and forcing deterministic frame-1 evaluation.",

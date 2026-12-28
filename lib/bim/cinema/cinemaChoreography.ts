@@ -204,12 +204,12 @@ export function evaluateDirectorCameraShot(
 
   const curAngle = cur.angle + (holdGlide - 0.5) * cur.orbitSweep + Math.sin(nowSec * 0.28) * 0.025;
   const prevEndAngle = prev.angle + prev.orbitSweep * 0.5;
-  const angle = lerpAngle(prevEndAngle, curAngle, blend);
+  let angle = lerpAngle(prevEndAngle, curAngle, blend);
 
   // Pull back slightly on Stage 6 once SEOR clears hold to showcase verified deck
   const clearPullback = idx === 5 && holdsCleared ? 5.5 : 0;
-  const radius = THREE.MathUtils.lerp(prev.radius, cur.radius + clearPullback, blend);
-  const camY = THREE.MathUtils.lerp(prev.camY, cur.camY + (idx === 5 && holdsCleared ? 2.5 : 0), blend);
+  let radius = THREE.MathUtils.lerp(prev.radius, cur.radius + clearPullback, blend);
+  let camY = THREE.MathUtils.lerp(prev.camY, cur.camY + (idx === 5 && holdsCleared ? 2.5 : 0), blend);
 
   let tx = THREE.MathUtils.lerp(prev.target[0], cur.target[0], blend);
   let ty = THREE.MathUtils.lerp(prev.target[1], cur.target[1], blend);
@@ -222,12 +222,34 @@ export function evaluateDirectorCameraShot(
     ty = THREE.MathUtils.lerp(ty, -0.5, exitBlend);
     tz = THREE.MathUtils.lerp(tz, -18.5, exitBlend);
   }
-  // Sub-stage hero pan: tighten toward Site Engineer & West B1 water-seal during voice hold (Stage 2)
+  // Sub-stage MACRO ZOOM 1: Dive straight into the West B1 concrete joint, 18mm shifted rubber gasket & blinking dotted target!
   if (idx === 1 && t >= 0.21) {
-    const engBlend = smoothstep(0.21, 0.245, t);
+    const engBlend = smoothstep(0.21, 0.242, t);
+    angle = THREE.MathUtils.lerp(angle, 0.32, engBlend);
+    radius = THREE.MathUtils.lerp(radius, 12.2, engBlend);
+    camY = THREE.MathUtils.lerp(camY, 1.8, engBlend);
     tx = THREE.MathUtils.lerp(tx, -10.5, engBlend);
-    ty = THREE.MathUtils.lerp(ty, -3.4, engBlend);
-    tz = THREE.MathUtils.lerp(tz, 1.4, engBlend);
+    ty = THREE.MathUtils.lerp(ty, -4.1, engBlend);
+    tz = THREE.MathUtils.lerp(tz, 1.0, engBlend);
+  }
+  // Sub-stage MACRO ZOOM 2: Tighten onto WB-0608 truck bed, blinking missing-560kg steel ghost & Site Engineer (Stage 5)
+  if (idx === 4 && t >= 0.61) {
+    const gateBlend = smoothstep(0.61, 0.64, t);
+    radius = THREE.MathUtils.lerp(radius, 16.2, gateBlend);
+    camY = THREE.MathUtils.lerp(camY, 8.2, gateBlend);
+    tx = THREE.MathUtils.lerp(tx, -32.8, gateBlend);
+    ty = THREE.MathUtils.lerp(ty, 2.0, gateBlend);
+    tz = THREE.MathUtils.lerp(tz, -23.6, gateBlend);
+  }
+  // Sub-stage MACRO ZOOM 3: Unobstructed direct zoom onto Tower N Floor 5 Girder C-3 & Core B-2 (eliminates 10s wall sweep!)
+  if (idx === 5) {
+    const l5Blend = smoothstep(0.72, 0.745, t);
+    angle = THREE.MathUtils.lerp(angle, 0.42, l5Blend);
+    radius = THREE.MathUtils.lerp(radius, 21.5, l5Blend);
+    camY = THREE.MathUtils.lerp(camY, 23.2, l5Blend);
+    tx = THREE.MathUtils.lerp(tx, 0.4, l5Blend);
+    ty = THREE.MathUtils.lerp(ty, 19.7, l5Blend);
+    tz = THREE.MathUtils.lerp(tz, -16.6, l5Blend);
   }
 
   return { angle, radius, camY, target: [tx, ty, tz] };
@@ -426,7 +448,7 @@ export function mountCinemaChoreography(
       }
 
       // Stage 2: Underground B1 tunnel hold beacon
-      b1HaloGroup.visible = rawT >= 0.135 && rawT < 0.30;
+      b1HaloGroup.visible = rawT >= 0.135 && rawT < 0.286;
       if (b1HaloGroup.visible) {
         const activeMat = inStage2Focus ? amberMat : emeraldMat;
         b1Ring.material = activeMat;

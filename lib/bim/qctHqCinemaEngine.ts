@@ -17,6 +17,7 @@ import {
 import { mountHeroSiteEngineer } from "@/lib/bim/cinema/heroSiteEngineer";
 import { createPbrTextureAtlas } from "@/lib/bim/cinema/pbrTextureAtlas";
 import { mountSiteRealismDetails } from "@/lib/bim/cinema/siteRealismDetails";
+import { mountDeviationDioramas } from "@/lib/bim/cinema/deviationDioramas";
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { GTAOPass } from "three/examples/jsm/postprocessing/GTAOPass.js";
@@ -458,7 +459,8 @@ export function mountQctHqCinemaEngine(
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
-  controls.maxPolarAngle = Math.PI * 0.49;
+  controls.maxPolarAngle = Math.PI / 2 - 0.06;
+  controls.minDistance = 10;
   controls.minDistance = 16;
   controls.maxDistance = 165;
   controls.target.set(0, 10, 0);
@@ -1181,6 +1183,12 @@ export function mountQctHqCinemaEngine(
     unitSphere,
   });
 
+  const deviationDioramas = mountDeviationDioramas(scene, {
+    unitBox,
+    unitCyl,
+    unitSphere,
+  });
+
   // Desktop Real-Time Ground-Truth Ambient Occlusion (GTAO) + Subtle Architectural Specular Bloom
   const enableDesktopPostFx = width >= 768;
   if (enableDesktopPostFx) {
@@ -1337,6 +1345,14 @@ export function mountQctHqCinemaEngine(
       holdsCleared,
     });
     void engPhase;
+    deviationDioramas.update({
+      rawT: t,
+      nowSec,
+      inStage2Focus,
+      inStage6Focus,
+      gateActive,
+      holdsCleared,
+    });
     siteDetails.update({ rawT: t, nowSec, isLight: currentIsLight });
 
     // Stage 3: Glowing ASTM C1074 curing sensors on all 4 towers
@@ -1435,7 +1451,7 @@ export function mountQctHqCinemaEngine(
         droneGroup.position.set(-10.5 + Math.cos(ang) * 8.5, 7.5 + Math.sin(nowSec * 1.6) * 0.45, 2.5 + Math.sin(ang) * 7.5);
         droneLookTarget.set(-10.5, -3.6, 0);
       } else if (t < 0.43) {
-        const dy = Math.max(15, highestBuiltY + 7.5);
+        const dy = Math.max(24, highestBuiltY + 12.0);
         droneGroup.position.set(Math.cos(ang) * 26, dy, -4 + Math.sin(ang) * 26);
         droneLookTarget.set(0, Math.max(4, highestBuiltY - 3.5), -6);
       } else if (t < 0.72) {
@@ -1557,6 +1573,7 @@ export function mountQctHqCinemaEngine(
         droneGroup.visible = wasDroneVis;
 
         dronePovHud.style.display = "flex";
+        calloutLayer.style.opacity = "0";
         const glimpseT = mapExplainerTimelapseT(progressT);
         const [pipCaption, pipTrigger, trigColor] =
           glimpseT < 0.14
@@ -1590,6 +1607,7 @@ export function mountQctHqCinemaEngine(
           renderer.render(scene, camera);
         }
         dronePovHud.style.display = "none";
+        calloutLayer.style.opacity = "1";
       }
 
       if (!labelsVisible) {
@@ -1756,6 +1774,7 @@ export function mountQctHqCinemaEngine(
       gtaoPass?.dispose();
       bloomPass?.dispose();
       composer?.dispose();
+      deviationDioramas.dispose();
       siteDetails.dispose();
       pbrAtlas.dispose();
       dronePovHud.remove();

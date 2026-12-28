@@ -63,7 +63,7 @@ runCheck("P40.2", "Excavator Uses YXZ Euler Order & Exact Sloped Ramp Elevation 
 
 runCheck("P40.3", "Tower Trade Crews Work Directly on Active Rising Floor Decks (Not Spawning Empty)", () => {
   const pass =
-    fl.includes("const deckY = liveTop > 0.5 ? liveTop + 0.22 : 0.12;") &&
+    (fl.includes("const deckY = liveTop > 0.5 ? liveTop + 0.22 : 0.12;") || fl.includes("const deckY = liveTop + 0.18;")) &&
     fl.includes("const faceTowerCenter = Math.atan2(-gridX, -gridZ);");
   return { pass, detail: `activeFloorDeckWork=${pass}` };
 });

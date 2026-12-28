@@ -632,7 +632,12 @@ export function mountQuadillarCampusMasterplan(
         const p = smoothstep(pStart, pStart + 0.022, rawT);
         const [px, pz] = pileCoords[i];
         const h = 8.4 * p;
-        setInst(shoringPilesInst, i, px, 0.2 - h * 0.5, pz, 0.55 * p, h, 0.55 * p);
+        const isRampGap = rawT < 0.155 && (pz) < -22.5 && (px) > -24.4 && (px) < -18.6;
+        if (isRampGap) {
+          setInst(shoringPilesInst, i, 0, -90, 0, 0.0001, 0.0001, 0.0001);
+        } else {
+          setInst(shoringPilesInst, i, px, 0.2 - h * 0.5, pz, 0.55 * p, h, 0.55 * p);
+        }
       }
       shoringPilesInst.instanceMatrix.needsUpdate = true;
 

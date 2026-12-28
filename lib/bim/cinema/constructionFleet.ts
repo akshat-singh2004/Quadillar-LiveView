@@ -701,7 +701,40 @@ export function mountConstructionFleet(
   const workerHeadInst = makeInst(geos.unitSphere, skinMat, WORKER_COUNT, false);
   const helmetInst = makeInst(geos.unitSphere, helmetMat, WORKER_COUNT, false);
   const tradeToolInst = makeInst(geos.unitBox, mats.rebarMat, WORKER_COUNT, false);
-  const sparkInst = makeInst(geos.unitSphere, sparkMat, 12, false);
+  const sparkInst = makeInst(geos.unitSphere, sparkMat, 28, false);
+  const weldArcMat = trackMat(
+    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.92 })
+  );
+  const weldFlashInst = makeInst(geos.unitSphere, weldArcMat, 8, false);
+
+  // Real-World Site Surveyor Yellow Total Station Tripod + Subtle Emerald Measurement Laser
+  const surveyorStationGroup = new THREE.Group();
+  surveyorStationGroup.position.set(28.4, 0, -18.5);
+  const tripodYellowMat = trackMat(
+    new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.45, metalness: 0.35 })
+  );
+  for (let l = 0; l < 3; l++) {
+    const ang = (l * Math.PI * 2) / 3;
+    const leg = new THREE.Mesh(geos.unitCyl, tripodYellowMat);
+    leg.position.set(Math.cos(ang) * 0.28, 0.68, Math.sin(ang) * 0.28);
+    leg.rotation.set(Math.sin(ang) * 0.22, 0, -Math.cos(ang) * 0.22);
+    leg.scale.set(0.05, 1.45, 0.05);
+    surveyorStationGroup.add(leg);
+  }
+  const stationHead = new THREE.Mesh(geos.unitBox, tripodYellowMat);
+  stationHead.position.set(0, 1.46, 0);
+  stationHead.scale.set(0.28, 0.34, 0.26);
+  surveyorStationGroup.add(stationHead);
+
+  const laserBeamMat = trackMat(
+    new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.55 })
+  );
+  const surveyLaser = new THREE.Mesh(geos.unitCyl, laserBeamMat);
+  surveyLaser.position.set(0, 1.48, 8.2);
+  surveyLaser.rotation.x = Math.PI / 2;
+  surveyLaser.scale.set(0.025, 16.4, 0.025);
+  surveyorStationGroup.add(surveyLaser);
+  group.add(surveyorStationGroup);
 
   const hideWorker = (i: number) => {
     setInst(workerLegLInst, i, 0, -80, 0, 0.0001, 0.0001, 0.0001);
@@ -885,7 +918,7 @@ export function mountConstructionFleet(
             const pz = THREE.MathUtils.lerp(-10.35, INBOUND_Z, k);
             const rampRatio = clamp01((-10.35 - pz) / (-10.35 - INBOUND_Z));
             const py = THREE.MathUtils.lerp(-6.48, 0.05, rampRatio);
-            const slopePitch = k > 0.88 ? THREE.MathUtils.lerp(-0.42, 0, (k - 0.88) / 0.12) : -0.42;
+            const slopePitch = k > 0.88 ? THREE.MathUtils.lerp(0.42, 0, (k - 0.88) / 0.12) : 0.42;
             ex.g.position.set(-21.5, py, pz);
             ex.g.rotation.set(slopePitch, Math.PI, 0);
           } else {
@@ -1067,63 +1100,136 @@ export function mountConstructionFleet(
       rfidArcMat.color.setHex(gateActive ? 0xf59e0b : 0x38bdf8);
       rfidArcMat.opacity = 0.45 + Math.sin(nowSec * 4.5) * 0.2;
 
-      // 8. 36 Articulated Trade Workers (Strictly on active work zones — zero workers in finished park!)
+      // 8. 36 Articulated Real-World Trade Workers (Strict physics grounding — ZERO floating workers + 6 active trades!)
       const crewActive = rawT >= 0.03 && rawT < 0.80;
+      surveyorStationGroup.visible = rawT >= 0.03 && rawT < 0.78;
+      laserBeamMat.opacity = 0.28 + Math.sin(nowSec * 6.0) * 0.22;
+
+      // Exact physics surface resolver so NO ground worker ever floats over the excavated pit void!
+      const resolveGroundY = (wx: number, wz: number): number => {
+        const insidePit = Math.abs(wx) < 26.8 && Math.abs(wz) < 25.8;
+        if (!insidePit) return 0.02;
+        if (rawT < 0.145) return pitSurfaceY + 0.02;
+        if (rawT < 0.285) return -6.45;
+        return 0.02;
+      };
+
+      let sparkCursor = 0;
+      let flashCursor = 0;
+      const emitWeldArc = (wx: number, wy: number, wz: number, seed: number) => {
+        const flicker = Math.sin(nowSec * 31.0 + seed * 4.7) > -0.15;
+        if (flashCursor < 8) {
+          if (flicker) {
+            const s = 0.22 + ((Math.sin(nowSec * 47 + seed) + 1) * 0.14);
+            setInst(weldFlashInst, flashCursor, wx, wy, wz, s, s, s);
+          } else {
+            setInst(weldFlashInst, flashCursor, 0, -80, 0, 0.0001, 0.0001, 0.0001);
+          }
+          flashCursor++;
+        }
+        for (let k = 0; k < 3 && sparkCursor < 28; k++) {
+          if (flicker) {
+            const life = (nowSec * 2.6 + seed * 0.37 + k * 0.33) % 1;
+            const ang = seed * 2.1 + k * 2.2 + nowSec * 1.4;
+            const spread = 0.35 + life * 1.15;
+            const sy = wy + 0.25 * life - 1.35 * life * life;
+            setInst(sparkInst, sparkCursor, wx + Math.cos(ang) * spread, Math.max(-6.4, sy), wz + Math.sin(ang) * spread, 0.09, 0.09, 0.09);
+          } else {
+            setInst(sparkInst, sparkCursor, 0, -80, 0, 0.0001, 0.0001, 0.0001);
+          }
+          sparkCursor++;
+        }
+      };
+
       for (let i = 0; i < WORKER_COUNT; i++) {
         if (!crewActive) {
           hideWorker(i);
           continue;
         }
-        if (rawT < 0.26) {
-          if (i < 16) {
-            const lane = i % 4;
-            const slot = Math.floor(i / 4);
-            const wx = lane < 2 ? -10.5 + (slot - 1.5) * 2.2 : (slot - 1.5) * 3.8;
-            const wz = lane < 2 ? (lane === 0 ? -3.2 : 3.2) : lane === 2 ? -13.5 : 13.5;
-            const wy = pitSurfaceY + 0.04;
-            placeWorker(i, wx, wy, wz, lane * 1.57, nowSec * 2.4 + i, true);
-          } else {
-            const k = i - 16;
-            const side = k % 4;
-            const patrol = Math.sin(nowSec * 0.45 + k * 0.9) * 5.0;
-            const wx = side === 0 ? -29.5 : side === 1 ? 29.5 : -12 + (k % 5) * 6 + patrol * 0.4;
-            const wz = side === 2 ? -29.0 : side === 3 ? 29.0 : -12 + (k % 5) * 6 + patrol * 0.4;
-            placeWorker(i, wx, 0.04, wz, side * 1.57, nowSec * 3.6 + k, false);
+        if (i < 24) {
+          // TOWER CREWS (4 trades per tower: Welder, Concrete Vibrator/Screed, Rebar Fixer, Formwork Carpenter)
+          const ti = i % 4;
+          const tw = QUADILLAR_LOGO_TOWERS[ti];
+          const liveTop = towerTopYs[ti];
+          // CRITICAL: Never spawn tower crew in mid-air before Floor 1 slab exists (liveTop >= 1.8)
+          // and keep Stage 6 Tower N cutaway clear of hovering exterior workers!
+          if (liveTop < 1.8 || (rawT >= 0.72 && ti === 0)) {
+            hideWorker(i);
+            continue;
           }
-        } else {
-          if (i < 24) {
-            const ti = i % 4;
-            const tw = QUADILLAR_LOGO_TOWERS[ti];
-            const liveTop = towerTopYs[ti];
-            // Position crew directly on the live active construction deck (starts on Ground slab before Floor 1 finishes!)
-            const deckY = liveTop > 0.5 ? liveTop + 0.22 : 0.12;
-            if (structT < tw.tStart - 0.03) {
-              hideWorker(i);
-              continue;
-            }
-            const member = Math.floor(i / 4);
-            const gridX = (member % 3 - 1) * (tw.w * 0.34);
-            const gridZ = (member < 3 ? -1 : 1) * (tw.d * 0.3);
-            const workShift = Math.sin(nowSec * 1.1 + i * 1.3) * 0.95;
-            const faceTowerCenter = Math.atan2(-gridX, -gridZ);
-            placeWorker(
-              i,
-              tw.cx + gridX + (member % 2 === 0 ? workShift : 0),
-              deckY,
-              tw.cz + gridZ + (member % 2 !== 0 ? workShift * 0.6 : 0),
-              faceTowerCenter,
-              nowSec * 4.4 + i,
-              true
+          const member = Math.floor(i / 4); // 0..5
+          const deckY = liveTop + 0.18;
+          // Strictly inside tower slab margins (0.23w x 0.21d) so NO worker ever hangs off an edge!
+          const gridX = ((member % 3) - 1) * (tw.w * 0.23);
+          const gridZ = (member < 3 ? -1 : 1) * (tw.d * 0.21);
+          const trade = member % 4; // 0=Welder, 1=Rebar Fixer, 2=Formwork Carpenter, 3=Concrete Screed
+          const wx = tw.cx + gridX + (trade === 3 ? Math.sin(nowSec * 1.3 + i) * 0.75 : 0);
+          const wz = tw.cz + gridZ + (trade === 2 ? Math.cos(nowSec * 1.5 + i) * 0.55 : 0);
+          const faceTowerCenter = Math.atan2(-gridX, -gridZ);
+
+          placeWorker(i, wx, deckY, wz, faceTowerCenter, nowSec * (trade === 0 ? 1.8 : 4.8) + i, true);
+
+          if (trade === 0) {
+            // Active steel welder producing blue-white arc flash & parabolic falling sparks!
+            emitWeldArc(
+              wx + Math.sin(faceTowerCenter) * 0.55,
+              deckY + 0.95,
+              wz + Math.cos(faceTowerCenter) * 0.55,
+              i
             );
-          } else {
-            const k = i - 24;
-            const atGate = k < 6;
-            const wx = atGate ? -35.5 + (k % 3) * 2.8 : -16.5 + (k - 6) * 2.6;
-            const wz = atGate ? -21.5 + (k >= 3 ? -6.5 : 0) : -26.8;
-            placeWorker(i, wx, 0.04, wz, atGate ? 0 : Math.PI, nowSec * 2.6 + k, true);
+          }
+        } else if (i < 28) {
+          // GROUND MATERIAL CARRIERS (Strictly on solid exterior apron |x| > 29.5 — carrying steel/timber!)
+          const ci = i - 24;
+          const walkCycle = (nowSec * 0.22 + ci * 0.25) % 1;
+          const onEastApron = ci % 2 === 0;
+          const wx = onEastApron ? 29.6 + (ci % 2) * 1.2 : -14 + walkCycle * 28;
+          const wz = onEastApron ? -18 + walkCycle * 36 : 29.8;
+          const facing = onEastApron ? 0 : Math.PI / 2;
+          placeWorker(i, wx, resolveGroundY(wx, wz), wz, facing, nowSec * 5.2 + ci, true);
+        } else if (i < 30) {
+          // SITE SURVEYOR (at yellow Total Station) & RODMAN (holding prism staff 16m South on East rim!)
+          const isSurveyor = i === 28;
+          const wx = 28.4;
+          const wz = isSurveyor ? -19.2 : -2.1;
+          const facing = isSurveyor ? 0 : Math.PI;
+          placeWorker(i, wx, resolveGroundY(wx, wz), wz, facing, nowSec * 1.4, !isSurveyor);
+        } else if (i < 32) {
+          // NORTH GATE TRAFFIC MARSHALS (Strictly on solid asphalt beside weighbridge — never inside pit!)
+          const mi = i - 30;
+          const wx = mi === 0 ? -36.8 : -29.8;
+          const wz = mi === 0 ? -21.8 : -21.8;
+          placeWorker(i, wx, resolveGroundY(wx, wz), wz, Math.PI, nowSec * 3.8 + mi, true);
+        } else {
+          // ACTIVE EXCAVATION / BASEMENT CONCOURSE CREW (Grounded strictly to pitSurfaceY or -6.45m slab!)
+          const bi = i - 32; // 0..3
+          if (rawT < 0.04 || rawT >= 0.28) {
+            hideWorker(i);
+            continue;
+          }
+          const spots: Array<[number, number, number]> = [
+            [-6.5, -4.5, 0.8],
+            [6.5, 4.5, -2.2],
+            [-14.2, 3.2, 2.4],
+            [8.2, -7.5, -0.6],
+          ];
+          const [bx, bz, rot] = spots[bi];
+          const by = resolveGroundY(bx, bz);
+          placeWorker(i, bx, by, bz, rot, nowSec * 3.4 + bi, true);
+          if (rawT >= 0.15 && bi === 0) {
+            // Basement tunnel rebar cage welder during Stage 2!
+            emitWeldArc(bx + 0.45, by + 0.95, bz + 0.35, 99);
           }
         }
       }
+      // Hide any unused spark / flash instances cleanly
+      for (let s = sparkCursor; s < 28; s++) {
+        setInst(sparkInst, s, 0, -80, 0, 0.0001, 0.0001, 0.0001);
+      }
+      for (let f = flashCursor; f < 8; f++) {
+        setInst(weldFlashInst, f, 0, -80, 0, 0.0001, 0.0001, 0.0001);
+      }
+
       workerLegLInst.instanceMatrix.needsUpdate = true;
       workerLegRInst.instanceMatrix.needsUpdate = true;
       workerBodyInst.instanceMatrix.needsUpdate = true;
@@ -1132,6 +1238,8 @@ export function mountConstructionFleet(
       workerHeadInst.instanceMatrix.needsUpdate = true;
       helmetInst.instanceMatrix.needsUpdate = true;
       tradeToolInst.instanceMatrix.needsUpdate = true;
+      sparkInst.instanceMatrix.needsUpdate = true;
+      weldFlashInst.instanceMatrix.needsUpdate = true;
 
       // 9. Welding / Fabrication Sparks Strictly on Live Built Top Slabs
       const sparkOn = crewActive && rawT >= 0.26 && !inWindLockout && Math.sin(nowSec * 3.4) > 0.35;

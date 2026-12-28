@@ -53,7 +53,9 @@ runCheck("P34.1", "Masterplan Computes & Exports Exact Live pitSurfaceY From Act
 });
 
 runCheck("P34.2", "Excavators & Pit Workers Grounded Strictly to pitSurfaceY (Zero Ground Dipping)", () => {
-  const pass = fl.includes("const benchY = pitSurfaceY + 0.05;") && fl.includes("const wy = pitSurfaceY + 0.04;");
+  const pass =
+    fl.includes("const benchY = pitSurfaceY + 0.05;") &&
+    (fl.includes("pitSurfaceY + 0.06") || fl.includes("return pitSurfaceY + 0.02;"));
   return { pass, detail: `zeroDiggerDipping=${pass}` };
 });
 
