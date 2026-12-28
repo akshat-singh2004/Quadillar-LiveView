@@ -331,15 +331,15 @@ export function mountCinemaChoreography(
   }
   group.add(geotechGroup);
 
-  // 2. Stage 2: B1 Underground Tunnel Containment Beacon & Stop-Pour Halo
+  // 2. Stage 2: B1 Underground Tunnel Containment Beacon & Stop-Pour Halo (compact & clear of Site Engineer!)
   const b1HaloGroup = new THREE.Group();
-  b1HaloGroup.position.set(-10.5, -1.5, 0);
+  b1HaloGroup.position.set(-10.5, -4.96, -0.35);
   const b1Ring = new THREE.Mesh(geos.flatRingGeo, amberMat);
-  b1Ring.scale.setScalar(5.8);
+  b1Ring.scale.setScalar(2.35);
   b1HaloGroup.add(b1Ring);
   const b1Beacon = new THREE.Mesh(geos.unitCyl, amberMat);
-  b1Beacon.position.set(0, 3.2, 0);
-  b1Beacon.scale.set(0.24, 6.4, 0.24);
+  b1Beacon.position.set(0, 2.1, 0);
+  b1Beacon.scale.set(0.11, 4.2, 0.11);
   b1HaloGroup.add(b1Beacon);
   group.add(b1HaloGroup);
 
@@ -467,6 +467,12 @@ export function mountCinemaChoreography(
           b.scale.set(0.28, h, 0.28);
         }
         pourStream.position.y = Math.max(4.5, topY * 0.65);
+      pourStream.visible = curingBeamGroup.visible && highestBuiltY >= 3.5;
+      if (pourStream.visible) {
+        const streamH = Math.max(3.5, Math.min(11.0, highestBuiltY * 0.45));
+        pourStream.position.y = Math.max(3.5, highestBuiltY) + streamH * 0.5;
+        pourStream.scale.set(0.28, streamH, 0.28);
+      }
       }
 
       // Stage 4: Dual-crane wind exclusion zones + TC-02 wind ribbons

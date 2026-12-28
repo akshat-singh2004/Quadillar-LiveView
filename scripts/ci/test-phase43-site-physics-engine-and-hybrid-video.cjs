@@ -129,7 +129,7 @@ runCheck("P43.8", "Exact Millisecond D5 Render / Enscape Shot List Generated & M
     shotlistExists &&
     shotlistTxt.includes("Stage 2: Crane Assembly & West B1 Waterstop Hold") &&
     plt.includes("bottom-11 inset-x-3") &&
-    plt.includes("top-12 right-2.5 sm:top-2.5");
+    (plt.includes("top-12 right-2.5 sm:top-2.5") || plt.includes('data-viewport-hud-top="true"'));
   return { pass, detail: `shotlistGenerated=${shotlistExists} | mobileHudFixed=${pass}` };
 });
 

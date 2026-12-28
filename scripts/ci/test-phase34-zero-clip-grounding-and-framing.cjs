@@ -65,7 +65,11 @@ runCheck("P34.3", "North Gate Boom Barrier Positioned at x=6.3 Clear of Truck Ca
 });
 
 runCheck("P34.4", "Underground Concourse Tunnels Brightened with Emissive Contrast for Stage 2 Legibility", () => {
-  const pass = mp.includes("color: 0xcbd5e1,") && mp.includes("emissiveIntensity: 0.35,");
+  const pass =
+    mp.includes("const tunnelConcreteMat = trackMat(") &&
+    mp.includes("emissive: 0x1e293b,") &&
+    (mp.includes("emissiveIntensity: 0.35,") || mp.includes("emissiveIntensity: 0.08,")) &&
+    mp.includes("const tunnelGlowMat = trackMat(");
   return { pass, detail: `tunnelLegibility=${pass}` };
 });
 

@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.4.0";
+export const PLATFORM_VERSION = "11.5.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 59,
-  phaseChecksCount: 453,
+  ciGateCount: 60,
+  phaseChecksCount: 463,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v115_stage2_clean_joint_matte_raft_bloom_fix_and_container_query_microscreen_hud",
+    label: "Stage 2 Non-Swallowing Joint Strip, Matte Post-Exit Foundation Raft, Bloom Glare Fix & Container-Query Micro-Screen HUD",
+    status: "LIVE",
+    detail:
+      "Eliminated the expanding 5.5m Stage 2 cube swallowing the Site Engineer (shrunk b1JointMesh to a 0.42m groove strip at z=-0.35 and grounded b1HaloGroup 2.9m clear), added matte raftConcreteMat (roughness 0.96, zero emissive) delayed until rawT>=0.148 after excavators clear the ramp, raised UnrealBloomPass threshold to 1.18 so daylight concrete never emits glow, grounded Stage 3 pourStream to active highestBuiltY, and rebuilt ProjectLifecycleTimelapse HUD using CSS Container Queries (128px micro-screen to 4K) with a centered 3D-viewport Play/Pause button, equal 5-column mobile dock, and collision-proof Top Safe-Zone flex bar (60 CI gates / 463 checks).",
+  },
   {
     id: "v114_spatial_clash_registry_ackermann_kinematics_real_gate_and_blender_pipeline",
     label: "One-Go ID Spatial Clash Auditor, Ackermann Vehicle Kinematics, Zero-Moonwalk Crew, Real Gate Logic & Blender 4.x Pipeline",
@@ -425,8 +432,17 @@ export interface ShippedReleaseNote {
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
   {
-    version: "v11.4.0",
+    version: "v11.5.0",
     tag: "CURRENT • LIVE",
+    title: "Stage 2 Clear Joint, Matte Post-Exit Raft, Zero Concrete Glow & Container-Query Micro-Screen HUD (v11.5.0 • 60 Gates / 463 Checks)",
+    items: [
+      "Shrunk Stage 2 b1JointMesh from an expanding 5.5m cube to a crisp 0.42m groove strip at z=-0.35 (2.9m clear of the Site Engineer) with grounded b1HaloGroup, switched centralRaft to matte raftConcreteMat poured strictly after excavators exit (rawT>=0.148), raised UnrealBloomPass threshold to 1.18 to stop concrete light glare, and grounded Stage 3 pourStream to active slab height.",
+      "Rebuilt the walkthrough control & HUD layout using CSS Container Queries (@container down to 128px width) with a centered Play/Pause button inside the 3D viewport, equal 5-column mobile grid dock, and collision-proof Top Safe-Zone flex bar (60/60 CI gates, 463 checks).",
+    ],
+  },
+  {
+    version: "v11.4.0",
+    tag: "STABLE • LIVE",
     title: "ID-Indexed Clash Auditor, Real Vehicle/Worker Kinematics, Fixed Gate & Blender 4.x Pipeline (v11.4.0 • 59 Gates / 453 Checks)",
     items: [
       "Built an ID-indexed OBB spatial clash & kinematic registry (spatialClashRegistry.ts + npm run audit:clashes) catching static clashes, dynamic crossovers, vehicle drift, worker moonwalking, and gate faults in one command across 121 frames with zero violations.",

@@ -964,7 +964,7 @@ export function ProjectLifecycleTimelapse({
           if (playing) void runBeatChoreography(beat);
         }
       }}
-      className={wrapperCls}
+      className={`ql-cinema-shell ${wrapperCls}`}
       style={{
         backgroundColor: isLight ? "#ffffff" : "#0b0e14",
         color: isLight ? "#0f172a" : "#f4f4f5",
@@ -972,9 +972,9 @@ export function ProjectLifecycleTimelapse({
       }}
     >
       {/* 1. SINGLE-ROW KEYNOTE HEADER (Zero 4-row mobile control clutter) */}
-      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2">
+      <div className="ql-cinema-header shrink-0 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight truncate">
+          <div className="ql-cinema-title-text inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold tracking-tight truncate">
             <Sparkles className="h-4 w-4 shrink-0" style={{ color: "#0284c7" }} />
             <span className="truncate">Simulated 3D Walkthrough • QCT-HQ-01</span>
           </div>
@@ -990,7 +990,7 @@ export function ProjectLifecycleTimelapse({
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="ql-cinema-controls-dock flex flex-wrap items-center gap-1.5 shrink-0">
           <div
             className="ql-touch-target inline-flex items-center h-9 rounded-xl p-0.5 text-[11px] font-mono font-semibold"
             style={{
@@ -1026,7 +1026,7 @@ export function ProjectLifecycleTimelapse({
           <button
             type="button"
             onClick={handleTogglePlay}
-            className="ql-touch-target h-9 px-3.5 rounded-xl inline-flex items-center justify-center gap-1.5 text-xs font-mono font-semibold cursor-pointer transition"
+            className="ql-touch-target hidden sm:inline-flex h-9 px-3.5 rounded-xl items-center justify-center gap-1.5 text-xs font-mono font-semibold cursor-pointer transition"
             style={{
               backgroundColor: isLight ? "#0f172a" : "#ffffff",
               color: isLight ? "#ffffff" : "#09090b",
@@ -1114,7 +1114,7 @@ export function ProjectLifecycleTimelapse({
             onClick={() => setShowCaptions((v) => !v)}
             title={showCaptions ? "Hide Captions" : "Show Captions"}
             aria-label={showCaptions ? "Hide Captions" : "Show Captions"}
-            className="ql-touch-target ql-hide-micro h-9 w-9 rounded-xl inline-flex items-center justify-center cursor-pointer transition"
+            className="ql-touch-target ql-cinema-cc-btn ql-hide-micro h-9 w-9 rounded-xl inline-flex items-center justify-center cursor-pointer transition"
             style={{
               backgroundColor: showCaptions ? (isLight ? "#f8fafc" : "#151922") : "#0f172a",
               border: `1px solid ${showCaptions ? (isLight ? "#e2e8f0" : "rgba(255,255,255,0.1)") : "#0284c7"}`,
@@ -1145,27 +1145,71 @@ export function ProjectLifecycleTimelapse({
       <div className={mainGridCls}>
         <div className="flex flex-col gap-2.5 min-w-0 lg:min-h-0">
           <div
-            className={`relative rounded-2xl overflow-hidden ${stageHeightCls}`}
+            className={`ql-cinema-viewport group relative rounded-2xl overflow-hidden ${stageHeightCls}`}
             style={{
               backgroundColor: isLight ? "#f8fafc" : "#0c0e13",
               border: `1px solid ${isLight ? "rgba(15,23,42,0.09)" : "rgba(255,255,255,0.08)"}`,
             }}
           >
-            {/* Floating Minimal Stage HUD (Top-Left) */}
-            <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex items-center gap-1.5">
+            {/* Collision-Proof Top Safe-Zone Flex Bar (Stage Pill + Auto Camera — zero overlap at any width!) */}
+            <div
+              data-viewport-hud-top="true"
+              className="pointer-events-none absolute top-2 inset-x-2 z-10 flex items-start justify-between gap-1.5"
+            >
               <span
-                className="ql-cinema-oled-shield tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold backdrop-blur-md"
+                className="ql-viewport-stage-badge ql-cinema-oled-shield tabular-nums inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold backdrop-blur-md min-w-0 max-w-full"
                 style={{
                   backgroundColor: isLight ? "rgba(255,255,255,0.88)" : "rgba(12,14,19,0.82)",
                   color: isLight ? "#0f172a" : "#f8fafc",
                   border: `1px solid ${isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.12)"}`,
                 }}
               >
-                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: toneHex(beat.tone) }} />
-                <span>{beat.stageBadge}</span>
-                <span className="opacity-60">•</span>
-                <span>{stamp.physicalPct}% Built</span>
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: toneHex(beat.tone) }} />
+                <span className="truncate">{beat.stageBadge}</span>
+                <span className="ql-viewport-pct-chip opacity-60 shrink-0">•</span>
+                <span className="ql-viewport-pct-chip shrink-0">{stamp.physicalPct}% Built</span>
               </span>
+
+              {!autoCamera && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAutoCamera(true);
+                    engineRef.current?.resetCamera();
+                  }}
+                  className="pointer-events-auto shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer shadow-sm"
+                  style={{
+                    backgroundColor: isLight ? "rgba(255,255,255,0.92)" : "rgba(15,23,42,0.9)",
+                    color: isLight ? "#0f172a" : "#f8fafc",
+                    border: `1px solid ${isLight ? "#cbd5e1" : "#3f3f46"}`,
+                  }}
+                >
+                  <RotateCcw className="h-3 w-3 shrink-0" />
+                  <span className="hidden sm:inline">Auto</span>
+                </button>
+              )}
+            </div>
+
+            {/* Centered Hero Play/Pause Control Inside 3D Model Window (Scales cleanly down to 128px screens!) */}
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+              <button
+                type="button"
+                data-center-play-btn="true"
+                onClick={handleTogglePlay}
+                aria-label={playing ? "Pause 3D Walkthrough" : "Play 3D Walkthrough"}
+                className={`ql-center-play-btn pointer-events-auto rounded-full inline-flex items-center justify-center cursor-pointer shadow-xl backdrop-blur-md transition-all duration-200 ${
+                  playing
+                    ? "opacity-25 sm:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 scale-95 hover:scale-100"
+                    : "opacity-100 scale-100"
+                }`}
+                style={{
+                  backgroundColor: "rgba(12, 14, 19, 0.72)",
+                  color: "#ffffff",
+                  border: "1.5px solid rgba(255, 255, 255, 0.28)",
+                }}
+              >
+                {playing ? <Pause /> : <Play className="translate-x-[1px]" />}
+              </button>
             </div>
 
             {liveEffectBanner && (
@@ -1184,23 +1228,6 @@ export function ProjectLifecycleTimelapse({
               </div>
             )}
 
-            {!autoCamera && (
-              <button
-                type="button"
-                onClick={() => {
-                  setAutoCamera(true);
-                  engineRef.current?.resetCamera();
-                }}
-                className="absolute top-12 right-2.5 sm:top-2.5 z-10 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-mono font-semibold cursor-pointer shadow-sm"
-                style={{
-                  backgroundColor: isLight ? "rgba(255,255,255,0.92)" : "rgba(15,23,42,0.9)",
-                  color: isLight ? "#0f172a" : "#f8fafc",
-                  border: `1px solid ${isLight ? "#cbd5e1" : "#3f3f46"}`,
-                }}
-              >
-                <RotateCcw className="h-3 w-3" /> Auto Camera
-              </button>
-            )}
 
             <div ref={mountRef} className="absolute inset-0 w-full h-full" />
 

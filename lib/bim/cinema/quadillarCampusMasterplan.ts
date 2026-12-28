@@ -171,26 +171,39 @@ export function mountQuadillarCampusMasterplan(
   );
   const pitLidMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xd0d8e2,
-      roughness: 0.8,
-      metalness: 0.05,
+      color: 0x252c38,
+      roughness: 0.94,
+      metalness: 0.0,
+      envMapIntensity: 0.14,
       transparent: true,
-      opacity: 0,
+      opacity: 0.0,
+      depthWrite: false,
+    })
+  );
+  const raftConcreteMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0x7b8490,
+      bumpMap: mats.concreteMat.bumpMap,
+      bumpScale: 0.04,
+      roughness: 0.96,
+      metalness: 0.0,
+      envMapIntensity: 0.14,
     })
   );
   const tunnelConcreteMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
+      color: 0x6b7685,
       emissive: 0x1e293b,
-      emissiveIntensity: 0.35,
-      roughness: 0.72,
-      metalness: 0.08,
+      emissiveIntensity: 0.08,
+      roughness: 0.92,
+      metalness: 0.02,
+      envMapIntensity: 0.16,
       transparent: true,
-      opacity: 0.94,
+      opacity: 0.92,
     })
   );
   const tunnelGlowMat = trackMat(
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 })
+    new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.24 })
   );
   const lawnMat = trackMat(
     new THREE.MeshStandardMaterial({ color: 0x2f7d4c, roughness: 0.88, metalness: 0.02 })
@@ -390,7 +403,7 @@ export function mountQuadillarCampusMasterplan(
 
   // 4. Underground Interconnected Basement Concourse, Raft & 4 Radial Tunnels (-4.2m RL)
   const undergroundGroup = new THREE.Group();
-  const centralRaft = new THREE.Mesh(geos.unitBox, mats.concreteMat);
+  const centralRaft = new THREE.Mesh(geos.unitBox, raftConcreteMat);
   centralRaft.position.set(0, -7.25, 0);
   centralRaft.scale.set(52.4, 0.85, 50.4);
   centralRaft.receiveShadow = true;
@@ -413,7 +426,7 @@ export function mountQuadillarCampusMasterplan(
 
   // B1 Underground Tunnel Waterstop Joint (Stage 2 Hinglish Voice Hold focus)
   const b1JointMesh = new THREE.Mesh(geos.unitBox, b1JointMat);
-  b1JointMesh.position.set(-10.5, -3.6, 0);
+  b1JointMesh.position.set(-10.5, -3.82, -0.35);
   b1JointMesh.scale.set(3.2, 3.2, 5.4);
   group.add(b1JointMesh);
 
@@ -643,7 +656,7 @@ export function mountQuadillarCampusMasterplan(
       shoringPilesInst.instanceMatrix.needsUpdate = true;
 
       // 4. Underground Concourse & 4 Radial Tunnels (-4.2m RL) — openly visible during Stage 2!
-      const ugP = smoothstep(0.11, 0.20, rawT);
+      const ugP = smoothstep(0.148, 0.205, rawT);
       undergroundGroup.visible = ugP > 0.01 && rawT < 0.40;
       centralRaft.scale.set(52.4 * ugP, 0.85, 50.4 * ugP);
       centralHubBox.scale.set(13 * ugP, 3.8 * ugP, 13 * ugP);
@@ -652,7 +665,7 @@ export function mountQuadillarCampusMasterplan(
       let tcIdx = 0;
       for (let i = 0; i < tunnelDefs.length; i++) {
         const td = tunnelDefs[i];
-        const tp = smoothstep(0.12 + i * 0.015, 0.19 + i * 0.015, rawT);
+        const tp = smoothstep(0.155 + i * 0.012, 0.205 + i * 0.012, rawT);
         setInst(tunnelShellInst, i, td.x, -4.4, td.z, td.sx * tp, 3.4 * tp, td.sz * tp);
         setInst(tunnelConduitInst, tcIdx++, td.x, -2.75, td.z, td.sx * 0.86 * tp, 0.22, td.sz * 0.86 * tp);
         setInst(tunnelConduitInst, tcIdx++, td.x, -5.6, td.z, td.sx * 0.72 * tp, 0.12, td.sz * 0.72 * tp);
@@ -660,19 +673,19 @@ export function mountQuadillarCampusMasterplan(
       tunnelShellInst.instanceMatrix.needsUpdate = true;
       tunnelConduitInst.instanceMatrix.needsUpdate = true;
 
-      // B1 Waterstop Joint highlight on West underground tunnel
-      const b1JointP = smoothstep(0.14, 0.175, rawT);
+      // B1 Waterstop Joint seam strip seated cleanly in groove (z=-0.35, 2.9m clear of Site Engineer!)
+      const b1JointP = smoothstep(0.152, 0.185, rawT);
       b1JointMesh.visible = b1JointP > 0.01 && rawT < 0.34;
       if (b1JointMesh.visible) {
-        b1JointMesh.scale.set(3.2 * b1JointP, 3.3 * b1JointP, 5.5 * b1JointP);
+        b1JointMesh.scale.set(0.46 * b1JointP, 2.36 * b1JointP, 0.42 * b1JointP);
         if (inStage2Focus) {
           b1JointMat.color.setHex(0xf59e0b);
           b1JointMat.emissive.setHex(0xb45309);
-          b1JointMat.emissiveIntensity = 0.75 + Math.sin(nowSec * 6.5) * 0.25;
+          b1JointMat.emissiveIntensity = 0.26 + Math.sin(nowSec * 5.0) * 0.1;
         } else {
           b1JointMat.color.setHex(0x10b981);
           b1JointMat.emissive.setHex(0x047857);
-          b1JointMat.emissiveIntensity = 0.28;
+          b1JointMat.emissiveIntensity = 0.18;
         }
       }
 

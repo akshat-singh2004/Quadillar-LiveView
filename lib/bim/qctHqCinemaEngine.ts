@@ -494,8 +494,8 @@ export function mountQctHqCinemaEngine(
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
-  const pitFillLight = new THREE.PointLight(0xe0f2fe, 1.8, 90);
-  pitFillLight.position.set(0, 6, 0);
+  const pitFillLight = new THREE.PointLight(0xf8fafc, 1.2, 72, 2);
+  pitFillLight.position.set(0, 16, 0);
   scene.add(pitFillLight);
   rimLight.position.set(-54, 34, -44);
   scene.add(rimLight);
@@ -1210,7 +1210,7 @@ export function mountQctHqCinemaEngine(
       });
       composer.addPass(gtaoPass);
 
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.max(320, width), Math.max(200, height)), 0.16, 0.45, 0.92);
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(Math.max(320, width), Math.max(200, height)), 0.1, 0.35, 1.18);
       composer.addPass(bloomPass);
 
       composer.addPass(new OutputPass());

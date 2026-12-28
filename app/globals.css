@@ -1308,3 +1308,71 @@ html.ql-theme-light .ql-cinema-oled-shield .text-sky-400,
 .ql-theme-light .ql-cinema-oled-shield .text-sky-400 { color: #38bdf8 !important; }
 html.ql-theme-light .ql-cinema-oled-shield .bg-black,
 .ql-theme-light .ql-cinema-oled-shield .bg-black { background-color: #000000 !important; }
+
+
+/* =========================================================================
+ * Container-Query Cinema HUD & Control Architecture (128px Micro -> 4K Wall)
+ * Guarantees zero button overlap, zero clipping & centered viewport Play/Pause
+ * ========================================================================= */
+.ql-cinema-shell {
+  container-type: inline-size;
+  container-name: cinema-shell;
+}
+
+.ql-cinema-viewport {
+  container-type: inline-size;
+  container-name: cinema-viewport;
+}
+
+.ql-center-play-btn {
+  width: clamp(40px, 14cqi, 60px);
+  height: clamp(40px, 14cqi, 60px);
+}
+
+.ql-center-play-btn svg {
+  width: clamp(18px, 6cqi, 26px);
+  height: clamp(18px, 6cqi, 26px);
+}
+
+@container cinema-shell (max-width: 560px) {
+  .ql-cinema-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ql-cinema-controls-dock {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+  .ql-cinema-controls-dock > * {
+    width: 100% !important;
+    min-width: 0;
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+}
+
+@container cinema-shell (max-width: 260px) {
+  .ql-cinema-title-text {
+    font-size: 10px;
+  }
+  .ql-cinema-controls-dock {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .ql-cinema-cc-btn {
+    display: none !important;
+  }
+}
+
+@container cinema-viewport (max-width: 240px) {
+  .ql-viewport-stage-badge {
+    max-width: calc(100% - 8px);
+    font-size: 8px;
+    padding: 2px 6px;
+  }
+  .ql-viewport-pct-chip {
+    display: none;
+  }
+}
