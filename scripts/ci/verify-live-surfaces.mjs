@@ -92,3 +92,4 @@ if (allFailures.length > 0) {
 }
 
 console.log(`\n=== ALL LIVE SURFACE & SECURITY PARITY CHECKS PASSED FOR v${expectedVersion} ===\n`);
+  process.exit(0);
