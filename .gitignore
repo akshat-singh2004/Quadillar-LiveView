@@ -60,3 +60,6 @@ physical-twin-lab/telemetry/
 *.bak
 __pycache__/
 _demo_archive/
+
+docs/qct_hq_campus.blend
+docs/blender-previews/
