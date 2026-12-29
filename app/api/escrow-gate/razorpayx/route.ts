@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { authorizeProjectMemberCapability } from "@/lib/v2/rbacEngine";
 import { loadProjectLedgerSnapshot } from "@/lib/v2/projectLedger";
+import {
+  evaluateLiveProjectInterlocks,
+  evaluateRaBillWriteGate,
+  type HotTelemetryRow,
+} from "@/lib/v2/liveInterlockBridge";
 import type { RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import { getSupabaseAdmin } from "@/lib/server/supabaseAdmin";
 import {
@@ -77,9 +82,54 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const raEntries = snapshot.entries.filter((e) => e.entryType === "RA_BILL");
-    const targetEntry = body.raBillEntryId
-      ? raEntries.find((e) => e.entryId === String(body.raBillEntryId).trim())
+    // 2B) Live Triple-Physics + Signal Fusion Disbursement Interlock (blocks payout on post-cert site shocks)
+    const interlockSb = getSupabaseAdmin();
+    let hotRows: HotTelemetryRow[] = [];
+    if (interlockSb) {
+      const { data: telRows } = await interlockSb
+        .from("iot_raw_telemetry_stream")
+        .select("id, device_id, telemetry_category, raw_payload, created_at")
+        .eq("project_id", session.projectId)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (Array.isArray(telRows)) hotRows = telRows as HotTelemetryRow[];
+    }
+    const { interlocks } = evaluateLiveProjectInterlocks(session.projectId, snapshot, hotRows);
+    const disbursementGate = evaluateRaBillWriteGate(snapshot, interlocks);
+    if (!disbursementGate.allowed) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: disbursementGate.code,
+          decision: "BLOCKED_BY_LIVE_INTERLOCK",
+          effectiveReleaseDecision: disbursementGate.effectiveReleaseDecision,
+          defenseScore: disbursementGate.defenseScore,
+          blockingInterlocks: disbursementGate.blockingInterlocks,
+          error: disbursementGate.error || "Active life-safety or Signal Fusion interlock freezes disbursement.",
+        },
+        { status: disbursementGate.httpStatus }
+      );
+    }
+
+    // 2C) Exclude reversed RA Bills so cancelled ledger entries can never be replayed for payout
+    const reversedIdSet = new Set(snapshot.reversedEntryIds || []);
+    const requestedBillId = body.raBillEntryId ? String(body.raBillEntryId).trim() : "";
+    if (requestedBillId && reversedIdSet.has(requestedBillId)) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "RA_BILL_REVERSED_BLOCKED",
+          decision: "BLOCKED_REVERSED_BILL",
+          error: `RA Bill '${requestedBillId}' has been reversed in the append-only ledger and cannot be disbursed.`,
+        },
+        { status: 409 }
+      );
+    }
+    const raEntries = snapshot.entries.filter(
+      (e) => e.entryType === "RA_BILL" && !reversedIdSet.has(e.entryId)
+    );
+    const targetEntry = requestedBillId
+      ? raEntries.find((e) => e.entryId === requestedBillId)
       : raEntries[raEntries.length - 1];
 
     if (!targetEntry) {
