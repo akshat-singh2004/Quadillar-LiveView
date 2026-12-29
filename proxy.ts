@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccountToken, V2_ACCOUNT_COOKIE } from "@/lib/v2/accountAuth";
 import { verifyV2SessionToken, V2_SESSION_COOKIE } from "@/lib/v2/sessionAuth";
 
-const PUBLIC_PAGE_PREFIXES = ["/login", "/verify", "/deck", "/manual", "/changelog", "/privacy", "/terms"];
+const PUBLIC_PAGE_PREFIXES = ["/login", "/auth", "/verify", "/deck", "/manual", "/changelog", "/privacy", "/terms"];
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
