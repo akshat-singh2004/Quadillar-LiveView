@@ -930,7 +930,7 @@ export function evaluateDynamicRippleCascade(
       financialImpactInr: defenseGate.totalActiveLienInr + defenseGate.excludedExtraItemsInr,
     });
   }
-  if (commercialBlockingInterlocks.length > 0 && defenseGate.releaseDecision === "CLEAR_FOR_RTGS_RELEASE") {
+  if (commercialBlockingInterlocks.length > 0 && defenseGate.releaseDecision !== "HARD_FREEZE_TAMPER_OR_HOLD") {
     addEdge({
       hop: 3,
       sourceDomain: "DEFENSE_GATE",

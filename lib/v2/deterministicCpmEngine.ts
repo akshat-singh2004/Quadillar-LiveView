@@ -101,6 +101,20 @@ export function parsePrimaveraXer(xerText: string): RawScheduleTask[] {
 
   const taskRows: Record<string, string>[] = [];
   const predRows: Record<string, string>[] = [];
+  const rsrcRows: Record<string, string>[] = [];
+  const projCostRows: Record<string, string>[] = [];
+
+  const nonEmpty = (v?: string): string | undefined => {
+    if (v === undefined || v === null) return undefined;
+    const t = String(v).trim();
+    return t.length > 0 ? t : undefined;
+  };
+  const numOr = (v: string | undefined, fallback: number): number => {
+    const sVal = nonEmpty(v);
+    if (sVal === undefined) return fallback;
+    const n = Number(sVal);
+    return Number.isFinite(n) ? n : fallback;
+  };
 
   for (const rawLine of lines) {
     if (!rawLine) continue;
@@ -112,54 +126,102 @@ export function parsePrimaveraXer(xerText: string): RawScheduleTask[] {
     } else if (tag === "%F") {
       fields = parts.slice(1).map((f) => f.trim());
     } else if (tag === "%R" && fields.length > 0) {
-      if (currentTable !== "TASK" && currentTable !== "TASKPRED") continue;
+      if (
+        currentTable !== "TASK" &&
+        currentTable !== "TASKPRED" &&
+        currentTable !== "TASKRSRC" &&
+        currentTable !== "PROJCOST"
+      ) {
+        continue;
+      }
       const row: Record<string, string> = {};
       for (let i = 0; i < fields.length; i++) {
         row[fields[i]] = (parts[i + 1] || "").trim();
       }
       if (currentTable === "TASK") taskRows.push(row);
       else if (currentTable === "TASKPRED") predRows.push(row);
+      else if (currentTable === "TASKRSRC") rsrcRows.push(row);
+      else if (currentTable === "PROJCOST") projCostRows.push(row);
     }
   }
 
   const predMap = new Map<string, SchedulePredecessor[]>();
-  for (const p of predRows) {
-    const succId = p.task_id;
-    const predId = p.pred_task_id;
+  for (const pRow of predRows) {
+    const succId = nonEmpty(pRow.task_id);
+    const predId = nonEmpty(pRow.pred_task_id);
     if (!succId || !predId) continue;
-    const rawType = (p.pred_type || "PR_FS").replace(/^PR_/i, "").toUpperCase();
+    const rawType = (nonEmpty(pRow.pred_type) || "PR_FS").replace(/^PR_/i, "").toUpperCase();
     const type: PredType = (["FS", "SS", "FF", "SF"].includes(rawType) ? rawType : "FS") as PredType;
-    const lagHr = Number(p.lag_hr_cnt || "0");
-    const lagDays = Number.isFinite(lagHr) ? Math.round(lagHr / 8) : 0;
+    const lagHr = numOr(pRow.lag_hr_cnt, 0);
+    const lagDays = Math.round(lagHr / 8);
     const list = predMap.get(succId) || [];
     list.push({ predId, type, lagDays });
     predMap.set(succId, list);
   }
 
+  const rsrcBudgetByTask = new Map<string, number>();
+  const rsrcActualByTask = new Map<string, number>();
+  for (const r of rsrcRows) {
+    const tid = nonEmpty(r.task_id);
+    if (!tid) continue;
+    const tCost = numOr(r.target_cost, 0);
+    const aCost = numOr(r.act_reg_cost, 0) + numOr(r.act_ot_cost, 0);
+    rsrcBudgetByTask.set(tid, (rsrcBudgetByTask.get(tid) || 0) + tCost);
+    rsrcActualByTask.set(tid, (rsrcActualByTask.get(tid) || 0) + aCost);
+  }
+  for (const c of projCostRows) {
+    const tid = nonEmpty(c.task_id);
+    if (!tid) continue;
+    const tCost = numOr(c.target_cost, 0);
+    const aCost = numOr(c.act_cost, 0);
+    rsrcBudgetByTask.set(tid, (rsrcBudgetByTask.get(tid) || 0) + tCost);
+    rsrcActualByTask.set(tid, (rsrcActualByTask.get(tid) || 0) + aCost);
+  }
+
   const tasks: RawScheduleTask[] = [];
   for (const t of taskRows) {
-    const id = t.task_id || t.task_code;
+    const id = nonEmpty(t.task_id) || nonEmpty(t.task_code);
     if (!id) continue;
-    const drtnHr = Number(t.target_drtn_hr_cnt ?? t.remain_drtn_hr_cnt ?? "8");
-    const durationDays = Number.isFinite(drtnHr) ? Math.max(0, Math.round(drtnHr / 8)) : 1;
-    const status = (t.status_code || "").toUpperCase();
-    const rawPct = Number(t.phys_complete_pct ?? t.drtn_complete_pct ?? (status === "TK_COMPLETE" ? "100" : "0"));
-    const percentComplete = clamp(Number.isFinite(rawPct) ? rawPct : 0, 0, 100);
-    const budget = Number(t.target_cost || t.target_work_qty || "0");
+    const targetDrtnHr = numOr(t.target_drtn_hr_cnt, numOr(t.remain_drtn_hr_cnt, 8));
+    const remainDrtnHr = numOr(t.remain_drtn_hr_cnt, targetDrtnHr);
+    const durationDays = Math.max(0, Math.round(targetDrtnHr / 8));
+    const status = (nonEmpty(t.status_code) || "").toUpperCase();
+    const pctType = (nonEmpty(t.complete_pct_type) || "").toUpperCase();
+
+    let rawPct = 0;
+    if (status === "TK_COMPLETE") {
+      rawPct = 100;
+    } else if (status === "TK_NOTSTART") {
+      rawPct = 0;
+    } else if (pctType === "CP_PHYS" && nonEmpty(t.phys_complete_pct)) {
+      rawPct = numOr(t.phys_complete_pct, 0);
+    } else if (nonEmpty(t.drtn_complete_pct)) {
+      rawPct = numOr(t.drtn_complete_pct, 0);
+    } else if (targetDrtnHr > 0 && nonEmpty(t.remain_drtn_hr_cnt)) {
+      rawPct = ((targetDrtnHr - remainDrtnHr) / targetDrtnHr) * 100;
+    } else if (nonEmpty(t.phys_complete_pct)) {
+      rawPct = numOr(t.phys_complete_pct, 0);
+    }
+    const percentComplete = clamp(round2(rawPct), 0, 100);
+
+    const taskBudget = numOr(t.target_cost, 0);
+    const rolledBudget = rsrcBudgetByTask.get(id) || 0;
+    const budget = taskBudget + rolledBudget > 0 ? taskBudget + rolledBudget : numOr(t.target_work_qty, 0);
     const actual =
-      Number(t.act_work_cost || "0") +
-      Number(t.act_equip_cost || "0") +
-      Number(t.act_mat_cost || "0") +
-      Number(t.act_expense_cost || "0");
+      numOr(t.act_work_cost, 0) +
+      numOr(t.act_equip_cost, 0) +
+      numOr(t.act_mat_cost, 0) +
+      numOr(t.act_expense_cost, 0) +
+      (rsrcActualByTask.get(id) || 0);
 
     tasks.push({
       id,
-      code: t.task_code || id,
-      name: t.task_name || `Activity ${t.task_code || id}`,
+      code: nonEmpty(t.task_code) || id,
+      name: nonEmpty(t.task_name) || `Activity ${nonEmpty(t.task_code) || id}`,
       durationDays,
       predecessors: predMap.get(id) || [],
-      budgetInr: Number.isFinite(budget) && budget >= 0 ? budget : 0,
-      actualCostInr: Number.isFinite(actual) && actual >= 0 ? actual : 0,
+      budgetInr: budget >= 0 ? round2(budget) : 0,
+      actualCostInr: actual >= 0 ? round2(actual) : 0,
       percentComplete,
     });
   }

@@ -35,6 +35,9 @@ function decodeXmlEntities(s: string): string {
 }
 
 function unzipEntries(buf: Buffer): Map<string, Buffer> {
+  if (buf.length >= 4 && buf[0] === 0xd0 && buf[1] === 0xcf && buf[2] === 0x11 && buf[3] === 0xe0) {
+    throw new Error("Legacy binary .xls (BIFF8/OLE2) workbook detected. Convert/save as .xlsx (OpenXML) before importing.");
+  }
   let eocdOffset = -1;
   const minOff = Math.max(0, buf.length - 65558);
   for (let i = buf.length - 22; i >= minOff; i--) {
@@ -205,6 +208,304 @@ export interface ParsedXlsxRaBillBundle {
  * Parses a Tier-1 7-tab Indian RA Bill workbook (.xlsx) from raw input cells & formulas
  * (zero reliance on Excel cached formula values) into a ready-to-certify RaBillCascadeInput.
  */
+function groupSheetRows(sheet: SheetCells): Map<number, Array<{ col: string; colIdx: number; text: string; num: number | null }>> {
+  const rows = new Map<number, Array<{ col: string; colIdx: number; text: string; num: number | null }>>();
+  for (const [ref, cell] of Object.entries(sheet)) {
+    const m = /^([A-Z]+)(\d+)$/.exec(ref);
+    if (!m || cell.v === null || cell.v === "") continue;
+    const col = m[1];
+    const row = parseInt(m[2], 10);
+    let colIdx = 0;
+    for (let i = 0; i < col.length; i++) colIdx = colIdx * 26 + (col.charCodeAt(i) - 64);
+    const text = String(cell.v).trim();
+    const parsedNum = parseIndianNumber(cell.v, Number.NaN);
+    const num = Number.isFinite(parsedNum) ? parsedNum : null;
+    const list = rows.get(row) || [];
+    list.push({ col, colIdx: colIdx - 1, text, num });
+    rows.set(row, list);
+  }
+  for (const list of rows.values()) list.sort((a, b) => a.colIdx - b.colIdx);
+  return rows;
+}
+
+function parseQuadillarEmbExport(sheet: SheetCells, sheetNames: string[]): ParsedXlsxRaBillBundle | null {
+  const rowsMap = groupSheetRows(sheet);
+  const sortedRows = Array.from(rowsMap.keys()).sort((a, b) => a - b);
+
+  let headerRow = -1;
+  for (const r of sortedRows) {
+    if (r > 15) break;
+    if (/boq\s*code/i.test(cellText(sheet, `A${r}`)) && /description/i.test(cellText(sheet, `B${r}`))) {
+      headerRow = r;
+      break;
+    }
+  }
+  if (headerRow < 0) return null;
+
+  const mbEntries: MbLineInput[] = [];
+  let summaryStartRow = -1;
+  for (const r of sortedRows) {
+    if (r <= headerRow) continue;
+    const code = cellText(sheet, `A${r}`);
+    if (!code) continue;
+    if (/^SUMMARY\s+LINE$/i.test(code)) {
+      summaryStartRow = r;
+      break;
+    }
+    if (/^(?:GRAND\s+)?TOTAL$/i.test(code)) break;
+
+    const desc = cellText(sheet, `B${r}`) || code;
+    const unit = cellText(sheet, `C${r}`) || "Unit";
+    const nos = cellNum(sheet, `D${r}`, 0);
+    const lengthM = cellNum(sheet, `E${r}`, 1);
+    const breadthM = cellNum(sheet, `F${r}`, 1);
+    const depthM = cellNum(sheet, `G${r}`, 1);
+    const deductionQty = cellNum(sheet, `H${r}`, 0);
+    const cumulQty = cellNum(sheet, `I${r}`, 0);
+    const prevQty = cellNum(sheet, `J${r}`, 0);
+    const currQty = cellNum(sheet, `K${r}`, 0);
+    const rateInr = cellNum(sheet, `L${r}`, 0);
+
+    const dimNet = round2(nos * lengthM * breadthM * depthM - deductionQty);
+    const measurementMode: "CUMULATIVE" | "INCREMENTAL" =
+      prevQty > 0 && Math.abs(dimNet - cumulQty) <= 0.05 && Math.abs(dimNet - currQty) > 0.05
+        ? "CUMULATIVE"
+        : "INCREMENTAL";
+
+    mbEntries.push({
+      boqCode: code,
+      description: desc,
+      unit,
+      nos,
+      lengthM,
+      breadthM,
+      depthM,
+      deductionQty,
+      previousBilledQty: prevQty,
+      measurementMode,
+      rateInr,
+    });
+  }
+  if (mbEntries.length === 0) return null;
+
+  let grossBeforeTax = 0;
+  let escalationAddedInr = 0;
+  let gstPct = 18;
+  let securedAdvanceNetInr = 0;
+  let retAmt = 0;
+  let tdsAmt = 0;
+  let gstTdsAmt = 0;
+  let cessAmt = 0;
+  let mobilizationRecoveryInr = 0;
+  let mobilizationInterestInr = 0;
+  let materialPenalRecoveryInr = 0;
+  let weighbridgeDebitNoteInr = 0;
+  let adhocPaymentRecoveryInr = 0;
+  let statutoryHoldNetInr = 0;
+  let ncrHoldNetInr = 0;
+
+  if (summaryStartRow > 0) {
+    for (const r of sortedRows) {
+      if (r <= summaryStartRow) continue;
+      const label = cellText(sheet, `A${r}`);
+      const val = cellNum(sheet, `B${r}`, 0);
+      if (!label) continue;
+      if (/gross taxable value/i.test(label)) grossBeforeTax = val;
+      else if (/escalation added/i.test(label)) escalationAddedInr = val;
+      else if (/^GST\s*\(([0-9.]+)%\)/i.test(label)) {
+        const gm = /^GST\s*\(([0-9.]+)%\)/i.exec(label);
+        if (gm) gstPct = parseFloat(gm[1]);
+      } else if (/secured advance/i.test(label)) securedAdvanceNetInr = val;
+      else if (/security deposit retention/i.test(label)) retAmt = Math.abs(val);
+      else if (/income tax tds/i.test(label)) tdsAmt = Math.abs(val);
+      else if (/gst tds/i.test(label)) gstTdsAmt = Math.abs(val);
+      else if (/labour cess/i.test(label)) cessAmt = Math.abs(val);
+      else if (/mobilization advance principal/i.test(label)) mobilizationRecoveryInr = Math.abs(val);
+      else if (/mobilization advance simple interest/i.test(label)) mobilizationInterestInr = Math.abs(val);
+      else if (/material wastage penal/i.test(label)) materialPenalRecoveryInr = Math.abs(val);
+      else if (/weighbridge short-delivery/i.test(label)) weighbridgeDebitNoteInr = Math.abs(val);
+      else if (/interim ad-hoc/i.test(label)) adhocPaymentRecoveryInr = Math.abs(val);
+      else if (/statutory compliance hold/i.test(label)) statutoryHoldNetInr = round2(-val);
+      else if (/ncr escrow lien hold/i.test(label)) ncrHoldNetInr = round2(-val);
+    }
+  }
+
+  const pctOf = (amt: number, fallback: number): number =>
+    grossBeforeTax > 0 ? round2((amt / grossBeforeTax) * 100) : fallback;
+
+  const raBillNumber = cellText(sheet, "B1") || "RA-01";
+  return {
+    metadata: {
+      raBillNumber,
+      workOrderNo: cellText(sheet, "C1"),
+      employer: "",
+      contractor: "",
+      billingPeriod: cellText(sheet, "D1"),
+      invoiceNo: "",
+      contractValueInr: 0,
+      sheetNames,
+    },
+    cascadeInput: {
+      raBillNumber,
+      mbEntries,
+      extraItems: [],
+      escalationAddedInr,
+      gstPct,
+      securedAdvanceNetInr,
+      retentionPct: pctOf(retAmt, 5),
+      tdsPct: pctOf(tdsAmt, 2),
+      gstTdsPct: pctOf(gstTdsAmt, 0),
+      labourCessPct: pctOf(cessAmt, 1),
+      mobilizationRecoveryInr,
+      mobilizationInterestInr,
+      materialPenalRecoveryInr,
+      weighbridgeDebitNoteInr,
+      adhocPaymentRecoveryInr,
+      statutoryHoldNetInr,
+      ncrHoldNetInr,
+    },
+  };
+}
+
+function parseGenericBoqWorkbook(
+  sheets: Record<string, SheetCells>,
+  sheetNames: string[]
+): ParsedXlsxRaBillBundle | null {
+  for (const sName of sheetNames) {
+    const sheet = sheets[sName];
+    const rowsMap = groupSheetRows(sheet);
+    const sortedRows = Array.from(rowsMap.keys()).sort((a, b) => a - b);
+
+    let headerRow = -1;
+    let codeCol = "";
+    let descCol = "";
+    let unitCol = "";
+    let qtyCol = "";
+    let prevQtyCol = "";
+    let contractQtyCol = "";
+    let rateCol = "";
+    let amountCol = "";
+
+    for (const r of sortedRows.slice(0, 35)) {
+      const cells = rowsMap.get(r) || [];
+      let cCode = "";
+      let cDesc = "";
+      let cUnit = "";
+      let cQty = "";
+      let cPrev = "";
+      let cContract = "";
+      let cRate = "";
+      let cAmt = "";
+
+      for (const c of cells) {
+        const h = c.text.replace(/\s+/g, " ").trim();
+        if (!h || h.length > 64) continue;
+        if (!cDesc && /(?:description|particulars|item\s*name|work\s*item|scope|activity|项目名称|清单名称|名称|项目特征)/i.test(h)) {
+          cDesc = c.col;
+        } else if (!cCode && /^(?:boq|item\s*(?:no|code)|sl\.?|s\.?\s*no\.?|sr\.?\s*no\.?|code|ref|项目编码|清单编码|编码|序号)/i.test(h)) {
+          cCode = c.col;
+        } else if (!cUnit && /^(?:unit|uom|units|计量单位|单位)$/i.test(h) || (!cUnit && /(?:unit|uom|计量单位|单位)/i.test(h) && !/price|rate|单价/i.test(h))) {
+          cUnit = c.col;
+        } else if (!cPrev && /(?:prev.*qty|previous.*qty|up\s*to\s*prev|上期)/i.test(h)) {
+          cPrev = c.col;
+        } else if (!cContract && /(?:contract\s*qty|boq\s*qty|tender\s*qty|sanctioned\s*qty)/i.test(h)) {
+          cContract = c.col;
+          if (!cQty) cQty = c.col;
+        } else if (!cQty && /(?:^qty\b|quantity|this\s*bill|curr.*qty|bill.*qty|est.*qty|工程量|数量)/i.test(h)) {
+          cQty = c.col;
+        } else if (!cRate && /(?:rate|unit\s*price|basic\s*price|price|综合单价|单价)/i.test(h)) {
+          cRate = c.col;
+        } else if (!cAmt && /(?:amount|total\s*(?:cost|price|value)|合价|金额|总价)/i.test(h)) {
+          cAmt = c.col;
+        }
+      }
+
+      if (cDesc && (cQty || cRate)) {
+        headerRow = r;
+        codeCol = cCode;
+        descCol = cDesc;
+        unitCol = cUnit;
+        qtyCol = cQty;
+        prevQtyCol = cPrev;
+        contractQtyCol = cContract;
+        rateCol = cRate;
+        amountCol = cAmt;
+        break;
+      }
+    }
+
+    if (headerRow < 0) continue;
+
+    const mbEntries: MbLineInput[] = [];
+    for (const r of sortedRows) {
+      if (r <= headerRow) continue;
+      const code = codeCol ? cellText(sheet, `${codeCol}${r}`) : "";
+      const desc = cellText(sheet, `${descCol}${r}`);
+      if (!desc && !code) continue;
+      if (/^(?:grand\s+)?total\b|^sub-?total\b|合计|总计|小计/i.test(code || desc)) continue;
+
+      let qty = qtyCol ? cellNum(sheet, `${qtyCol}${r}`, 0) : 0;
+      const prevQty = prevQtyCol ? cellNum(sheet, `${prevQtyCol}${r}`, 0) : 0;
+      const contractQty = contractQtyCol ? cellNum(sheet, `${contractQtyCol}${r}`, 0) : 0;
+      let rateInr = rateCol ? cellNum(sheet, `${rateCol}${r}`, 0) : 0;
+      const amount = amountCol ? cellNum(sheet, `${amountCol}${r}`, 0) : 0;
+
+      if (rateInr === 0 && qty > 0 && amount > 0) rateInr = round2(amount / qty);
+      if (qty === 0 && rateInr > 0 && amount > 0) qty = round3(amount / rateInr);
+      if (qty <= 0 && prevQty <= 0 && rateInr <= 0) continue;
+
+      mbEntries.push({
+        boqCode: code || `BOQ-${mbEntries.length + 1}`,
+        description: desc || code,
+        unit: (unitCol ? cellText(sheet, `${unitCol}${r}`) : "") || "Unit",
+        nos: qty,
+        lengthM: 1,
+        breadthM: 1,
+        depthM: 1,
+        previousBilledQty: prevQty,
+        contractQty: contractQty > 0 ? contractQty : qty > 0 ? qty : undefined,
+        measurementMode: "INCREMENTAL",
+        rateInr,
+      });
+    }
+
+    if (mbEntries.length > 0) {
+      return {
+        metadata: {
+          raBillNumber: "BOQ-IMPORT-01",
+          workOrderNo: "",
+          employer: "",
+          contractor: "",
+          billingPeriod: "",
+          invoiceNo: "",
+          contractValueInr: round2(mbEntries.reduce((sum, item) => sum + item.nos * item.rateInr, 0)),
+          sheetNames,
+        },
+        cascadeInput: {
+          raBillNumber: "BOQ-IMPORT-01",
+          mbEntries,
+          extraItems: [],
+          escalationAddedInr: 0,
+          gstPct: 18,
+          securedAdvanceNetInr: 0,
+          retentionPct: 5,
+          tdsPct: 2,
+          gstTdsPct: 0,
+          labourCessPct: 1,
+          mobilizationRecoveryInr: 0,
+          mobilizationInterestInr: 0,
+          materialPenalRecoveryInr: 0,
+          weighbridgeDebitNoteInr: 0,
+          adhocPaymentRecoveryInr: 0,
+          statutoryHoldNetInr: 0,
+          ncrHoldNetInr: 0,
+        },
+      };
+    }
+  }
+  return null;
+}
+
 export function parseTier1RaBillXlsx(buf: Buffer): ParsedXlsxRaBillBundle {
   const sheets = extractWorkbookSheets(buf);
   const sheetNames = Object.keys(sheets);
@@ -218,6 +519,13 @@ export function parseTier1RaBillXlsx(buf: Buffer): ParsedXlsxRaBillBundle {
   const hldSheet = sheets["07_Holds_Compliance"];
 
   if (!abs || !mb) {
+    const embSheet = sheets["RA_Bill_eMB"] || sheets[sheetNames[0]];
+    if (embSheet) {
+      const roundTrip = parseQuadillarEmbExport(embSheet, sheetNames);
+      if (roundTrip) return roundTrip;
+    }
+    const generic = parseGenericBoqWorkbook(sheets, sheetNames);
+    if (generic) return generic;
     throw new Error(
       `Unsupported workbook layout. Expected '02_BOQ_Abstract' and '03_Measurement_Book' tabs (found: ${sheetNames.join(", ")}).`
     );
