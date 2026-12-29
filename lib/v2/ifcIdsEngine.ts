@@ -140,7 +140,16 @@ function parseIfcEntities(ifcText: string): {
 
   const propValues = new Map<number, { key: string; value: string }>();
   const propSets = new Map<number, { psetName: string; propIds: number[] }>();
-  const relProps: Array<{ relatedIds: number[]; psetId: number }> = [];
+  const relProps: Array<{ relatedIds: number[]; psetIds: number[] }> = [];
+  const relTypes: Array<{ relatedIds: number[]; typeId: number }> = [];
+  const relMaterials: Array<{ relatedIds: number[]; materialRefId: number }> = [];
+  const typePsetRefs = new Map<number, number[]>();
+
+  // Real-world IFC2x3 / IFC4 / IFC4X3 material graph tables
+  const materials = new Map<number, string>();
+  const materialItemRef = new Map<number, number>();
+  const materialSetRefs = new Map<number, number[]>();
+
   const elementsById = new Map<number, IfcElementRecord>();
   const elementCounts: Record<string, number> = {};
 
@@ -163,8 +172,41 @@ function parseIfcEntities(ifcText: string): {
       const relatedIds = extractStepRefs(args[4]);
       const psetIds = extractStepRefs(args[5]);
       if (relatedIds.length > 0 && psetIds.length > 0) {
-        relProps.push({ relatedIds, psetId: psetIds[0] });
+        relProps.push({ relatedIds, psetIds });
       }
+    } else if (entityType === "IFCRELDEFINESBYTYPE") {
+      const relatedIds = extractStepRefs(args[4]);
+      const typeIds = extractStepRefs(args[5]);
+      if (relatedIds.length > 0 && typeIds.length > 0) {
+        relTypes.push({ relatedIds, typeId: typeIds[0] });
+      }
+    } else if (entityType === "IFCRELASSOCIATESMATERIAL") {
+      const relatedIds = extractStepRefs(args[4]);
+      const matIds = extractStepRefs(args[5]);
+      if (relatedIds.length > 0 && matIds.length > 0) {
+        relMaterials.push({ relatedIds, materialRefId: matIds[0] });
+      }
+    } else if (entityType === "IFCMATERIAL") {
+      const matName = unquoteStep(args[0]);
+      if (matName) materials.set(stepId, matName);
+    } else if (entityType === "IFCMATERIALLAYER") {
+      const refs = extractStepRefs(args[0]);
+      if (refs.length > 0) materialItemRef.set(stepId, refs[0]);
+    } else if (entityType === "IFCMATERIALCONSTITUENT" || entityType === "IFCMATERIALPROFILE") {
+      const refs = extractStepRefs(args[2]);
+      if (refs.length > 0) materialItemRef.set(stepId, refs[0]);
+    } else if (entityType === "IFCMATERIALLAYERSETUSAGE" || entityType === "IFCMATERIALPROFILESETUSAGE") {
+      const refs = extractStepRefs(args[0]);
+      if (refs.length > 0) materialItemRef.set(stepId, refs[0]);
+    } else if (entityType === "IFCMATERIALLAYERSET" || entityType === "IFCMATERIALLIST") {
+      const refs = extractStepRefs(args[0]);
+      if (refs.length > 0) materialSetRefs.set(stepId, refs);
+    } else if (entityType === "IFCMATERIALCONSTITUENTSET" || entityType === "IFCMATERIALPROFILESET") {
+      const refs = extractStepRefs(args[2]);
+      if (refs.length > 0) materialSetRefs.set(stepId, refs);
+    } else if (entityType.endsWith("TYPE") && entityType.startsWith("IFC")) {
+      const psetIds = extractStepRefs(args[5]);
+      if (psetIds.length > 0) typePsetRefs.set(stepId, psetIds);
     } else if (TRACKED_TYPES.has(entityType)) {
       elementCounts[entityType] = (elementCounts[entityType] || 0) + 1;
       elementsById.set(stepId, {
@@ -179,17 +221,93 @@ function parseIfcEntities(ifcText: string): {
     }
   }
 
+  const resolveMaterialNames = (refId: number, depth = 0): string[] => {
+    if (depth > 5) return [];
+    const direct = materials.get(refId);
+    if (direct) return [direct];
+    const single = materialItemRef.get(refId);
+    if (single !== undefined) return resolveMaterialNames(single, depth + 1);
+    const group = materialSetRefs.get(refId);
+    if (group) {
+      const out: string[] = [];
+      for (const id of group) out.push(...resolveMaterialNames(id, depth + 1));
+      return out;
+    }
+    return [];
+  };
+
+  const applyPsetsToBag = (bag: Record<string, string>, psetIds: number[], preserveExisting = false) => {
+    for (const psetId of psetIds) {
+      const pset = propSets.get(psetId);
+      if (!pset) continue;
+      for (const pid of pset.propIds) {
+        const kv = propValues.get(pid);
+        if (!kv) continue;
+        if (!preserveExisting || !(kv.key in bag)) bag[kv.key] = kv.value;
+        const qual = `${pset.psetName}.${kv.key}`;
+        if (!preserveExisting || !(qual in bag)) bag[qual] = kv.value;
+      }
+    }
+  };
+
+  const typeProps = new Map<number, Record<string, string>>();
+  for (const [typeId, psetIds] of Array.from(typePsetRefs.entries())) {
+    const bag: Record<string, string> = {};
+    applyPsetsToBag(bag, psetIds);
+    typeProps.set(typeId, bag);
+  }
+
   for (const rel of relProps) {
-    const pset = propSets.get(rel.psetId);
-    if (!pset) continue;
+    for (const targetId of rel.relatedIds) {
+      const el = elementsById.get(targetId);
+      if (el) {
+        applyPsetsToBag(el.properties, rel.psetIds);
+      } else {
+        const bag = typeProps.get(targetId) || {};
+        applyPsetsToBag(bag, rel.psetIds);
+        typeProps.set(targetId, bag);
+      }
+    }
+  }
+
+  const PLACEHOLDER_MAT_RE = /^(default|none|null|undefined|unknown|n\/a|-)$/i;
+  const applyMaterialToBag = (bag: Record<string, string>, matRefId: number, preserveExisting = false) => {
+    const names = Array.from(
+      new Set(
+        resolveMaterialNames(matRefId)
+          .map((n) => n.trim())
+          .filter((n) => n.length > 0 && !PLACEHOLDER_MAT_RE.test(n))
+      )
+    );
+    if (names.length === 0) return;
+    const joined = names.join(", ");
+    if (!preserveExisting || !bag["Material"]) bag["Material"] = joined;
+    if (!preserveExisting || !bag["IfcMaterial.Name"]) bag["IfcMaterial.Name"] = joined;
+  };
+
+  for (const rel of relMaterials) {
+    for (const targetId of rel.relatedIds) {
+      const el = elementsById.get(targetId);
+      if (el) {
+        applyMaterialToBag(el.properties, rel.materialRefId);
+      } else {
+        const bag = typeProps.get(targetId) || {};
+        applyMaterialToBag(bag, rel.materialRefId);
+        typeProps.set(targetId, bag);
+      }
+    }
+  }
+
+  // Inherit type-level PropertySets & Materials onto element instances without overriding instance values
+  for (const rel of relTypes) {
+    const bag = typeProps.get(rel.typeId);
+    if (!bag) continue;
     for (const targetId of rel.relatedIds) {
       const el = elementsById.get(targetId);
       if (!el) continue;
-      for (const pid of pset.propIds) {
-        const kv = propValues.get(pid);
-        if (kv) {
-          el.properties[kv.key] = kv.value;
-          el.properties[`${pset.psetName}.${kv.key}`] = kv.value;
+      for (const [k, v] of Object.entries(bag)) {
+        if (!(k in el.properties) || !el.properties[k]) {
+          el.properties[k] = v;
         }
       }
     }
