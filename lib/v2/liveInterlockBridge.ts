@@ -14,6 +14,8 @@ import {
 } from "@/lib/v2/dossierBundleEngine";
 import type { FieldFusionSignal } from "@/lib/v2/signalFusionEngine";
 import type { ConcreteMaturityInput, FootingShape, GeotechSbcInput } from "@/lib/v2/sitePhysicsEngine";
+import type { CpmScheduleResult, RawScheduleTask } from "@/lib/v2/deterministicCpmEngine";
+import type { IfcIdsAuditResult } from "@/lib/v2/ifcIdsEngine";
 
 export interface HotTelemetryRow {
   id?: string;
@@ -26,6 +28,9 @@ export interface HotTelemetryRow {
 export interface LivePhysicsSupplement {
   maturityInputs?: ConcreteMaturityInput[];
   geotechInputs?: GeotechSbcInput[];
+  cpmSchedule?: CpmScheduleResult;
+  scheduleTasks?: RawScheduleTask[];
+  ifcIdsAudit?: IfcIdsAuditResult;
 }
 
 export interface RaBillWriteGateResult {
@@ -281,8 +286,10 @@ export function buildInterlockContextFromCascade(
     strippingLockoutCauses: cascade.autoInterventions.strippingLockoutCauses || [],
     excavationLockoutCauses: cascade.autoInterventions.excavationLockoutCauses || [],
     unresolvedFusionConflicts: cascade.autoInterventions.unresolvedFusionConflicts || 0,
-    cpmCycleDetected: Boolean(cascade.artifacts.signalFusion?.replan?.cycleDetected),
-    cpmCycleTaskIds: cascade.artifacts.signalFusion?.replan?.cycleTaskIds || [],
+    cpmCycleDetected: Boolean(cascade.autoInterventions.cpmCycleDetected || cascade.artifacts.signalFusion?.replan?.cycleDetected),
+    cpmCycleTaskIds: cascade.autoInterventions.cpmCycleTaskIds || cascade.artifacts.signalFusion?.replan?.cycleTaskIds || [],
+    bimIdsCriticalFailures: cascade.autoInterventions.bimIdsCriticalFailures || 0,
+    bimIdsFailedRules: cascade.autoInterventions.bimIdsFailedRules || [],
   };
 }
 
@@ -325,6 +332,9 @@ export function evaluateLiveProjectInterlocks(
         : undefined,
     maturityInputs: maturityInputs.length > 0 ? maturityInputs : undefined,
     geotechInputs: geotechInputs.length > 0 ? geotechInputs : undefined,
+    cpmSchedule: extraPhysics?.cpmSchedule,
+    scheduleTasks: extraPhysics?.scheduleTasks,
+    ifcIdsAudit: extraPhysics?.ifcIdsAudit,
   });
 
   return {

@@ -18,8 +18,9 @@ export interface CommercialBlockingInterlock {
     | "LIFE_SAFETY_STRIPPING_LOCK"
     | "LIFE_SAFETY_EXCAVATION_LOCK"
     | "SIGNAL_FUSION_UNRESOLVED_CONFLICT"
-    | "CPM_DEPENDENCY_CYCLE_TRAP";
-  domain: "SAFETY_PHYSICS" | "QUALITY_NCR" | "FIELD_INGRESS" | "SCHEDULE_EOT";
+    | "CPM_DEPENDENCY_CYCLE_TRAP"
+    | "BIM_IDS_GFC_HOLD";
+  domain: "SAFETY_PHYSICS" | "QUALITY_NCR" | "FIELD_INGRESS" | "SCHEDULE_EOT" | "BIM_BCF_RFI";
   severity: "CRITICAL" | "HIGH";
   summary: string;
   clearsWith: string;
@@ -32,6 +33,8 @@ export interface CommercialInterlockContext {
   unresolvedFusionConflicts?: number;
   cpmCycleDetected?: boolean;
   cpmCycleTaskIds?: string[];
+  bimIdsCriticalFailures?: number;
+  bimIdsFailedRules?: string[];
 }
 
 export interface CommercialDefenseVector {
@@ -205,6 +208,20 @@ export function evaluateCommercialDefenseGate(
         severity: "HIGH",
         summary: `Circular CPM schedule dependency detected (${(interlocks.cpmCycleTaskIds || []).join(", ")})`,
         clearsWith: "Planner removal of circular task predecessor link",
+      });
+    }
+    const bimIdsFailures = Math.max(0, Number(interlocks.bimIdsCriticalFailures) || 0);
+    if (bimIdsFailures > 0) {
+      const ruleNote =
+        Array.isArray(interlocks.bimIdsFailedRules) && interlocks.bimIdsFailedRules.length > 0
+          ? ` (${interlocks.bimIdsFailedRules.join(", ")})`
+          : "";
+      blockingInterlocks.push({
+        code: "BIM_IDS_GFC_HOLD",
+        domain: "BIM_BCF_RFI",
+        severity: "HIGH",
+        summary: `${bimIdsFailures} critical buildingSMART IDS 1.0 compliance failure(s)${ruleNote} holding GFC approval`,
+        clearsWith: "Architect / BIM Manager IFC remediation passing all CRITICAL IDS rules",
       });
     }
 

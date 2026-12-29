@@ -258,6 +258,12 @@ export async function POST(req: NextRequest) {
       const autoLienApplied = autoDetectedLienInr > 0 && enforcedLienInr >= autoDetectedLienInr;
 
       const hasSignedNcr = typeof parsed.data.ncrHoldNetInr === "number";
+      const rawSeorRef = typeof parsed.data.seorReleaseRef === "string" ? parsed.data.seorReleaseRef.trim() : "";
+      const canReleaseNcrHold =
+        hasSignedNcr &&
+        Number(parsed.data.ncrHoldNetInr) < 0 &&
+        rawSeorRef.length >= 4 &&
+        autoDetectedLienInr === 0;
       const calcInput: RaBillCascadeInput = {
         raBillNumber: String(parsed.data.raBillNumber || `RA-BILL-${String(snapshot.entryCount + 1).padStart(2, "0")}`),
         mbEntries: hydratedEntries,
@@ -280,11 +286,11 @@ export async function POST(req: NextRequest) {
         statutoryHoldNetInr: Number(parsed.data.statutoryHoldNetInr) || 0,
         ncrHoldInr: enforcedLienInr,
         ncrHoldNetInr: hasSignedNcr
-          ? autoDetectedLienInr > 0 && !parsed.data.seorReleaseRef
-            ? Math.max(Number(parsed.data.ncrHoldNetInr), autoDetectedLienInr)
-            : Number(parsed.data.ncrHoldNetInr)
+          ? canReleaseNcrHold
+            ? Number(parsed.data.ncrHoldNetInr)
+            : Math.max(Number(parsed.data.ncrHoldNetInr), autoDetectedLienInr)
           : undefined,
-        seorReleaseRef: typeof parsed.data.seorReleaseRef === "string" ? parsed.data.seorReleaseRef : undefined,
+        seorReleaseRef: rawSeorRef || undefined,
         priorPeriodReversalCreditInr: snapshot.pendingCreditAdjustmentsInr || 0,
         settledReversalEntryIds: snapshot.unsettledCreditReversalIds || [],
       };

@@ -64,6 +64,13 @@ import {
 } from "@/lib/v2/projectLedger";
 import { sha256Canonical } from "@/lib/v2/safeIngestion";
 import {
+  computeDeterministicCpmAndEvm,
+  type CpmScheduleResult,
+  type RawScheduleTask,
+} from "@/lib/v2/deterministicCpmEngine";
+import type { IfcIdsAuditResult } from "@/lib/v2/ifcIdsEngine";
+import type { BbsCalculationResult } from "@/lib/v2/is2502BbsEngine";
+import {
   evaluateFieldSignalFusion,
   type FieldFusionSignal,
   type FieldSignalFusionResult,
@@ -134,6 +141,16 @@ export interface DynamicRippleCascadeInput {
   fusionReversedSignalIds?: string[];
   fusionReversalEvents?: FusionReversalEvent[];
   subcontractTasks?: SubcontractScheduleTask[];
+  cpmSchedule?: CpmScheduleResult;
+  scheduleTasks?: RawScheduleTask[];
+  ifcIdsAudit?: IfcIdsAuditResult;
+  bbsReconciliation?: {
+    bbs: BbsCalculationResult;
+    actualIssuedSteelMt: number;
+    issueRateInrPerMt: number;
+    permissibleVarPct?: number;
+    materialLabel?: string;
+  };
   portfolioPeers?: PortfolioProjectInput[];
   simulateTamperAtSeq?: number | null;
 }
@@ -166,6 +183,11 @@ export interface DynamicRippleCascadeResult {
     enforcedNcrLienInr: number;
     quarantinedExtraItemsInr: number;
     boqOverrunCount: number;
+    cpmCycleDetected: boolean;
+    cpmCycleTaskIds: string[];
+    bimIdsCriticalFailures: number;
+    bimIdsFailedRules: string[];
+    bbsSynthesizedClause42: boolean;
   };
   artifacts: {
     parsedFieldUpdates: ParsedVernacularFieldUpdate[];
@@ -183,6 +205,9 @@ export interface DynamicRippleCascadeResult {
     signalFusion: FieldSignalFusionResult | null;
     defenseGate: CommercialDefenseGateResult;
     commercialInterlockGate: CommercialDefenseGateResult;
+    cpmSchedule: CpmScheduleResult | null;
+    ifcIdsAudit: IfcIdsAuditResult | null;
+    bbs: BbsCalculationResult | null;
     portfolio: PortfolioRippleResult | null;
   };
   cascadeSha256: string;
@@ -274,10 +299,50 @@ export function evaluateDynamicRippleCascade(
     ? evaluateReconciliationShards(input.reconciliationShards)
     : null;
 
+  const cpmSchedule: CpmScheduleResult | null = input.cpmSchedule
+    ? input.cpmSchedule
+    : Array.isArray(input.scheduleTasks) && input.scheduleTasks.length > 0
+    ? computeDeterministicCpmAndEvm(input.scheduleTasks, "JSON")
+    : null;
+
+  const ifcIdsAudit: IfcIdsAuditResult | null = input.ifcIdsAudit || null;
+  const bbs: BbsCalculationResult | null = input.bbsReconciliation?.bbs || null;
+
+  const mergedClause42Items: Clause42ItemInput[] = [...(input.clause42Items || [])];
+  let bbsSynthesizedClause42 = false;
+  if (
+    input.bbsReconciliation?.bbs &&
+    Number(input.bbsReconciliation.actualIssuedSteelMt) > 0 &&
+    Number(input.bbsReconciliation.issueRateInrPerMt) > 0
+  ) {
+    mergedClause42Items.push({
+      material: input.bbsReconciliation.materialLabel || "Reinforcement Steel (IS 2502 BBS)",
+      category: "REBAR_STEEL",
+      unit: "MT",
+      theoreticalQty: round2(input.bbsReconciliation.bbs.totals.grossWeightMt),
+      actualIssuedQty: round2(input.bbsReconciliation.actualIssuedSteelMt),
+      issueRateInr: round2(input.bbsReconciliation.issueRateInrPerMt),
+      permissibleVarPct: input.bbsReconciliation.permissibleVarPct ?? 3,
+    });
+    bbsSynthesizedClause42 = true;
+  }
+
   const clause42: Clause42ReconciliationResult | null =
-    Array.isArray(input.clause42Items) && input.clause42Items.length > 0
-      ? computeClause42Reconciliation(input.clause42Items)
+    mergedClause42Items.length > 0
+      ? computeClause42Reconciliation(mergedClause42Items)
       : null;
+
+  if (bbsSynthesizedClause42 && bbs) {
+    addEdge({
+      hop: 1,
+      sourceDomain: "QUALITY_NCR",
+      targetDomain: "MATERIAL_CLAUSE42",
+      severity: clause42 && clause42.totals.totalCommercialRecoveryInr > 0 ? "HIGH" : "ADVISORY",
+      code: "IS2502_BBS_TO_CLAUSE42_LINK",
+      summary: `Coupled IS 2502 BBS theoretical steel (${bbs.totals.grossWeightMt} MT) against issued ${round2(input.bbsReconciliation!.actualIssuedSteelMt)} MT for CPWD Clause 42 audit.`,
+      financialImpactInr: clause42?.totals.totalCommercialRecoveryInr || undefined,
+    });
+  }
 
   const escalation: CpwdEscalationResult | null =
     input.escalation &&
@@ -506,6 +571,32 @@ export function evaluateDynamicRippleCascade(
     }
   }
 
+  // 2B-ter. ASTM C1074 Maturity Hold -> Auto-Synthesized Curing Hindrance (SCL EOT Parity)
+  if (maturityHoldCount > 0) {
+    const alreadyCoveredByCure = (input.hindrances || []).some(
+      (h) => h.attribution === "FORCE_MAJEURE_EXCUSABLE" && h.startDay <= shiftDay && h.endDay >= shiftDay
+    );
+    if (!alreadyCoveredByCure) {
+      synthesizedHindrances.push({
+        id: `AUTO-MATURITY-D${shiftDay}`,
+        title: `Auto-Synthesized ASTM C1074 Formwork Stripping Cure Hold (${maturityHoldCount} element(s))`,
+        startDay: shiftDay,
+        endDay: shiftDay + 1,
+        attribution: "FORCE_MAJEURE_EXCUSABLE",
+        onCriticalPath: true,
+      });
+      addEdge({
+        hop: 2,
+        sourceDomain: "QUALITY_NCR",
+        targetDomain: "SCHEDULE_EOT",
+        severity: "HIGH",
+        code: "MATURITY_HOLD_TO_SCL_HINDRANCE",
+        summary: `ASTM C1074 under-matured RCC (${maturityHoldCount} element(s)) auto-logged 2-day curing hold hindrance starting Day ${shiftDay}.`,
+        scheduleImpactDays: 2,
+      });
+    }
+  }
+
   if (reconciliation) {
     for (const v of reconciliation.variances) {
       addEdge({
@@ -668,7 +759,68 @@ export function evaluateDynamicRippleCascade(
     }
   }
 
-  const bcfPackage: Bcf3PackageResult | null =
+  // 2C-ter. IFC-IDS 1.0 Audit -> Auto BCF 3.0 Topics & GFC Compliance Hold
+  const bimIdsCriticalFailures =
+    ifcIdsAudit && ifcIdsAudit.idsAudit.gateVerdict === "IDS_HOLD"
+      ? Math.max(0, Number(ifcIdsAudit.idsAudit.criticalFailures) || 0)
+      : 0;
+  const bimIdsFailedRules =
+    ifcIdsAudit && bimIdsCriticalFailures > 0
+      ? ifcIdsAudit.idsAudit.rules
+          .filter((r) => r.status === "FAIL" && r.severity === "CRITICAL")
+          .map((r) => r.ruleId)
+      : [];
+
+  if (ifcIdsAudit && bimIdsCriticalFailures > 0) {
+    const failedCriticalRules = ifcIdsAudit.idsAudit.rules.filter(
+      (r) => r.status === "FAIL" && r.severity === "CRITICAL"
+    );
+    for (const rule of failedCriticalRules) {
+      const ruleViolations = ifcIdsAudit.idsAudit.violationsSample.filter((v) => v.ruleId === rule.ruleId);
+      bcfTopics.push({
+        title: `[IDS_HOLD] ${rule.ruleId}: ${rule.title}`,
+        description: `${rule.failedCount}/${rule.applicableCount} IFC element(s) failed critical buildingSMART IDS 1.0 rule ${rule.ruleId} (${ifcIdsAudit.schema}).`,
+        topicType: "Error",
+        topicStatus: "Open",
+        priority: "Critical",
+        stage: "GFC_IDS_AUDIT",
+        labels: ["IDS_HOLD", rule.ruleId, ifcIdsAudit.schema],
+        ifcGlobalIds: ruleViolations.map((v) => v.globalId).filter(Boolean).slice(0, 20),
+      });
+    }
+    addEdge({
+      hop: 2,
+      sourceDomain: "BIM_BCF_RFI",
+      targetDomain: "DEFENSE_GATE",
+      severity: "CRITICAL",
+      code: "IFC_IDS_GFC_COMPLIANCE_HOLD",
+      summary: `IFC-IDS 1.0 audit (${ifcIdsAudit.schema}, ${ifcIdsAudit.idsAudit.compliancePct}%) failed ${bimIdsCriticalFailures} critical check(s) [${bimIdsFailedRules.join(", ")}] — auto-generated ${failedCriticalRules.length} BCF 3.0 topic(s) & armed GFC hold.`,
+    });
+  }
+
+  // 2C-quater. Master P6/CSV CPM Circular Dependency Trap
+  const masterCpmCycleDetected = Boolean(cpmSchedule?.dcma?.cycleDetected);
+  const cpmCycleDetected = masterCpmCycleDetected || Boolean(signalFusion?.replan?.cycleDetected);
+  const cpmCycleTaskIds = Array.from(
+    new Set([
+      ...(signalFusion?.replan?.cycleTaskIds || []),
+      ...(masterCpmCycleDetected
+        ? (cpmSchedule?.tasks || []).slice(0, 6).map((t) => t.code || t.id)
+        : []),
+    ])
+  );
+  if (masterCpmCycleDetected) {
+    addEdge({
+      hop: 2,
+      sourceDomain: "SCHEDULE_EOT",
+      targetDomain: "DEFENSE_GATE",
+      severity: "CRITICAL",
+      code: "MASTER_CPM_CYCLE_DETECTED",
+      summary: `Master schedule (${cpmSchedule?.sourceFormat || "CPM"}) contains a circular dependency trap — freezing RTGS certification until logic is repaired.`,
+    });
+  }
+
+    const bcfPackage: Bcf3PackageResult | null =
     bcfTopics.length > 0 ? buildBcf3Package(projectId, bcfTopics).meta : null;
 
   // 2D. Merged Hindrances -> SCL EOT & LD Ripple
@@ -911,8 +1063,10 @@ export function evaluateDynamicRippleCascade(
     strippingLockoutCauses,
     excavationLockoutCauses,
     unresolvedFusionConflicts,
-    cpmCycleDetected: Boolean(signalFusion?.replan?.cycleDetected),
-    cpmCycleTaskIds: signalFusion?.replan?.cycleTaskIds || [],
+    cpmCycleDetected,
+    cpmCycleTaskIds,
+    bimIdsCriticalFailures,
+    bimIdsFailedRules,
   });
   const commercialBlockingInterlocks = commercialInterlockGate.blockingInterlocks || [];
   const effectiveReleaseDecision =
@@ -1005,6 +1159,11 @@ export function evaluateDynamicRippleCascade(
       enforcedNcrLienInr,
       quarantinedExtraItemsInr: defenseGate.excludedExtraItemsInr,
       boqOverrunCount: defenseGate.boqOverrunCount,
+      cpmCycleDetected,
+      cpmCycleTaskIds,
+      bimIdsCriticalFailures,
+      bimIdsFailedRules,
+      bbsSynthesizedClause42,
     },
     artifacts: {
       parsedFieldUpdates,
@@ -1022,6 +1181,9 @@ export function evaluateDynamicRippleCascade(
       signalFusion,
       defenseGate,
       commercialInterlockGate,
+      cpmSchedule,
+      ifcIdsAudit,
+      bbs,
       portfolio,
     },
   };
