@@ -359,11 +359,79 @@ async function main() {
 
   writeArtifact("bsa63-dossier.zip", dossier.zipBuffer);
 
+  const round2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
   const boqOverruns = (raBill?.entries || []).filter((e) => e.isBoqOverrun);
   const excludedExtras = (raBill?.extraItems || []).filter((e) => e.excludedAmountInr > 0);
-  const excludedExtraTotal = excludedExtras.reduce((s, e) => s + e.excludedAmountInr, 0);
-  const clause42Recovery = cascade.autoInterventions.enforcedClause42RecoveryInr || 0;
-  const totalProtectedLeakageInr = Math.round((excludedExtraTotal + clause42Recovery) * 100) / 100;
+  const excludedExtraTotal = round2(excludedExtras.reduce((acc, e) => acc + e.excludedAmountInr, 0));
+  const ded = raBill?.summary?.deductions || null;
+  const auditFlags = Array.isArray(raBill?.auditFlags) ? raBill.auditFlags : [];
+
+  // Prevent double-counting if BBS auto-coupled into Clause 42 alongside workbook penal recovery
+  const clause42Recovery = round2(
+    Math.max(
+      Number(ded?.materialPenalRecoveryInr || 0),
+      Number(cascade.autoInterventions.enforcedClause42RecoveryInr || 0)
+    )
+  );
+  const weighbridgeDebitInr = round2(Math.max(0, Number(ded?.weighbridgeDebitNoteInr || 0)));
+  const ncrEscrowHoldInr = round2(Math.max(0, Number(ded?.ncrEscrowHoldInr || 0)));
+  const totalProtectedLeakageInr = round2(
+    excludedExtraTotal + clause42Recovery + weighbridgeDebitInr + ncrEscrowHoldInr
+  );
+
+  const leakageBreakdown = {
+    unsanctionedExtrasInr: excludedExtraTotal,
+    materialPenalRecoveryInr: clause42Recovery,
+    weighbridgeDebitInr,
+    ncrEscrowHoldInr,
+    totalProtectedLeakageInr,
+  };
+
+  let reconciliationDeltaInr = 0;
+  const waterfallLines = [];
+  if (raBill && ded) {
+    const sum = raBill.summary;
+    const grossBill = round2(sum.grossBillWithGstInr);
+    const securedAdv = round2(sum.securedAdvanceNetInr ?? 0);
+    const priorCredit = round2(sum.priorPeriodReversalCreditInr ?? 0);
+    const grossBeforeRec = round2(sum.grossCreditBeforeRecoveriesInr ?? (grossBill + securedAdv + priorCredit));
+    const totalDed = round2(ded.totalDeductionsInr);
+    const netRtgs = round2(sum.netPayableRtgsInr);
+    reconciliationDeltaInr = round2(netRtgs - (grossBeforeRec - totalDed));
+
+    const statLabel =
+      Number(ded.statutoryHoldNetInr) < 0
+        ? "Statutory Hold (Net Release)"
+        : "Statutory Hold (Net Withheld)";
+
+    waterfallLines.push(
+      `## 2. Statutory Deduction & Net Payable Waterfall`,
+      ``,
+      `| Component | Category | Amount |`,
+      `|---|---|---:|`,
+      `| Gross Certified Bill (incl. GST) | Credit | ${formatInr(grossBill)} |`,
+      ...(securedAdv !== 0 ? [`| Secured Advance (Net) | Post-GST Adj. | ${formatInr(securedAdv)} |`] : []),
+      ...(priorCredit !== 0 ? [`| Prior-Period Reversal Credit | Post-GST Adj. | ${formatInr(priorCredit)} |`] : []),
+      ...(grossBeforeRec !== grossBill ? [`| **Gross Credit Before Recoveries** | Subtotal | **${formatInr(grossBeforeRec)}** |`] : []),
+      `| Security Deposit / Retention | Contractual | ${formatInr(ded.securityDepositRetentionInr)} |`,
+      `| Income Tax TDS | Statutory | ${formatInr(ded.incomeTaxTdsInr)} |`,
+      ...(ded.gstTdsInr ? [`| GST TDS | Statutory | ${formatInr(ded.gstTdsInr)} |`] : []),
+      `| BOCW Labour Cess | Statutory | ${formatInr(ded.labourCessInr)} |`,
+      ...(ded.mobilizationAdvanceRecoveryInr ? [`| Mobilization Advance Recovery | Contractual | ${formatInr(ded.mobilizationAdvanceRecoveryInr)} |`] : []),
+      ...(ded.mobilizationInterestInr ? [`| Mobilization Interest | Contractual | ${formatInr(ded.mobilizationInterestInr)} |`] : []),
+      ...(ded.adhocPaymentRecoveryInr ? [`| Ad-Hoc Payment Recovery | Advance Adj. | ${formatInr(ded.adhocPaymentRecoveryInr)} |`] : []),
+      ...(ded.statutoryHoldNetInr ? [`| ${statLabel} | Statutory | ${formatInr(ded.statutoryHoldNetInr)} |`] : []),
+      ...(ded.materialPenalRecoveryInr ? [`| Clause 42 Material Penal Recovery | **Exception** | **${formatInr(ded.materialPenalRecoveryInr)}** |`] : []),
+      ...(ded.weighbridgeDebitNoteInr ? [`| Weighbridge Short-Delivery Debit Note | **Exception** | **${formatInr(ded.weighbridgeDebitNoteInr)}** |`] : []),
+      ...(ded.ncrEscrowHoldInr ? [`| NCR Quality Escrow Withholding Hold | **Exception** | **${formatInr(ded.ncrEscrowHoldInr)}** |`] : []),
+      `| **Total Deductions** | Subtotal | **${formatInr(totalDed)}** |`,
+      ...(Math.abs(reconciliationDeltaInr) > 0.01
+        ? [`| *Reconciliation / Rounding Adjustment* | *Check* | *${formatInr(reconciliationDeltaInr)}* |`]
+        : []),
+      `| **Net Payable RTGS** (` + `\`${sum.paymentGateStatus}\`` + `) | **Certified** | **${formatInr(netRtgs)}** |`,
+      ``
+    );
+  }
 
   const summaryMd = [
     `# Quadillar LiveView — Shadow Audit Report`,
@@ -377,27 +445,29 @@ async function main() {
     `| **Sources Ingested** | ${ingestedSources.join("; ")} |`,
     ...(billMeta ? [`| **Contractor / Work Order** | ${billMeta.contractor || "N/A"} / ${billMeta.workOrderNo || "N/A"} |`] : []),
     ``,
-    `## 1. Commercial Leakage & Recoveries Caught`,
-    `- **Total Auto-Blocked / Recoverable Leakage:** **${formatInr(totalProtectedLeakageInr)}**`,
-    `- **BOQ Overruns (>100% Agreement Qty):** ${boqOverruns.length} line(s)${boqOverruns.length ? " — " + boqOverruns.map((b) => `${b.boqCode} (${b.boqUtilizationPct}%)`).join(", ") : ""}`,
-    `- **Unsanctioned Extra Items Auto-Excluded:** ${excludedExtras.length} item(s) totaling **${formatInr(excludedExtraTotal)}**`,
+    `## 1. Commercial Exceptions, Holds & Recoveries Caught`,
+    `- **Total Auto-Blocked / Penalized / Held (Exceptions):** **${formatInr(totalProtectedLeakageInr)}**`,
+    `- **Unsanctioned Extra Items Auto-Excluded:** ${excludedExtras.length} item(s) — **${formatInr(excludedExtraTotal)}**`,
     `- **CPWD Clause 42 Material Penal Recovery:** **${formatInr(clause42Recovery)}**${cascade.autoInterventions.bbsSynthesizedClause42 ? " (auto-coupled from IS 2502 BBS)" : ""}`,
-    ...(raBill
-      ? [
-          `- **Certified Gross Bill (incl. GST):** ${formatInr(raBill.summary.grossBillWithGstInr)}`,
-          `- **Net Payable RTGS:** **${formatInr(raBill.summary.netPayableRtgsInr)}** (\`${raBill.summary.paymentGateStatus}\`)`,
-        ]
-      : []),
+    `- **Weighbridge Short-Delivery PO Debits:** **${formatInr(weighbridgeDebitInr)}**`,
+    `- **NCR Quality Escrow Withholding Holds:** **${formatInr(ncrEscrowHoldInr)}**`,
+    `- **BOQ Overruns (>100% Agreement Qty):** ${boqOverruns.length} line(s)${boqOverruns.length ? " — " + boqOverruns.map((b) => `${b.boqCode} (${b.boqUtilizationPct}%)`).join(", ") : ""}`,
     ...(tallyCheck
       ? [`- **TallyPrime Double-Entry Check:** ${tallyCheck.balanced ? "BALANCED" : "UNBALANCED"} (Dr ${formatInr(tallyCheck.totalDebitInr)} = Cr ${formatInr(tallyCheck.totalCreditInr)})`]
       : []),
     ``,
-    `## 2. Active Blocking Interlocks (${writeGate.blockingInterlocks.length})`,
+    ...waterfallLines,
+    `## 3. RA Bill Audit Flags (${auditFlags.length})`,
+    ...(auditFlags.length
+      ? auditFlags.map((fl) => `- **[${String(fl.severity || "info").toUpperCase()}] \`${fl.code}\`:** ${fl.message}${fl.amountInr ? ` (**${formatInr(fl.amountInr)}**)` : ""}`)
+      : [`- None.`]),
+    ``,
+    `## 4. Active Blocking Interlocks (${writeGate.blockingInterlocks.length})`,
     ...(writeGate.blockingInterlocks.length
       ? writeGate.blockingInterlocks.map((b) => `- **[${b.severity}] \`${b.code}\` (${b.domain}):** ${b.summary} — *Clears with:* ${b.clearsWith}`)
       : [`- None (clear to certify).`]),
     ``,
-    `## 3. Schedule, BIM & Causal Ripple Telemetry`,
+    `## 5. Schedule, BIM & Causal Ripple Telemetry`,
     ...(cpmSchedule
       ? [
           `- **Schedule (DCMA-14 / EVM):** Grade **${cpmSchedule.dcma.grade}** (${cpmSchedule.dcma.healthScore}/100) | Duration: ${cpmSchedule.dcma.projectDurationDays}d | Critical Tasks: ${cpmSchedule.dcma.criticalTasks}/${cpmSchedule.dcma.totalTasks} | Cycle Trap: ${cpmSchedule.dcma.cycleDetected ? "DETECTED (FREEZE)" : "None"} | CPI=${cpmSchedule.evm.cpi} | SPI=${cpmSchedule.evm.spi}`,
@@ -411,7 +481,7 @@ async function main() {
     `- **4-Hop Causal Edges Triggered:** ${cascade.edges.length}`,
     `- **BSA-63 Head Chain SHA-256:** \`${snapshot.chainVerification.headSha256}\``,
     ``,
-    `## 4. Exported Artifacts`,
+    `## 6. Exported Artifacts`,
     ...writtenFiles.map((f) => `- \`${f.name}\` (${(f.bytes / 1024).toFixed(1)} KB)`),
     `- \`audit-summary.md\``,
     `- \`audit-report.json\``,
@@ -428,9 +498,15 @@ async function main() {
         ingestedSources,
         writeGate,
         totalProtectedLeakageInr,
+        leakageBreakdown,
         boqOverrunCodes: boqOverruns.map((b) => b.boqCode),
         excludedExtraTotalInr: excludedExtraTotal,
         clause42RecoveryInr: clause42Recovery,
+        weighbridgeDebitInr,
+        ncrEscrowHoldInr,
+        deductionWaterfall: ded,
+        reconciliationDeltaInr,
+        auditFlags,
         tallyCheck,
         dossierFiles: dossier.fileNames,
         autoInterventions: cascade.autoInterventions,
@@ -444,15 +520,20 @@ async function main() {
   console.log(`\n=== QUADILLAR SHADOW AUDIT COMPLETE (${projectId}) ===`);
   console.log(`  Output Folder   : ${outDir}`);
   console.log(`  Write Gate      : HTTP ${writeGate.httpStatus} | ${writeGate.code} | Defense ${writeGate.defenseScore}/100`);
-  console.log(`  Leakage Caught  : ${formatInr(totalProtectedLeakageInr)} (BOQ Overruns=${boqOverruns.length}, Unsanctioned Extras=${formatInr(excludedExtraTotal)}, Clause42=${formatInr(clause42Recovery)})`);
-  if (raBill) {
+  console.log(
+    `  Exceptions/Holds: ${formatInr(totalProtectedLeakageInr)} (Extras=${formatInr(excludedExtraTotal)}, Clause42=${formatInr(clause42Recovery)}, Weighbridge=${formatInr(weighbridgeDebitInr)}, NCR=${formatInr(ncrEscrowHoldInr)})`
+  );
+  if (raBill && ded) {
+    console.log(
+      `  Total Deductions: ${formatInr(ded.totalDeductionsInr)} | BOQ Overruns=${boqOverruns.length} | Audit Flags=${auditFlags.length}`
+    );
     console.log(`  Net RTGS Payable: ${formatInr(raBill.summary.netPayableRtgsInr)} (${raBill.summary.paymentGateStatus})`);
   }
   if (tallyCheck) {
     console.log(`  TallyPrime XML  : ${tallyCheck.balanced ? "BALANCED" : "UNBALANCED"} (Dr=${formatInr(tallyCheck.totalDebitInr)})`);
   }
   console.log(`  Interlocks      : ${writeGate.blockingInterlocks.map((b) => b.code).join(", ") || "NONE"}`);
-  console.log(`  Artifacts (${writtenFiles.length})   : ${writtenFiles.map((f) => f.name).join(", ")}\n`);
+    console.log(`  Artifacts (${writtenFiles.length})   : ${writtenFiles.map((f) => f.name).join(", ")}\n`);
 
   if (opts.demoFixture) {
     if (writeGate.httpStatus !== 423) throw new Error("Demo fixture expected HTTP 423 (IFC4X3 IDS_HOLD)");
