@@ -126,7 +126,46 @@ export function normalizeRawSensorReading(raw, defaults = {}) {
     };
   }
 
-  throw new Error(`Unsupported sensor reading kind: "${kind}"`);
+  if (kind === "ANEMOMETER" || kind === "WEATHER_ANEMOMETER" || kind === "CRANE_LMI") {
+    const windSpeedMs = Number(raw.windSpeedMs ?? raw.gustMs ?? 0);
+    const rainfallRateMmh = Number(raw.rainfallRateMmh ?? raw.rainMmh ?? 0);
+    const interlock = windSpeedMs >= 15.0 || rainfallRateMmh > 5.0;
+    return {
+      projectId,
+      deviceId: String(raw.deviceId || (kind === "CRANE_LMI" ? "CRANE-LMI-01" : "ANEMO-TOWER-01")),
+      protocol: "MODBUS_TCP",
+      category: kind === "CRANE_LMI" ? "CRANE_LMI" : "WEATHER_ANEMOMETER",
+      applyToGovernor: interlock,
+      data: {
+        zoneId,
+        windSpeedMs,
+        rainfallRateMmh,
+        ...(raw.hookLoadKg !== undefined ? { hookLoadKg: Number(raw.hookLoadKg) } : {}),
+      },
+    };
+  }
+
+  if (kind === "BATCHING_PLC" || kind === "BATCHING_PLANT_PLC") {
+    const batchVol = Number(raw.plcBatchVolumeM3 ?? raw.batchVolumeM3 ?? raw.volumeCum ?? 0);
+    return {
+      projectId,
+      deviceId: String(raw.deviceId || "RMC-PLC-01"),
+      protocol: "MODBUS_TCP",
+      category: "BATCHING_PLANT_PLC",
+      applyToGovernor: true,
+      data: {
+        zoneId,
+        batchId: String(raw.batchId || `PLC-${Date.now()}`),
+        grade: String(raw.grade || "M40"),
+        plcBatchVolumeM3: batchVol,
+        batchVolumeM3: batchVol,
+        cementKg: Number(raw.cementKg ?? 0),
+        waterKg: Number(raw.waterKg ?? 0),
+      },
+    };
+  }
+
+    throw new Error(`Unsupported sensor reading kind: "${kind}"`);
 }
 
 export async function forwardReadingToGateway(frame, gatewayBaseUrl = "http://127.0.0.1:4190", fetchImpl = globalThis.fetch) {

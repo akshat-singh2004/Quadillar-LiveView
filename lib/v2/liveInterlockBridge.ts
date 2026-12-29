@@ -110,7 +110,7 @@ export function extractLiveMaturityInputs(hotRows: HotTelemetryRow[]): ConcreteM
     if (!MATURITY_CATEGORIES.has(cat)) continue;
     const p = row.raw_payload || {};
     const elementRef = String(p.elementRef || p.zoneId || p.bimZoneId || row.device_id || "RCC-ELEMENT").trim();
-    const targetGradeMpa = Number(p.targetGradeMpa ?? p.gradeMpa ?? 40);
+    const targetGradeMpa = Number(p.targetGradeMpa ?? p.gradeMpa ?? p.targetFckMpa ?? 40);
 
     if (Array.isArray(p.intervals) && p.intervals.length > 0) {
       const intervals = (p.intervals as Array<Record<string, unknown>>)
@@ -126,7 +126,7 @@ export function extractLiveMaturityInputs(hotRows: HotTelemetryRow[]): ConcreteM
     }
 
     const tempC = Number(p.tempC ?? p.temperatureC ?? p.coreTempC);
-    const durationHours = Number(p.durationHours ?? p.ageHours ?? p.curingHours);
+    const durationHours = Number(p.durationHours ?? p.ageHours ?? p.curingHours ?? p.hoursSincePour);
     if (Number.isFinite(tempC) && Number.isFinite(durationHours) && durationHours > 0) {
       out.push({
         elementRef,

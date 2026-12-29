@@ -154,6 +154,15 @@ export async function flushSpoolOnce({
           status: 422,
           outcome: "INTERLOCK_TRIPPED_RECORDED",
         });
+      } else if (res.status === 400 && (rec.attempts || 0) >= 2) {
+        const deadLetterPath = `${spoolPath}.deadletter.ndjson`;
+        appendToSpool(deadLetterPath, {
+          ...rec,
+          attempts: (rec.attempts || 0) + 1,
+          lastStatus: 400,
+          deadLetteredAtIso: new Date(flushNow).toISOString(),
+        });
+        results.push({ clientEventId: rec.clientEventId, status: 400, outcome: "DEAD_LETTERED_PERMANENT_400" });
       } else {
         remaining.push({ ...rec, attempts: (rec.attempts || 0) + 1, lastStatus: res.status });
         results.push({ clientEventId: rec.clientEventId, status: res.status, outcome: "RETAINED_RETRY" });

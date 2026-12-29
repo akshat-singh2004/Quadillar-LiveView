@@ -135,7 +135,17 @@ export async function POST(req: Request) {
     let ledgerReceipt: { seq: number; chainHash: string; storageMode: string } | null = null;
 
     // 1. Check the 4 Autonomous Palantir Hardware Bridges first
-    const bridge = evaluateHardwareBridge(category, projectId, deviceId, payload);
+    const normalizedBridgeCategory =
+      category === "GEOTECH_PIEZOMETER" || category === "GEOTECH_SBC_SENSOR"
+        ? "MULTI_RAY_SPATIAL_SENSOR"
+        : category === "CONCRETE_MATURITY_WIRE"
+        ? "CURING_MATURITY_WIRE"
+        : category;
+    const bridge =
+      evaluateHardwareBridge(category, projectId, deviceId, payload) ||
+      (normalizedBridgeCategory !== category
+        ? evaluateHardwareBridge(normalizedBridgeCategory, projectId, deviceId, payload)
+        : null);
     if (bridge) {
       routingTarget = bridge.routingTarget;
       interlockTripped = bridge.interlockTripped;
@@ -438,6 +448,51 @@ export async function POST(req: Request) {
         try {
           const nowIso = new Date().toISOString();
           const isCommercialFraud = Boolean(tri && (tri.recommendedEscrowHoldInr || 0) > 0);
+          const incomingClientEventId =
+            typeof payload.clientEventId === "string" && payload.clientEventId.trim().length > 0
+              ? payload.clientEventId.trim()
+              : `IOT-${category}-${appended.event.seq}`;
+          const incomingCapturedAtIso =
+            typeof payload.capturedAtIso === "string" && Number.isFinite(Date.parse(payload.capturedAtIso))
+              ? payload.capturedAtIso
+              : nowIso;
+          const offlineBufferedSec = Number(payload.offlineBufferedSec ?? 0);
+          const computedOfflineAgeHours =
+            Number.isFinite(offlineBufferedSec) && offlineBufferedSec > 0
+              ? Math.round((offlineBufferedSec / 3600) * 100) / 100
+              : 0;
+          const geoSrc =
+            payload.geotechSbc && typeof payload.geotechSbc === "object"
+              ? (payload.geotechSbc as Record<string, unknown>)
+              : (payload.widthM !== undefined || payload.footingWidthM !== undefined) &&
+                (payload.depthM !== undefined || payload.footingDepthM !== undefined)
+              ? payload
+              : null;
+          const preservedGeotech: Record<string, string | number | boolean> = {};
+          if (geoSrc) {
+            const setNum = (k: string, val: unknown) => {
+              const n = Number(val);
+              if (val !== undefined && val !== null && val !== "" && Number.isFinite(n)) {
+                preservedGeotech[k] = n;
+              }
+            };
+            const setStr = (k: string, val: unknown) => {
+              if (typeof val === "string" && val.trim().length > 0) {
+                preservedGeotech[k] = val.trim();
+              }
+            };
+            setStr("footingRef", geoSrc.footingRef ?? geoSrc.zoneId ?? geoSrc.bimZoneId ?? deviceId);
+            setStr("footingShape", geoSrc.footingShape);
+            setNum("widthM", geoSrc.widthM ?? geoSrc.footingWidthM);
+            setNum("lengthM", geoSrc.lengthM);
+            setNum("depthM", geoSrc.depthM ?? geoSrc.footingDepthM);
+            setNum("cohesionKpa", geoSrc.cohesionKpa);
+            setNum("frictionAngleDeg", geoSrc.frictionAngleDeg ?? geoSrc.phiDeg);
+            setNum("unitWeightKnM3", geoSrc.unitWeightKnM3);
+            setNum("waterTableDepthM", geoSrc.waterTableDepthM ?? geoSrc.piezometerDepthM);
+            setNum("factorOfSafety", geoSrc.factorOfSafety);
+            setNum("appliedColumnLoadKn", geoSrc.appliedColumnLoadKn ?? geoSrc.columnLoadKn);
+          }
           await appendProjectLedgerEntry({
             projectId,
             actorId: `iot-device:${deviceId}`,
@@ -445,14 +500,14 @@ export async function POST(req: Request) {
             entryType: "FIELD_OFFLINE_CAPTURE",
             payload: {
               engine: "QUADILLAR_OFFLINE_PWA_SYNC_V1",
-              clientEventId: `IOT-${category}-${appended.event.seq}`,
+              clientEventId: incomingClientEventId,
               captureType: isCommercialFraud ? "NCR_DEFECT" : "SAFETY_OBSERVATION",
-              capturedAtIso: nowIso,
+              capturedAtIso: incomingCapturedAtIso,
               syncedAtIso: nowIso,
-              offlineAgeHours: 0,
+              offlineAgeHours: computedOfflineAgeHours,
               zoneRef: String(payload.zoneId || payload.bimZoneId || deviceId),
               summary: bridge?.summary || `Hardware interlock tripped on ${deviceId} [${category}]`,
-              metrics: { category, deviceId, routingTarget, interlockTripped: true },
+              metrics: { category, deviceId, routingTarget, interlockTripped: true, ...preservedGeotech },
               gpsLat: null,
               gpsLng: null,
               withholdingLienInr: isCommercialFraud ? Number(tri?.recommendedEscrowHoldInr || 0) : 0,
