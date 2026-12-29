@@ -12,7 +12,8 @@
     "edge:sim": "node scripts/edge/choke-point-gateway.mjs --pilot-sim --allow-demo-key",
     "edge:adapter:dry": "node scripts/edge/adapters/choke-point-adapter.mjs --dry-run",
     "verify:live": "node scripts/ci/verify-live-surfaces.mjs",
-    "audit:clashes": "node scripts/ci/audit-spatial-clashes.mjs"
+    "audit:clashes": "node scripts/ci/audit-spatial-clashes.mjs",
+    "pilot:audit": "node scripts/pilot-shadow-audit.cjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^9.0.0",
