@@ -14,11 +14,11 @@ export function EngineeringAdvisoryBanner({
   return (
     <div
       role="status"
-      className="w-full border-b border-amber-500/40 bg-amber-950/80 px-4 py-2.5 text-xs text-amber-100 backdrop-blur"
+      className="w-full border-b border-amber-500/40 bg-amber-950/80 [.ql-theme-light_&]:bg-amber-50 [.ql-theme-light_&]:border-amber-400 px-4 py-2.5 text-xs text-amber-100 [.ql-theme-light_&]:text-amber-950 backdrop-blur"
     >
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="rounded border border-amber-400/50 bg-amber-500/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-200">
+          <span className="rounded border border-amber-400/50 bg-amber-500/20 [.ql-theme-light_&]:bg-amber-100 [.ql-theme-light_&]:border-amber-500/60 px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-amber-200 [.ql-theme-light_&]:text-amber-900">
             ADVISORY · {maturityLevel} PROTOTYPE
           </span>
           <span>

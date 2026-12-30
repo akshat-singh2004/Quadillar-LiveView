@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useGovernor } from "@/context/GovernorContext";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import type { SealedForensicDossier } from "@/lib/domain/forensicDossier";
 
 interface PortfolioOption {
@@ -29,6 +30,11 @@ export default function BsaSection63CertificatePage() {
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const loadDossier = useCallback(async (projectId: string, tamper: boolean) => {
+    if (isSandboxMode()) {
+      setLoading(false);
+      setFetchError(null);
+      return;
+    }
     setLoading(true);
     setFetchError(null);
     try {

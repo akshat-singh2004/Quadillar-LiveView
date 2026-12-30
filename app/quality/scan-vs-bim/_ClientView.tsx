@@ -1,4 +1,5 @@
 "use client";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 
 import Link from "next/link";
 import React, { useState, useMemo, useRef, useEffect } from "react";
@@ -117,6 +118,7 @@ export default function ScanVsBimDeviationPage() {
   const [pushResult, setPushResult] = useState<string | null>(null);
 
   useEffect(() => {
+    if (isSandboxMode()) return;
     let active = true;
     fetch("/models/latest_bim_scan_audit.json", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
@@ -681,7 +683,7 @@ export default function ScanVsBimDeviationPage() {
                 <button
                   onClick={handleSealScanVsBimAudit}
                   disabled={isNotarizing}
-                  className="w-full py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(6,182,212,0.3)] disabled:opacity-50"
+                  className="w-full py-2.5 bg-cyan-500 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs rounded-xl transition flex items-center justify-center gap-2 shadow-[0_0_15px_rgba(6,182,212,0.3)] disabled:opacity-50"
                 >
                   {isNotarizing ? <RefreshIcon className="w-4 h-4 animate-spin text-slate-950" /> : <ShieldCheckIcon className="w-4 h-4 text-slate-950" />}
                   <span>NOTARIZE SCAN-VS-BIM AUDIT (BSA Sec 63)</span>

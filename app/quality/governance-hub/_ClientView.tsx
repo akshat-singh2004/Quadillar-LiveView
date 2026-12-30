@@ -1,4 +1,5 @@
 "use client";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
@@ -167,6 +168,10 @@ export default function GovernanceHubClient() {
   const [loraPersist, setLoraPersist] = useState<GovernancePersistenceResult | null>(null);
 
   useEffect(() => {
+    if (isSandboxMode()) {
+      setIdsLoading(false);
+      return;
+    }
     let active = true;
     fetch("/models/latest_ids_compliance.json", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
