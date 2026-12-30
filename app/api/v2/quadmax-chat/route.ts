@@ -610,27 +610,7 @@ export async function POST(req: NextRequest) {
           hedged = raced.hedged;
 
           if (!raced.winner) {
-            if (!isSandbox && session && entitlement.tier === "autopilot" && !declined && fullText.trim()) {
-          void saveJarvisMemoryItem(
-            {
-              projectId,
-              actorId: session.actorId,
-              personaId: entitlement.persona.id,
-            },
-            {
-              kind: "THREAD_TURN",
-              title: prompt.slice(0, 140),
-              content: fullText.slice(0, 1200),
-              metadata: {
-                pathname,
-                model: activeModel,
-                toolCount: emittedTraces.length,
-              },
-            }
-          ).catch(() => {});
-        }
-
-        recordSwarmTelemetryRun({
+            recordSwarmTelemetryRun({
               runId,
               createdAt: new Date().toISOString(),
               appMode: isSandbox ? "sandbox" : "production",
@@ -678,6 +658,26 @@ export async function POST(req: NextRequest) {
         const totalMs = Date.now() - startedAt;
         const declined = detectBoundaryDecline(fullText);
         const groundedCitations = declined ? 0 : countGroundedCitations(fullText, contextSummary);
+
+        if (!isSandbox && session && entitlement.tier === "autopilot" && !declined && fullText.trim()) {
+          void saveJarvisMemoryItem(
+            {
+              projectId,
+              actorId: session.actorId,
+              personaId: entitlement.persona.id,
+            },
+            {
+              kind: "THREAD_TURN",
+              title: prompt.slice(0, 140),
+              content: fullText.slice(0, 1200),
+              metadata: {
+                pathname,
+                model: activeModel,
+                toolCount: emittedTraces.length,
+              },
+            }
+          ).catch(() => {});
+        }
 
         recordSwarmTelemetryRun({
           runId,
