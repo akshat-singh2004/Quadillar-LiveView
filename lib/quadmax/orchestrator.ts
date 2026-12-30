@@ -15,6 +15,11 @@ import {
   QUADMAX_ROUTE_CATALOG,
   ToolGovernanceClass,
 } from "@/lib/quadmax/toolRegistry";
+import type {
+  QuadmaxToolTrace,
+  QuadmaxUiAction,
+  QuadmaxUpgradeNudge,
+} from "@/lib/quadmax/skydiveTypes";
 
 export type ExecutionTierLabel =
   | "TIER_0_DETERMINISTIC"
@@ -34,6 +39,8 @@ export interface QuadmaxExecutionResult {
   themeAction?: "light" | "dark";
   fullscreenAction?: boolean;
   hitlDraft?: HitlDraftPayload;
+  toolTraces?: QuadmaxToolTrace[];
+  upgradeNudge?: QuadmaxUpgradeNudge;
   links?: Array<{ label: string; href: string }>;
 }
 
@@ -50,6 +57,7 @@ export interface QuadmaxExecutionOptions {
     tier: ExecutionTierLabel;
     title: string;
     answer: string;
+    toolTraces?: QuadmaxToolTrace[];
   }) => void;
 }
 
@@ -121,11 +129,21 @@ async function tryCloudStreamingChat(
   contextSummary: string,
   activeProjectId: string,
   options?: QuadmaxExecutionOptions
-): Promise<{ text: string; model: string; ttftMs: number; spatialFocusIds: string[] } | null> {
+): Promise<{
+  text: string;
+  model: string;
+  ttftMs: number;
+  spatialFocusIds: string[];
+  toolTraces: QuadmaxToolTrace[];
+  navigateTo?: string;
+  hitlDraft?: HitlDraftPayload;
+  upgradeNudge?: QuadmaxUpgradeNudge;
+  links: Array<{ label: string; href: string }>;
+} | null> {
   if (typeof navigator !== "undefined" && !navigator.onLine) return null;
   const started = performance.now();
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 16000);
+  const timer = setTimeout(() => controller.abort(), 24000);
   try {
     const res = await fetch("/api/v2/quadmax-chat", {
       method: "POST",
@@ -150,6 +168,11 @@ async function tryCloudStreamingChat(
     let model = "gemini-fast";
     let ttftMs = 0;
     let spatialFocusIds: string[] = [];
+    const toolTraces: QuadmaxToolTrace[] = [];
+    let navigateTo: string | undefined;
+    let hitlDraft: HitlDraftPayload | undefined;
+    let upgradeNudge: QuadmaxUpgradeNudge | undefined;
+    const links: Array<{ label: string; href: string }> = [];
 
     while (true) {
       const { value, done } = await reader.read();
@@ -170,22 +193,59 @@ async function tryCloudStreamingChat(
             error?: string;
             spatialFocusIds?: string[];
             meta?: { spatialFocusIds?: string[] };
+            tool_result?: QuadmaxToolTrace;
+            ui_action?: QuadmaxUiAction;
+            hitl_draft?: HitlDraftPayload;
+            upgrade_nudge?: QuadmaxUpgradeNudge;
           };
           if (evt.model) model = evt.model;
           if (Array.isArray(evt.meta?.spatialFocusIds)) {
             spatialFocusIds = evt.meta.spatialFocusIds.map(String);
           }
+          if (evt.tool_result) {
+            toolTraces.push(evt.tool_result);
+            options?.onStream?.({
+              tier: "TIER_3_CLOUD_ENTERPRISE",
+              title: "QuadMax Skydive Kernel",
+              answer: fullText || `Executing ${evt.tool_result.label}...`,
+              toolTraces: [...toolTraces],
+            });
+          }
+          if (evt.ui_action) {
+            if (evt.ui_action.kind === "NAVIGATE" && evt.ui_action.href) {
+              navigateTo = evt.ui_action.href;
+              links.push({
+                label: evt.ui_action.label || "Open Module",
+                href: evt.ui_action.href,
+              });
+            }
+            if (evt.ui_action.kind === "FOCUS_3D_TWIN") {
+              if (Array.isArray(evt.ui_action.focusIds)) {
+                spatialFocusIds = Array.from(new Set([...spatialFocusIds, ...evt.ui_action.focusIds]));
+              }
+              if (evt.ui_action.href) {
+                navigateTo = evt.ui_action.href;
+              }
+            }
+          }
+          if (evt.hitl_draft) {
+            hitlDraft = evt.hitl_draft;
+          }
+          if (evt.upgrade_nudge) {
+            upgradeNudge = evt.upgrade_nudge;
+          }
           if (evt.done && Array.isArray(evt.spatialFocusIds)) {
             spatialFocusIds = evt.spatialFocusIds.map(String);
           }
-          if (evt.error && !fullText) return null;
+          if (evt.error && !fullText && toolTraces.length === 0) return null;
           if (evt.delta) {
             if (!ttftMs) ttftMs = Math.max(1, Math.round(performance.now() - started));
             fullText += evt.delta;
             options?.onStream?.({
               tier: "TIER_3_CLOUD_ENTERPRISE",
-              title: "Quadmax Cloud Copilot",
+              title: toolTraces.length > 0 ? "QuadMax Skydive Kernel" : "QuadMax Cloud Copilot",
               answer: fullText,
+              toolTraces: toolTraces.length > 0 ? [...toolTraces] : undefined,
             });
           }
         } catch {
@@ -195,8 +255,18 @@ async function tryCloudStreamingChat(
     }
 
     const cleaned = fullText.trim();
-    if (!cleaned) return null;
-    return { text: cleaned, model, ttftMs: ttftMs || Math.max(1, Math.round(performance.now() - started)), spatialFocusIds };
+    if (!cleaned && toolTraces.length === 0) return null;
+    return {
+      text: cleaned || "Kernel execution complete.",
+      model,
+      ttftMs: ttftMs || Math.max(1, Math.round(performance.now() - started)),
+      spatialFocusIds,
+      toolTraces,
+      navigateTo,
+      hitlDraft,
+      upgradeNudge,
+      links,
+    };
   } catch {
     return null;
   } finally {
@@ -604,18 +674,43 @@ export async function executeQuadmaxCommand(
 
   const cloudReply = await tryCloudStreamingChat(command, contextSummary, activeProjectId, options);
   if (cloudReply) {
+    const mergedLinks = [...cloudReply.links];
+    if (
+      (isSandboxMode() || activeProjectId === "QCT-HQ-01") &&
+      cloudReply.spatialFocusIds.length > 0 &&
+      !mergedLinks.some((l) => l.href.startsWith("/site/digital-twin"))
+    ) {
+      mergedLinks.push({
+        label: "Inspect in 3D Twin",
+        href: `/site/digital-twin?focus=${encodeURIComponent(cloudReply.spatialFocusIds[0])}`,
+      });
+    }
     return {
       tier: "TIER_3_CLOUD_ENTERPRISE",
-      governanceClass: "CLASS_A_AUTO",
-      title: "Quadmax Cloud Copilot",
+      governanceClass: cloudReply.hitlDraft ? "CLASS_B_HITL" : "CLASS_A_AUTO",
+      title:
+        cloudReply.toolTraces.length > 0
+          ? "QuadMax Skydive Kernel"
+          : "QuadMax Cloud Copilot",
       answer: cloudReply.text,
       latencyMs: elapsed(),
       metrics: [
         { label: "First Token", value: `${cloudReply.ttftMs}ms`, tone: "nominal" },
-        { label: "Scope", value: "Quadillar Bounded", tone: "nominal" },
+        {
+          label: "Kernel Tools",
+          value:
+            cloudReply.toolTraces.length > 0
+              ? `${cloudReply.toolTraces.length} verified`
+              : "Direct Grounded",
+          tone: "nominal",
+        },
       ],
+      navigateTo: cloudReply.navigateTo,
       spatialFocusIds: cloudReply.spatialFocusIds,
-      links: (isSandboxMode() || activeProjectId === "QCT-HQ-01") && cloudReply.spatialFocusIds.length > 0 ? [{ label: "Inspect in 3D Twin", href: `/site/digital-twin?focus=${encodeURIComponent(cloudReply.spatialFocusIds[0])}` }] : [],
+      hitlDraft: cloudReply.hitlDraft,
+      toolTraces: cloudReply.toolTraces.length > 0 ? cloudReply.toolTraces : undefined,
+      upgradeNudge: cloudReply.upgradeNudge,
+      links: mergedLinks,
     };
   }
 

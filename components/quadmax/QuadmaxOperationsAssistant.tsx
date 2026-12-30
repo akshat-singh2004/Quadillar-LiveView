@@ -277,6 +277,7 @@ export default function QuadmaxOperationsAssistant({
               title: partial.title,
               answer: partial.answer,
               latencyMs: 0,
+              toolTraces: partial.toolTraces,
               metrics: [{ label: "Status", value: "Streaming...", tone: "nominal" }],
             },
           };
@@ -674,9 +675,57 @@ export default function QuadmaxOperationsAssistant({
                 </span>
               </div>
 
+              {result.toolTraces && result.toolTraces.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[9px] font-mono uppercase tracking-wider text-zinc-500">
+                    Deterministic Kernel Execution Trace
+                  </div>
+                  <div className="space-y-1">
+                    {result.toolTraces.map((tr) => (
+                      <div
+                        key={tr.id}
+                        className="rounded-lg border border-zinc-800/90 bg-zinc-950/90 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-mono"
+                      >
+                        <div className="min-w-0">
+                          <div className="text-zinc-200 truncate">{tr.label}</div>
+                          <div className="text-zinc-400 truncate">{tr.summary}</div>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded px-1.5 py-0.5 border text-[9px] uppercase ${
+                            tr.status === "VERIFIED"
+                              ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                              : tr.status === "LOCKED"
+                              ? "border-sky-500/35 bg-sky-500/10 text-sky-300"
+                              : tr.status === "BLOCKED_RBAC" || tr.status === "ERROR"
+                              ? "border-red-500/35 bg-red-500/10 text-red-300"
+                              : "border-zinc-700 bg-zinc-900 text-zinc-300"
+                          }`}
+                        >
+                          {tr.status === "VERIFIED" && tr.latencyMs !== undefined
+                            ? `${tr.latencyMs}ms`
+                            : tr.status.replace(/_/g, " ")}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-line">
                 {result.answer}
               </p>
+
+              {result.upgradeNudge && (
+                <div className="rounded-xl border border-sky-500/30 bg-sky-500/[0.07] p-3 space-y-1">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-sky-300 flex items-center gap-1.5">
+                    <Lock className="h-3 w-3 shrink-0" />
+                    <span>QuadMax Autopilot Feature: {result.upgradeNudge.label}</span>
+                  </div>
+                  <p className="text-[11px] text-zinc-300 leading-relaxed">
+                    {result.upgradeNudge.pitch}
+                  </p>
+                </div>
+              )}
 
               {result.metrics && result.metrics.length > 0 && (
                 <div className="grid grid-cols-2 gap-2">
