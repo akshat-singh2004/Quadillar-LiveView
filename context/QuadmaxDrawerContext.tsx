@@ -16,6 +16,10 @@ import {
   type QuadmaxEntitlementDecision,
 } from "@/lib/quadmax/entitlements";
 import type { QuadmaxExecutionResult } from "@/lib/quadmax/orchestrator";
+import type {
+  JarvisMemoryItem,
+  QuadmaxSentinelAlert,
+} from "@/lib/quadmax/jarvisMemoryStore";
 
 export interface QuadmaxConversationEntry {
   id: string;
@@ -62,6 +66,16 @@ interface QuadmaxDrawerContextValue {
   entries: QuadmaxConversationEntry[];
   setEntries: React.Dispatch<React.SetStateAction<QuadmaxConversationEntry[]>>;
   clearEntries: () => void;
+  sentinelAlerts: QuadmaxSentinelAlert[];
+  sentinelAlertCount: number;
+  sentinelLocked: boolean;
+  sentinelUpgradePitch: string | null;
+  refreshSentinel: () => Promise<void>;
+  jarvisDirectives: JarvisMemoryItem[];
+  jarvisMemoryPersistent: boolean;
+  refreshJarvisMemory: () => Promise<void>;
+  pinJarvisDirective: (text: string) => Promise<boolean>;
+  removeJarvisDirective: (id: string) => Promise<void>;
   pendingPrompt: string | null;
   consumePendingPrompt: () => string | null;
   askQuadmax: (prompt: string) => void;
@@ -98,6 +112,16 @@ const QuadmaxDrawerContext = createContext<QuadmaxDrawerContextValue>({
   entries: [],
   setEntries: () => {},
   clearEntries: () => {},
+  sentinelAlerts: [],
+  sentinelAlertCount: 0,
+  sentinelLocked: false,
+  sentinelUpgradePitch: null,
+  refreshSentinel: async () => {},
+  jarvisDirectives: [],
+  jarvisMemoryPersistent: false,
+  refreshJarvisMemory: async () => {},
+  pinJarvisDirective: async () => false,
+  removeJarvisDirective: async () => {},
   pendingPrompt: null,
   consumePendingPrompt: () => null,
   askQuadmax: () => {},
@@ -117,6 +141,12 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
   const [liveStatus, setLiveStatus] = useState<QuadmaxLiveGateStatus | null>(null);
   const [screenContext, setScreenContext] = useState<QuadmaxScreenContext | null>(null);
   const [entries, setEntries] = useState<QuadmaxConversationEntry[]>([]);
+  const [sentinelAlerts, setSentinelAlerts] = useState<QuadmaxSentinelAlert[]>([]);
+  const [sentinelAlertCount, setSentinelAlertCount] = useState(0);
+  const [sentinelLocked, setSentinelLocked] = useState(false);
+  const [sentinelUpgradePitch, setSentinelUpgradePitch] = useState<string | null>(null);
+  const [jarvisDirectives, setJarvisDirectives] = useState<JarvisMemoryItem[]>([]);
+  const [jarvisMemoryPersistent, setJarvisMemoryPersistent] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const pendingPromptRef = useRef<string | null>(null);
 
@@ -214,6 +244,111 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
     setEntries([]);
   }, []);
 
+  const refreshSentinel = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v2/quadmax-sentinel", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        ok?: boolean;
+        locked?: boolean;
+        alertCount?: number;
+        alerts?: QuadmaxSentinelAlert[];
+        upgradePitch?: string;
+      };
+      if (!json.ok) return;
+      setSentinelLocked(Boolean(json.locked));
+      setSentinelAlertCount(Number(json.alertCount || 0));
+      setSentinelAlerts(Array.isArray(json.alerts) ? json.alerts : []);
+      setSentinelUpgradePitch(json.upgradePitch || null);
+    } catch {
+      // Non-fatal background sentinel check
+    }
+  }, []);
+
+  const refreshJarvisMemory = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v2/quadmax-memory", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as {
+        ok?: boolean;
+        persistentEnabled?: boolean;
+        storageMode?: string;
+        directives?: JarvisMemoryItem[];
+        recentTurns?: JarvisMemoryItem[];
+      };
+      if (!json.ok) return;
+      setJarvisMemoryPersistent(Boolean(json.persistentEnabled));
+      if (json.storageMode === "sandbox_local" && typeof window !== "undefined") {
+        try {
+          const saved = JSON.parse(localStorage.getItem("ql_sandbox_jarvis_directives_v1") || "[]");
+          if (Array.isArray(saved)) setJarvisDirectives(saved as JarvisMemoryItem[]);
+        } catch {}
+        return;
+      }
+      if (Array.isArray(json.directives)) setJarvisDirectives(json.directives);
+      if (Array.isArray(json.recentTurns) && json.recentTurns.length > 0) {
+        setEntries((prev) => {
+          if (prev.length > 0) return prev;
+          return json.recentTurns!.slice(0, 6).map((t) => ({
+            id: t.id,
+            prompt: t.title,
+            result: {
+              tier: "TIER_3_CLOUD_ENTERPRISE",
+              governanceClass: "CLASS_A_AUTO",
+              title: "Restored Jarvis Memory",
+              answer: t.content,
+              latencyMs: 0,
+            },
+          }));
+        });
+      }
+    } catch {
+      // Non-fatal memory recall
+    }
+  }, []);
+
+  const pinJarvisDirective = useCallback(async (text: string): Promise<boolean> => {
+    const clean = text.trim();
+    if (!clean) return false;
+    try {
+      const res = await fetch("/api/v2/quadmax-memory", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind: "DIRECTIVE", title: clean.slice(0, 80), content: clean }),
+      });
+      if (!res.ok) return false;
+      const json = (await res.json()) as { ok?: boolean; item?: JarvisMemoryItem; storageMode?: string };
+      if (!json.ok || !json.item) return false;
+      setJarvisDirectives((prev) => {
+        const next = [json.item!, ...prev.filter((d) => d.id !== json.item!.id)].slice(0, 8);
+        if (json.storageMode === "sandbox_local" && typeof window !== "undefined") {
+          try {
+            localStorage.setItem("ql_sandbox_jarvis_directives_v1", JSON.stringify(next));
+          } catch {}
+        }
+        return next;
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const removeJarvisDirective = useCallback(async (id: string) => {
+    setJarvisDirectives((prev) => {
+      const next = prev.filter((d) => d.id !== id);
+      if (isSandboxMode() && typeof window !== "undefined") {
+        try {
+          localStorage.setItem("ql_sandbox_jarvis_directives_v1", JSON.stringify(next));
+        } catch {}
+      }
+      return next;
+    });
+    try {
+      await fetch(`/api/v2/quadmax-memory?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    } catch {}
+  }, []);
+
   const askQuadmax = useCallback(
     (prompt: string) => {
       const clean = prompt.trim();
@@ -267,6 +402,16 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
       entries,
       setEntries,
       clearEntries,
+      sentinelAlerts,
+      sentinelAlertCount,
+      sentinelLocked,
+      sentinelUpgradePitch,
+      refreshSentinel,
+      jarvisDirectives,
+      jarvisMemoryPersistent,
+      refreshJarvisMemory,
+      pinJarvisDirective,
+      removeJarvisDirective,
       pendingPrompt,
       consumePendingPrompt,
       askQuadmax,
@@ -285,6 +430,16 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
       publishScreenContext,
       entries,
       clearEntries,
+      sentinelAlerts,
+      sentinelAlertCount,
+      sentinelLocked,
+      sentinelUpgradePitch,
+      refreshSentinel,
+      jarvisDirectives,
+      jarvisMemoryPersistent,
+      refreshJarvisMemory,
+      pinJarvisDirective,
+      removeJarvisDirective,
       pendingPrompt,
       consumePendingPrompt,
       askQuadmax,

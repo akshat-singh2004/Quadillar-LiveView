@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useActiveProject } from "@/context/ProjectContext";
+import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import { isSandboxMode } from "@/lib/sandbox/mode";
 import {
   loadFieldRegister,
@@ -83,6 +84,26 @@ export default function NcrRegisterClientView() {
   const [statusFilter, setStatusFilter] = useState<"ALL" | NcrStatus>("ALL");
   const [showForm, setShowForm] = useState(false);
   const [sealing, setSealing] = useState(false);
+  const { publishScreenContext } = useQuadmaxDrawer();
+
+  useEffect(() => {
+    const openRecords = records.filter((r) => r.status === "OPEN");
+    const totalLien = openRecords.reduce((acc, r) => acc + (Number(r.withholdingInr) || 0), 0);
+    const selected = records.find((r) => r.id === selectedId) || null;
+    publishScreenContext({
+      moduleLabel: "NCR Quality Liens",
+      entityId: selected ? selected.ncrNo : projectId || undefined,
+      summary: selected
+        ? `Inspecting ${selected.ncrNo} (${selected.severity}, ${selected.status}) on ${selected.zoneOrElement} — Withholding ${fmtInr(selected.withholdingInr)}.`
+        : `${openRecords.length} open NCR holds out of ${records.length} total (${fmtInr(totalLien)} withheld).`,
+      signals: [
+        `Open NCRs: ${openRecords.length}`,
+        `Withheld: ${fmtInr(totalLien)}`,
+        ...(selected ? [`Selected: ${selected.ncrNo}`] : []),
+      ],
+    });
+    return () => publishScreenContext(null);
+  }, [records, selectedId, projectId, publishScreenContext]);
   const [liveSynced, setLiveSynced] = useState(false);
   const [toast, setToast] = useState<{ msg: string; tone: Tone } | null>(null);
 

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CausalRippleStrip, type LiveCausalEdge, type LiveRippleInterventions } from "@/components/v2/CausalRippleStrip";
 import { useProjectLiveSync } from "@/hooks/useProjectLiveSync";
+import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import { SignalFusionPanel } from "@/components/v2/SignalFusionPanel";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -135,6 +136,27 @@ function formatInr(val: number): string {
 export default function ProEngineeringCommandCenterPage() {
   const router = useRouter();
   const [workspace, setWorkspace] = useState<WorkspacePayload | null>(null);
+  const { publishScreenContext } = useQuadmaxDrawer();
+
+  useEffect(() => {
+    if (!workspace?.project) {
+      publishScreenContext({
+        moduleLabel: "Project Governance Console",
+        summary: "Viewing live project governance console.",
+      });
+      return () => publishScreenContext(null);
+    }
+    publishScreenContext({
+      moduleLabel: "Project Governance Console",
+      entityId: workspace.project.project_id,
+      summary: `${workspace.project.project_name} | Status: ${workspace.laymanSummary?.overallTrafficLight || "NOMINAL"} | Stages Cleared: ${workspace.laymanSummary?.stagesCleared || "N/A"}.`,
+      signals: [
+        `Traffic Light: ${workspace.laymanSummary?.overallTrafficLight || "N/A"}`,
+        `Drawings: ${workspace.activeDrawings?.length ?? 0}`,
+      ],
+    });
+    return () => publishScreenContext(null);
+  }, [workspace, publishScreenContext]);
   const [rails, setRails] = useState<RailStatus[]>([]);
   const [ledgerPulse, setLedgerPulse] = useState<LedgerDefensePulse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);

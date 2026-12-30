@@ -4,8 +4,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  AlertTriangle,
   ArrowRight,
+  Bookmark,
   Check,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  X,
   CheckCircle2,
   Cpu,
   Lock,
@@ -135,6 +141,16 @@ export default function QuadmaxOperationsAssistant({
     entitlement,
     liveStatus,
     refreshEntitlement,
+    sentinelAlerts,
+    sentinelAlertCount,
+    sentinelLocked,
+    sentinelUpgradePitch,
+    refreshSentinel,
+    jarvisDirectives,
+    jarvisMemoryPersistent,
+    refreshJarvisMemory,
+    pinJarvisDirective,
+    removeJarvisDirective,
     screenContext,
     entries,
     setEntries,
@@ -150,6 +166,9 @@ export default function QuadmaxOperationsAssistant({
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [webMcpActive, setWebMcpActive] = useState(false);
   const [resizing, setResizing] = useState(false);
+  const [sentinelExpanded, setSentinelExpanded] = useState(false);
+  const [memoryExpanded, setMemoryExpanded] = useState(false);
+  const [directiveDraft, setDirectiveDraft] = useState("");
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
@@ -190,7 +209,9 @@ export default function QuadmaxOperationsAssistant({
 
   useEffect(() => {
     void refreshEntitlement(activeProjectId || undefined);
-  }, [activeProjectId, refreshEntitlement]);
+    void refreshSentinel();
+    void refreshJarvisMemory();
+  }, [activeProjectId, refreshEntitlement, refreshSentinel, refreshJarvisMemory]);
 
   useEffect(() => {
     const registered = registerQuadmaxWebMcpTools({
@@ -598,6 +619,173 @@ export default function QuadmaxOperationsAssistant({
             </span>
           )}
         </div>
+      </div>
+
+      {/* Proactive Sentinel Alert Strip */}
+      {(sentinelAlertCount > 0 || sentinelAlerts.length > 0) && (
+        <div className="shrink-0 border-b border-zinc-800/80 bg-zinc-950/70">
+          <button
+            type="button"
+            onClick={() => setSentinelExpanded((p) => !p)}
+            className="w-full px-3.5 py-2 flex items-center justify-between gap-2 text-[10px] font-mono hover:bg-zinc-900/70 transition cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5 text-amber-300">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <span>
+                Proactive Sentinel: {sentinelAlertCount} active signal{sentinelAlertCount === 1 ? "" : "s"}
+              </span>
+            </span>
+            <span className="text-zinc-400 flex items-center gap-1">
+              {sentinelLocked ? "Autopilot" : sentinelExpanded ? "Hide" : "Inspect"}
+              {sentinelExpanded ? (
+                <ChevronDown className="h-3 w-3" />
+              ) : (
+                <ChevronRight className="h-3 w-3" />
+              )}
+            </span>
+          </button>
+
+          {sentinelExpanded && (
+            <div className="px-3.5 pb-2.5 space-y-1.5">
+              {sentinelLocked ? (
+                <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-2 text-[11px] text-sky-200 flex items-start gap-2">
+                  <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5 text-sky-300" />
+                  <span>{sentinelUpgradePitch || getLockedUpgradePrompt("proactive_sentinel")}</span>
+                </div>
+              ) : (
+                sentinelAlerts.slice(0, 3).map((al) => (
+                  <div
+                    key={al.id}
+                    className="rounded-lg border border-zinc-800 bg-zinc-900/70 p-2.5 space-y-1.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="text-[11px] font-medium text-zinc-100 leading-snug">
+                        {al.title}
+                      </div>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-mono uppercase border ${
+                          al.severity === "critical"
+                            ? "border-red-500/35 bg-red-500/10 text-red-300"
+                            : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                        }`}
+                      >
+                        {al.severity}
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-zinc-400 leading-relaxed">{al.detail}</div>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSentinelExpanded(false);
+                          void handleRun(al.investigatePrompt);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-zinc-100 hover:bg-white px-2 py-1 text-[10px] font-semibold text-zinc-950 cursor-pointer transition"
+                      >
+                        Investigate <ArrowRight className="h-3 w-3" />
+                      </button>
+                      {al.href && (
+                        <Link
+                          href={al.href}
+                          className="text-[10px] font-mono text-sky-300 hover:text-sky-200"
+                        >
+                          Open screen
+                        </Link>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Role-Scoped Jarvis Directives Strip (Autopilot persistent memory) */}
+      <div className="shrink-0 border-b border-zinc-800/80 bg-zinc-950/40">
+        <button
+          type="button"
+          onClick={() => setMemoryExpanded((p) => !p)}
+          className="w-full px-3.5 py-1.5 flex items-center justify-between gap-2 text-[10px] font-mono text-zinc-400 hover:text-zinc-200 transition cursor-pointer"
+        >
+          <span className="flex items-center gap-1.5">
+            <Bookmark className="h-3 w-3 text-sky-400" />
+            <span>
+              Jarvis Memory ({jarvisDirectives.length} pinned{jarvisMemoryPersistent ? "" : " • Core session"})
+            </span>
+          </span>
+          {memoryExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+        </button>
+
+        {memoryExpanded && (
+          <div className="px-3.5 pb-2.5 space-y-2">
+            {!isAutopilot ? (
+              <div className="rounded-lg border border-sky-500/25 bg-sky-500/[0.06] px-2.5 py-2 text-[11px] text-zinc-300 flex items-start gap-2">
+                <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5 text-sky-300" />
+                <span>
+                  QuadMax Core uses per-session context. Upgrade to Autopilot to pin standing stakeholder rules and persist threads across sessions.
+                </span>
+              </div>
+            ) : (
+              <>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    value={directiveDraft}
+                    onChange={(e) => setDirectiveDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        const val = directiveDraft.trim();
+                        if (val) {
+                          setDirectiveDraft("");
+                          void pinJarvisDirective(val);
+                        }
+                      }
+                    }}
+                    placeholder="Pin a personal rule (e.g. Report steel variance in MT)..."
+                    className="flex-1 min-w-0 rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1.5 text-[11px] text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const val = directiveDraft.trim();
+                      if (val) {
+                        setDirectiveDraft("");
+                        void pinJarvisDirective(val);
+                      }
+                    }}
+                    disabled={!directiveDraft.trim()}
+                    className="rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 px-2 py-1.5 text-[11px] text-zinc-100 disabled:opacity-40 cursor-pointer"
+                    aria-label="Pin Jarvis Directive"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+
+                {jarvisDirectives.length > 0 && (
+                  <div className="space-y-1">
+                    {jarvisDirectives.map((d) => (
+                      <div
+                        key={d.id}
+                        className="rounded-lg border border-zinc-800 bg-zinc-900/60 px-2.5 py-1.5 flex items-center justify-between gap-2 text-[11px] text-zinc-300"
+                      >
+                        <span className="truncate">{d.content}</span>
+                        <button
+                          type="button"
+                          onClick={() => void removeJarvisDirective(d.id)}
+                          className="text-zinc-500 hover:text-red-300 shrink-0 cursor-pointer"
+                          aria-label="Remove pinned directive"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Execution Feed */}

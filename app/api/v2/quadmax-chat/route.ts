@@ -19,6 +19,11 @@ import {
   type QuadmaxEntitlementDecision,
 } from "@/lib/quadmax/entitlements";
 import { loadQuadmaxLiveProjectContext } from "@/lib/quadmax/liveContextLoader";
+import {
+  formatDirectivesForPrompt,
+  loadJarvisMemoryForScope,
+  saveJarvisMemoryItem,
+} from "@/lib/quadmax/jarvisMemoryStore";
 import { getQuadmaxModelChain } from "@/lib/ai/modelRouter";
 import {
   executeQuadmaxServerTool,
@@ -230,6 +235,7 @@ function buildStrictSystemPrompt(opts: {
   pathname: string;
   contextSummary: string;
   serverGroundTruth: string;
+  jarvisDirectives: string;
   dispatch: SwarmDispatchDecision;
   entitlement: QuadmaxEntitlementDecision;
 }): string {
@@ -290,6 +296,7 @@ function buildStrictSystemPrompt(opts: {
     `CURRENT_ROUTE: ${opts.pathname || "/"}`,
     `SERVER_GROUND_TRUTH: ${opts.serverGroundTruth || "No live server snapshot loaded."}`,
     `ACTIVE_PROJECT_CONTEXT: ${opts.contextSummary || "No extra client snapshot attached."}`,
+    `STAKEHOLDER_JARVIS_MEMORY: ${opts.jarvisDirectives || "None pinned."}`,
   ].join("\n");
 }
 
@@ -397,12 +404,22 @@ export async function POST(req: NextRequest) {
   const runId = createSwarmRunId();
   const turnsInThread = Math.floor(normalizedHistory.length / 2) + 1;
 
+  const memorySnapshot =
+    !isSandbox && session && entitlement.tier === "autopilot"
+      ? await loadJarvisMemoryForScope({
+          projectId,
+          actorId: session.actorId,
+          personaId: entitlement.persona.id,
+        })
+      : { directives: [], recentTurns: [] };
+
   const systemInstruction = buildStrictSystemPrompt({
     isSandbox,
     projectId,
     pathname,
     contextSummary,
     serverGroundTruth: liveGroundTruth?.summaryText || "",
+    jarvisDirectives: formatDirectivesForPrompt(memorySnapshot.directives),
     dispatch,
     entitlement,
   });
@@ -593,7 +610,27 @@ export async function POST(req: NextRequest) {
           hedged = raced.hedged;
 
           if (!raced.winner) {
-            recordSwarmTelemetryRun({
+            if (!isSandbox && session && entitlement.tier === "autopilot" && !declined && fullText.trim()) {
+          void saveJarvisMemoryItem(
+            {
+              projectId,
+              actorId: session.actorId,
+              personaId: entitlement.persona.id,
+            },
+            {
+              kind: "THREAD_TURN",
+              title: prompt.slice(0, 140),
+              content: fullText.slice(0, 1200),
+              metadata: {
+                pathname,
+                model: activeModel,
+                toolCount: emittedTraces.length,
+              },
+            }
+          ).catch(() => {});
+        }
+
+        recordSwarmTelemetryRun({
               runId,
               createdAt: new Date().toISOString(),
               appMode: isSandbox ? "sandbox" : "production",
