@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useCallback, useContext, useEffect } from "react";
+import { useUiTheme } from "@/components/brand/WorkspaceControls";
 
 export type LiveviewThemeMode = "obsidian-dark" | "claude-light";
 
@@ -11,8 +12,6 @@ interface LiveviewThemeContextValue {
   toggleTheme: () => void;
 }
 
-const STORAGE_KEY = "quadillar-liveview-theme";
-
 const LiveviewThemeContext = createContext<LiveviewThemeContextValue>({
   theme: "obsidian-dark",
   isLight: false,
@@ -21,49 +20,32 @@ const LiveviewThemeContext = createContext<LiveviewThemeContextValue>({
 });
 
 export function LiveviewThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<LiveviewThemeMode>("obsidian-dark");
-
-  const applyThemeToDocument = useCallback((mode: LiveviewThemeMode) => {
-    if (typeof document === "undefined") return;
-    document.documentElement.setAttribute("data-theme", mode);
-    document.documentElement.style.colorScheme = mode === "claude-light" ? "light" : "dark";
-    window.dispatchEvent(new CustomEvent("liveview-theme-change", { detail: mode }));
-  }, []);
+  const { theme: uiTheme, setTheme: setUiTheme, toggleTheme: toggleUiTheme } = useUiTheme();
+  const mode: LiveviewThemeMode = uiTheme === "light" ? "claude-light" : "obsidian-dark";
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY) as LiveviewThemeMode | null;
-      if (saved === "claude-light" || saved === "obsidian-dark") {
-        setTheme(saved);
-        applyThemeToDocument(saved);
-      } else {
-        applyThemeToDocument("obsidian-dark");
-      }
-    } catch (e) {
-      applyThemeToDocument("obsidian-dark");
-    }
-  }, [applyThemeToDocument]);
+    if (typeof document === "undefined") return;
+    // Clear any stale inline colorScheme so CSS light/dark rules win cleanly
+    document.documentElement.style.removeProperty("color-scheme");
+    window.dispatchEvent(new CustomEvent("liveview-theme-change", { detail: mode }));
+  }, [mode]);
 
   const setThemeMode = useCallback(
-    (mode: LiveviewThemeMode) => {
-      setTheme(mode);
-      try {
-        localStorage.setItem(STORAGE_KEY, mode);
-      } catch (e) {}
-      applyThemeToDocument(mode);
+    (next: LiveviewThemeMode) => {
+      setUiTheme(next === "claude-light" ? "light" : "dark");
     },
-    [applyThemeToDocument]
+    [setUiTheme]
   );
 
   const toggleTheme = useCallback(() => {
-    setThemeMode(theme === "obsidian-dark" ? "claude-light" : "obsidian-dark");
-  }, [theme, setThemeMode]);
+    toggleUiTheme();
+  }, [toggleUiTheme]);
 
   return (
     <LiveviewThemeContext.Provider
       value={{
-        theme,
-        isLight: theme === "claude-light",
+        theme: mode,
+        isLight: mode === "claude-light",
         setThemeMode,
         toggleTheme,
       }}

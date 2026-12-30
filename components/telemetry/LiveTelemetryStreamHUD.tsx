@@ -50,10 +50,15 @@ export function LiveTelemetryStreamHUD({ projectId = "" }: { projectId?: string 
 
   const packetsRef = useRef<TelemetryPacket[]>([]);
   packetsRef.current = packets;
+  const isPausedRef = useRef<boolean>(isPaused);
+  isPausedRef.current = isPaused;
 
   useEffect(() => {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://placeholder-project.supabase.co";
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "placeholder-anon-key";
+    const supabaseUrl = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim();
+    const supabaseAnonKey = (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "").trim();
+    if (!supabaseUrl || !supabaseAnonKey || !projectId) {
+      return;
+    }
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
     // Initial fetch of recent 15 packets
@@ -86,7 +91,7 @@ export function LiveTelemetryStreamHUD({ projectId = "" }: { projectId?: string 
           filter: `project_id=eq.${projectId}`,
         },
         (payload) => {
-          if (isPaused) return;
+          if (isPausedRef.current) return;
           const newPacket = payload.new as TelemetryPacket;
 
           setPackets((prev) => [newPacket, ...prev.slice(0, 24)]);

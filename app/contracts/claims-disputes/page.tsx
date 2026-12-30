@@ -145,8 +145,14 @@ export default function CanonicalClaimsDisputesPage() {
   const [contractor, setContractor] = useState("Falcon Structural RCC Works");
   const [tradePackage, setTradePackage] = useState("Civil & Superstructure");
   const [category, setCategory] = useState<ClaimCategory>("TIME_EXTENSION_EOT");
-  const [eventDate, setEventDate] = useState(new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10));
-  const [noticeDate, setNoticeDate] = useState(new Date().toISOString().slice(0, 10));
+  const [eventDate, setEventDate] = useState("");
+  const [noticeDate, setNoticeDate] = useState("");
+
+  useEffect(() => {
+    const now = Date.now();
+    setEventDate((prev) => prev || new Date(now - 14 * 86400000).toISOString().slice(0, 10));
+    setNoticeDate((prev) => prev || new Date(now).toISOString().slice(0, 10));
+  }, []);
   const [claimedDays, setClaimedDays] = useState<number>(14);
   const [claimedAmount, setClaimedAmount] = useState<number>(450000);
   const [hindranceCode, setHindranceCode] = useState("HND-01");

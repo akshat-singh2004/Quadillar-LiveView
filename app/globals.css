@@ -644,6 +644,58 @@ html.ql-theme-light body,
   color: #ffffff !important;
 }
 
+/* --- STAGE 2 LIGHT-MODE COMPLETENESS PATCH --- */
+.ql-theme-light .bg-\[\#09090B\]\/98,
+.ql-theme-light .bg-\[\#09090B\]\/96,
+.ql-theme-light .bg-\[\#09090B\]\/95,
+.ql-theme-light .bg-\[\#09090B\]\/40,
+.ql-theme-light .bg-zinc-950\/85,
+.ql-theme-light .bg-zinc-950\/75,
+.ql-theme-light .bg-zinc-950\/50,
+.ql-theme-light .bg-zinc-950\/40,
+.ql-theme-light .bg-slate-950\/85,
+.ql-theme-light .bg-slate-950\/60 {
+  background-color: #f5f5f7 !important;
+}
+
+.ql-theme-light .bg-zinc-900\/85,
+.ql-theme-light .bg-zinc-900\/20,
+.ql-theme-light .bg-slate-900\/85,
+.ql-theme-light .bg-slate-900\/40,
+.ql-theme-light .bg-\[\#18181b\]\/90 {
+  background-color: #ffffff !important;
+}
+
+.ql-theme-light .bg-zinc-800\/70,
+.ql-theme-light .bg-white\/20,
+.ql-theme-light .bg-white\/\[0\.08\],
+.ql-theme-light .bg-white\/\[0\.10\],
+.ql-theme-light .bg-white\/\[0\.12\],
+.ql-theme-light .bg-white\/\[0\.055\] {
+  background-color: #eceef2 !important;
+}
+
+/* Ensure translucent white text remains legible on daylight cards (dark bands & colored CTAs override below) */
+.ql-theme-light .text-white\/85,
+.ql-theme-light .text-white\/80,
+.ql-theme-light .text-white\/70,
+.ql-theme-light .text-white\/65,
+.ql-theme-light .text-white\/60,
+.ql-theme-light .text-white\/55,
+.ql-theme-light .text-white\/50,
+.ql-theme-light .text-white\/45 {
+  color: #3f3f46 !important;
+}
+
+/* Re-assert light text on primary dark/colored action buttons inside light theme */
+.ql-theme-light .bg-zinc-100 [class*="text-white/"],
+.ql-theme-light .bg-emerald-600 [class*="text-white/"],
+.ql-theme-light .bg-sky-600 [class*="text-white/"],
+.ql-theme-light .bg-red-600 [class*="text-white/"],
+.ql-theme-light .bg-rose-600 [class*="text-white/"] {
+  color: rgba(255, 255, 255, 0.9) !important;
+}
+
 /* --- QUADILLAR FLUID MOTION SYSTEM (opacity-only surface enter -> zero fixed-traps) --- */
 @keyframes ql-trace {
   0% { stroke-dashoffset: 100; opacity: 0.15; }

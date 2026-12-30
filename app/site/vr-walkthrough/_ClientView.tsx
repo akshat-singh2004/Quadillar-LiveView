@@ -56,6 +56,26 @@ export default function VrWalkthroughPage() {
   const [loading, setLoading] = useState(true);
   const [isFallbackMode, setIsFallbackMode] = useState(false);
   const [activeViewpoint, setActiveViewpoint] = useState("Tower N - Level 5 Girder C-3 & Core B-2 (+18.60m RL)");
+  const [isFullscreen3d, setIsFullscreen3d] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => setIsFullscreen3d(Boolean(document.fullscreenElement));
+    document.addEventListener("fullscreenchange", onFsChange);
+    return () => document.removeEventListener("fullscreenchange", onFsChange);
+  }, []);
+
+  const handleToggleFullscreen = async () => {
+    if (typeof document === "undefined") return;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // Ignore browser fullscreen refusal
+    }
+  };
 
   const loadVRSession = useCallback(async () => {
     setLoading(true);
@@ -188,7 +208,7 @@ export default function VrWalkthroughPage() {
                 <span className="text-xs text-zinc-400 font-mono uppercase block">
                   Browser WebGL Walkthrough Preview Active (Headset Optional)
                 </span>
-                <span className="text-[10px] text-zinc-600 font-sans">
+                <span className="text-[11px] text-zinc-400 font-sans">
                   Current Viewpoint: {activeViewpoint}
                 </span>
               </div>
@@ -202,10 +222,11 @@ export default function VrWalkthroughPage() {
               <div className="absolute bottom-4 right-4">
                 <button
                   type="button"
-                  className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold uppercase rounded text-xs flex items-center gap-1.5 transition shadow-lg shadow-cyan-500/30"
+                  onClick={() => void handleToggleFullscreen()}
+                  className="px-4 py-2 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 font-bold uppercase rounded text-xs flex items-center gap-1.5 transition shadow-lg shadow-cyan-500/30 cursor-pointer"
                 >
                   <Maximize2 className="w-3.5 h-3.5" />
-                  <span>Enter Fullscreen 3D</span>
+                  <span>{isFullscreen3d ? "Exit Fullscreen 3D" : "Enter Fullscreen 3D"}</span>
                 </button>
               </div>
             </div>

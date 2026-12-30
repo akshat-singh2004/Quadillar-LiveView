@@ -119,7 +119,7 @@ export function CommandPalette({ initialOpen = false }: { initialOpen?: boolean 
 
   return (
     <div
-      className="print:hidden fixed inset-0 z-[75] flex items-start justify-center bg-black/70 backdrop-blur-xs p-4 pt-[12vh]"
+      className="print:hidden fixed inset-0 z-[80] flex items-start justify-center bg-black/70 backdrop-blur-xs p-4 pt-[12vh]"
       onClick={() => setOpen(false)}
     >
       <div
