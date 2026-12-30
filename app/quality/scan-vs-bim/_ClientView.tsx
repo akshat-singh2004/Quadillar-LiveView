@@ -607,7 +607,7 @@ export default function ScanVsBimDeviationPage() {
                       <td className="py-2 px-2 font-semibold text-slate-300">{col.lateralDriftDeltaMm} mm</td>
                       <td className="py-2 px-2 text-slate-400">{col.plumbnessRatio}</td>
                       <td className="py-2 px-2 text-right">
-                        <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                           col.isPlumbCompliant
                             ? "bg-emerald-950 text-emerald-400 border border-emerald-500/30"
                             : "bg-red-950 text-red-400 border border-red-500/30"
@@ -637,15 +637,15 @@ export default function ScanVsBimDeviationPage() {
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
-                <span className="text-[9px] text-slate-500 uppercase block">MEASURED FLATNESS (FF)</span>
+                <span className="text-[10px] text-slate-400 uppercase block">MEASURED FLATNESS (FF)</span>
                 <span className="text-lg font-bold text-emerald-400 font-mono">FF {floorFlatnessResult.floorFlatnessFF}</span>
-                <div className="text-[9px] text-slate-400">Spec: FF {floorFlatnessResult.specifiedMinFF} (Class: Flat)</div>
+                <div className="text-[10px] text-slate-400">Spec: FF {floorFlatnessResult.specifiedMinFF} (Class: Flat)</div>
               </div>
 
               <div className="bg-slate-950/80 p-2.5 rounded-xl border border-slate-800">
-                <span className="text-[9px] text-slate-500 uppercase block">MEASURED LEVELNESS (FL)</span>
+                <span className="text-[10px] text-slate-400 uppercase block">MEASURED LEVELNESS (FL)</span>
                 <span className="text-lg font-bold text-cyan-400 font-mono">FL {floorFlatnessResult.floorLevelnessFL}</span>
-                <div className="text-[9px] text-slate-400">Spec: FL {floorFlatnessResult.specifiedMinFL} (Pitch: 3m)</div>
+                <div className="text-[10px] text-slate-400">Spec: FL {floorFlatnessResult.specifiedMinFL} (Pitch: 3m)</div>
               </div>
             </div>
 
@@ -673,7 +673,7 @@ export default function ScanVsBimDeviationPage() {
                     <CheckIcon className="w-4 h-4 text-emerald-400" />
                     <span>SCAN-VS-BIM AUDIT NOTARIZED & SEALED</span>
                   </div>
-                  <div className="text-[9px] text-slate-400 mt-1 font-mono truncate select-all">
+                  <div className="text-[10px] text-slate-400 mt-1 font-mono truncate select-all">
                     {sealedHash}
                   </div>
                 </div>

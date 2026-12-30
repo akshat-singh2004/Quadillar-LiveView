@@ -569,7 +569,7 @@ export function ElevationScrollGauge() {
       aria-label="Architectural elevation scroll progress"
       className="hidden 2xl:flex fixed right-5 top-1/2 -translate-y-1/2 z-40 flex-col items-center gap-3 select-none"
     >
-      <div className="ql-mkt-muted text-[9px] font-mono tracking-widest uppercase">
+      <div className="ql-mkt-muted text-[10px] font-mono tracking-widest uppercase">
         +{Math.round(pagePct * 42)}m
       </div>
       <div className="relative h-40 w-[2px] rounded-full bg-zinc-500/25 overflow-visible">
@@ -595,7 +595,7 @@ export function ElevationScrollGauge() {
             key={m.id}
             href={`#${m.id}`}
             title={`Jump to ${m.label}`}
-            className="ql-mkt-muted hover:ql-mkt-ink text-[8px] font-mono tracking-wider opacity-60 hover:opacity-100 transition"
+            className="ql-mkt-muted hover:ql-mkt-ink text-[10px] font-mono tracking-wider opacity-80 hover:opacity-100 transition"
           >
             {m.label}
           </a>

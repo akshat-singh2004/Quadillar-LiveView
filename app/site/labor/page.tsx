@@ -140,14 +140,14 @@ export default async function LaborMusterPage() {
 
           <div className="divide-y divide-zinc-800/60 max-h-[520px] overflow-y-auto">
             {rawPunches.length === 0 ? (
-              <div className="p-12 text-center text-zinc-600 font-sans">
+              <div className="p-12 text-center text-zinc-400 font-sans">
                 Zero turnstile events logged today. Bridge physical turnstile or click &quot;Hardware Ingress Test&quot; above.
               </div>
             ) : (
               rawPunches.map((p: any) => (
                 <div key={p.id} className="p-3.5 flex justify-between items-center hover:bg-zinc-850/50 transition">
                   <div className="flex items-center gap-2.5">
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                       p.direction === "IN"
                         ? "bg-emerald-950 border border-emerald-800 text-emerald-300"
                         : "bg-amber-950 border border-amber-800 text-amber-300"
@@ -164,7 +164,7 @@ export default async function LaborMusterPage() {
                     <span className="text-[10px] text-zinc-400 font-mono">
                       {new Date(p.punch_timestamp).toLocaleTimeString()}
                     </span>
-                    <span className="text-[9px] text-emerald-400 block font-bold">✓ PUNCH VERIFIED</span>
+                    <span className="text-[10px] text-emerald-400 block font-bold">✓ PUNCH VERIFIED</span>
                   </div>
                 </div>
               ))
@@ -184,7 +184,7 @@ export default async function LaborMusterPage() {
 
           <div className="divide-y divide-zinc-800/60 max-h-[520px] overflow-y-auto">
             {mappedWorkers.length === 0 ? (
-              <div className="p-12 text-center text-zinc-600 font-sans">
+              <div className="p-12 text-center text-zinc-400 font-sans">
                 Zero workers registered. Click &quot;+ Register BOCW Workman&quot; to enroll field personnel.
               </div>
             ) : (
@@ -204,10 +204,10 @@ export default async function LaborMusterPage() {
                     {w.tradePackage} • {w.contractorAgency}
                   </div>
 
-                  <div className="flex items-center gap-2 pt-0.5 text-[9px] text-zinc-500 font-mono">
+                  <div className="flex items-center gap-2 pt-0.5 text-[10px] text-zinc-400 font-mono">
                     <span>UAN: {w.uanNumber ? `${w.uanNumber.slice(0, 4)}...` : "UNSET"}</span>
                     <span>•</span>
-                    <span className={w.ismwPassbookIssued ? "text-emerald-400" : "text-zinc-600"}>
+                    <span className={w.ismwPassbookIssued ? "text-emerald-400" : "text-zinc-400"}>
                       {w.ismwPassbookIssued ? "ISMW Passbook Active" : "No ISMW"}
                     </span>
                   </div>

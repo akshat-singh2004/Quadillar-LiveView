@@ -231,7 +231,7 @@ export default function AsBuiltAimHandoverPage() {
                                 The As-Built model must incorporate all on-site redlines, SEOR-signed deviations, and clash-resolved MEP penetrations.
                             </p>
                             {models.length > 0 && (
-                                <div className="text-[9px] text-zinc-500 truncate pt-1">
+                                <div className="text-[11px] text-zinc-400 truncate pt-1">
                                     SHA-256 Digest: {models[0].file_hash_sha256}
                                 </div>
                             )}
@@ -271,7 +271,7 @@ export default function AsBuiltAimHandoverPage() {
 
                         <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
                             <div>
-                                <label className="text-[9px] text-zinc-500 uppercase block mb-1">Asset Tag</label>
+                                <label className="text-[11px] text-zinc-400 uppercase block mb-1">Asset Tag</label>
                                 <input
                                     type="text"
                                     required
@@ -283,7 +283,7 @@ export default function AsBuiltAimHandoverPage() {
                             </div>
 
                             <div>
-                                <label className="text-[9px] text-zinc-500 uppercase block mb-1">System Trade</label>
+                                <label className="text-[11px] text-zinc-400 uppercase block mb-1">System Trade</label>
                                 <select
                                     value={category}
                                     onChange={(e) => setCategory(e.target.value)}
@@ -298,7 +298,7 @@ export default function AsBuiltAimHandoverPage() {
                             </div>
 
                             <div>
-                                <label className="text-[9px] text-zinc-500 uppercase block mb-1">Manufacturer</label>
+                                <label className="text-[11px] text-zinc-400 uppercase block mb-1">Manufacturer</label>
                                 <input
                                     type="text"
                                     value={manufacturer}
@@ -308,7 +308,7 @@ export default function AsBuiltAimHandoverPage() {
                             </div>
 
                             <div>
-                                <label className="text-[9px] text-zinc-500 uppercase block mb-1">Spatial Grid</label>
+                                <label className="text-[11px] text-zinc-400 uppercase block mb-1">Spatial Grid</label>
                                 <input
                                     type="text"
                                     required
@@ -332,7 +332,7 @@ export default function AsBuiltAimHandoverPage() {
 
                     {/* TABLE OF REGISTERED ASSETS */}
                     {assets.length === 0 ? (
-                        <div className="p-8 text-center text-zinc-600 border border-zinc-800">
+                        <div className="p-8 text-center text-zinc-400 border border-zinc-800">
                             Zero equipment assets recorded in COBie schedule.
                         </div>
                     ) : (
@@ -357,7 +357,7 @@ export default function AsBuiltAimHandoverPage() {
                                             <td className="p-2.5 text-zinc-300">{asset.grid_location}</td>
                                             <td className="p-2.5 text-emerald-400 font-bold">{asset.warranty_end_date}</td>
                                             <td className="p-2.5 text-center">
-                                                <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/60">
+                                                <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/60">
                                                     {asset.status}
                                                 </span>
                                             </td>

@@ -165,7 +165,7 @@ export function AddMeasurementLineModal({ projectId }: Props) {
                 </span>
                 <div className="grid grid-cols-4 gap-2">
                   <div>
-                    <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-0.5">Nos</label>
+                    <label className="text-[11px] text-zinc-400 uppercase block font-bold mb-0.5">Nos</label>
                     <input
                       type="number"
                       step="1"
@@ -177,7 +177,7 @@ export function AddMeasurementLineModal({ projectId }: Props) {
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-0.5">Length (m)</label>
+                    <label className="text-[11px] text-zinc-400 uppercase block font-bold mb-0.5">Length (m)</label>
                     <input
                       type="number"
                       step="0.01"
@@ -189,7 +189,7 @@ export function AddMeasurementLineModal({ projectId }: Props) {
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-0.5">Breadth (m)</label>
+                    <label className="text-[11px] text-zinc-400 uppercase block font-bold mb-0.5">Breadth (m)</label>
                     <input
                       type="number"
                       step="0.01"
@@ -200,7 +200,7 @@ export function AddMeasurementLineModal({ projectId }: Props) {
                     />
                   </div>
                   <div>
-                    <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-0.5">Depth / H (m)</label>
+                    <label className="text-[11px] text-zinc-400 uppercase block font-bold mb-0.5">Depth / H (m)</label>
                     <input
                       type="number"
                       step="0.01"
@@ -214,11 +214,11 @@ export function AddMeasurementLineModal({ projectId }: Props) {
 
                 <div className="grid grid-cols-3 gap-3 pt-1 border-t border-zinc-800 text-center">
                   <div>
-                    <span className="text-[9px] text-zinc-500 uppercase block">Gross Volume</span>
+                    <span className="text-[11px] text-zinc-400 uppercase block">Gross Volume</span>
                     <strong className="text-zinc-200 text-xs tabular-nums">{grossQty} {unit}</strong>
                   </div>
                   <div>
-                    <span className="text-[9px] text-zinc-500 uppercase block">Deductions</span>
+                    <span className="text-[11px] text-zinc-400 uppercase block">Deductions</span>
                     <input
                       type="number"
                       step="0.01"
@@ -229,7 +229,7 @@ export function AddMeasurementLineModal({ projectId }: Props) {
                     />
                   </div>
                   <div>
-                    <span className="text-[9px] text-cyan-400 uppercase block font-bold">Net Quantity</span>
+                    <span className="text-[11px] text-cyan-400 uppercase block font-bold">Net Quantity</span>
                     <strong className="text-emerald-400 text-sm tabular-nums">{netQty} {unit}</strong>
                   </div>
                 </div>
@@ -253,7 +253,7 @@ export function AddMeasurementLineModal({ projectId }: Props) {
                 </div>
 
                 <div className="p-3 bg-zinc-900 border border-zinc-800 rounded-xl text-right">
-                  <span className="text-[9px] text-zinc-500 uppercase block font-bold">Calculated Line Amount</span>
+                  <span className="text-[11px] text-zinc-400 uppercase block font-bold">Calculated Line Amount</span>
                   <div className="text-base font-bold text-emerald-400 tabular-nums">
                     ₹{amountInr.toLocaleString("en-IN")}
                   </div>

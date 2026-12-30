@@ -621,7 +621,7 @@ export default function LoginAndVerificationPage() {
           {mode === "LOGIN" && (
             <div className="space-y-4">
               <div>
-                <div className="mb-4 inline-flex items-center justify-center rounded-2xl bg-[#09090B] p-3 shadow-sm">
+                <div className="ql-brand-tile mb-4 inline-flex items-center justify-center rounded-2xl bg-[#09090B] p-3 shadow-sm">
                   <QuadillarLogo size={48} mode="draw" className="text-white" strokeWidth={2.2} />
                 </div>
                 <h1 className="text-xl font-semibold tracking-tight">Sign in to Quadillar LiveView</h1>

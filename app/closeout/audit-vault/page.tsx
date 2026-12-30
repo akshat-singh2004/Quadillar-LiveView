@@ -280,7 +280,7 @@ export default function Section65BAuditVaultPage() {
 
             <div className="space-y-2">
               {dossiers.length === 0 ? (
-                <div className="p-8 text-center text-zinc-600 border border-zinc-850">
+                <div className="p-8 text-center text-zinc-400 border border-zinc-800">
                   Zero dossiers sealed. Click &quot;Seal New 65B Dossier&quot; to aggregate active records.
                 </div>
               ) : (
@@ -292,14 +292,14 @@ export default function Section65BAuditVaultPage() {
                       onClick={() => handleSelectDossier(d)}
                       className={`p-3 rounded border cursor-pointer transition space-y-1.5 ${isSelected
                           ? 'bg-emerald-950/40 border-emerald-500 text-emerald-300 shadow-md shadow-emerald-950/50'
-                          : 'bg-zinc-950 border-zinc-850 hover:border-zinc-700 text-zinc-300'
+                          : 'bg-zinc-950 border-zinc-800 hover:border-zinc-700 text-zinc-300'
                         }`}
                     >
       <GovernorInterlockBanner module="AUDIT_VAULT" />
       <SyncedEvidenceInbox />
                       <div className="flex justify-between items-center font-bold">
                         <span>{d.dossier_code}</span>
-                        <span className="text-[9px] px-1.5 py-0.2 rounded bg-neutral-900 border border-neutral-700 text-emerald-400">
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-900 border border-neutral-700 text-emerald-400">
                           {d.status}
                         </span>
                       </div>
@@ -342,7 +342,7 @@ export default function Section65BAuditVaultPage() {
                 {/* FORMAL STATUTORY CERTIFICATE CONTAINER */}
                 <div className="bg-zinc-950 border border-zinc-800 p-6 space-y-5 font-serif text-zinc-300 text-xs leading-relaxed shadow-xl">
                   {/* COURT HEADING */}
-                  <div className="text-center space-y-1 font-sans border-b border-zinc-850 pb-4">
+                  <div className="text-center space-y-1 font-sans border-b border-zinc-800 pb-4">
                     <div className="text-[11px] font-bold text-zinc-400 tracking-widest uppercase">
                       IN THE MATTER OF INDIAN EVIDENCE ACT, 1872 (BSA Section 63)
                     </div>
@@ -383,14 +383,14 @@ export default function Section65BAuditVaultPage() {
                   <div className="p-3 bg-neutral-900 border border-neutral-800 font-mono text-[10px] space-y-1">
                     <span className="text-neutral-500 uppercase block font-bold">MERKLE ROOT TREE HASH (SHA-256)</span>
                     <div className="text-emerald-400 break-all font-bold text-[11px]">{selectedDossier.merkle_root_sha256}</div>
-                    <div className="text-neutral-500 text-[9px] pt-1 flex justify-between">
+                    <div className="text-neutral-400 text-[10px] pt-1 flex justify-between">
                       <span>TIME-STAMP SEAL: {new Date(selectedDossier.sealed_at).toUTCString()}</span>
                       <span>ENCRYPTED ENTROPY: 256-BIT</span>
                     </div>
                   </div>
 
                   {/* SIGNATURE BLOCK */}
-                  <div className="pt-4 border-t border-zinc-850 flex justify-between items-end font-sans text-[10px]">
+                  <div className="pt-4 border-t border-zinc-800 flex justify-between items-end font-sans text-[10px]">
                     <div className="space-y-1">
                       <div className="text-zinc-500 uppercase">SERVER CLOCK AUTHENTICATION</div>
                       <div className="text-zinc-300 font-mono">IST (UTC+05:30) Synchronized</div>
@@ -400,7 +400,7 @@ export default function Section65BAuditVaultPage() {
                     <div className="text-right space-y-1">
                       <div className="font-bold text-white text-xs">{selectedDossier.custody_chain_officer}</div>
                       <div className="text-zinc-400">{selectedDossier.certifying_role}</div>
-                      <div className="text-[9px] text-zinc-500 font-mono">Quadillar ConTech Pvt. Ltd.</div>
+                      <div className="text-[10px] text-zinc-400 font-mono">Quadillar ConTech Pvt. Ltd.</div>
                     </div>
                   </div>
                 </div>
@@ -438,7 +438,7 @@ export default function Section65BAuditVaultPage() {
                 </div>
               </div>
             ) : (
-              <div className="p-16 text-center text-zinc-600">
+              <div className="p-16 text-center text-zinc-400">
                 Select a statutory dossier from the ledger to inspect its legal declaration and Merkle tree hash.
               </div>
             )}

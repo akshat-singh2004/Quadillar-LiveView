@@ -298,7 +298,7 @@ export function StakeholderDeviceStage({
         style={{ backgroundColor: bg, border: `1px solid ${border}` }}
       >
         <div
-          className="px-3 py-1.5 flex items-center justify-between gap-2 text-[9px] font-mono font-bold"
+          className="px-3 py-1.5 flex items-center justify-between gap-2 text-[10px] font-mono font-bold"
           style={{
             backgroundColor: floor5Held
               ? "rgba(239, 68, 68, 0.14)"
@@ -460,7 +460,7 @@ export function StakeholderDeviceStage({
             return (
               <span
                 key={item.id}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9px] font-mono font-semibold transition-all duration-300"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold transition-all duration-300"
                 style={{
                   backgroundColor: active ? (isLight ? "#0f172a" : "#f4f4f5") : "transparent",
                   color: active ? (isLight ? "#ffffff" : "#09090b") : phoneMuted,
@@ -564,7 +564,7 @@ export function StakeholderDeviceStage({
                       ].map((ev) => (
                         <span
                           key={ev.tag}
-                          className="text-[8px] font-mono font-bold px-1.5 py-0.5 rounded"
+                          className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded"
                           style={{
                             backgroundColor: "rgba(255,255,255,0.06)",
                             color: ev.color,
@@ -610,7 +610,7 @@ export function StakeholderDeviceStage({
                     </span>
                   </div>
                   <span
-                    className="tabular-nums text-[9px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
+                    className="tabular-nums text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
                     style={{
                       backgroundColor: softBgHex(effectiveDesktopTone, isLight),
                       color: accentTextHex(effectiveDesktopTone, isLight),
@@ -748,7 +748,7 @@ export function StakeholderDeviceStage({
                   <div>
                     {/* Status Bar + Shielded Pitch-Black Dynamic Island */}
                     <div
-                      className="px-4 pt-2.5 pb-1.5 flex items-center justify-between text-[9px] font-mono tabular-nums"
+                      className="px-4 pt-2.5 pb-1.5 flex items-center justify-between text-[10px] font-mono tabular-nums"
                       style={{ color: phoneMuted }}
                     >
                       <span className="font-semibold" style={{ color: phoneInk }}>
@@ -785,7 +785,7 @@ export function StakeholderDeviceStage({
                       style={{ borderBottom: `1px solid ${phoneBorder}` }}
                     >
                       <div className="min-w-0">
-                        <div className="text-[8px] font-mono font-semibold uppercase tracking-wider truncate" style={{ color: "#0284c7" }}>
+                        <div className="text-[10px] font-mono font-semibold uppercase tracking-wider truncate" style={{ color: "#0284c7" }}>
                           {ingressSpec ? `Voice Ingress #${ingressSpec.ingressNumber}` : p.roleTitle}
                         </div>
                         <div className="text-xs font-semibold tracking-tight truncate">
@@ -793,7 +793,7 @@ export function StakeholderDeviceStage({
                         </div>
                       </div>
                       <span
-                        className="text-[8px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
+                        className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full shrink-0"
                         style={{
                           backgroundColor: softBgHex(phoneTone, isLight),
                           color: accentTextHex(phoneTone, isLight),
@@ -849,7 +849,7 @@ export function StakeholderDeviceStage({
                               }`,
                             }}
                           >
-                            <div className="flex items-center justify-between text-[8px] font-mono">
+                            <div className="flex items-center justify-between text-[10px] font-mono">
                               <span className="inline-flex items-center gap-1 font-semibold" style={{ color: "#0284c7" }}>
                                 <Radio className="h-3 w-3" />
                                 <span>{voiceIngressState.recording ? "PARSING SPEECH" : "FIELD AUDIO"}</span>
@@ -877,14 +877,14 @@ export function StakeholderDeviceStage({
                           </div>
 
                           <div
-                            className="rounded-xl px-2.5 py-2 text-[9px] space-y-0.5"
+                            className="rounded-xl px-2.5 py-2 text-[10px] space-y-0.5"
                             style={{
                               backgroundColor: softBgHex(ingressCompletedHere ? "ok" : "warn", isLight),
                               border: `1px solid ${accentHex(ingressCompletedHere ? "ok" : "warn")}44`,
                               color: accentTextHex(ingressCompletedHere ? "ok" : "warn", isLight),
                             }}
                           >
-                            <div className="font-mono font-bold uppercase text-[8px]">
+                            <div className="font-mono font-bold uppercase text-[10px]">
                               {ingressCompletedHere ? "✓ Ledger & 3D Updated" : "Triggered Interlock"}
                             </div>
                             <div className="leading-snug font-medium line-clamp-2">
@@ -912,7 +912,7 @@ export function StakeholderDeviceStage({
                               }`,
                             }}
                           >
-                            <div className="flex items-center justify-between text-[8px] font-mono">
+                            <div className="flex items-center justify-between text-[10px] font-mono">
                               <span className="inline-flex items-center gap-1" style={{ color: phoneMuted }}>
                                 {p.visualType === "VOICE_WAVE" ? (
                                   <Mic className="h-3 w-3" style={{ color: "#38bdf8" }} />

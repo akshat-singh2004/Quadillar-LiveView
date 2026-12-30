@@ -542,7 +542,7 @@ export default function QuadmaxOperationsAssistant({
             <div className="flex items-center gap-1.5 min-w-0">
               <span className="text-xs font-semibold text-white truncate">QuadMax</span>
               <span
-                className={`rounded-md border px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wide shrink-0 ${
+                className={`rounded-md border px-1.5 py-0.5 text-[10px] font-mono uppercase tracking-wide shrink-0 ${
                   isAutopilot
                     ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
                     : "border-zinc-700 bg-zinc-900 text-zinc-300"
@@ -663,7 +663,7 @@ export default function QuadmaxOperationsAssistant({
                         {al.title}
                       </div>
                       <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-mono uppercase border ${
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-mono uppercase border ${
                           al.severity === "critical"
                             ? "border-red-500/35 bg-red-500/10 text-red-300"
                             : "border-amber-500/35 bg-amber-500/10 text-amber-300"
@@ -858,14 +858,14 @@ export default function QuadmaxOperationsAssistant({
                   )}
                   <span>{result.title}</span>
                 </div>
-                <span className="rounded bg-zinc-950 border border-zinc-800 px-1.5 py-0.5 text-[9px] font-mono text-zinc-400">
+                <span className="rounded bg-zinc-950 border border-zinc-800 px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
                   {result.tier.replace(/_/g, " ")} • {result.latencyMs}ms
                 </span>
               </div>
 
               {result.toolTraces && result.toolTraces.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="text-[9px] font-mono uppercase tracking-wider text-zinc-500">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
                     Deterministic Kernel Execution Trace
                   </div>
                   <div className="space-y-1">
@@ -879,7 +879,7 @@ export default function QuadmaxOperationsAssistant({
                           <div className="text-zinc-400 truncate">{tr.summary}</div>
                         </div>
                         <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 border text-[9px] uppercase ${
+                          className={`shrink-0 rounded px-1.5 py-0.5 border text-[10px] uppercase ${
                             tr.status === "VERIFIED"
                               ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
                               : tr.status === "LOCKED"
@@ -922,7 +922,7 @@ export default function QuadmaxOperationsAssistant({
                       key={m.label}
                       className="rounded-lg border border-zinc-800 bg-zinc-950/70 px-2.5 py-1.5"
                     >
-                      <div className="text-[9px] font-mono uppercase text-zinc-500">{m.label}</div>
+                      <div className="text-[10px] font-mono uppercase text-zinc-500">{m.label}</div>
                       <div
                         className={`text-xs font-mono font-semibold mt-0.5 ${
                           m.tone === "critical"

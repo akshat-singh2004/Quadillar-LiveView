@@ -456,7 +456,7 @@ export default function CanonicalCommercialGatesPage() {
                 Strength &lt; fck spawns structural hold NCR and updates <code className="text-cyan-300">concrete_cube_tests_cleared = FALSE</code>.
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
               ARMED &bull; ACTIVE
             </span>
           </div>
@@ -473,7 +473,7 @@ export default function CanonicalCommercialGatesPage() {
                 Enforced NCR debits inject third-party remedial costs directly into <code className="text-rose-300">ncr_debit_backcharges_inr</code>.
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
               ARMED &bull; ACTIVE
             </span>
           </div>
@@ -490,7 +490,7 @@ export default function CanonicalCommercialGatesPage() {
                 Unpaid wage arrears immediately flag <code className="text-amber-300">labor_compliance_cleared = FALSE</code>, freezing payment release.
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
               ARMED &bull; ACTIVE
             </span>
           </div>
@@ -507,7 +507,7 @@ export default function CanonicalCommercialGatesPage() {
                 Wastage exceeding 2.0% triggers double-rate recovery, adding debits to <code className="text-purple-300">cl42_wastage_penalties_inr</code>.
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
               ARMED &bull; ACTIVE
             </span>
           </div>
@@ -524,7 +524,7 @@ export default function CanonicalCommercialGatesPage() {
                 Requires mandatory 50% AE and 10% EE/SEOR test-checks before measurements unlock for RA billing.
               </p>
             </div>
-            <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
+            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-950 text-emerald-400 border border-emerald-800/50 text-center">
               ARMED &bull; ACTIVE
             </span>
           </div>
@@ -571,7 +571,7 @@ export default function CanonicalCommercialGatesPage() {
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-white">{log?.gate_type?.replace(/_/g, " ")}</span>
-                      <span className={`px-2 py-0.2 rounded text-[9px] font-bold uppercase ${
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         log.is_active_blocker
                           ? "bg-rose-950 text-rose-400 border border-rose-800/50 animate-pulse"
                           : "bg-cyan-950 text-cyan-400 border border-cyan-800/50"
