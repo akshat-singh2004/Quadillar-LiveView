@@ -9,7 +9,7 @@ function readOptionalUnvettedVendorKey(envKey: string): string {
 
 import { GoogleGenAI } from "@google/genai";
 
-export type AiTaskTier = "fast_sensory" | "deep_reasoning" | "vision_forensic";
+export type AiTaskTier = "fast_sensory" | "agentic_skydive" | "deep_reasoning" | "vision_forensic";
 
 export interface AiCompletionRequest {
   tier: AiTaskTier;
@@ -37,26 +37,55 @@ interface OpenAiCompatProvider {
   model: string;
 }
 
+function dedupeModels(models: Array<string | undefined>): string[] {
+  return Array.from(new Set(models.map((m) => (m || "").trim()).filter(Boolean)));
+}
+
 function getGeminiModels(tier: AiTaskTier): string[] {
   if (tier === "deep_reasoning") {
-    return [
-      process.env.GEMINI_REASONING_MODEL || "gemini-3.1-flash-lite",
-      process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+    return dedupeModels([
+      process.env.GEMINI_REASONING_MODEL,
       process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
-    ];
+      process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+    ]);
+  }
+  if (tier === "agentic_skydive") {
+    return dedupeModels([
+      process.env.GEMINI_QUADMAX_AUTOPILOT_MODEL,
+      process.env.GEMINI_QUADMAX_MODEL,
+      process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
+      process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+    ]);
   }
   if (tier === "vision_forensic") {
-    return [
-      process.env.GEMINI_LITE_MODEL || "gemini-3.1-flash-lite",
-      "gemini-3.5-flash-lite",
-      process.env.GEMINI_VISION_MODEL || "gemini-4-hydrogen",
-    ];
+    return dedupeModels([
+      process.env.GEMINI_VISION_MODEL,
+      process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
+      process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+    ]);
   }
-  return [
-    process.env.GEMINI_LITE_MODEL || "gemini-3.1-flash-lite",
-    "gemini-3.5-flash-lite",
+  return dedupeModels([
+    process.env.GEMINI_QUADMAX_CORE_MODEL,
+    process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
     process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
-  ];
+  ]);
+}
+
+export function getQuadmaxModelChain(tier: "core" | "autopilot"): string[] {
+  if (tier === "autopilot") {
+    return getGeminiModels("agentic_skydive");
+  }
+  return dedupeModels([
+    process.env.GEMINI_QUADMAX_CORE_MODEL,
+    process.env.GEMINI_QUADMAX_MODEL,
+    process.env.GEMINI_LITE_MODEL || "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    process.env.GEMINI_FAST_MODEL || "gemini-4-hydrogen",
+  ]);
 }
 
 function getOpenAiCompatChain(tier: AiTaskTier): OpenAiCompatProvider[] {
@@ -190,6 +219,10 @@ export function getAiRouterDiagnostics() {
         gemini: getGeminiModels("fast_sensory"),
         failoverModels: getOpenAiCompatChain("fast_sensory").map((p) => `${p.id}:${p.model}`),
       },
+      agentic_skydive: {
+        gemini: getGeminiModels("agentic_skydive"),
+        failoverModels: getOpenAiCompatChain("agentic_skydive").map((p) => `${p.id}:${p.model}`),
+      },
       deep_reasoning: {
         gemini: getGeminiModels("deep_reasoning"),
         failoverModels: getOpenAiCompatChain("deep_reasoning").map((p) => `${p.id}:${p.model}`),
@@ -216,8 +249,9 @@ export async function runRoutedCompletion(req: AiCompletionRequest): Promise<AiC
         const res = await withTimeout(
           ai.models.generateContent({
             model,
-            contents: `${req.systemPrompt}\n\n${req.userPrompt}`,
+            contents: req.userPrompt,
             config: {
+              systemInstruction: req.systemPrompt,
               temperature: req.temperature ?? 0.2,
               maxOutputTokens: req.maxTokens ?? 1024,
             },
