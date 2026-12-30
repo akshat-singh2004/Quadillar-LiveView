@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
 type AmbientMotif =
@@ -168,6 +168,141 @@ function DraftingRulerBackdrop() {
   );
 }
 
+function MasterplanScrollFrame() {
+  const upperTowerRef = useRef<SVGGElement | null>(null);
+  const lowerTowerRef = useRef<SVGGElement | null>(null);
+  const leftTowerRef = useRef<SVGGElement | null>(null);
+  const arcLayerRef = useRef<SVGGElement | null>(null);
+  const railNeedleRef = useRef<SVGLineElement | null>(null);
+  const railDotRef = useRef<SVGCircleElement | null>(null);
+  const progressBarRef = useRef<SVGLineElement | null>(null);
+
+  useEffect(() => {
+    let raf = 0;
+    const apply = () => {
+      raf = 0;
+      const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const p = Math.max(0, Math.min(1, window.scrollY / max));
+      const y = 76 + p * 748;
+
+      if (upperTowerRef.current) {
+        upperTowerRef.current.setAttribute("transform", `translate(0 ${(-p * 52).toFixed(2)})`);
+      }
+      if (lowerTowerRef.current) {
+        lowerTowerRef.current.setAttribute("transform", `translate(0 ${(p * 44).toFixed(2)})`);
+      }
+      if (leftTowerRef.current) {
+        leftTowerRef.current.setAttribute("transform", `translate(0 ${(-p * 34).toFixed(2)})`);
+      }
+      if (arcLayerRef.current) {
+        arcLayerRef.current.setAttribute("transform", `translate(0 ${(-p * 18).toFixed(2)})`);
+      }
+      if (railNeedleRef.current) {
+        railNeedleRef.current.setAttribute("y1", y.toFixed(1));
+        railNeedleRef.current.setAttribute("y2", y.toFixed(1));
+      }
+      if (railDotRef.current) {
+        railDotRef.current.setAttribute("cy", y.toFixed(1));
+      }
+      if (progressBarRef.current) {
+        progressBarRef.current.setAttribute("y2", y.toFixed(1));
+      }
+    };
+
+    const onScroll = () => {
+      if (!raf) raf = window.requestAnimationFrame(apply);
+    };
+    apply();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, []);
+
+  return (
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
+      {/* Subtle Swiss Architectural Framing Grid */}
+      <g stroke="var(--arch-line)" strokeWidth="0.7" opacity="0.28" fill="none">
+        <line x1="28" y1="76" x2="28" y2="824" />
+        <line x1="1412" y1="76" x2="1412" y2="824" />
+        <line x1="28" y1="76" x2="1412" y2="76" strokeDasharray="3 9" />
+        <line x1="28" y1="824" x2="1412" y2="824" strokeDasharray="3 9" />
+        {Array.from({ length: 17 }).map((_, i) => {
+          const ty = 76 + i * 46.75;
+          const major = i % 4 === 0;
+          return (
+            <g key={i}>
+              <line x1="28" y1={ty} x2={major ? 42 : 34} y2={ty} />
+              <line x1="1412" y1={ty} x2={major ? 1398 : 1406} y2={ty} />
+            </g>
+          );
+        })}
+      </g>
+
+      {/* Scroll-Driven Elevation Datum Track */}
+      <g fill="none">
+        <line
+          ref={progressBarRef}
+          x1="28"
+          y1="76"
+          x2="28"
+          y2="76"
+          stroke="var(--arch-accent)"
+          strokeWidth="1.5"
+          opacity="0.7"
+        />
+        <line
+          ref={railNeedleRef}
+          x1="20"
+          y1="76"
+          x2="46"
+          y2="76"
+          stroke="var(--arch-accent)"
+          strokeWidth="1.8"
+        />
+        <circle ref={railDotRef} cx="1412" cy="76" r="3.5" fill="var(--arch-accent)" />
+      </g>
+
+      {/* Upper-Right Multi-Tower Isometric Elevation (Scroll Parallax) */}
+      <g ref={upperTowerRef} stroke="var(--arch-line)" strokeWidth="1.05" fill="none" opacity="0.68">
+        <path d="M 1010 154 L 1160 78 L 1310 154 L 1160 230 Z" />
+        <path d="M 1098 130 L 1160 98 L 1222 130 L 1160 162 Z" />
+        <path d="M 1098 130 L 1098 54 L 1160 22 L 1222 54 L 1222 130" />
+        <line x1="1160" y1="22" x2="1160" y2="98" />
+        <path d="M 1098 86 L 1160 54 L 1222 86" opacity="0.55" />
+        <path d="M 1098 108 L 1160 76 L 1222 108" opacity="0.45" />
+        <circle cx="1160" cy="118" r="3.2" fill="var(--arch-accent)" className="ql-amb-pulse" />
+      </g>
+
+      {/* Lower-Right Structural Block (Counter-Parallax) */}
+      <g ref={lowerTowerRef} stroke="var(--arch-line)" strokeWidth="1.05" fill="none" opacity="0.62">
+        <path d="M 1170 760 L 1305 692 L 1430 756 L 1295 824 Z" />
+        <path d="M 1238 730 L 1238 638 L 1295 610 L 1352 638 L 1352 730" />
+        <line x1="1295" y1="610" x2="1295" y2="704" />
+        <path d="M 1238 672 L 1295 644 L 1352 672" opacity="0.5" />
+        <circle cx="1295" cy="644" r="3.2" fill="var(--arch-accent)" className="ql-amb-pulse" />
+      </g>
+
+      {/* Lower-Left Site Node (Gentle Upward Drift) */}
+      <g ref={leftTowerRef} stroke="var(--arch-line)" strokeWidth="1.05" fill="none" opacity="0.62">
+        <path d="M -16 792 L 122 722 L 260 792 L 122 862 Z" />
+        <path d="M 64 768 L 64 686 L 122 658 L 180 686 L 180 768" />
+        <line x1="122" y1="658" x2="122" y2="742" />
+        <circle cx="122" cy="692" r="3.2" fill="var(--arch-accent)" className="ql-amb-pulse" />
+      </g>
+
+      {/* Breathing Inter-Site Governance Arcs */}
+      <g ref={arcLayerRef} fill="none" stroke="var(--arch-accent)" strokeWidth="1.15" strokeDasharray="6 6" className="ql-amb-dash" opacity="0.72">
+        <path d="M 1160 118 Q 1345 385 1295 644" />
+        <path d="M 122 692 Q 660 886 1295 704" opacity="0.55" />
+      </g>
+    </svg>
+  );
+}
+
 export function AmbientRouteBackdrop({ liteField = false }: { liteField?: boolean }) {
   const pathname = usePathname() || "/";
   const motif = resolveMotif(pathname);
@@ -180,32 +315,7 @@ export function AmbientRouteBackdrop({ liteField = false }: { liteField?: boolea
       data-ambient-motif={motif}
       className="ql-amb-layer ql-amb-route fixed inset-0 z-[5] pointer-events-none overflow-hidden select-none"
     >
-      {motif === "masterplan" && (
-        <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
-          {/* Upper-Right & Lower-Left Multi-Site Isometric Blocks */}
-          <g stroke="var(--arch-line)" strokeWidth="1.1" fill="none" opacity="0.72">
-            <path d="M 1020 140 L 1160 70 L 1300 140 L 1160 210 Z" />
-            <path d="M 1105 118 L 1160 90 L 1215 118 L 1160 146 Z" />
-            <path d="M 1105 118 L 1105 62 L 1160 34 L 1215 62 L 1215 118" />
-            <line x1="1160" y1="34" x2="1160" y2="90" />
-
-            <path d="M 1180 760 L 1310 695 L 1430 755 L 1300 820 Z" />
-            <path d="M 1245 732 L 1245 645 L 1300 618 L 1355 645 L 1355 732" />
-            <line x1="1300" y1="618" x2="1300" y2="705" />
-
-            <path d="M -20 790 L 120 720 L 260 790 L 120 860 Z" />
-            <path d="M 65 768 L 65 692 L 120 665 L 175 692 L 175 768" />
-          </g>
-          {/* Breathing Inter-Site Governance Arcs */}
-          <g fill="none" stroke="var(--arch-accent)" strokeWidth="1.2" strokeDasharray="6 6" className="ql-amb-dash">
-            <path d="M 1160 118 Q 1340 380 1300 645" />
-            <path d="M 120 692 Q 660 880 1300 705" opacity="0.6" />
-          </g>
-          <circle cx="1160" cy="118" r="3.5" fill="var(--arch-accent)" className="ql-amb-pulse" />
-          <circle cx="1300" cy="645" r="3.5" fill="var(--arch-accent)" className="ql-amb-pulse" />
-          <circle cx="120" cy="692" r="3.5" fill="var(--arch-accent)" className="ql-amb-pulse" />
-        </svg>
-      )}
+      {motif === "masterplan" && <MasterplanScrollFrame />}
 
       {motif === "auth-datum" && (
         <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
