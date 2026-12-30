@@ -3,6 +3,13 @@
 import React, { useState } from "react";
 import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
+
+const SandboxCampusCinemaStage = dynamic(
+  () => import("@/components/demo/ProjectLifecycleTimelapse").then((m) => m.ProjectLifecycleTimelapse),
+  { ssr: false }
+);
 import {
   Activity,
   ArrowLeft,
@@ -22,6 +29,7 @@ import {
   RotateCcw,
   Scale,
   ShieldAlert,
+  Sparkles,
   TrendingUp,
   Truck,
 } from "lucide-react";
@@ -204,6 +212,8 @@ const SANDBOX_MODULES = [
 
 export default function SandboxDemoWorkspacePage() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("ALL");
+  const [showCampusTwin, setShowCampusTwin] = useState<boolean>(true);
+  const { askQuadmax } = useQuadmaxDrawer();
   const liveSandbox = isSandboxMode();
 
   const openLien = SANDBOX_NCR_RECORDS.filter((r) => r.status === "OPEN").reduce(
@@ -291,6 +301,52 @@ export default function SandboxDemoWorkspacePage() {
       </header>
 
       <main className="ql-surface-enter max-w-7xl mx-auto px-4 sm:px-8 py-8 space-y-8">
+        {/* Website-Parity 4-Tower 3D Campus Stage (Same 3D Model Inside Demo Workspace) */}
+        <section className="rounded-3xl border border-zinc-800/90 bg-zinc-950/75 backdrop-blur-xl overflow-hidden shadow-xl">
+          <div className="px-4 sm:px-5 py-3 border-b border-zinc-800/80 flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="h-2 w-2 rounded-full bg-emerald-400 shrink-0" />
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-white truncate">
+                  QCT-HQ-01 Live 4-Tower Campus Twin — Website 3D Parity Stage
+                </div>
+                <div className="text-[11px] text-zinc-400 truncate">
+                  Same 4-tower diamond geometry, crane wind interlock & weighbridge physics as the keynote film.
+                </div>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  askQuadmax("Summarize QCT-HQ-01 live holds across the 4-tower campus, crane TC-01 wind lock, and RA Bill #06.")
+                }
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 cursor-pointer transition"
+              >
+                <Sparkles className="h-3.5 w-3.5" /> Brief Campus
+              </button>
+              <Link
+                href="/site/digital-twin"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-2.5 py-1.5 text-[11px] font-semibold text-zinc-950 transition"
+              >
+                <Box className="h-3.5 w-3.5" /> Full 3D Inspector
+              </Link>
+              <button
+                type="button"
+                onClick={() => setShowCampusTwin((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 px-2.5 py-1.5 text-[11px] text-zinc-300 cursor-pointer transition"
+              >
+                {showCampusTwin ? "Collapse 3D" : "Show 3D Campus"}
+              </button>
+            </div>
+          </div>
+          {showCampusTwin && (
+            <div className="p-3 sm:p-4">
+              <SandboxCampusCinemaStage compact initialStage={3} />
+            </div>
+          )}
+        </section>
+
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4">
             <div className="text-[10px] font-mono uppercase text-zinc-500">Contract Value</div>

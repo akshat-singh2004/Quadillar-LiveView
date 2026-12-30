@@ -1271,6 +1271,40 @@ export function ProjectLifecycleTimelapse({
             </div>
           </div>
 
+          {/* 3-Second Visual Cause -> Rule -> Outcome Explainer Strip */}
+          <div
+            data-shorts-explainer-strip="true"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2 shrink-0"
+          >
+            {[
+              { step: "01 • SITE SEES", value: beat.signalFlow.caught, accent: "#0ea5e9" },
+              { step: "02 • ENGINE CHECKS", value: beat.signalFlow.checked, accent: "#f59e0b" },
+              { step: "03 • OUTCOME", value: beat.signalFlow.updated, accent: toneHex(beat.tone) },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="rounded-xl px-3 py-2 flex flex-col gap-0.5 min-w-0"
+                style={{
+                  backgroundColor: isLight ? "#f8fafc" : "#11151d",
+                  border: `1px solid ${isLight ? "rgba(15,23,42,0.08)" : "rgba(255,255,255,0.07)"}`,
+                }}
+              >
+                <span
+                  className="text-[9.5px] font-mono font-bold tracking-wider uppercase"
+                  style={{ color: item.accent }}
+                >
+                  {item.step}
+                </span>
+                <span
+                  className="text-[11px] font-semibold truncate"
+                  style={{ color: isLight ? "#0f172a" : "#f1f5f9" }}
+                >
+                  {item.value}
+                </span>
+              </div>
+            ))}
+          </div>
+
           {/* Clean Compact Studio Subtitle Bar (Zero vertical clutter) */}
           {showCaptions && (
             <div

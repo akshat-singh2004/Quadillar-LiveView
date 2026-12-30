@@ -1,6 +1,8 @@
 "use client";
 
 import { QuadillarLogo } from "@/components/brand/QuadillarLogo";
+import { WorkspaceControls } from "@/components/brand/WorkspaceControls";
+import { QuadmaxQuickLauncher } from "@/components/quadmax/QuadmaxQuickLauncher";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -740,7 +742,7 @@ export default function LiveViewV2OperatingSystemPage() {
   }
 
   return (
-    <div className="min-h-[100dvh] bg-[#F5F5F7] text-[#1D1D1F] antialiased selection:bg-slate-900 selection:text-white pb-24 lg:pb-10">
+    <div className="ql-os-surface relative z-10 min-h-[100dvh] bg-transparent text-[#1D1D1F] antialiased selection:bg-slate-900 selection:text-white pb-24 lg:pb-10">
       {/* ADAPTIVE FROSTED HEADER — Single Clean Row on Mobile/Flip/Tablet, Full Cockpit on Desktop */}
       <header className="sticky top-0 z-30 backdrop-blur-xl bg-white/85 border-b border-black/[0.06] pt-safe">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2">
@@ -770,6 +772,8 @@ export default function LiveViewV2OperatingSystemPage() {
           {/* Desktop Controls (>= lg) */}
           {workspace?.authenticated && viewer && (
             <div className="hidden lg:flex items-center gap-2 shrink-0">
+              <QuadmaxQuickLauncher />
+              <WorkspaceControls />
               <button
                 onClick={() => void handleLeaveProject()}
                 className="px-3 py-1.5 rounded-full text-xs font-medium bg-black/[0.04] hover:bg-black/[0.08] text-black/75 flex items-center gap-1 cursor-pointer"

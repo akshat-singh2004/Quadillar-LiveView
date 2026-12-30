@@ -415,23 +415,57 @@ export function mountQctHqCinemaEngine(
 
   interface WorldCalloutNode {
     el: HTMLDivElement;
+    card: HTMLDivElement;
     dot: HTMLSpanElement;
     text: HTMLSpanElement;
+    sub: HTMLSpanElement;
+    stem: HTMLDivElement;
+    anchorDot: HTMLDivElement;
     lastText: string;
+    lastSub: string;
     lastTone: string;
   }
 
   const createCalloutNode = (): WorldCalloutNode => {
     const el = document.createElement("div");
     el.style.cssText =
-      "position:absolute;top:0;left:0;display:none;align-items:center;gap:6px;padding:4.5px 10px;border-radius:9999px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:600;letter-spacing:-0.01em;line-height:1.2;white-space:nowrap;backdrop-filter:blur(12px);border:1px solid rgba(148,163,184,0.35);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 8px 22px rgba(0,0,0,0.22);will-change:transform;";
+      "position:absolute;top:0;left:0;display:none;flex-direction:column;align-items:center;pointer-events:none;will-change:transform;";
+
+    const card = document.createElement("div");
+    card.style.cssText =
+      "display:flex;align-items:flex-start;gap:7px;padding:6px 10px;border-radius:12px;font-family:ui-sans-serif,system-ui,-apple-system,sans-serif;white-space:nowrap;backdrop-filter:blur(14px);border:1px solid rgba(148,163,184,0.35);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 10px 26px rgba(0,0,0,0.28);";
+
     const dot = document.createElement("span");
-    dot.style.cssText = "width:6px;height:6px;border-radius:9999px;flex-shrink:0;";
+    dot.style.cssText = "width:7px;height:7px;margin-top:3px;border-radius:9999px;flex-shrink:0;";
+
+    const textStack = document.createElement("div");
+    textStack.style.cssText = "display:flex;flex-direction:column;gap:1px;";
+
     const text = document.createElement("span");
-    el.appendChild(dot);
-    el.appendChild(text);
+    text.style.cssText =
+      "font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;font-weight:700;letter-spacing:-0.01em;line-height:1.2;";
+
+    const sub = document.createElement("span");
+    sub.style.cssText =
+      "font-size:10px;font-weight:500;opacity:0.82;line-height:1.2;display:none;";
+
+    textStack.appendChild(text);
+    textStack.appendChild(sub);
+    card.appendChild(dot);
+    card.appendChild(textStack);
+
+    const stem = document.createElement("div");
+    stem.style.cssText = "width:1.5px;height:18px;background:rgba(148,163,184,0.65);";
+
+    const anchorDot = document.createElement("div");
+    anchorDot.style.cssText =
+      "width:8px;height:8px;border-radius:9999px;border:2px solid #ffffff;box-shadow:0 0 10px rgba(0,0,0,0.45);";
+
+    el.appendChild(card);
+    el.appendChild(stem);
+    el.appendChild(anchorDot);
     calloutLayer.appendChild(el);
-    return { el, dot, text, lastText: "", lastTone: "" };
+    return { el, card, dot, text, sub, stem, anchorDot, lastText: "", lastSub: "", lastTone: "" };
   };
 
   const calloutNodes: WorldCalloutNode[] = [createCalloutNode(), createCalloutNode()];
@@ -460,7 +494,6 @@ export function mountQctHqCinemaEngine(
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
   controls.maxPolarAngle = Math.PI / 2 - 0.06;
-  controls.minDistance = 10;
   controls.minDistance = 16;
   controls.maxDistance = 165;
   controls.target.set(0, 10, 0);
@@ -1248,8 +1281,8 @@ export function mountQctHqCinemaEngine(
     interiorGlowMat.opacity = isLight ? 0.1 : 0.24;
 
     for (const node of calloutNodes) {
-      node.el.style.background = isLight ? "rgba(255,255,255,0.92)" : "rgba(15,23,42,0.88)";
-      node.el.style.color = isLight ? "#0f172a" : "#f8fafc";
+      node.card.style.background = isLight ? "rgba(255,255,255,0.93)" : "rgba(9,11,16,0.88)";
+      node.card.style.color = isLight ? "#0f172a" : "#f8fafc";
       node.lastTone = "";
     }
   };
@@ -1630,7 +1663,8 @@ export function mountQctHqCinemaEngine(
           wy: number,
           wz: number,
           label: string,
-          tone: "info" | "warn" | "hold" | "ok"
+          tone: "info" | "warn" | "hold" | "ok",
+          subtitle = ""
         ) => {
           const node = calloutNodes[idx];
           if (!active) {
@@ -1653,35 +1687,45 @@ export function mountQctHqCinemaEngine(
             node.text.textContent = label;
             node.lastText = label;
           }
+          const showSub = cw >= 480 && subtitle.length > 0;
+          const subValue = showSub ? subtitle : "";
+          if (node.lastSub !== subValue) {
+            node.sub.textContent = subValue;
+            node.sub.style.display = subValue ? "block" : "none";
+            node.lastSub = subValue;
+          }
           if (node.lastTone !== tone) {
             node.lastTone = tone;
-            node.dot.style.background =
-              tone === "hold" ? "#ef4444" : tone === "warn" ? "#f59e0b" : tone === "ok" ? "#10b981" : "#0284c7";
-            node.el.style.borderColor =
+            const accent =
+              tone === "hold" ? "#ef4444" : tone === "warn" ? "#f59e0b" : tone === "ok" ? "#10b981" : "#0ea5e9";
+            node.dot.style.background = accent;
+            node.anchorDot.style.background = accent;
+            node.stem.style.background = accent;
+            node.card.style.borderColor =
               tone === "hold"
-                ? "rgba(239,68,68,0.55)"
+                ? "rgba(239,68,68,0.6)"
                 : tone === "warn"
-                  ? "rgba(245,158,11,0.55)"
+                  ? "rgba(245,158,11,0.6)"
                   : tone === "ok"
-                    ? "rgba(16,185,129,0.5)"
-                    : "rgba(2,132,199,0.45)";
+                    ? "rgba(16,185,129,0.55)"
+                    : "rgba(14,165,233,0.5)";
           }
         };
 
         if (progressT < 0.14) {
-          placeCallout(0, true, 0, -4.0, 0, "4-Tower Pit -7.2m • Budget & Soil Locked", "info");
+          placeCallout(0, true, 0, -4.0, 0, "4-Tower Pit -7.2m • Budget & Soil Locked", "info", "₹128.4 Cr BOQ & IS 6403 soil probes sealed");
         } else if (progressT < 0.29) {
-          placeCallout(0, true, -10.5, -1.2, 0, "Underground Tunnel Seal • Voice Hold", "warn");
+          placeCallout(0, true, -10.5, -1.2, 0, "Underground Tunnel Seal • Voice Hold", "warn", "Field Hindi voice report auto-paused pour");
         } else if (progressT < 0.43) {
-          placeCallout(0, true, 0, 14.0, -19.0, "Strength Wires • Curing Active", "info");
+          placeCallout(0, true, 0, 14.0, -19.0, "Strength Wires • Curing Active", "info", "ASTM C1074 sensors verify strength before strip");
         } else if (progressT < 0.57) {
-          placeCallout(0, true, -16.0, craneHead.position.y + 4.0, -14.0, "Crane Lock • 16.4 m/s Gust", "hold");
+          placeCallout(0, true, -16.0, craneHead.position.y + 4.0, -14.0, "Crane Lock • 16.4 m/s Gust", "hold", "IS 875 auto-brake stops lift above 15 m/s");
         } else if (progressT < 0.72) {
-          placeCallout(0, true, -33.0, 5.4, -25.0, "Gate Scale • -560 kg Steel", "warn");
+          placeCallout(0, true, -33.0, 5.4, -25.0, "Gate Scale • -560 kg Steel", "warn", "Weighbridge caught steel gap → ₹72.8K held");
         } else if (progressT < 0.86) {
-          placeCallout(0, true, 1.5, 22.0, -17.5, "X-Ray Tower N Floor 5 • Lock Active", "hold");
+          placeCallout(0, true, 1.5, 22.0, -17.5, "X-Ray Tower N Floor 5 • Lock Active", "hold", "380×140mm honeycomb → ₹1.45L lien auto-locked");
         } else {
-          placeCallout(0, true, 0, 38.5, -19.0, "SEOR Cleared • RA-BILL-06 Certified", "ok");
+          placeCallout(0, true, 0, 38.5, -19.0, "SEOR Cleared • RA-BILL-06 Certified", "ok", "Fixes verified → ₹3.42 Cr sealed under BSA Sec 63");
         }
 
         const showDroneTag = cw >= 560 && sensorsVisible && progressT >= 0.04 && progressT < 0.95;

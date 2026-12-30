@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ProjectLifecycleTimelapse } from "@/components/demo/ProjectLifecycleTimelapse";
 import { isSandboxMode } from "@/lib/sandbox/mode";
 import { useActiveProject } from "@/context/ProjectContext";
+import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import {
   QCT_HQ_ATTESTED_ELEMENTS,
   QCT_HQ_CANONICAL_IFC,
@@ -84,6 +85,7 @@ function statusStyle(status: QctHqAttestedElement["status"], isDark: boolean): s
 
 export default function DigitalTwinBimPage() {
   const { activeProject } = useActiveProject();
+  const { askQuadmax } = useQuadmaxDrawer();
   const activeProjObj = activeProject as { id?: string; projectId?: string; name?: string } | null;
   const activeProjectId = activeProjObj?.id || activeProjObj?.projectId || "";
   const isCanonicalSandbox = isSandboxMode() || activeProjectId === "QCT-HQ-01";
@@ -507,6 +509,7 @@ export default function DigitalTwinBimPage() {
           <ProjectLifecycleTimelapse
             theme={isDark ? "dark" : "light"}
             initialStage={3}
+            autoPlay
           />
         </div>
       ) : (
@@ -640,18 +643,92 @@ export default function DigitalTwinBimPage() {
             </div>
           )}
 
-          {/* Bottom Summary Bar */}
-          <div
-            className={`pointer-events-none absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-[11px] ${
-              isDark
-                ? "border-zinc-800/80 bg-zinc-950/85 text-zinc-400"
-                : "border-zinc-200 bg-white/90 text-zinc-600 shadow-sm"
-            }`}
-          >
-            <span>Stage: {QCT_HQ_CANONICAL_IFC.currentStage}</span>
-            <span className={`font-mono ${isDark ? "text-zinc-300" : "text-zinc-800"}`}>
-              RA-BILL-06: ₹3.42 Cr · Open NCR Liens: ₹2,45,000 · Cl.42 Recovery: ₹72,800
-            </span>
+          {/* Ergonomic Floating Bottom Viewport Dock + Live Financial Telemetry */}
+          <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-col gap-2 pointer-events-none">
+            <div className="flex justify-center">
+              <div
+                className={`pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1 rounded-full border px-2 py-1.5 backdrop-blur-xl shadow-lg ${
+                  isDark
+                    ? "border-zinc-700/80 bg-zinc-950/90 text-zinc-200"
+                    : "border-zinc-300 bg-white/95 text-zinc-800"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setXrayFacade((v) => !v)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer transition ${
+                    xrayFacade
+                      ? isDark
+                        ? "bg-zinc-100 text-zinc-950"
+                        : "bg-zinc-900 text-white"
+                      : isDark
+                        ? "hover:bg-zinc-800 text-zinc-300"
+                        : "hover:bg-zinc-100 text-zinc-700"
+                  }`}
+                >
+                  X-Ray Shell
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBlockersOnly((v) => !v)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer transition ${
+                    blockersOnly
+                      ? "bg-red-500 text-white"
+                      : isDark
+                        ? "hover:bg-zinc-800 text-zinc-300"
+                        : "hover:bg-zinc-100 text-zinc-700"
+                  }`}
+                >
+                  Blockers Only
+                </button>
+                <button
+                  type="button"
+                  onClick={() => engineRef.current?.resetView()}
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer transition ${
+                    isDark ? "hover:bg-zinc-800 text-zinc-300" : "hover:bg-zinc-100 text-zinc-700"
+                  }`}
+                >
+                  Reset View
+                </button>
+                <button
+                  type="button"
+                  onClick={handleToggleTimelapse}
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium cursor-pointer transition ${
+                    isDark
+                      ? "bg-sky-500/15 hover:bg-sky-500/25 text-sky-300"
+                      : "bg-sky-50 hover:bg-sky-100 text-sky-800"
+                  }`}
+                >
+                  4-Tower Cinema
+                </button>
+                {selectedElement && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      askQuadmax(
+                        `Diagnose 3D element ${selectedElement.name} (${selectedElement.id}, ${selectedElement.ifcGlobalId}): explain its current ${selectedElement.status} status, financial badge (${selectedElement.financialBadge}), and exact steps to clear it.`
+                      )
+                    }
+                    className="rounded-full bg-emerald-600 hover:bg-emerald-500 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer transition"
+                  >
+                    Ask QuadMax
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div
+              className={`flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-[11px] backdrop-blur-md ${
+                isDark
+                  ? "border-zinc-800/80 bg-zinc-950/85 text-zinc-400"
+                  : "border-zinc-200 bg-white/90 text-zinc-600 shadow-sm"
+              }`}
+            >
+              <span>Stage: {QCT_HQ_CANONICAL_IFC.currentStage}</span>
+              <span className={`font-mono ${isDark ? "text-zinc-300" : "text-zinc-800"}`}>
+                RA-BILL-06: ₹3.42 Cr · Open NCR Liens: ₹2,45,000 · Cl.42 Recovery: ₹72,800
+              </span>
+            </div>
           </div>
         </main>
 

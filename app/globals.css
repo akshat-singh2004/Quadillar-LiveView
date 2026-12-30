@@ -1428,3 +1428,57 @@ html.ql-theme-light .ql-cinema-oled-shield .bg-black,
     display: none;
   }
 }
+
+
+/* Flagship Universal OS Dark Glass Surface (lets 60fps MasterplanScrollFrame breathe cleanly in Dark Mode) */
+.dark .ql-os-surface {
+  color: #f4f4f5;
+}
+.dark .ql-os-surface header {
+  background-color: rgba(9, 9, 11, 0.82) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+.dark .ql-os-surface .bg-white\/95,
+.dark .ql-os-surface .bg-white\/90,
+.dark .ql-os-surface .bg-white\/85,
+.dark .ql-os-surface .bg-white\/80,
+.dark .ql-os-surface .bg-white {
+  background-color: rgba(24, 24, 27, 0.76) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+.dark .ql-os-surface .bg-\[\#F5F5F7\] {
+  background-color: rgba(9, 9, 11, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #f4f4f5;
+}
+.dark .ql-os-surface .bg-\[\#1D1D1F\] {
+  background-color: #f4f4f5 !important;
+  color: #09090b !important;
+}
+.dark .ql-os-surface .bg-\[\#1D1D1F\] svg {
+  color: #09090b !important;
+}
+.dark .ql-os-surface .bg-black\/\[0\.04\],
+.dark .ql-os-surface .bg-black\/\[0\.05\] {
+  background-color: rgba(255, 255, 255, 0.07) !important;
+}
+.dark .ql-os-surface .text-\[\#1D1D1F\],
+.dark .ql-os-surface .text-black\/80,
+.dark .ql-os-surface .text-black\/75,
+.dark .ql-os-surface .text-black\/70 {
+  color: #f4f4f5 !important;
+}
+.dark .ql-os-surface .text-black\/65,
+.dark .ql-os-surface .text-black\/60,
+.dark .ql-os-surface .text-black\/55,
+.dark .ql-os-surface .text-black\/50,
+.dark .ql-os-surface .text-black\/45 {
+  color: #a1a1aa !important;
+}
+.dark .ql-os-surface .border-black\/\[0\.05\],
+.dark .ql-os-surface .border-black\/\[0\.06\],
+.dark .ql-os-surface .border-black\/\[0\.07\],
+.dark .ql-os-surface .border-black\/\[0\.08\],
+.dark .ql-os-surface .border-black\/10 {
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
