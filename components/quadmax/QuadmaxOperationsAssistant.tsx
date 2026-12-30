@@ -1,58 +1,96 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowRight,
   Check,
   CheckCircle2,
   Cpu,
+  Lock,
   Mic,
   MicOff,
+  PanelRightClose,
   Send,
   Settings,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
-  X,
+  Trash2,
 } from "lucide-react";
 import { useUiTheme } from "@/components/brand/WorkspaceControls";
 import { useActiveProject } from "@/context/ProjectContext";
+import {
+  useQuadmaxDrawer,
+  type QuadmaxConversationEntry,
+} from "@/context/QuadmaxDrawerContext";
 import { isSandboxMode } from "@/lib/sandbox/mode";
 import {
   QUADMAX_CONFIG_EVENT,
-  QUADMAX_OPEN_EVENT,
   QuadmaxUserConfig,
   readQuadmaxConfig,
 } from "@/lib/quadmax/hardwarePreflight";
-import {
-  executeQuadmaxCommand,
-  QuadmaxExecutionResult,
-} from "@/lib/quadmax/orchestrator";
+import { executeQuadmaxCommand } from "@/lib/quadmax/orchestrator";
 import {
   commitHitlDraftAction,
   HitlDraftPayload,
+  QUADMAX_ROUTE_CATALOG,
   registerQuadmaxWebMcpTools,
 } from "@/lib/quadmax/toolRegistry";
+import {
+  canUseCapability,
+  getLockedUpgradePrompt,
+} from "@/lib/quadmax/entitlements";
 
-interface ConversationEntry {
-  id: string;
-  prompt: string;
-  result: QuadmaxExecutionResult;
-  hitlState?: "PENDING" | "COMMITTED" | "DISMISSED";
-  commitMessage?: string;
-  commitSha256?: string;
-}
-
-const QUICK_COMMANDS = [
+const SANDBOX_QUICK_COMMANDS = [
   "Summarize QCT-HQ-01 holds & RA Bill #06",
   "Check steel weighbridge shortage",
   "Check 16.5 m/s tower crane wind lockout",
   "Raise NCR on Level 6 Facade Grid D-2 with ₹65,000 withholding",
-  "Switch to light mode",
   "Open NDT register",
 ];
+
+function getContextualQuickCommands(
+  pathname: string,
+  personaId: string,
+  isSandbox: boolean,
+  isAutopilot: boolean
+): string[] {
+  if (isSandbox) return SANDBOX_QUICK_COMMANDS;
+
+  const base: string[] = [];
+  if (pathname.startsWith("/finance") || personaId === "qs_billing") {
+    base.push(
+      "Explain active billing interlocks & write-gate status",
+      "Check Clause 42 material variance & deductions",
+      "Open IS 1200 e-MB measurement book"
+    );
+  } else if (pathname.startsWith("/quality") || pathname.startsWith("/site")) {
+    base.push(
+      "Summarize open NCRs and active site holds",
+      "Check IS 875 tower crane wind interlock limits",
+      "Open BSA Sec. 63 Audit Vault"
+    );
+  } else if (pathname.startsWith("/engineering") || pathname.startsWith("/schedule")) {
+    base.push(
+      "Explain active BIM IDS or critical path blockers",
+      "Open BIM Clash Matrix (BCF 3.0)",
+      "Open Rebar BBS & Billet Nesting"
+    );
+  } else {
+    base.push(
+      "Summarize active project write-gate & interlock status",
+      "Open RA Bills & Certified Billing",
+      "Open NCR Quality Liens"
+    );
+  }
+
+  if (isAutopilot) {
+    base.push("Draft a new NCR or PTW check for this zone");
+  }
+  return base.slice(0, 4);
+}
 
 interface SpeechRecognitionInstance {
   lang: string;
@@ -64,7 +102,6 @@ interface SpeechRecognitionInstance {
   onerror: (() => void) | null;
   onend: (() => void) | null;
 }
-
 
 function inferCanonicalSpatialFocus(prompt: string, answer: string): string[] {
   const hay = `${prompt} ${answer}`;
@@ -79,25 +116,81 @@ function inferCanonicalSpatialFocus(prompt: string, answer: string): string[] {
   return ids;
 }
 
-export default function QuadmaxOperationsAssistant({ initialOpen = false }: { initialOpen?: boolean }) {
+export default function QuadmaxOperationsAssistant({
+  initialOpen = false,
+  mode = "docked",
+}: {
+  initialOpen?: boolean;
+  mode?: "docked" | "overlay";
+}) {
   const router = useRouter();
+  const pathname = usePathname() || "/";
   const { setTheme, toggleFullscreen } = useUiTheme();
   const { activeProjectId } = useActiveProject();
+  const {
+    open,
+    setOpen,
+    width,
+    setWidth,
+    entitlement,
+    liveStatus,
+    refreshEntitlement,
+    screenContext,
+    entries,
+    setEntries,
+    clearEntries,
+    pendingPrompt,
+    consumePendingPrompt,
+  } = useQuadmaxDrawer();
 
-  const [open, setOpen] = useState(initialOpen);
   const [config, setConfig] = useState<QuadmaxUserConfig>(() => readQuadmaxConfig());
   const [input, setInput] = useState("");
   const [running, setRunning] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
   const [webMcpActive, setWebMcpActive] = useState(false);
-  const [entries, setEntries] = useState<ConversationEntry[]>([]);
+  const [resizing, setResizing] = useState(false);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const audioStreamRef = useRef<MediaStream | null>(null);
+  const dragStartRef = useRef<{ x: number; startWidth: number } | null>(null);
+
+  const sandbox = isSandboxMode();
+  const isAutopilot = entitlement.tier === "autopilot";
+  const canStageHitl = canUseCapability(entitlement.tier, "autonomous_drafts_hitl");
+
+  const activeRouteMeta = useMemo(() => {
+    return (
+      QUADMAX_ROUTE_CATALOG.find(
+        (r) => pathname === r.href || pathname.startsWith(`${r.href}/`)
+      ) || null
+    );
+  }, [pathname]);
+
+  const activeModuleLabel =
+    screenContext?.moduleLabel || activeRouteMeta?.label || "LiveView Workspace";
+
+  const quickCommands = useMemo(
+    () =>
+      getContextualQuickCommands(
+        pathname,
+        entitlement.persona.id,
+        sandbox,
+        isAutopilot
+      ),
+    [pathname, entitlement.persona.id, sandbox, isAutopilot]
+  );
+
+  useEffect(() => {
+    if (initialOpen) setOpen(true);
+  }, [initialOpen, setOpen]);
+
+  useEffect(() => {
+    void refreshEntitlement(activeProjectId || undefined);
+  }, [activeProjectId, refreshEntitlement]);
 
   useEffect(() => {
     const registered = registerQuadmaxWebMcpTools({
@@ -110,29 +203,46 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
 
   useEffect(() => {
     const onConfigChange = () => setConfig(readQuadmaxConfig());
-    const onOpenRequest = () => {
-      setOpen(true);
-      setTimeout(() => inputRef.current?.focus(), 60);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "j") {
-        e.preventDefault();
-        setOpen((prev) => !prev);
-        setTimeout(() => inputRef.current?.focus(), 60);
-      } else if (e.key === "Escape" && open) {
-        setOpen(false);
-      }
-    };
-
     window.addEventListener(QUADMAX_CONFIG_EVENT, onConfigChange);
-    window.addEventListener(QUADMAX_OPEN_EVENT, onOpenRequest);
-    window.addEventListener("keydown", onKeyDown);
-    return () => {
-      window.removeEventListener(QUADMAX_CONFIG_EVENT, onConfigChange);
-      window.removeEventListener(QUADMAX_OPEN_EVENT, onOpenRequest);
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener(QUADMAX_CONFIG_EVENT, onConfigChange);
+  }, []);
+
+  useEffect(() => {
+    if (open) {
+      const id = setTimeout(() => inputRef.current?.focus(), 60);
+      return () => clearTimeout(id);
+    }
   }, [open]);
+
+  // Desktop left-edge drag resize handler (Antigravity split-pane feel)
+  useEffect(() => {
+    if (!resizing) return;
+    const onMove = (e: MouseEvent) => {
+      if (!dragStartRef.current) return;
+      const delta = dragStartRef.current.x - e.clientX;
+      setWidth(dragStartRef.current.startWidth + delta);
+    };
+    const onUp = () => {
+      setResizing(false);
+      dragStartRef.current = null;
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [resizing, setWidth]);
+
+  const serializedScreenContext = useMemo(() => {
+    const bits: string[] = [`Module=${activeModuleLabel}`];
+    if (screenContext?.entityId) bits.push(`Entity=${screenContext.entityId}`);
+    if (screenContext?.summary) bits.push(screenContext.summary);
+    if (screenContext?.signals && screenContext.signals.length > 0) {
+      bits.push(`Signals=${screenContext.signals.slice(0, 4).join(", ")}`);
+    }
+    return bits.join(" | ");
+  }, [activeModuleLabel, screenContext]);
 
   const handleRun = useCallback(
     async (textOverride?: string) => {
@@ -155,9 +265,10 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
 
       const res = await executeQuadmaxCommand(prompt, config, activeProjectId, {
         history,
-        pathname: typeof window !== "undefined" ? window.location.pathname : "/",
+        pathname,
+        screenContext: serializedScreenContext,
         onStream: (partial) => {
-          const partialEntry: ConversationEntry = {
+          const partialEntry: QuadmaxConversationEntry = {
             id: entryId,
             prompt,
             result: {
@@ -180,17 +291,17 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
         },
       });
 
-      // Apply Class A immediate UI actions
+      // Apply Class A immediate Skydive UI actions while keeping the drawer docked open
       if (res.themeAction) setTheme(res.themeAction);
       if (res.fullscreenAction) void toggleFullscreen();
       if (res.navigateTo) router.push(res.navigateTo);
 
       // Silent 3D Digital Twin spatial focus bridge (canonical QCT-HQ-01 / Sandbox only)
-      const allowCanonicalFocus = isSandboxMode() || activeProjectId === "QCT-HQ-01";
+      const allowCanonicalFocus = sandbox || activeProjectId === "QCT-HQ-01";
       const focusIds = allowCanonicalFocus
-        ? (res.spatialFocusIds && res.spatialFocusIds.length > 0
-            ? res.spatialFocusIds
-            : inferCanonicalSpatialFocus(prompt, res.answer || ""))
+        ? res.spatialFocusIds && res.spatialFocusIds.length > 0
+          ? res.spatialFocusIds
+          : inferCanonicalSpatialFocus(prompt, res.answer || "")
         : [];
       if (focusIds.length > 0 && typeof window !== "undefined") {
         window.dispatchEvent(
@@ -198,7 +309,7 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
             detail: { focusIds },
           })
         );
-        const onTwinRoute = window.location.pathname.startsWith("/site/digital-twin");
+        const onTwinRoute = pathname.startsWith("/site/digital-twin");
         const existingLinks = res.links || [];
         const hasTwinLink = existingLinks.some((lk) => lk.href.startsWith("/site/digital-twin"));
         if (!onTwinRoute && !hasTwinLink) {
@@ -212,11 +323,15 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
         }
       }
 
-      const finalEntry: ConversationEntry = {
+      const finalEntry: QuadmaxConversationEntry = {
         id: entryId,
         prompt,
         result: res,
         hitlState: res.hitlDraft ? "PENDING" : undefined,
+        meta: {
+          tier: entitlement.tier,
+          personaLabel: entitlement.persona.label,
+        },
       };
       if (streamed) {
         setEntries((prev) => prev.map((item) => (item.id === entryId ? finalEntry : item)));
@@ -225,10 +340,33 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
       }
       setRunning(false);
     },
-    [input, running, config, activeProjectId, entries, setTheme, toggleFullscreen, router]
+    [
+      input,
+      running,
+      config,
+      activeProjectId,
+      entries,
+      pathname,
+      serializedScreenContext,
+      setTheme,
+      toggleFullscreen,
+      router,
+      sandbox,
+      entitlement.tier,
+      entitlement.persona.label,
+      setEntries,
+    ]
   );
 
+  // Consume prompts dispatched from anywhere in LiveView via askQuadmax(...)
+  useEffect(() => {
+    if (!open || !pendingPrompt || running) return;
+    const next = consumePendingPrompt();
+    if (next) void handleRun(next);
+  }, [open, pendingPrompt, running, consumePendingPrompt, handleRun]);
+
   const handleApproveHitl = async (entryId: string, draft: HitlDraftPayload) => {
+    if (!canStageHitl) return;
     const committed = await commitHitlDraftAction(draft, activeProjectId);
     setEntries((prev) =>
       prev.map((item) =>
@@ -299,9 +437,8 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
       return;
     }
 
-    // Production noisy-site rail: compressed MediaRecorder -> /api/v2/voice (Sarvam / Gemini Hinglish)
     if (
-      !isSandboxMode() &&
+      !sandbox &&
       typeof navigator !== "undefined" &&
       navigator.mediaDevices?.getUserMedia &&
       typeof MediaRecorder !== "undefined"
@@ -365,31 +502,57 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
     return null;
   }
 
-  return (
-    <div className="fixed inset-y-0 right-0 z-[75] w-full max-w-md border-l border-zinc-800 bg-[#09090B] text-zinc-100 shadow-2xl flex flex-col">
-      {/* Drawer Header */}
-      <div className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between gap-2">
+  const panelBody = (
+    <div className="flex flex-col h-full w-full bg-[#09090B] text-zinc-100">
+      {/* Drawer Header — Separate Jarvis Entity Identity + Tier Pill */}
+      <div className="shrink-0 px-3.5 py-3 border-b border-zinc-800/90 flex items-center justify-between gap-2 bg-zinc-950/90">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="h-8 w-8 rounded-lg border border-sky-500/30 bg-sky-500/10 flex items-center justify-center text-sky-300 shrink-0">
-            <Cpu className="h-4 w-4" />
+          <div
+            className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 ${
+              isAutopilot
+                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                : "border-sky-500/35 bg-sky-500/10 text-sky-300"
+            }`}
+          >
+            {isAutopilot ? <Sparkles className="h-4 w-4" /> : <Cpu className="h-4 w-4" />}
           </div>
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-white truncate">
-              Quadmax Operations Assistant
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="text-xs font-semibold text-white truncate">QuadMax</span>
+              <span
+                className={`rounded-md border px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wide shrink-0 ${
+                  isAutopilot
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                    : "border-zinc-700 bg-zinc-900 text-zinc-300"
+                }`}
+              >
+                {isAutopilot ? (entitlement.isTrial ? "Autopilot Trial" : "Autopilot") : "Core"}
+              </span>
             </div>
-            <div className="text-[10px] font-mono text-zinc-400 flex items-center gap-1.5">
-              <span>{config.localInferenceEnabled ? "Cloud Streaming + Local Fallback • MCP" : "Cloud Streaming + MCP Rail"}</span>
-              {webMcpActive && <span>• WebMCP Active</span>}
+            <div className="text-[10px] font-mono text-zinc-400 truncate">
+              {entitlement.persona.label}
+              {webMcpActive ? " • WebMCP" : ""}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 shrink-0">
+          {entries.length > 0 && (
+            <button
+              type="button"
+              onClick={clearEntries}
+              className="rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 p-1.5 text-zinc-400 hover:text-zinc-200 transition cursor-pointer"
+              title="Clear QuadMax thread"
+              aria-label="Clear QuadMax thread"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
           <Link
             href="/settings"
-            onClick={() => setOpen(false)}
             className="rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 p-1.5 text-zinc-400 hover:text-white transition"
-            title="Quadmax Settings & Hardware Diagnostics"
+            title="QuadMax Settings & Local Inference"
+            aria-label="QuadMax Settings"
           >
             <Settings className="h-3.5 w-3.5" />
           </Link>
@@ -397,34 +560,81 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
             type="button"
             onClick={() => setOpen(false)}
             className="rounded-lg border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 p-1.5 text-zinc-400 hover:text-white transition cursor-pointer"
-            aria-label="Close Quadmax Assistant"
+            title="Dock-collapse QuadMax (Esc / Ctrl+J)"
+            aria-label="Close QuadMax Drawer"
           >
-            <X className="h-3.5 w-3.5" />
+            <PanelRightClose className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
+      {/* Live Screen-Awareness Context Strip */}
+      <div className="shrink-0 px-3.5 py-2 border-b border-zinc-800/80 bg-zinc-950/50 flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-mono">
+        <div className="flex items-center gap-1.5 min-w-0 text-zinc-300">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shrink-0" />
+          <span className="truncate">{activeModuleLabel}</span>
+          {screenContext?.entityId && (
+            <span className="rounded bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 text-zinc-400">
+              {screenContext.entityId}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {activeProjectId && (
+            <span className="text-zinc-500">{activeProjectId}</span>
+          )}
+          {liveStatus?.writeGateStatus !== null && liveStatus?.writeGateStatus !== undefined && (
+            <span
+              className={`rounded px-1.5 py-0.5 border ${
+                liveStatus.writeGateStatus === 423
+                  ? "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              }`}
+            >
+              {liveStatus.writeGateStatus === 423
+                ? `423 HOLD (${liveStatus.blockingInterlockCodes.length})`
+                : "GATE 200"}
+            </span>
+          )}
+        </div>
+      </div>
+
       {/* Execution Feed */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
         {entries.length === 0 && (
           <div className="space-y-3">
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3.5 space-y-1.5">
               <div className="text-xs font-medium text-white">
-                Natural-Language MCP Orchestration Ready
+                {isAutopilot
+                  ? "QuadMax Autopilot — Skydive Workspace Operator"
+                  : "QuadMax Core — LiveView Operations Assistant"}
               </div>
               <p className="text-[11px] text-zinc-400 leading-relaxed">
-                Issue voice or text commands in English or Hinglish to navigate modules, inspect
-                NCR/NDT/Weighbridge telemetry, run IS/CPWD checks, or stage HITL-governed field
-                drafts.
+                {isAutopilot
+                  ? "Persistent across every LiveView screen. Ask in English or Hinglish to diagnose live holds, jump directly to modules or 3D zones, and stage SHA-256 HITL field drafts."
+                  : "Docked beside your workspace to explain live RA bills, BOQ flags, physics interlocks, and navigate modules. Upgrade to Autopilot for counterfactual simulations and autonomous HITL drafting."}
               </p>
             </div>
 
+            {!isAutopilot && (
+              <div className="rounded-xl border border-sky-500/25 bg-sky-500/[0.05] p-3 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-sky-300 flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" /> Optional Add-On: QuadMax Autopilot
+                  </span>
+                </div>
+                <p className="text-[11px] text-zinc-400 leading-relaxed">
+                  Unlock autonomous Skydive UI orchestration, deterministic what-if simulations, and one-click HITL drafts for NCRs, PTWs, and debit notes.
+                </p>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <div className="text-[10px] font-mono uppercase text-zinc-500">
-                Suggested Operations
+                Suggested on {activeModuleLabel}
               </div>
               <div className="flex flex-col gap-1.5">
-                {QUICK_COMMANDS.map((cmd) => (
+                {quickCommands.map((cmd) => (
                   <button
                     key={cmd}
                     type="button"
@@ -464,7 +674,9 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
                 </span>
               </div>
 
-              <p className="text-xs text-zinc-300 leading-relaxed">{result.answer}</p>
+              <p className="text-xs text-zinc-300 leading-relaxed whitespace-pre-line">
+                {result.answer}
+              </p>
 
               {result.metrics && result.metrics.length > 0 && (
                 <div className="grid grid-cols-2 gap-2">
@@ -521,7 +733,7 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
                     </div>
                   )}
 
-                  {entry.hitlState === "PENDING" && (
+                  {entry.hitlState === "PENDING" && canStageHitl && (
                     <div className="flex items-center gap-2 pt-1">
                       <button
                         type="button"
@@ -537,6 +749,13 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
                       >
                         Cancel
                       </button>
+                    </div>
+                  )}
+
+                  {entry.hitlState === "PENDING" && !canStageHitl && (
+                    <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-2 text-[11px] text-sky-200 flex items-start gap-2">
+                      <Lock className="h-3.5 w-3.5 shrink-0 mt-0.5 text-sky-300" />
+                      <span>{getLockedUpgradePrompt("autonomous_drafts_hitl")}</span>
                     </div>
                   )}
 
@@ -567,7 +786,6 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
                     <Link
                       key={lk.href}
                       href={lk.href}
-                      onClick={() => setOpen(false)}
                       className="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 hover:border-zinc-600 px-2.5 py-1 text-[11px] font-mono text-sky-300 transition"
                     >
                       {lk.label} <ArrowRight className="h-3 w-3" />
@@ -581,7 +799,7 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
       </div>
 
       {voiceNotice && (
-        <div className="px-4 py-1.5 border-t border-zinc-800/80 bg-zinc-950 text-[10px] font-mono text-sky-300">
+        <div className="shrink-0 px-3.5 py-1.5 border-t border-zinc-800/80 bg-zinc-950 text-[10px] font-mono text-sky-300">
           {voiceNotice}
         </div>
       )}
@@ -592,7 +810,7 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
           e.preventDefault();
           void handleRun();
         }}
-        className="p-3 border-t border-zinc-800 bg-zinc-950/90 flex items-center gap-2"
+        className="shrink-0 p-3 border-t border-zinc-800 bg-zinc-950/90 flex items-center gap-2"
       >
         <button
           type="button"
@@ -611,19 +829,71 @@ export default function QuadmaxOperationsAssistant({ initialOpen = false }: { in
           ref={inputRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Command Quadmax (e.g. open NCRs, check 16 m/s wind)…"
-          className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none"
+          placeholder={
+            isAutopilot
+              ? "Command QuadMax (navigate, diagnose, or stage draft)..."
+              : "Ask QuadMax about this screen or jump to a module..."
+          }
+          className="flex-1 min-w-0 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none"
         />
 
         <button
           type="submit"
           disabled={running || !input.trim()}
-          className="h-9 px-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 inline-flex items-center justify-center disabled:opacity-40 cursor-pointer transition"
-          aria-label="Execute Quadmax Command"
+          className="h-9 px-3 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 inline-flex items-center justify-center disabled:opacity-40 cursor-pointer transition shrink-0"
+          aria-label="Execute QuadMax Command"
         >
           <Send className="h-3.5 w-3.5" />
         </button>
       </form>
     </div>
+  );
+
+  if (mode === "overlay") {
+    return (
+      <div className="fixed inset-y-0 right-0 z-[75] w-full max-w-md border-l border-zinc-800 bg-[#09090B] shadow-2xl flex flex-col">
+        {panelBody}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {/* Desktop Docked Split-Pane (Antigravity-style right drawer) */}
+      <aside
+        style={{ width }}
+        className="hidden lg:flex shrink-0 sticky top-0 h-[100dvh] border-l border-zinc-800/90 bg-[#09090B] relative z-[35]"
+        aria-label="QuadMax Docked Right Drawer"
+      >
+        {/* Left-edge drag resize handle */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize QuadMax drawer"
+          onMouseDown={(e) => {
+            e.preventDefault();
+            dragStartRef.current = { x: e.clientX, startWidth: width };
+            setResizing(true);
+          }}
+          className={`absolute inset-y-0 -left-1 w-2 cursor-col-resize z-10 transition ${
+            resizing ? "bg-sky-500/40" : "hover:bg-zinc-600/40"
+          }`}
+        />
+        {panelBody}
+      </aside>
+
+      {/* Mobile / Tablet Responsive Slide-Over Sheet (Escape-dismissed via provider) */}
+      <div
+        className="lg:hidden fixed inset-0 z-[75] bg-black/70 backdrop-blur-xs flex justify-end"
+        onClick={() => setOpen(false)}
+      >
+        <div
+          className="h-full w-full max-w-md border-l border-zinc-800 bg-[#09090B] shadow-2xl flex flex-col"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {panelBody}
+        </div>
+      </div>
+    </>
   );
 }

@@ -3,10 +3,8 @@
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  QUADMAX_CONFIG_EVENT,
   QUADMAX_OPEN_EVENT,
   readQuadmaxConfig,
-  runQuadmaxHardwarePreflight,
 } from "@/lib/quadmax/hardwarePreflight";
 
 const QuadmaxOperationsAssistant = dynamic(
@@ -51,40 +49,29 @@ export function LazyCommandPalette() {
 }
 
 export function LazyQuadmaxWidgets() {
-  const [readyToMount, setReadyToMount] = useState(false);
-  const [openOnMount, setOpenOnMount] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    let active = true;
-
-    const evaluate = async () => {
-      const cfg = readQuadmaxConfig();
-      if (!cfg.enabled) {
-        if (active) setReadyToMount(false);
-        return;
-      }
-      const report = await runQuadmaxHardwarePreflight();
-      if (active) {
-        setReadyToMount(Boolean(cfg.enabled && report.assistantEligible));
+    const onOpenReq = () => setMounted(true);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "j") {
+        setMounted(true);
       }
     };
-
-    const onOpenReq = () => {
-      setOpenOnMount(true);
-      void evaluate();
-    };
-
-    void evaluate();
-    const onChange = () => void evaluate();
-    window.addEventListener(QUADMAX_CONFIG_EVENT, onChange);
     window.addEventListener(QUADMAX_OPEN_EVENT, onOpenReq);
+    window.addEventListener("keydown", onKeyDown);
     return () => {
-      active = false;
-      window.removeEventListener(QUADMAX_CONFIG_EVENT, onChange);
       window.removeEventListener(QUADMAX_OPEN_EVENT, onOpenReq);
+      window.removeEventListener("keydown", onKeyDown);
     };
   }, []);
 
-  if (!readyToMount) return null;
-  return <QuadmaxOperationsAssistant initialOpen={openOnMount} />;
+  // Also mount if user previously enabled or opened drawer
+  useEffect(() => {
+    const cfg = readQuadmaxConfig();
+    if (cfg.enabled) setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+  return <QuadmaxOperationsAssistant mode="overlay" />;
 }

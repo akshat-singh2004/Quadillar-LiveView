@@ -7,6 +7,12 @@ import { SidebarProvider } from "@/context/SidebarContext";
 import { UnifiedHeader } from "@/components/layout/UnifiedHeader";
 import { OfflineSyncBanner } from "@/components/layout/OfflineSyncBanner";
 import { Sidebar } from "@/components/layout/Sidebar";
+import dynamic from "next/dynamic";
+
+const QuadmaxOperationsAssistant = dynamic(
+  () => import("@/components/quadmax/QuadmaxOperationsAssistant"),
+  { ssr: false }
+);
 import { AlertCircle, RefreshCw } from "lucide-react";
 
 interface AppShellProps {
@@ -123,6 +129,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </PageLevelErrorBoundary>
         </main>
       </div>
+      <QuadmaxOperationsAssistant mode="docked" />
     </div>
   );
 }

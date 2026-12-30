@@ -1,0 +1,303 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { isSandboxMode } from "@/lib/sandbox/mode";
+import { QUADMAX_OPEN_EVENT } from "@/lib/quadmax/hardwarePreflight";
+import {
+  resolveQuadmaxEntitlement,
+  type QuadmaxEntitlementDecision,
+} from "@/lib/quadmax/entitlements";
+import type { QuadmaxExecutionResult } from "@/lib/quadmax/orchestrator";
+
+export interface QuadmaxConversationEntry {
+  id: string;
+  prompt: string;
+  result: QuadmaxExecutionResult;
+  hitlState?: "PENDING" | "COMMITTED" | "DISMISSED";
+  commitMessage?: string;
+  commitSha256?: string;
+  meta?: {
+    tier?: "core" | "autopilot";
+    personaLabel?: string;
+    agentName?: string;
+    serverGrounded?: boolean;
+  };
+}
+
+export interface QuadmaxScreenContext {
+  moduleLabel: string;
+  entityId?: string;
+  summary?: string;
+  signals?: string[];
+}
+
+export interface QuadmaxLiveGateStatus {
+  writeGateStatus: number | null;
+  writeGateCode: string | null;
+  defenseScore: number | null;
+  blockingInterlockCodes: string[];
+  ledgerEntryCount: number;
+}
+
+interface QuadmaxDrawerContextValue {
+  open: boolean;
+  setOpen: (next: boolean) => void;
+  toggleOpen: () => void;
+  width: number;
+  setWidth: (next: number) => void;
+  entitlement: QuadmaxEntitlementDecision;
+  entitlementLoaded: boolean;
+  liveStatus: QuadmaxLiveGateStatus | null;
+  refreshEntitlement: (projectId?: string) => Promise<void>;
+  screenContext: QuadmaxScreenContext | null;
+  publishScreenContext: (ctx: QuadmaxScreenContext | null) => void;
+  entries: QuadmaxConversationEntry[];
+  setEntries: React.Dispatch<React.SetStateAction<QuadmaxConversationEntry[]>>;
+  clearEntries: () => void;
+  pendingPrompt: string | null;
+  consumePendingPrompt: () => string | null;
+  askQuadmax: (prompt: string) => void;
+}
+
+const WIDTH_STORAGE_KEY = "ql_quadmax_drawer_width_v1";
+const OPEN_STORAGE_KEY = "ql_quadmax_drawer_open_v1";
+const MIN_DRAWER_WIDTH = 340;
+const MAX_DRAWER_WIDTH = 560;
+const DEFAULT_DRAWER_WIDTH = 408;
+
+function clampWidth(val: number): number {
+  return Math.max(MIN_DRAWER_WIDTH, Math.min(MAX_DRAWER_WIDTH, Math.round(val)));
+}
+
+const FALLBACK_ENTITLEMENT = resolveQuadmaxEntitlement({
+  projectId: null,
+  role: null,
+  isSandbox: false,
+});
+
+const QuadmaxDrawerContext = createContext<QuadmaxDrawerContextValue>({
+  open: false,
+  setOpen: () => {},
+  toggleOpen: () => {},
+  width: DEFAULT_DRAWER_WIDTH,
+  setWidth: () => {},
+  entitlement: FALLBACK_ENTITLEMENT,
+  entitlementLoaded: false,
+  liveStatus: null,
+  refreshEntitlement: async () => {},
+  screenContext: null,
+  publishScreenContext: () => {},
+  entries: [],
+  setEntries: () => {},
+  clearEntries: () => {},
+  pendingPrompt: null,
+  consumePendingPrompt: () => null,
+  askQuadmax: () => {},
+});
+
+export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode }) {
+  const [open, setOpenState] = useState(false);
+  const [width, setWidthState] = useState(DEFAULT_DRAWER_WIDTH);
+  const [entitlement, setEntitlement] = useState<QuadmaxEntitlementDecision>(() =>
+    resolveQuadmaxEntitlement({
+      projectId: isSandboxMode() ? "QCT-HQ-01" : null,
+      role: isSandboxMode() ? "DIRECTOR" : null,
+      isSandbox: isSandboxMode(),
+    })
+  );
+  const [entitlementLoaded, setEntitlementLoaded] = useState(false);
+  const [liveStatus, setLiveStatus] = useState<QuadmaxLiveGateStatus | null>(null);
+  const [screenContext, setScreenContext] = useState<QuadmaxScreenContext | null>(null);
+  const [entries, setEntries] = useState<QuadmaxConversationEntry[]>([]);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const pendingPromptRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const savedWidth = Number(localStorage.getItem(WIDTH_STORAGE_KEY));
+      if (Number.isFinite(savedWidth) && savedWidth >= MIN_DRAWER_WIDTH) {
+        setWidthState(clampWidth(savedWidth));
+      }
+      if (window.innerWidth >= 1280 && localStorage.getItem(OPEN_STORAGE_KEY) === "1") {
+        setOpenState(true);
+      }
+    } catch {
+      // Ignore storage access failures
+    }
+  }, []);
+
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(OPEN_STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
+
+  const toggleOpen = useCallback(() => {
+    setOpenState((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(OPEN_STORAGE_KEY, next ? "1" : "0");
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      return next;
+    });
+  }, []);
+
+  const setWidth = useCallback((next: number) => {
+    const clamped = clampWidth(next);
+    setWidthState(clamped);
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem(WIDTH_STORAGE_KEY, String(clamped));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, []);
+
+  const refreshEntitlement = useCallback(async (projectId?: string) => {
+    const sandbox = isSandboxMode();
+    try {
+      const res = await fetch("/api/v2/quadmax-entitlement", {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const json = (await res.json()) as {
+          ok?: boolean;
+          entitlement?: QuadmaxEntitlementDecision;
+          liveStatus?: QuadmaxLiveGateStatus | null;
+        };
+        if (json.ok && json.entitlement) {
+          setEntitlement(json.entitlement);
+          setLiveStatus(json.liveStatus ?? null);
+          setEntitlementLoaded(true);
+          return;
+        }
+      }
+    } catch {
+      // Fallback cleanly to deterministic local resolution
+    }
+
+    setEntitlement(
+      resolveQuadmaxEntitlement({
+        projectId: projectId || (sandbox ? "QCT-HQ-01" : null),
+        role: sandbox ? "DIRECTOR" : null,
+        isSandbox: sandbox,
+      })
+    );
+    setEntitlementLoaded(true);
+  }, []);
+
+  const publishScreenContext = useCallback((ctx: QuadmaxScreenContext | null) => {
+    setScreenContext(ctx);
+  }, []);
+
+  const clearEntries = useCallback(() => {
+    setEntries([]);
+  }, []);
+
+  const askQuadmax = useCallback(
+    (prompt: string) => {
+      const clean = prompt.trim();
+      if (!clean) return;
+      pendingPromptRef.current = clean;
+      setPendingPrompt(clean);
+      setOpen(true);
+    },
+    [setOpen]
+  );
+
+  const consumePendingPrompt = useCallback(() => {
+    const value = pendingPromptRef.current;
+    pendingPromptRef.current = null;
+    setPendingPrompt(null);
+    return value;
+  }, []);
+
+  // Global keyboard shortcut (Ctrl/Cmd+J) and legacy open event bridge
+  useEffect(() => {
+    const onOpenEvent = () => setOpen(true);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === "j") {
+        e.preventDefault();
+        toggleOpen();
+      } else if (e.key === "Escape" && open) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener(QUADMAX_OPEN_EVENT, onOpenEvent);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener(QUADMAX_OPEN_EVENT, onOpenEvent);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open, setOpen, toggleOpen]);
+
+  const value = useMemo<QuadmaxDrawerContextValue>(
+    () => ({
+      open,
+      setOpen,
+      toggleOpen,
+      width,
+      setWidth,
+      entitlement,
+      entitlementLoaded,
+      liveStatus,
+      refreshEntitlement,
+      screenContext,
+      publishScreenContext,
+      entries,
+      setEntries,
+      clearEntries,
+      pendingPrompt,
+      consumePendingPrompt,
+      askQuadmax,
+    }),
+    [
+      open,
+      setOpen,
+      toggleOpen,
+      width,
+      setWidth,
+      entitlement,
+      entitlementLoaded,
+      liveStatus,
+      refreshEntitlement,
+      screenContext,
+      publishScreenContext,
+      entries,
+      clearEntries,
+      pendingPrompt,
+      consumePendingPrompt,
+      askQuadmax,
+    ]
+  );
+
+  return (
+    <QuadmaxDrawerContext.Provider value={value}>
+      {children}
+    </QuadmaxDrawerContext.Provider>
+  );
+}
+
+export function useQuadmaxDrawer() {
+  return useContext(QuadmaxDrawerContext);
+}

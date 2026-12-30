@@ -45,6 +45,7 @@ export interface QuadmaxHistoryTurn {
 export interface QuadmaxExecutionOptions {
   history?: QuadmaxHistoryTurn[];
   pathname?: string;
+  screenContext?: string;
   onStream?: (partial: {
     tier: ExecutionTierLabel;
     title: string;
@@ -133,7 +134,9 @@ async function tryCloudStreamingChat(
       body: JSON.stringify({
         prompt: command,
         history: (options?.history || []).slice(-8),
-        contextSummary,
+        contextSummary: options?.screenContext
+          ? `${contextSummary} | SCREEN_CONTEXT: ${options.screenContext}`
+          : contextSummary,
         pathname: options?.pathname || (typeof window !== "undefined" ? window.location.pathname : "/"),
         projectId: activeProjectId || (isSandboxMode() ? "QCT-HQ-01" : ""),
       }),

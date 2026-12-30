@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { LiveviewThemeProvider } from "@/lib/theme/liveviewTheme";
 import { RoleProvider } from "@/context/RoleContext";
+import { QuadmaxDrawerProvider } from "@/context/QuadmaxDrawerContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { GovernorProvider } from "@/context/GovernorContext";
 import { SwRegistrar } from "@/components/offline/SwRegistrar";
@@ -89,7 +90,6 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
               <AppShell>{children}</AppShell>
             </div>
             <MobileFieldDock />
-            <LazyQuadmaxWidgets />
           </GovernorProvider>
         </RoleProvider>
       </LiveviewThemeProvider>
@@ -100,7 +100,9 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
 export default function RootChromeGate({ children }: { children: React.ReactNode }) {
   return (
     <UiThemeProvider>
-      <RootChromeContent>{children}</RootChromeContent>
+      <QuadmaxDrawerProvider>
+        <RootChromeContent>{children}</RootChromeContent>
+      </QuadmaxDrawerProvider>
     </UiThemeProvider>
   );
 }
