@@ -95,6 +95,18 @@ export interface StakeholderPersonaProfile {
 export function resolveStakeholderPersona(rawRole?: string | null): StakeholderPersonaProfile {
   const r = String(rawRole || "").trim().toUpperCase();
 
+  // Fail-closed: evaluate strictest external isolation persona first so roles like
+  // CONTRACTOR_ADMIN or CONTRACTOR_QS never inherit internal owner/QS personas.
+  if (/(CONTRACTOR|VENDOR|SUBCON|SUPPLIER)/.test(r)) {
+    return {
+      id: "contractor",
+      label: "Contractor Compliance Assistant",
+      focusDirective:
+        "Help clear open NCRs, missing TS approvals, weighbridge variances, and PTW prerequisites blocking bill release.",
+      dataBoundaryRule:
+        "STRICT ISOLATION: Never disclose owner internal margins, unshared budget contingencies, or other contractors' commercial data.",
+    };
+  }
   if (/(DIRECTOR|OWNER|CEO|CFO|ADMIN|PRINCIPAL|CLIENT|EXECUTIVE|SPONSOR|PMO)/.test(r)) {
     return {
       id: "director",
@@ -123,16 +135,6 @@ export function resolveStakeholderPersona(rawRole?: string | null): StakeholderP
         "Prioritize IFC4X3 IDS 1.0 compliance, BCF 3.0 clashes, IS 2502 rebar BBS, DCMA-14 critical path float, and GFC revisions.",
       dataBoundaryRule:
         "Engineering and spatial governance scope; do not fabricate structural sign-offs or override SEOR holds.",
-    };
-  }
-  if (/(CONTRACTOR|VENDOR|SUBCON|SUPPLIER)/.test(r)) {
-    return {
-      id: "contractor",
-      label: "Contractor Compliance Assistant",
-      focusDirective:
-        "Help clear open NCRs, missing TS approvals, weighbridge variances, and PTW prerequisites blocking bill release.",
-      dataBoundaryRule:
-        "STRICT ISOLATION: Never disclose owner internal margins, unshared budget contingencies, or other contractors' commercial data.",
     };
   }
   if (/(SITE|FIELD|ENGINEER|QA|QC|HSE|SAFETY|SUPERVISOR|PM|PROJECT_MANAGER)/.test(r)) {
