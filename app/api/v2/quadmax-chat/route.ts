@@ -459,7 +459,7 @@ export async function POST(req: NextRequest) {
           let chosenToolModel: string | null = null;
 
           for (let round = 0; round < MAX_TOOL_ROUNDS && !req.signal.aborted; round++) {
-            const candidateList = chosenToolModel ? [chosenToolModel] : models.slice(0, 2);
+            const candidateList: string[] = chosenToolModel ? [chosenToolModel] : models.slice(0, 2);
             let roundRes: Awaited<ReturnType<typeof ai.models.generateContent>> | null = null;
 
             for (const m of candidateList) {
