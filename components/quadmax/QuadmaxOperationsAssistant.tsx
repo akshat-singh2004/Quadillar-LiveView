@@ -532,12 +532,12 @@ export default function QuadmaxOperationsAssistant({
     () => (allProjects || []).filter((pr) => Boolean(pr?.projectId)),
     [allProjects]
   );
-  const hasActiveProject = Boolean(sandbox || activeProjectId || entitlement.projectId);
+  const hasActiveProject = Boolean(sandbox || activeProjectId || liveStatus);
   const hasMultipleProjects = realProjects.length > 1;
   const activeSiteName =
     activeProject?.name && activeProject.name !== "Active Project"
       ? activeProject.name
-      : activeProjectId || entitlement.projectId || "Active Site";
+      : activeProjectId || "Active Site";
 
   const filteredSignals = useMemo(() => {
     const modeFilter = config.signalSeverityFilter || "all";

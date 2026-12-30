@@ -246,8 +246,10 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
     setEntries([]);
   }, []);
 
+  const hasLiveSession = Boolean(liveStatus);
+
   const refreshSentinel = useCallback(async () => {
-    if (!isSandboxMode() && !entitlement.projectId) {
+    if (!isSandboxMode() && !hasLiveSession) {
       setSentinelAlerts([]);
       setSentinelAlertCount(0);
       return;
@@ -270,7 +272,7 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
     } catch {
       // Non-fatal background sentinel check
     }
-  }, [entitlement.projectId]);
+  }, [hasLiveSession]);
 
   const refreshJarvisMemory = useCallback(async () => {
     try {
