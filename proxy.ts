@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { verifyAccountToken, V2_ACCOUNT_COOKIE } from "@/lib/v2/accountAuth";
 import { verifyV2SessionToken, V2_SESSION_COOKIE } from "@/lib/v2/sessionAuth";
+import { SANDBOX_PUBLIC_URL } from "@/lib/sandbox/mode";
 
 const PUBLIC_PAGE_PREFIXES = ["/login", "/auth", "/verify", "/deck", "/manual", "/changelog", "/privacy", "/terms"];
 
@@ -18,7 +19,12 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // Allow API routes (each enforces strict 401/403 JSON auth) and static/PWA files
+  // On production host, forward /sandbox visitors directly to the live interactive sandbox host
+  if (pathname === "/sandbox" || pathname.startsWith("/sandbox/")) {
+    return NextResponse.redirect(`${SANDBOX_PUBLIC_URL.replace(/\/$/, "")}${pathname}${search}`);
+  }
+
+    // Allow API routes (each enforces strict 401/403 JSON auth) and static/PWA files
   if (
     pathname.startsWith("/api/") ||
     pathname.startsWith("/_next/") ||

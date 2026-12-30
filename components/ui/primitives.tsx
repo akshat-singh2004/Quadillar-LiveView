@@ -77,7 +77,7 @@ export function PageShell({
       {showFieldTabs && (
         <nav
           aria-label="Field Registers"
-          className="flex items-center gap-1 overflow-x-auto no-scrollbar border-b border-zinc-800/80 pb-3"
+          className="flex flex-wrap items-center gap-1.5 border-b border-zinc-800/80 pb-3"
         >
           {FIELD_REGISTER_TABS.map((tab) => {
             const active = pathname === tab.href;

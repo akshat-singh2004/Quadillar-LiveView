@@ -1,4 +1,5 @@
 "use client";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
@@ -42,6 +43,15 @@ export default function AwsAecComputeWorkbench() {
   const [s3File, setS3File] = useState<File | null>(null);
 
   const loadBridgeStatus = useCallback(async (probe = false) => {
+    if (isSandboxMode() && !probe) {
+      setBridge({
+        status: "STANDBY",
+        configured: false,
+        region: "ap-south-1",
+        detail: "Isolated sandbox mode — AWS AEC compute bridge runs on authenticated production workspaces.",
+      });
+      return;
+    }
     if (probe) setProbing(true);
     try {
       const res = await fetch(`/api/v2/aec-compute${probe ? "?probe=1" : ""}`, { cache: "no-store" });

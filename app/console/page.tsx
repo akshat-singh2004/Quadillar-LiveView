@@ -1,4 +1,6 @@
 "use client";
+import { isSandboxMode, PRODUCTION_PUBLIC_URL } from "@/lib/sandbox/mode";
+import { SANDBOX_PROJECT_META } from "@/lib/sandbox/referenceProject";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { CausalRippleStrip, type LiveCausalEdge, type LiveRippleInterventions } from "@/components/v2/CausalRippleStrip";
@@ -162,6 +164,10 @@ export default function ProEngineeringCommandCenterPage() {
   const [loading, setLoading] = useState<boolean>(true);
 
   const loadLiveState = useCallback(async (opts?: { silent?: boolean }) => {
+    if (isSandboxMode()) {
+      setLoading(false);
+      return;
+    }
     if (!opts?.silent) setLoading(true);
     try {
       const [wsRes, railRes, defRes] = await Promise.all([
@@ -310,6 +316,53 @@ export default function ProEngineeringCommandCenterPage() {
     });
     router.replace("/login");
   };
+
+
+  if (isSandboxMode() && !workspace) {
+    return (
+      <div className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[11px] font-mono uppercase tracking-wider text-amber-400">
+                Interactive Sandbox · {SANDBOX_PROJECT_META.projectId}
+              </div>
+              <h1 className="text-xl sm:text-2xl font-semibold text-zinc-100 mt-1">
+                Engineering Command Console
+              </h1>
+              <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+                Production live governance rails (Autodesk APS, AWS AEC Compute, and live PostgreSQL telemetry) require an authenticated project session. Explore the interactive sandbox modules below.
+              </p>
+            </div>
+            <a
+              href={`${PRODUCTION_PUBLIC_URL}/login`}
+              className="inline-flex items-center rounded-xl bg-zinc-100 hover:bg-white px-4 py-2 text-xs font-semibold text-zinc-950 transition shrink-0"
+            >
+              Sign In to Production
+            </a>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2">
+            {[
+              { label: "Demo Hub", href: "/sandbox/workspace" },
+              { label: "3D Digital Twin", href: "/site/digital-twin" },
+              { label: "RA Bills & Escrow", href: "/finance/ra-bills" },
+              { label: "NCR Quality Holds", href: "/quality/ncr" },
+              { label: "Material Reconciliation", href: "/materials/reconciliation" },
+              { label: "BSA-63 Audit Vault", href: "/closeout/audit-vault" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="rounded-xl border border-zinc-800 bg-zinc-950/70 hover:bg-zinc-800/80 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition"
+              >
+                {item.label} →
+              </Link>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6 pb-24 lg:pb-10">

@@ -11,7 +11,7 @@ export const SANDBOX_PUBLIC_URL =
   process.env.NEXT_PUBLIC_SANDBOX_URL || "https://demo.quadillarcontech.me";
 
 export const PRODUCTION_PUBLIC_URL =
-  process.env.NEXT_PUBLIC_PRODUCTION_URL || "https://quadillar-live-view.vercel.app";
+  process.env.NEXT_PUBLIC_PRODUCTION_URL || "https://www.quadillarcontech.me";
 
 export function resetSandboxLocalState(): void {
   if (typeof window === "undefined") return;

@@ -32,21 +32,55 @@ export function Reveal({ children, delayMs = 0, className = "" }: RevealProps) {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
+
+    let done = false;
+    const revealNow = () => {
+      if (done) return;
+      done = true;
       setVisible(true);
+    };
+
+    const checkViewport = () => {
+      const rect = el.getBoundingClientRect();
+      // Reveal once element enters, nears, or has already been scrolled past
+      if (rect.top <= window.innerHeight + 80) {
+        revealNow();
+        return true;
+      }
+      return false;
+    };
+
+    if (typeof IntersectionObserver === "undefined" || checkViewport()) {
+      revealNow();
       return;
     }
+
     const io = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
+        if (entries.some((e) => e.isIntersecting || e.boundingClientRect.top <= window.innerHeight + 80)) {
+          revealNow();
           io.disconnect();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+      { threshold: 0.01, rootMargin: "80px 0px 80px 0px" }
     );
     io.observe(el);
-    return () => io.disconnect();
+
+    const onScroll = () => {
+      if (checkViewport()) {
+        io.disconnect();
+        window.removeEventListener("scroll", onScroll);
+        window.removeEventListener("resize", onScroll);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   return (

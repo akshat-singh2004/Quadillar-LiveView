@@ -1,4 +1,5 @@
 "use client";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -66,6 +67,10 @@ export default function AutodeskApsCard() {
   const viewerInstanceRef = useRef<any>(null);
 
   const probeAps = useCallback(async (liveCheck = false) => {
+    if (isSandboxMode() && !liveCheck) {
+      setStatus("STANDBY");
+      return;
+    }
     if (liveCheck) setProbing(true);
     setError(null);
     try {

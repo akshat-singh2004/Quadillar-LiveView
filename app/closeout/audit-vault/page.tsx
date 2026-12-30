@@ -4,7 +4,8 @@ import { HoldToConfirmButton } from "@/components/ui/CraftControls";
 import { SyncedEvidenceInbox } from "@/components/field/SyncedEvidenceInbox";
 
 import React, { useState, useEffect, useMemo } from 'react';
-import { supabase } from '@/app/lib/supabase';
+import { supabase, hasSupabaseConfig } from '@/app/lib/supabase';
+import { isSandboxMode } from '@/lib/sandbox/mode';
 import { useActiveRole } from '@/context/RoleContext';
 import {
   ShieldCheck,
@@ -76,6 +77,10 @@ export default function Section65BAuditVaultPage() {
 
   const loadDossiers = async () => {
     if (!activeProjectId) return;
+    if (isSandboxMode() || !hasSupabaseConfig) {
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       const { data, error } = await (supabase as any)
@@ -100,6 +105,7 @@ export default function Section65BAuditVaultPage() {
   };
 
   const loadArtifacts = async (dossierId: string) => {
+    if (isSandboxMode() || !hasSupabaseConfig) return;
     try {
       const { data, error } = await (supabase as any)
         .from('evidentiary_artifact_hashes')
