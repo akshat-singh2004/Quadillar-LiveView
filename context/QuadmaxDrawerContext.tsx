@@ -10,7 +10,7 @@ import React, {
   useState,
 } from "react";
 import { isSandboxMode } from "@/lib/sandbox/mode";
-import { QUADMAX_OPEN_EVENT } from "@/lib/quadmax/hardwarePreflight";
+import { QUADMAX_OPEN_EVENT, readQuadmaxConfig } from "@/lib/quadmax/hardwarePreflight";
 import {
   resolveQuadmaxEntitlement,
   type QuadmaxEntitlementDecision,
@@ -157,7 +157,9 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
       if (Number.isFinite(savedWidth) && savedWidth >= MIN_DRAWER_WIDTH) {
         setWidthState(clampWidth(savedWidth));
       }
-      if (window.innerWidth >= 1280 && localStorage.getItem(OPEN_STORAGE_KEY) === "1") {
+      const savedOpen = localStorage.getItem(OPEN_STORAGE_KEY);
+      const cfg = readQuadmaxConfig();
+      if (window.innerWidth >= 1280 && (savedOpen === "1" || (savedOpen === null && cfg.alwaysDockedDesktop))) {
         setOpenState(true);
       }
     } catch {
@@ -245,6 +247,11 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
   }, []);
 
   const refreshSentinel = useCallback(async () => {
+    if (!isSandboxMode() && !entitlement.projectId) {
+      setSentinelAlerts([]);
+      setSentinelAlertCount(0);
+      return;
+    }
     try {
       const res = await fetch("/api/v2/quadmax-sentinel", { cache: "no-store" });
       if (!res.ok) return;
@@ -263,7 +270,7 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
     } catch {
       // Non-fatal background sentinel check
     }
-  }, []);
+  }, [entitlement.projectId]);
 
   const refreshJarvisMemory = useCallback(async () => {
     try {

@@ -5,7 +5,13 @@ import { usePathname } from "next/navigation";
 import { LiveviewThemeProvider } from "@/lib/theme/liveviewTheme";
 import { RoleProvider } from "@/context/RoleContext";
 import { QuadmaxDrawerProvider } from "@/context/QuadmaxDrawerContext";
+import dynamic from "next/dynamic";
 import { AppShell } from "@/components/layout/AppShell";
+
+const DockedQuadmaxRail = dynamic(
+  () => import("@/components/quadmax/QuadmaxOperationsAssistant"),
+  { ssr: false }
+);
 import { GovernorProvider } from "@/context/GovernorContext";
 import { SwRegistrar } from "@/components/offline/SwRegistrar";
 import MobileFieldDock from "@/components/layout/MobileFieldDock";
@@ -52,8 +58,17 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
         <SwRegistrar />
         <AmbientRouteBackdrop liteField={liteField} />
         <SandboxBanner />
-        {children}
-        {pathname === "/sandbox" && <LazyQuadmaxWidgets />}
+        {pathname.startsWith("/sandbox/workspace") ? (
+          <div className="flex min-h-screen w-full overflow-x-clip">
+            <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+            <DockedQuadmaxRail mode="docked" />
+          </div>
+        ) : (
+          <>
+            {children}
+            {pathname === "/sandbox" && <LazyQuadmaxWidgets />}
+          </>
+        )}
       </div>
     );
   }
@@ -62,12 +77,33 @@ function RootChromeContent({ children }: { children: React.ReactNode }) {
     CLEAN_OS_ROUTES.includes(pathname) || pathname.startsWith("/verify/");
 
   if (isBareCleanRoute) {
+    const isAuthOrVerify =
+      pathname === "/login" || pathname === "/auth" || pathname.startsWith("/verify/");
+    if (isAuthOrVerify) {
+      return (
+        <div className={`min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased ${liteClass}`}>
+          <SwRegistrar />
+          <AmbientRouteBackdrop liteField={liteField} />
+          <SandboxBanner />
+          {children}
+        </div>
+      );
+    }
     return (
-      <div className={`min-h-screen bg-[#F5F5F7] text-[#1D1D1F] antialiased ${liteClass}`}>
+      <div
+        className={`min-h-screen antialiased ${liteClass} ${
+          isLight
+            ? "ql-theme-light bg-[#F5F5F7] text-[#18181B]"
+            : "dark bg-[#09090B] text-zinc-100"
+        }`}
+      >
         <SwRegistrar />
         <AmbientRouteBackdrop liteField={liteField} />
         <SandboxBanner />
-        {children}
+        <div className="flex min-h-screen w-full overflow-x-clip">
+          <div className="flex-1 min-w-0 flex flex-col">{children}</div>
+          <DockedQuadmaxRail mode="docked" />
+        </div>
       </div>
     );
   }

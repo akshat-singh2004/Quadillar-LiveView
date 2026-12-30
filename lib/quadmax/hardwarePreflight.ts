@@ -33,6 +33,10 @@ export interface QuadmaxPreflightReport {
   checks: PreflightCheckRow[];
 }
 
+export type QuadmaxAutoBriefMode = "off" | "urgent_only" | "full_digest";
+export type QuadmaxResponseStyle = "executive" | "engineer" | "field_hinglish";
+export type QuadmaxSignalFilter = "all" | "warn_and_critical" | "critical_only";
+
 export interface QuadmaxUserConfig {
   enabled: boolean;
   localInferenceEnabled: boolean;
@@ -41,6 +45,12 @@ export interface QuadmaxUserConfig {
   localEndpointUrl: string;
   localModelName: string;
   localEndpointVerified: boolean;
+  alwaysDockedDesktop: boolean;
+  autoBriefOnLaunch: QuadmaxAutoBriefMode;
+  ambientIdlePrompts: boolean;
+  autoExpandOnCritical: boolean;
+  responseStyle: QuadmaxResponseStyle;
+  signalSeverityFilter: QuadmaxSignalFilter;
 }
 
 export const QUADMAX_CONFIG_KEY = "ql_quadmax_assistant_config_v1";
@@ -48,13 +58,19 @@ export const QUADMAX_CONFIG_EVENT = "quadillar:quadmax-config-changed";
 export const QUADMAX_OPEN_EVENT = "quadillar:quadmax-open";
 
 export const DEFAULT_QUADMAX_CONFIG: QuadmaxUserConfig = {
-  enabled: false,
+  enabled: true,
   localInferenceEnabled: false,
   lowMemoryFieldMode: false,
   voiceLanguage: "en-IN",
   localEndpointUrl: "http://localhost:11434/v1",
   localModelName: "gemma4:e4b",
   localEndpointVerified: false,
+  alwaysDockedDesktop: true,
+  autoBriefOnLaunch: "urgent_only",
+  ambientIdlePrompts: true,
+  autoExpandOnCritical: true,
+  responseStyle: "executive",
+  signalSeverityFilter: "all",
 };
 
 interface NavigatorCapabilities extends Navigator {

@@ -172,6 +172,152 @@ export function QuadmaxAssistantSettingsPanel({
         </div>
       </div>
 
+      {/* Apple-Grade Command Rail & Autonomous Reporting Controls */}
+      <div className="rounded-xl border border-zinc-800/90 bg-zinc-950/75 p-4 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="text-xs font-semibold text-zinc-100">
+              Command Rail & Autonomous Reporting
+            </div>
+            <p className="text-[11px] text-zinc-400 mt-0.5">
+              Control how QuadMax stays docked, reports on launch, filters sensor signals, and formats briefs.
+            </p>
+          </div>
+          {onOpenAssistant && (
+            <button
+              type="button"
+              onClick={onOpenAssistant}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3 py-1.5 text-[11px] font-semibold text-zinc-950 transition cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Open Command Rail
+            </button>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Automatic Reporting on App Launch */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 space-y-2">
+            <div className="text-[11px] font-medium text-zinc-200">
+              Automatic Reporting When App Opens
+            </div>
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1">
+              {(
+                [
+                  { id: "off", label: "Off" },
+                  { id: "urgent_only", label: "Urgent Only" },
+                  { id: "full_digest", label: "Full Digest" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateConfig({ autoBriefOnLaunch: opt.id })}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                    config.autoBriefOnLaunch === opt.id
+                      ? "bg-zinc-100 text-zinc-950"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Briefing Style & Density */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 space-y-2">
+            <div className="text-[11px] font-medium text-zinc-200">
+              Briefing Persona & Density
+            </div>
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1">
+              {(
+                [
+                  { id: "executive", label: "Executive" },
+                  { id: "engineer", label: "Engineer" },
+                  { id: "field_hinglish", label: "Hinglish" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateConfig({ responseStyle: opt.id })}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                    config.responseStyle === opt.id
+                      ? "bg-zinc-100 text-zinc-950"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Signals Severity Filter */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 space-y-2">
+            <div className="text-[11px] font-medium text-zinc-200">
+              Unified Signals Feed Threshold
+            </div>
+            <div className="grid grid-cols-3 gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1">
+              {(
+                [
+                  { id: "all", label: "All Signals" },
+                  { id: "warn_and_critical", label: "Warn+" },
+                  { id: "critical_only", label: "Critical" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => updateConfig({ signalSeverityFilter: opt.id })}
+                  className={`rounded-md py-1.5 text-[11px] font-medium transition cursor-pointer ${
+                    config.signalSeverityFilter === opt.id
+                      ? "bg-zinc-100 text-zinc-950"
+                      : "text-zinc-400 hover:text-zinc-200"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Persistent Behavior Toggles */}
+          <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-3 space-y-2.5">
+            {(
+              [
+                {
+                  key: "alwaysDockedDesktop",
+                  label: "Keep QuadMax docked open on desktop",
+                },
+                {
+                  key: "ambientIdlePrompts",
+                  label: "Show ambient cross-site prompts when idle",
+                },
+                {
+                  key: "autoExpandOnCritical",
+                  label: "Auto-expand rail on Critical Interlock (423 / Wind)",
+                },
+              ] as const
+            ).map((row) => (
+              <label
+                key={row.key}
+                className="flex items-center justify-between gap-2 text-[11px] text-zinc-300 cursor-pointer"
+              >
+                <span>{row.label}</span>
+                <input
+                  type="checkbox"
+                  checked={Boolean(config[row.key])}
+                  onChange={(e) => updateConfig({ [row.key]: e.target.checked })}
+                  className="h-4 w-4 accent-emerald-500 cursor-pointer"
+                />
+              </label>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Always-Accessible ? Requirements & Live Hardware Diagnostic Matrix */}
       {showRequirements && (
         <div className="rounded-xl border border-sky-500/25 bg-zinc-950/90 p-4 space-y-4">

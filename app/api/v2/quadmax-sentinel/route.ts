@@ -15,6 +15,21 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function resolveRouteForSignal(codeOrCategory: string): string {
+  const k = codeOrCategory.toUpperCase();
+  if (/(WIND|WEATHER|CRANE|ANEMOMETER)/.test(k)) return "/site/wind-stability";
+  if (/(MATURITY|THERMAL|HYDRATION|LORAWAN)/.test(k)) return "/engineering/concrete-maturity";
+  if (/(WEIGHBRIDGE|STEEL|CEMENT|MATERIAL|CLAUSE42|GATE)/.test(k)) return "/materials/reconciliation";
+  if (/(NDT|UPV|SONREB|CUBE|POUR)/.test(k)) return "/site/ndt";
+  if (/(NCR|DEFECT|QUALITY|SNAG)/.test(k)) return "/quality/ncr";
+  if (/(PTW|GAS|SAFETY|CONFINED|HOT_WORK)/.test(k)) return "/safety/ptw";
+  if (/(GEO|INCLINOMETER|PIEZOMETER|SBC|SOIL)/.test(k)) return "/engineering/geotechnical";
+  if (/(LABOR|TURNSTILE|BIOMETRIC|BOCW)/.test(k)) return "/site/labor";
+  if (/(FLEET|FUEL|PLANT|MACHINERY|GROUNDED)/.test(k)) return "/operations/plant-machinery";
+  if (/(BILL|RA_|ESCROW|PAYMENT|MB_)/.test(k)) return "/finance/ra-bills";
+  return "/console";
+}
+
 export async function GET(req: NextRequest) {
   const isSandbox = process.env.NEXT_PUBLIC_APP_MODE === "sandbox";
   const session = isSandbox ? null : readV2SessionFromRequest(req);
@@ -50,6 +65,17 @@ export async function GET(req: NextRequest) {
         detail: "-2.84% shortfall exceeds CPWD Clause 42 ±2% tolerance band.",
         investigatePrompt: "Simulate CPWD Clause 42 recovery on WB-HQ-2026-0608 TMT steel shortage",
         href: "/materials/reconciliation",
+        createdAt: nowIso,
+      },
+      {
+        id: "sb-sentinel-crane-wind",
+        severity: "info",
+        source: "SENSOR_CLUSTER",
+        code: "IS875_CRANE_TELEMETRY",
+        title: "TC-01 Anemometer Cluster Online (11.4 m/s · Lockout @ 15 m/s)",
+        detail: "Tower Crane TC-01 wind & load-cell edge gateway streaming HMAC-signed frames with zero packet drift.",
+        investigatePrompt: "Check 16.5 m/s tower crane wind lockout physics under IS 875 and current TC-01 sensor health",
+        href: "/site/wind-stability",
         createdAt: nowIso,
       },
     ];
@@ -131,6 +157,7 @@ export async function GET(req: NextRequest) {
             title: `${src}: ${evType.replace(/_/g, " ")}`,
             detail: action.slice(0, 180),
             investigatePrompt: `Explain the ${evType.replace(/_/g, " ")} alert from ${src} and recommend next remediation steps`,
+            href: resolveRouteForSignal(evType),
             createdAt: String(row.created_at || nowIso),
           });
         }
@@ -140,7 +167,49 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const scopedAlerts = filterSentinelAlertsForPersona(rawAlerts, entitlement.persona.id).slice(0, 6);
+  // Pull recent tripped interlocks or quarantined faults from the site sensor cluster
+  if (sb) {
+    try {
+      const { data: sensorRows } = await sb
+        .from("iot_raw_telemetry_stream")
+        .select("id, device_id, telemetry_category, interlock_tripped, processed_success, created_at")
+        .ilike("project_id", projectId)
+        .or("interlock_tripped.eq.true,processed_success.eq.false")
+        .order("created_at", { ascending: false })
+        .limit(8);
+
+      if (Array.isArray(sensorRows)) {
+        const seenKey = new Set<string>();
+        for (const row of sensorRows as Array<Record<string, unknown>>) {
+          const deviceId = String(row.device_id || "EDGE-NODE");
+          const cat = String(row.telemetry_category || "TELEMETRY");
+          const dedupe = `${deviceId}::${cat}`;
+          if (seenKey.has(dedupe)) continue;
+          seenKey.add(dedupe);
+          const tripped = row.interlock_tripped === true;
+          rawAlerts.push({
+            id: `iot-${String(row.id || dedupe)}`,
+            severity: tripped ? "critical" : "warn",
+            source: "SENSOR_CLUSTER",
+            code: `IOT_${cat.toUpperCase().replace(/[^A-Z0-9]+/g, "_")}`,
+            title: tripped
+              ? `Sensor Interlock Tripped: ${deviceId} (${cat})`
+              : `Sensor Frame Quarantined: ${deviceId} (${cat})`,
+            detail: tripped
+              ? `Live edge hardware on ${deviceId} crossed a deterministic safety/quality threshold and sealed an audit frame.`
+              : `Malformed or out-of-range telemetry from ${deviceId} was isolated by the edge validator before ledger write.`,
+            investigatePrompt: `Inspect live telemetry from ${deviceId} (${cat}), explain why it triggered, and give remediation steps`,
+            href: resolveRouteForSignal(cat),
+            createdAt: String(row.created_at || nowIso),
+          });
+        }
+      }
+    } catch {
+      // Non-fatal if telemetry table is not yet seeded
+    }
+  }
+
+  const scopedAlerts = filterSentinelAlertsForPersona(rawAlerts, entitlement.persona.id).slice(0, 8);
 
   if (!canUseCapability(entitlement.tier, "proactive_sentinel")) {
     return NextResponse.json(

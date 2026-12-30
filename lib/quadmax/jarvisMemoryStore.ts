@@ -18,7 +18,7 @@ export interface JarvisMemoryItem {
 export interface QuadmaxSentinelAlert {
   id: string;
   severity: "critical" | "warn" | "info";
-  source: "WRITE_GATE" | "SYNAPSE_COUNCIL" | "SANDBOX_TELEMETRY";
+  source: "WRITE_GATE" | "SYNAPSE_COUNCIL" | "SENSOR_CLUSTER" | "SANDBOX_TELEMETRY";
   code: string;
   title: string;
   detail: string;
