@@ -39,7 +39,7 @@ export default function ProvenancePill({
     return (
       <span
         title={`Last telemetry packet received ${ageMinutes}m ago (> ${staleThresholdMinutes}m SLA)`}
-        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-500 text-[9px] font-bold tracking-tight shrink-0"
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-500 text-[10px] font-bold tracking-tight shrink-0"
       >
         <AlertTriangle className="w-2.5 h-2.5" />
         STALE ({ageMinutes}m)
@@ -56,7 +56,7 @@ export default function ProvenancePill({
         borderColor: isLight ? "#D8D1C3" : "#27272A",
         color: isLight ? "#57534E" : "#A1A1AA",
       }}
-      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[9px] font-semibold tracking-tight shrink-0"
+      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-[10px] font-semibold tracking-tight shrink-0"
     >
       {isLiveIoT ? (
         <Radio className="w-2.5 h-2.5 text-emerald-500" />

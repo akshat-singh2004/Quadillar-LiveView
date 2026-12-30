@@ -35,7 +35,7 @@ export function QuadmaxQuickLauncher({ compact = false }: { compact?: boolean })
         QuadMax
       </span>
       {!compact && (
-        <span className="hidden md:inline rounded bg-zinc-950/90 border border-zinc-800 px-1 py-0.5 text-[9px] font-mono text-zinc-400">
+        <span className="hidden md:inline rounded bg-zinc-950/90 border border-zinc-800 px-1 py-0.5 text-[10px] font-mono text-zinc-400">
           {isAutopilot ? "AUTO" : "CORE"}
         </span>
       )}

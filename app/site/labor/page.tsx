@@ -145,7 +145,7 @@ export default async function LaborMusterPage() {
               </div>
             ) : (
               rawPunches.map((p: any) => (
-                <div key={p.id} className="p-3.5 flex justify-between items-center hover:bg-zinc-850/50 transition">
+                <div key={p.id} className="p-3.5 flex justify-between items-center hover:bg-zinc-800/50 transition">
                   <div className="flex items-center gap-2.5">
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                       p.direction === "IN"
@@ -189,7 +189,7 @@ export default async function LaborMusterPage() {
               </div>
             ) : (
               mappedWorkers.map((w) => (
-                <div key={w.id} className="p-3.5 space-y-1 hover:bg-zinc-850/50 transition">
+                <div key={w.id} className="p-3.5 space-y-1 hover:bg-zinc-800/50 transition">
                   <div className="flex justify-between items-start">
                     <div>
                       <strong className="text-white text-xs">{w.fullName}</strong>

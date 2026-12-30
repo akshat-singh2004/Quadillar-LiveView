@@ -437,7 +437,7 @@ export function NotificationChannelsPanel() {
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs font-bold text-white">{t.title}</span>
-                  <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[9px] font-mono text-zinc-300">
+                  <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-mono text-zinc-300">
                     {t.tag}
                   </span>
                 </div>

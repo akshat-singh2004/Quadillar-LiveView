@@ -82,12 +82,12 @@ export default function RevitMolecularInspectorDrawer({
         <div className="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
           <div className="text-zinc-400">IFC CLASS / GUID</div>
           <div className="font-bold text-cyan-300 truncate">{element.ifcClass}</div>
-          <div className="text-[9px] text-zinc-500 truncate">{element.guid}</div>
+          <div className="text-[10px] text-zinc-500 truncate">{element.guid}</div>
         </div>
         <div className="p-2 rounded-xl bg-zinc-900/90 border border-zinc-800">
           <div className="text-zinc-400">LEVEL & GRIDLINE</div>
           <div className="font-bold text-zinc-100 truncate">{element.level}</div>
-          <div className="text-[9px] text-emerald-400 truncate">{element.gridline}</div>
+          <div className="text-[10px] text-emerald-400 truncate">{element.gridline}</div>
         </div>
       </div>
 

@@ -60,7 +60,7 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
       <button
         type="button"
         onClick={() => { setSubmitError(null); setIsOpen(true); }}
-        className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold uppercase text-[9px] transition cursor-pointer"
+        className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold uppercase text-[10px] transition cursor-pointer"
       >
         Log Telemetry Packet
       </button>
@@ -108,7 +108,7 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
 
               <div className="grid grid-cols-3 gap-2">
                 <div>
-                  <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-1">
+                  <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-1">
                     Core Temp (°C)
                   </label>
                   <input
@@ -122,7 +122,7 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
                 </div>
 
                 <div>
-                  <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-1">
+                  <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-1">
                     Surface Temp (°C)
                   </label>
                   <input
@@ -136,7 +136,7 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
                 </div>
 
                 <div>
-                  <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-1">
+                  <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-1">
                     Ambient (°C)
                   </label>
                   <input
@@ -153,13 +153,13 @@ export function LogHydrationReadingModal({ projectId, nodeId, nodeTag }: Props) 
               {/* LIVE DELTA GRADIENT CALCULATION */}
               <div className="p-3 bg-zinc-900 border border-zinc-800 rounded-xl flex justify-between items-center">
                 <div>
-                  <span className="text-[9px] text-zinc-500 uppercase block font-bold">Thermal Differential (ΔT)</span>
+                  <span className="text-[10px] text-zinc-500 uppercase block font-bold">Thermal Differential (ΔT)</span>
                   <span className={`text-sm font-bold tabular-nums ${deltaPreview <= 20.0 ? "text-emerald-400" : "text-rose-400"}`}>
                     {deltaPreview}°C {deltaPreview <= 20.0 ? "(Safe ≤ 20°C)" : "(Breach > 20°C)"}
                   </span>
                 </div>
                 <div className="text-right">
-                  <span className="text-[9px] text-zinc-500 uppercase block font-bold">DEF Check</span>
+                  <span className="text-[10px] text-zinc-500 uppercase block font-bold">DEF Check</span>
                   <span className={`text-xs font-bold ${coreTempC <= 70.0 ? "text-emerald-400" : "text-rose-400"}`}>
                     {coreTempC <= 70.0 ? "Pass (≤ 70°C)" : "DEF Alert"}
                   </span>

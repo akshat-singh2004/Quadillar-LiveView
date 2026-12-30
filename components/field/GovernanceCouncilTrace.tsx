@@ -35,7 +35,7 @@ export default function GovernanceCouncilTrace({ record }: GovernanceCouncilTrac
             1. STRUCTURAL QA AGENT
           </span>
           <span
-            className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
               qaIsHold
                 ? "bg-rose-500/15 text-rose-400 border border-rose-500/30"
                 : record.severity === "MODERATE_NCR"
@@ -56,7 +56,7 @@ export default function GovernanceCouncilTrace({ record }: GovernanceCouncilTrac
             2. COMMERCIAL ESCROW AGENT
           </span>
           <span
-            className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
               escrowIsLocked
                 ? "bg-amber-500/15 text-amber-400 border border-amber-500/30"
                 : "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
@@ -74,7 +74,7 @@ export default function GovernanceCouncilTrace({ record }: GovernanceCouncilTrac
             <FileCheck2 className="w-3.5 h-3.5 text-emerald-500" />
             3. BSA Section 63 / BSA VAULT AGENT
           </span>
-          <span className="px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
             SEALED UTC
           </span>
         </div>

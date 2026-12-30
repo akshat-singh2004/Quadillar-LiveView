@@ -137,7 +137,7 @@ export function RERAReportGenerator({
                     <div className="mt-1 text-sm font-bold text-white">{approval.authority}</div>
                   </div>
                   <span
-                    className="rounded-full border px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider whitespace-nowrap"
+                    className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap"
                     style={{
                       background: tone.bg,
                       borderColor: tone.border,

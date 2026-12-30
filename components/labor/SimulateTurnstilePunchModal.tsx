@@ -99,7 +99,7 @@ export function SimulateTurnstilePunchModal({ projectId }: Props) {
 
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-1">
+                  <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-1">
                     Terminal Gateway
                   </label>
                   <select
@@ -113,7 +113,7 @@ export function SimulateTurnstilePunchModal({ projectId }: Props) {
                 </div>
 
                 <div>
-                  <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-1">
+                  <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-1">
                     Direction
                   </label>
                   <select

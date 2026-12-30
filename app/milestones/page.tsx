@@ -265,7 +265,7 @@ export default function GovernedMilestonesPage() {
                     <div className="flex items-center gap-2 font-mono text-xs">
                       <span className="text-zinc-500 font-bold">{ms.sequence_label}</span>
                       <span className="text-zinc-600">·</span>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         isCompleted
                           ? "bg-emerald-950 text-emerald-400 border border-emerald-800/50"
                           : isSubmitted
@@ -348,7 +348,7 @@ export default function GovernedMilestonesPage() {
                                   <AlertOctagon className="w-3.5 h-3.5 text-amber-400" />
                                 )}
                                 <span className="text-xs font-bold text-zinc-200">{gate.name}</span>
-                                <span className="px-1.5 py-0.2 rounded bg-zinc-800 text-[9px] font-mono text-zinc-400 uppercase">
+                                <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] font-mono text-zinc-400 uppercase">
                                   Mandatory Gate
                                 </span>
                               </div>
@@ -443,7 +443,7 @@ export default function GovernedMilestonesPage() {
                           onClick={() => handleCertifyReleaseEscrow(ms.id)}
                           className={`w-full py-2 rounded-xl text-xs font-bold font-mono transition flex items-center justify-center gap-1.5 shadow-sm ${
                             holdPointsPending || !isArchitectOrPmc
-                              ? "bg-zinc-900 text-zinc-600 border border-zinc-800 cursor-not-allowed"
+                              ? "bg-zinc-900 text-zinc-400 border border-zinc-800 cursor-not-allowed"
                               : "bg-emerald-500 hover:bg-emerald-400 text-zinc-950 shadow-emerald-950/50"
                           }`}
                         >

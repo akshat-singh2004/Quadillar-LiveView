@@ -112,7 +112,7 @@ export default async function PlantMachineryPage() {
 
         <div className="divide-y divide-zinc-800">
           {fleet.length === 0 ? (
-            <div className="p-12 text-center text-zinc-600 font-sans">
+            <div className="p-12 text-center text-zinc-400 font-sans">
               Zero plant equipment assets enrolled. Click &quot;+ Register Plant Asset&quot; to register cranes, batching plants, or pumps.
             </div>
           ) : (
@@ -121,7 +121,7 @@ export default async function PlantMachineryPage() {
               const isFitnessExpired = new Date(item.fitness_certificate_expiry).getTime() < Date.now();
 
               return (
-                <div key={item.id} className="p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 hover:bg-zinc-850/50 transition">
+                <div key={item.id} className="p-4 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 hover:bg-zinc-800/50 transition">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="px-2 py-0.5 rounded bg-cyan-950 border border-cyan-800 text-cyan-300 font-bold text-[10px]">
@@ -161,7 +161,7 @@ export default async function PlantMachineryPage() {
                     >
                       <button
                         type="submit"
-                        className={`px-3 py-1 rounded border text-[9px] font-bold uppercase transition cursor-pointer flex items-center gap-1.5 ${
+                        className={`px-3 py-1 rounded border text-[10px] font-bold uppercase transition cursor-pointer flex items-center gap-1.5 ${
                           isGrounded
                             ? "bg-rose-950 border-rose-800 text-rose-300 hover:bg-emerald-950 hover:text-emerald-300"
                             : "bg-emerald-950 border-emerald-800 text-emerald-300 hover:bg-rose-950 hover:text-rose-300"

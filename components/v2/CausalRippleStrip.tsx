@@ -196,7 +196,7 @@ export function CausalRippleStrip({
             {hopCounts.map((item) => (
               <span
                 key={item.hop}
-                className={`px-1.5 py-0.5 rounded font-mono text-[9px] tabular-nums border ${
+                className={`px-1.5 py-0.5 rounded font-mono text-[10px] tabular-nums border ${
                   item.count > 0
                     ? "bg-white/[0.06] text-zinc-200 border-white/[0.12]"
                     : "bg-transparent text-zinc-500 border-white/[0.05]"
@@ -329,7 +329,7 @@ export function CausalRippleStrip({
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px] text-zinc-400">
-                    <span className={`px-1.5 py-0.5 rounded border text-[9px] font-semibold ${badgeTone}`}>
+                    <span className={`px-1.5 py-0.5 rounded border text-[10px] font-semibold ${badgeTone}`}>
                       HOP {edge.hop}
                     </span>
                     <span className="text-zinc-300">

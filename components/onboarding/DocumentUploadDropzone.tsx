@@ -128,7 +128,7 @@ export function DocumentUploadDropzone({ onExtractionComplete }: Props) {
             {files.map((file, idx) => (
               <div
                 key={idx}
-                className="p-2.5 bg-zinc-950 border border-zinc-850 rounded-xl flex items-center justify-between"
+                className="p-2.5 bg-zinc-950 border border-zinc-800 rounded-xl flex items-center justify-between"
               >
                 <div className="flex items-center gap-2.5 truncate">
                   <FileText className="w-4 h-4 text-cyan-400 shrink-0" />

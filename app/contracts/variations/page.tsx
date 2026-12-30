@@ -183,7 +183,7 @@ export default async function VariationsPage() {
       {/* VARIATIONS LIST OR ZERO STATE */}
       {voList.length === 0 ? (
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 text-center space-y-3">
-          <FileDiff className="w-10 h-10 text-zinc-600 mx-auto" />
+          <FileDiff className="w-10 h-10 text-zinc-500 mx-auto" />
           <h3 className="text-sm font-bold text-white uppercase">No Variation Orders or BOQ Deviations Logged</h3>
           <p className="text-zinc-500 font-sans text-xs max-w-md mx-auto">
             Scope is executing cleanly within the original tender BOQ envelope for [{projectId || "active project"}].
@@ -202,7 +202,7 @@ export default async function VariationsPage() {
             {voList.map((item) => (
               <div
                 key={item.id}
-                className="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 hover:bg-zinc-850/50 transition"
+                className="p-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 hover:bg-zinc-800/50 transition"
               >
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -210,7 +210,7 @@ export default async function VariationsPage() {
                       {item.voNumber}
                     </span>
                     <span
-                      className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase border ${
+                      className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
                         item.sourceTag === "LEDGER_BOQ_OVERRUN"
                           ? "bg-rose-950/70 border-rose-700 text-rose-300"
                           : item.sourceTag === "LEDGER_EXTRA_ITEM"

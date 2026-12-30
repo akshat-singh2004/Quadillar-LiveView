@@ -68,7 +68,7 @@ export function LogEquipmentShiftModal({ projectId, equipmentId, equipmentCode, 
       <button
         type="button"
         onClick={() => { setSubmitError(null); setIsOpen(true); }}
-        className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-cyan-300 font-bold uppercase text-[9px] transition flex items-center gap-1 cursor-pointer"
+        className="px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-cyan-300 font-bold uppercase text-[10px] transition flex items-center gap-1 cursor-pointer"
       >
         <Fuel className="w-3 h-3" />
         <span>Log Fuel &amp; Hours</span>
@@ -180,11 +180,11 @@ export function LogEquipmentShiftModal({ projectId, equipmentId, equipmentCode, 
               {/* LIVE FUEL CONSUMPTION TELEMETRY CARD */}
               <div className="p-3 bg-zinc-900 border border-zinc-800 rounded-xl space-y-1">
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-zinc-500 uppercase text-[9px] font-bold">Burn Rate</span>
+                  <span className="text-zinc-500 uppercase text-[10px] font-bold">Burn Rate</span>
                   <span className="font-bold text-white tabular-nums">{actualBurnRateLph} L/hr (OEM: {oemRateLph} L/hr)</span>
                 </div>
                 <div className="flex justify-between items-center text-xs">
-                  <span className="text-zinc-500 uppercase text-[9px] font-bold">Burn Variance</span>
+                  <span className="text-zinc-500 uppercase text-[10px] font-bold">Burn Variance</span>
                   <span className={`font-bold tabular-nums ${fuelVariancePct <= 15 ? "text-emerald-400" : "text-rose-400"}`}>
                     {fuelVariancePct > 0 ? `+${fuelVariancePct}%` : `${fuelVariancePct}%`} {fuelVariancePct > 15 ? "(Pilferage / Mechanical Flag)" : "(Normal)"}
                   </span>

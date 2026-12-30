@@ -505,14 +505,14 @@ export default function CanonicalBimClashesPage() {
                         <span className="font-mono text-xs font-bold text-white">
                           {c.clash_code}
                         </span>
-                        <span className={`px-2 py-0.2 rounded text-[9px] font-mono font-bold uppercase ${
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
                           isHardClash
                             ? "bg-rose-950 text-rose-400 border border-rose-800/50"
                             : "bg-amber-950 text-amber-400 border border-amber-800/50"
                         }`}>
                           {c?.clash_type?.replace(/_/g, " ")}
                         </span>
-                        <span className={`px-2 py-0.2 rounded text-[9px] font-mono font-bold uppercase ${
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
                           isApproved
                             ? "bg-emerald-950 text-emerald-400 border border-emerald-800/50"
                             : "bg-zinc-800 text-zinc-300"

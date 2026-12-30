@@ -470,7 +470,7 @@ export default function InteractiveCdeCanvasPage() {
             ) : (
               /* CASE 3: ZERO SELECTION IDLE HINT */
               <div className="p-6 bg-zinc-900/20 border border-zinc-800 text-center space-y-2 rounded">
-                <Compass className="w-8 h-8 text-zinc-600 mx-auto" />
+                <Compass className="w-8 h-8 text-zinc-500 mx-auto" />
                 <h4 className="text-xs font-bold text-zinc-300 uppercase">Interactive Drawing Canvas</h4>
                 <p className="text-[11px] text-zinc-500 font-sans">
                   Click any coordinate centroid on the GFC layout to drop an RFI, defect notice, or pre-pour hold-gate.
@@ -486,7 +486,7 @@ export default function InteractiveCdeCanvasPage() {
 
               <div className="space-y-2 overflow-y-auto max-h-[300px]">
                 {pins.length === 0 ? (
-                  <div className="text-zinc-600 text-center py-4">No pins on this revision yet.</div>
+                  <div className="text-zinc-400 text-center py-4">No pins on this revision yet.</div>
                 ) : (
                   pins.map((pin) => (
                     <button
@@ -496,13 +496,13 @@ export default function InteractiveCdeCanvasPage() {
                         setSelectedPin(pin);
                         setPendingCoords(null);
                       }}
-                      className="w-full text-left p-2.5 bg-zinc-950 hover:bg-zinc-850 border border-zinc-800 hover:border-zinc-700 rounded transition flex items-center justify-between"
+                      className="w-full text-left p-2.5 bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 rounded transition flex items-center justify-between"
                     >
                       <div className="truncate pr-2">
                         <span className="text-zinc-200 font-bold block truncate">{pin.title}</span>
                         <span className="text-[10px] text-zinc-500">{pin.grid_location}</span>
                       </div>
-                      <span className={`px-1.5 py-0.5 rounded text-[9px] uppercase font-bold shrink-0 ${pin.status === "RESOLVED" ? "text-zinc-500 bg-zinc-900" : "text-cyan-400 bg-cyan-950 border border-cyan-800"
+                      <span className={`px-1.5 py-0.5 rounded text-[10px] uppercase font-bold shrink-0 ${pin.status === "RESOLVED" ? "text-zinc-500 bg-zinc-900" : "text-cyan-400 bg-cyan-950 border border-cyan-800"
                         }`}>
                         {pin.status}
                       </span>

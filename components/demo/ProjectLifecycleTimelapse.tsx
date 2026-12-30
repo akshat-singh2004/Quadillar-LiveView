@@ -1446,7 +1446,7 @@ export function ProjectLifecycleTimelapse({
                 </div>
                 <div className="md:hidden text-[10px] font-mono font-bold text-center">{ch.shortCode}</div>
                 <div className="hidden md:block text-[10px] font-mono font-semibold truncate">{ch.title}</div>
-                <div className="hidden md:block text-[9px] truncate opacity-70">{ch.subtitle}</div>
+                <div className="hidden md:block text-[10px] truncate opacity-70">{ch.subtitle}</div>
               </button>
             );
           })}

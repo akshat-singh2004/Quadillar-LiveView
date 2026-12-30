@@ -599,7 +599,7 @@ export default function FieldVoiceIntakePage() {
                       className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800 hover:border-cyan-500/50 text-[11px] text-zinc-300 hover:text-white transition disabled:opacity-50"
                     >
                       <span
-                        className={`text-[9px] font-mono font-bold px-1 py-0.5 rounded ${
+                        className={`text-[10px] font-mono font-bold px-1 py-0.5 rounded ${
                           sc.badge === "PASS"
                             ? "bg-emerald-500/15 text-emerald-400"
                             : "bg-rose-500/15 text-rose-400"

@@ -369,7 +369,7 @@ export default function PunchListAndHandoverPage() {
           </div>
 
           {items.length === 0 ? (
-            <div className="p-8 text-center text-zinc-600 border border-zinc-850">
+            <div className="p-8 text-center text-zinc-400 border border-zinc-800">
               Zero punch list defects recorded. Ready for final joint handover walk.
             </div>
           ) : (
@@ -399,7 +399,7 @@ export default function PunchListAndHandoverPage() {
                         <td className="p-2.5 text-white font-sans max-w-sm truncate">{item.description}</td>
                         <td className="p-2.5 text-center">
                           <span
-                            className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase ${isVerified
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${isVerified
                                 ? "bg-emerald-950 text-emerald-400 border border-emerald-800/60"
                                 : "bg-amber-950 text-amber-400 border border-amber-800/60"
                               }`}
@@ -417,7 +417,7 @@ export default function PunchListAndHandoverPage() {
                               Verify &amp; Clear
                             </button>
                           ) : (
-                            <span className="text-zinc-600 flex items-center justify-center gap-1 text-[10px]">
+                            <span className="text-zinc-400 flex items-center justify-center gap-1 text-[10px]">
                               <Lock className="w-3 h-3 text-emerald-500" />
                               <span>Cleared</span>
                             </span>

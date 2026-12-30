@@ -73,7 +73,7 @@ export function AdjudicateEotModal({ projectId, hindranceId, hindranceCode, days
       <button
         type="button"
         onClick={() => { setSubmitError(null); setIsOpen(true); }}
-        className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-emerald-950 border border-zinc-700 hover:border-emerald-800 text-zinc-300 hover:text-emerald-300 font-bold uppercase text-[9px] transition flex items-center gap-1 cursor-pointer"
+        className="px-2.5 py-1 rounded bg-zinc-800 hover:bg-emerald-950 border border-zinc-700 hover:border-emerald-800 text-zinc-300 hover:text-emerald-300 font-bold uppercase text-[10px] transition flex items-center gap-1 cursor-pointer"
       >
         <Scale className="w-3 h-3 text-emerald-400" />
         <span>Adjudicate EOT</span>

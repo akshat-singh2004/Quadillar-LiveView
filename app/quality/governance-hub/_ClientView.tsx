@@ -1171,7 +1171,7 @@ export default function GovernanceHubClient() {
                           alt={`Keyframe ${idx + 1}`}
                           className="w-16 h-12 object-cover rounded-md border border-slate-200"
                         />
-                        <div className="text-[9px] font-mono text-slate-500 truncate">
+                        <div className="text-[10px] font-mono text-slate-500 truncate">
                           {kf.timestampSec !== null ? `${kf.timestampSec}s` : `#${idx + 1}`} • Δ{kf.parallaxDelta}
                         </div>
                       </div>

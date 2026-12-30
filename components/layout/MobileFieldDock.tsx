@@ -38,7 +38,7 @@ export default function MobileFieldDock() {
               <Icon className="h-4 w-4" />
               <span>{tab.label}</span>
               {tab.showBadge && holdsCount > 0 && (
-                <span className="absolute top-1.5 right-3 inline-flex min-w-[16px] h-4 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[9px] font-semibold text-white">
+                <span className="absolute top-1.5 right-3 inline-flex min-w-[16px] h-4 items-center justify-center rounded-full bg-red-600 px-1 font-mono text-[10px] font-semibold text-white">
                   {holdsCount}
                 </span>
               )}

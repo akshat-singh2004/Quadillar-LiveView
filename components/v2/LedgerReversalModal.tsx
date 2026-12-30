@@ -230,25 +230,25 @@ export function LedgerReversalModal({
             {previewData.preview && (
               <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
                 <div className="rounded-lg bg-black/40 p-2 border border-white/[0.05]">
-                  <div className="text-[9px] text-zinc-500">LIEN DELTA</div>
+                  <div className="text-[10px] text-zinc-500">LIEN DELTA</div>
                   <div className="text-emerald-300 tabular-nums">
                     ₹{previewData.preview.lienDeltaInr.toLocaleString("en-IN")}
                   </div>
                 </div>
                 <div className="rounded-lg bg-black/40 p-2 border border-white/[0.05]">
-                  <div className="text-[9px] text-zinc-500">DEFENSE SCORE</div>
+                  <div className="text-[10px] text-zinc-500">DEFENSE SCORE</div>
                   <div className="text-white tabular-nums">
                     {previewData.preview.defenseBefore.defenseScore} → {previewData.preview.defenseAfter.defenseScore}/100
                   </div>
                 </div>
                 <div className="rounded-lg bg-black/40 p-2 border border-white/[0.05]">
-                  <div className="text-[9px] text-zinc-500">SURVIVING ACTIVE LIENS</div>
+                  <div className="text-[10px] text-zinc-500">SURVIVING ACTIVE LIENS</div>
                   <div className="text-zinc-200 tabular-nums">
                     {previewData.preview.liensRemainingActive.length} hold(s) kept intact
                   </div>
                 </div>
                 <div className="rounded-lg bg-black/40 p-2 border border-white/[0.05]">
-                  <div className="text-[9px] text-zinc-500">POST-BILL CREDIT NOTE</div>
+                  <div className="text-[10px] text-zinc-500">POST-BILL CREDIT NOTE</div>
                   <div className="text-cyan-300 tabular-nums">
                     {previewData.preview.postCertificationCreditInr > 0
                       ? `+₹${previewData.preview.postCertificationCreditInr.toLocaleString("en-IN")}`

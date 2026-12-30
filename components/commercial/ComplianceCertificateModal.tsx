@@ -183,7 +183,7 @@ export default function ComplianceCertificateModal({
               ) : (
                 <div className="w-28 h-28 bg-zinc-200 animate-pulse rounded" />
               )}
-              <span className="text-[9px] font-mono font-bold text-zinc-950">
+              <span className="text-[10px] font-mono font-bold text-zinc-950">
                 SCAN WITH PHONE CAMERA
               </span>
             </div>

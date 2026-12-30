@@ -272,14 +272,14 @@ export default function LiveWebcamSpoofScanner({
                     </div>
 
                     <div className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800">
-                      <div className="text-[9px] text-zinc-400 uppercase font-bold">
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">
                         DETECTED SURFACE MATERIAL
                       </div>
                       <div className="font-bold text-white mt-0.5">{verdict.materialDetected}</div>
                     </div>
 
                     <div className="space-y-1">
-                      <div className="text-[9px] text-zinc-400 uppercase font-bold">
+                      <div className="text-[10px] text-zinc-400 uppercase font-bold">
                         FORENSIC INDICATORS
                       </div>
                       {verdict.surfaceAnomalies.map((item, idx) => (

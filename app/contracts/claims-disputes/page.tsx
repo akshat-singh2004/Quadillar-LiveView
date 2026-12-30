@@ -372,8 +372,8 @@ export default function CanonicalClaimsDisputesPage() {
             </div>
 
             {filteredClaims.length === 0 ? (
-              <div className="p-8 text-center text-zinc-600 space-y-2">
-                <FileText className="w-8 h-8 mx-auto text-zinc-700" />
+              <div className="p-8 text-center text-zinc-400 space-y-2">
+                <FileText className="w-8 h-8 mx-auto text-zinc-500" />
                 <p>Zero active claims lodged. Contract performance is proceeding within schedule baseline.</p>
                 <button
                   type="button"
@@ -401,7 +401,7 @@ export default function CanonicalClaimsDisputesPage() {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-bold text-white text-xs">{c.claim_reference}</span>
-                            <span className="px-1.5 py-0.2 rounded bg-zinc-800 text-[10px] text-zinc-400">
+                            <span className="px-1.5 py-0.5 rounded bg-zinc-800 text-[10px] text-zinc-400">
                               {c?.category?.replace(/_/g, " ")}
                             </span>
                           </div>
@@ -485,7 +485,7 @@ export default function CanonicalClaimsDisputesPage() {
                 )}
               </>
             ) : (
-              <div className="p-8 text-center text-zinc-600">
+              <div className="p-8 text-center text-zinc-400">
                 Select a claim from the left register to inspect its adjudication terms.
               </div>
             )}

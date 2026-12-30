@@ -44,7 +44,7 @@ export function DocumentVerificationConsole({
     const pct = Math.round(score * 100);
     return (
       <span
-        className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+        className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
           pct >= 95
             ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
             : pct >= 85
@@ -106,7 +106,7 @@ export function DocumentVerificationConsole({
       <form onSubmit={handleAttestAndSubmit} className="space-y-6">
         {/* SECTION 1: IDENTITY & SPATIAL GEOMETRY */}
         <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-xl">
-          <div className="flex items-center gap-2 text-white font-bold text-xs uppercase border-b border-zinc-850 pb-2">
+          <div className="flex items-center gap-2 text-white font-bold text-xs uppercase border-b border-zinc-800 pb-2">
             <MapPin className="w-4 h-4 text-cyan-400" />
             <span>1. Identity, Location &amp; Asset Classification</span>
           </div>
@@ -190,7 +190,7 @@ export function DocumentVerificationConsole({
 
         {/* SECTION 2: STATUTORY SANCTIONS */}
         <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-xl">
-          <div className="flex items-center gap-2 text-white font-bold text-xs uppercase border-b border-zinc-850 pb-2">
+          <div className="flex items-center gap-2 text-white font-bold text-xs uppercase border-b border-zinc-800 pb-2">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <span>2. Municipal Approval &amp; Regulatory Permits</span>
           </div>
@@ -242,7 +242,7 @@ export function DocumentVerificationConsole({
 
         {/* SECTION 3: COMMERCIAL BASELINE & ESCROW */}
         <div className="bg-zinc-950 border border-zinc-800 rounded-2xl p-5 space-y-4 shadow-xl">
-          <div className="flex items-center gap-2 text-white font-bold text-xs uppercase border-b border-zinc-850 pb-2">
+          <div className="flex items-center gap-2 text-white font-bold text-xs uppercase border-b border-zinc-800 pb-2">
             <Lock className="w-4 h-4 text-amber-400" />
             <span>3. Contract Baseline, Retention &amp; Delay Ceilings</span>
           </div>

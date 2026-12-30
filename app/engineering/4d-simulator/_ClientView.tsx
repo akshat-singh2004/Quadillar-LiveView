@@ -157,7 +157,7 @@ export default function FourDSimulatorPage() {
                   >
                     <div className="flex justify-between items-center">
                       <span className="font-bold text-white text-xs">{p.name}</span>
-                      <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase border ${
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase border ${
                         p.status === "COMPLETE"
                           ? "bg-emerald-950 text-emerald-400 border-emerald-800"
                           : p.status === "IN_PROGRESS"
@@ -201,7 +201,7 @@ export default function FourDSimulatorPage() {
                   <span className="text-zinc-500">Completion Milestone:</span>
                   <strong className="text-zinc-200">{SIM_PHASES[activePhaseIndex].plannedEnd}</strong>
                 </div>
-                <div className="flex justify-between pt-1 border-t border-zinc-850">
+                <div className="flex justify-between pt-1 border-t border-zinc-800">
                   <span className="text-zinc-500">Element Progress:</span>
                   <strong className="text-cyan-400 font-bold">{SIM_PHASES[activePhaseIndex].progressPct}% Cast</strong>
                 </div>

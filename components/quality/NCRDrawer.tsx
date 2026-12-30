@@ -382,7 +382,7 @@ export default function NCRDrawer({
                           </>
                         )}
                       </span>
-                      <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-[9px] text-zinc-400 border border-zinc-800">
+                      <span className="px-1.5 py-0.5 rounded bg-zinc-900 text-[10px] text-zinc-400 border border-zinc-800">
                         {entry.projectId}
                       </span>
                     </div>
@@ -397,7 +397,7 @@ export default function NCRDrawer({
                     >
                       ₹{entry.withholdingInr.toLocaleString("en-IN")}
                     </div>
-                    <div className="text-[9px] text-zinc-500">
+                    <div className="text-[10px] text-zinc-500">
                       {new Date(entry.timestampIso).toLocaleString("en-IN")}
                     </div>
                   </div>

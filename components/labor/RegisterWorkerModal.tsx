@@ -190,7 +190,7 @@ export function RegisterWorkerModal({ projectId }: Props) {
                           : "bg-zinc-950 border-zinc-800 text-zinc-500 hover:text-zinc-300"
                       }`}
                     >
-                      <span className="text-[9px] uppercase block">{tier.replace("_", " ")}</span>
+                      <span className="text-[10px] uppercase block">{tier.replace("_", " ")}</span>
                     </button>
                   ))}
                 </div>
@@ -214,7 +214,7 @@ export function RegisterWorkerModal({ projectId }: Props) {
               {/* STATUTORY SOCIAL SECURITY COMPLIANCE */}
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-0.5">
+                  <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-0.5">
                     12-Digit EPFO UAN
                   </label>
                   <input
@@ -227,7 +227,7 @@ export function RegisterWorkerModal({ projectId }: Props) {
                 </div>
 
                 <div>
-                  <label className="text-[9px] text-zinc-500 uppercase block font-bold mb-0.5">
+                  <label className="text-[10px] text-zinc-500 uppercase block font-bold mb-0.5">
                     17-Digit ESIC Insurance #
                   </label>
                   <input

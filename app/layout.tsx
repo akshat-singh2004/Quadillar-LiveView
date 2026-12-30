@@ -46,6 +46,13 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem("ql_ui_surface_theme");var r=document.documentElement;if(t==="light"){r.classList.add("ql-theme-light");r.classList.remove("dark");}else{r.classList.add("dark");r.classList.remove("ql-theme-light");}}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="font-sans min-h-[100dvh] bg-[#F5F5F7] text-[#1D1D1F] antialiased overflow-x-clip">
         <RootChromeGate>{children}</RootChromeGate>
         <Analytics />

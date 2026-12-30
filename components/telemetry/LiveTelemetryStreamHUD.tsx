@@ -152,7 +152,7 @@ export function LiveTelemetryStreamHUD({ projectId = "" }: { projectId?: string 
           <div>
             <div className="flex items-center gap-2">
               <strong className="text-white text-sm uppercase">Edge IoT Hardware Ingress Stream</strong>
-              <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase flex items-center gap-1 ${
+              <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase flex items-center gap-1 ${
                 isConnected ? "bg-emerald-950 text-emerald-400 border border-emerald-800" : "bg-zinc-800 text-zinc-400"
               }`}>
                 {isConnected ? <Wifi className="w-3 h-3" /> : <WifiOff className="w-3 h-3" />}
@@ -316,10 +316,10 @@ export function LiveTelemetryStreamHUD({ projectId = "" }: { projectId?: string 
               const dateStr = new Date(pkt.created_at).toLocaleTimeString("en-IN");
 
               return (
-                <div key={pkt.id} className="p-3.5 hover:bg-zinc-850/60 transition flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
+                <div key={pkt.id} className="p-3.5 hover:bg-zinc-800/60 transition flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-cyan-300 font-bold text-[9px] font-mono">
+                      <span className="px-2 py-0.5 rounded bg-zinc-950 border border-zinc-800 text-cyan-300 font-bold text-[10px] font-mono">
                         {pkt.device_id}
                       </span>
                       <strong className="text-white text-xs">{pkt.telemetry_category}</strong>
@@ -337,9 +337,9 @@ export function LiveTelemetryStreamHUD({ projectId = "" }: { projectId?: string 
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-[9px] text-zinc-500 font-mono">{dateStr}</span>
+                    <span className="text-[10px] text-zinc-500 font-mono">{dateStr}</span>
 
-                    <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase flex items-center gap-1 ${
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase flex items-center gap-1 ${
                       pkt.interlock_tripped
                         ? "bg-rose-950 border border-rose-800 text-rose-300"
                         : "bg-emerald-950 border border-emerald-800 text-emerald-300"

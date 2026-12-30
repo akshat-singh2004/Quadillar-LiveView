@@ -730,7 +730,7 @@ export default function VolumetricRealityTourPage() {
                 </div>
 
                 <div className="mt-3 p-2.5 bg-slate-950 rounded-xl border border-slate-800">
-                  <span className="text-[9px] text-slate-500 block uppercase">SHA-256 STATE HASH</span>
+                  <span className="text-[10px] text-slate-500 block uppercase">SHA-256 STATE HASH</span>
                   <span className="text-[10px] text-purple-300 font-mono break-all select-all">
                     {activeSnag.merkleHash}
                   </span>

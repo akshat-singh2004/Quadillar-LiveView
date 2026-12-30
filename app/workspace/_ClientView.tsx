@@ -720,7 +720,7 @@ export default function StudioWorkspacePage() {
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-bold text-white">{b.milestoneName}</span>
                           <span
-                            className={`px-2 py-0.5 rounded text-[9px] font-bold ${
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               b.status === "VERIFIED_RELEASED"
                                 ? "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
                                 : "bg-amber-500/15 text-amber-300 border border-amber-500/30"

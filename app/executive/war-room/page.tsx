@@ -233,7 +233,7 @@ export default function ZeroGhostExecutiveWarRoomPage() {
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[10px] font-mono text-zinc-400">{v.vector}</span>
                     <span
-                      className={`px-2 py-0.5 rounded-full text-[9px] font-semibold ${
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                         v.status === "PASS"
                           ? "bg-emerald-500/20 text-emerald-300"
                           : v.status === "HOLD_DEDUCTION"
@@ -373,7 +373,7 @@ export default function ZeroGhostExecutiveWarRoomPage() {
                         <span className="text-[10px] text-zinc-400">{e.recordedAt.slice(0, 10)}</span>
                         {(data?.reversedEntryIds || []).includes(e.entryId) ? (
                           <div className="flex items-center gap-1.5">
-                            <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono text-[9px] text-amber-300">REVERSED</span>
+                            <span className="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 font-mono text-[10px] text-amber-300">REVERSED</span>
                             {(() => {
                               const revRow = data?.recentEntries.find((r) => r.entryType === "REVERSAL_ENTRY" && (r.payload as { targetEntryId?: string })?.targetEntryId === e.entryId);
                               return revRow ? (
