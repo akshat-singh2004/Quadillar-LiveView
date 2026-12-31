@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.9.0";
+export const PLATFORM_VERSION = "12.0.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 64,
-  phaseChecksCount: 503,
+  ciGateCount: 65,
+  phaseChecksCount: 513,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v120_hinglish_voice_to_ncr_and_live_3d_ncr_hydration",
+    label: "v12.0.0 Hinglish Voice-to-NCR Intake (Sarvam Saaras V4) & Live 3D IFC NCR Lien Hydration",
+    status: "LIVE",
+    detail:
+      "Shipped fail-closed /api/v2/voice-to-ncr & VoiceToNcrCaptureBar on /quality/ncr connecting live mic audio, uploaded field voice clips, and Hinglish text through Sarvam Saaras V4 + groundTranscriptToBim (negation-safe extraction, SHA-256 voice digest, and [IFC:GlobalId] tagging) directly into NCR drafting; fixed RealIfcProductionViewer open-NCR hydration via res.records & activeProject.projectId so Voice/QOS holds highlight live in 3D (65 CI gates / 513 checks).",
+  },
   {
     id: "v119_qos_dual_mode_workbench_and_ifc_direct_s3_ledger_seal",
     label: "Dual-Mode LiDAR/3DCP QOS Frequency Workbench & 1-Click Production .IFC Direct-to-S3 Ledger Archival",
@@ -459,6 +466,15 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v12.0.0",
+    tag: "MAJOR • LIVE",
+    title: "v12.0.0 Field-to-3D-to-ERP Loop: Hinglish Voice-to-NCR & Full Production Bundle (65 CI Gates)",
+    items: [
+      "Added /api/v2/voice-to-ncr and VoiceToNcrCaptureBar on /quality/ncr so site supervisors can record or upload Hinglish voice notes (or paste site text), ground defects to project IFC GlobalIds with SHA-256 evidence digests, and auto-fill NCR holds in one tap.",
+      "Closed the live 3D NCR hydration loop in RealIfcProductionViewer (res.records + activeProject.projectId) so open Voice/QOS NCR holds highlight crimson directly inside the production WebGL WASM twin alongside IDS 1.0 violations.",
+    ],
+  },
   {
     version: "v11.9.0",
     tag: "STABLE • LIVE",

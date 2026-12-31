@@ -24,6 +24,7 @@ import {
   type Tone,
 } from "@/components/ui/primitives";
 import { Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { VoiceToNcrCaptureBar } from "@/components/quality/VoiceToNcrCaptureBar";
 
 type NcrSeverity = "MINOR" | "MAJOR" | "CRITICAL";
 type NcrStatus = "OPEN" | "REMEDIATED" | "VERIFIED_CLOSED";
@@ -121,7 +122,8 @@ export default function NcrRegisterClientView() {
       setShowForm(true);
       setDeepLinkBanner(`Linked from 3D BIM / QOS: ${label}`);
     }
-  }, []);  const [severity, setSeverity] = useState<NcrSeverity>("MAJOR");
+  }, []);
+  const [severity, setSeverity] = useState<NcrSeverity>("MAJOR");
   const [summary, setSummary] = useState("");
   const [contractorRep, setContractorRep] = useState("");
   const [withholdingInr, setWithholdingInr] = useState("0");
@@ -316,6 +318,22 @@ export default function NcrRegisterClientView() {
           { label: "SHA-256 sealed", value: `${sealedCount}/${records.length}`, hint: "BSA Sec. 63 ready" },
         ]}
       />
+
+      <div className="mb-4">
+        <VoiceToNcrCaptureBar
+          onApplyDraft={(draft) => {
+            setZoneOrElement(draft.zoneOrElement);
+            setSeverity(draft.severity);
+            setSummary(draft.summary);
+            setWithholdingInr(String(draft.recommendedWithholdingInr));
+            setShowForm(true);
+            setToast({
+              msg: `Voice note grounded (${draft.severity}) — review & save NCR`,
+              tone: draft.severity === "CRITICAL" ? "warn" : "good",
+            });
+          }}
+        />
+      </div>
 
       <SplitRegister
         count={filtered.length}

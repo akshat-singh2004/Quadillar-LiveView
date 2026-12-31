@@ -13,6 +13,7 @@ import {
   Sparkles,
   Upload,
 } from "lucide-react";
+import { useActiveProject } from "@/context/ProjectContext";
 import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import { loadFieldRegister } from "@/lib/v2/fieldLogClient";
 import {
@@ -42,6 +43,8 @@ interface RealIfcProductionViewerProps {
 }
 
 export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProductionViewerProps) {
+  const { activeProject } = useActiveProject();
+  const activeProjectId = activeProject?.projectId || projectName;
   const { askQuadmax } = useQuadmaxDrawer();
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RealIfcEngineHandle | null>(null);
@@ -68,9 +71,10 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
 
   useEffect(() => {
     let alive = true;
-    loadFieldRegister<{ id: string; status?: string; zoneOrElement?: string; summary?: string }>("NCR", projectName, [])
-      .then((rows) => {
-        if (!alive || !Array.isArray(rows)) return;
+    loadFieldRegister<{ id: string; status?: string; zoneOrElement?: string; summary?: string }>("NCR", activeProjectId, [])
+      .then((res) => {
+        const rows = Array.isArray(res?.records) ? res.records : [];
+        if (!alive) return;
         const gids = new Set<string>();
         for (const r of rows) {
           if (r.status && r.status !== "OPEN") continue;
@@ -81,7 +85,7 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
       })
       .catch(() => {});
     return () => { alive = false; };
-  }, [projectName]);
+  }, [activeProjectId]);
   const [cachedMeta, setCachedMeta] = useState<CachedIfcRecord | null>(null);
 
   useEffect(() => {
