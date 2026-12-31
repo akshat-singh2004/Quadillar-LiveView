@@ -132,7 +132,7 @@ runCheck("P47.10", "Universal 8/8 Manifest Lockstep Parity: v11.6.0, 61 CI Gates
   const ver = (manifest.match(/PLATFORM_VERSION = "([^"]+)"/) || [])[1];
   const gates = Number((manifest.match(/ciGateCount:\s*(\d+)/) || [])[1] || 0);
   const checks = Number((manifest.match(/phaseChecksCount:\s*(\d+)/) || [])[1] || 0);
-  const pass = ver === "11.6.0" && gates >= 61 && checks >= 473;
+  const pass = /^11\.[6-9]\.\d+|^1[2-9]\./.test(ver || "") && gates >= 61 && checks >= 473;
   return { pass, detail: `v${ver} | gates=${gates} | checks=${checks}` };
 });
 

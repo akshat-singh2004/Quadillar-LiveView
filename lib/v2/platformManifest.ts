@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.6.0";
+export const PLATFORM_VERSION = "11.7.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 61,
-  phaseChecksCount: 473,
+  ciGateCount: 62,
+  phaseChecksCount: 483,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v117_bidirectional_tallyprime_port9000_bridge_and_ifc_opfs_cache",
+    label: "Bi-Directional TallyPrime Port-9000 XML Bridge, On-Prem Workstation Relay & Browser OPFS .IFC Persistence",
+    status: "LIVE",
+    detail:
+      "Built lib/v2/tallyPrimeConnector.ts, /api/v2/tally-sync, scripts/edge/tally-prime-bridge.mjs (verified via live HTTP loopback dry-run), and TallyPrimeSyncPanel on /finance/ra-bills for Dr===Cr parity checks, Tally Ledger Master pulls, and direct Port-9000 voucher posting; added lib/bim/ifcOpfsCache.ts (OPFS + IndexedDB fallback up to 150 MB) and GlobalId -> /quality/ncr deep-linking inside RealIfcProductionViewer (62 CI gates / 483 checks).",
+  },
   {
     id: "v116_real_ifc_wasm_twin_and_5pillar_flagship_cockpit",
     label: "Real Production .IFC WASM 3D Digital Twin, Always-On QuadMax Command Rail, Sensor-Cluster Sentinel & 3D Leader-Stem Parity",
@@ -438,6 +445,15 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v11.7.0",
+    tag: "STABLE • LIVE",
+    title: "Bi-Directional TallyPrime Port-9000 Sync & Production .IFC OPFS Cache (62 CI Gates)",
+    items: [
+      "Added fail-closed /api/v2/tally-sync, TallyPrimeSyncPanel on /finance/ra-bills, and standalone scripts/edge/tally-prime-bridge.mjs for Dr === Cr double-entry checks, Tally Ledger Master pulls, and live XML-over-HTTP Port-9000 voucher posting.",
+      "Added browser OPFS + IndexedDB caching (lib/bim/ifcOpfsCache.ts) in production /site/digital-twin so real client .ifc models reload in one click and deep-link clicked IFC GlobalIds directly to /quality/ncr.",
+    ],
+  },
   {
     version: "v11.6.0",
     tag: "STABLE • LIVE",

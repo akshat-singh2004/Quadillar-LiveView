@@ -15,6 +15,13 @@ import {
 import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import type { IfcIdsAuditResult } from "@/lib/v2/ifcIdsEngine";
 import {
+  clearCachedIfcFile,
+  getCachedIfcMeta,
+  loadCachedIfcFile,
+  saveCachedIfcFile,
+  type CachedIfcRecord,
+} from "@/lib/bim/ifcOpfsCache";
+import {
   mountRealIfcThreeViewer,
   type RealIfcElementMeta,
   type RealIfcEngineHandle,
@@ -45,6 +52,11 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
   const [idsAudit, setIdsAudit] = useState<IfcIdsAuditResult | null>(null);
   const [idsLoading, setIdsLoading] = useState(false);
   const [idsNotice, setIdsNotice] = useState<string | null>(null);
+  const [cachedMeta, setCachedMeta] = useState<CachedIfcRecord | null>(null);
+
+  useEffect(() => {
+    setCachedMeta(getCachedIfcMeta(projectName));
+  }, [projectName]);
 
   useEffect(() => {
     engineRef.current?.setTheme((isDark ? "dark" : "light") as RealIfcThemeMode);
@@ -108,6 +120,8 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
         if (loaded.elements.length > 0) {
           setSelected(loaded.elements[0]);
         }
+        const saved = await saveCachedIfcFile(projectName, file);
+        if (saved) setCachedMeta(saved);
 
         if (file.size <= 4 * 1024 * 1024) {
           setIdsLoading(true);
@@ -341,6 +355,37 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
                   <code className="font-mono">web-ifc</code> WASM, compute its SHA-256 hash, run buildingSMART IDS 1.0
                   checks, and bind GlobalIds directly to QuadMax & NCR holds.
                 </p>
+                {cachedMeta && (
+                  <div className="rounded-xl border border-sky-500/35 bg-sky-500/10 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="text-sky-300">
+                      Local {cachedMeta.storageTier} cache ready:{" "}
+                      <span className="font-mono font-semibold">{cachedMeta.fileName}</span> (
+                      {(cachedMeta.byteLength / 1024).toFixed(1)} KB)
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const cached = await loadCachedIfcFile(projectName);
+                          if (cached) void handleLoadIfcFile(cached);
+                        }}
+                        className="rounded-lg bg-sky-600 hover:bg-sky-500 px-2.5 py-1 text-[11px] font-semibold text-white cursor-pointer"
+                      >
+                        Restore Cached .IFC
+                      </button>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          await clearCachedIfcFile(projectName);
+                          setCachedMeta(null);
+                        }}
+                        className="rounded-lg border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800 cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-wrap gap-2.5 pt-1">
                   <button
                     type="button"
@@ -573,7 +618,7 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
                   <Sparkles className="h-3.5 w-3.5" /> Inspect with QuadMax
                 </button>
                 <Link
-                  href="/quality/ncr"
+                  href={`/quality/ncr?globalId=${encodeURIComponent(selected.globalId)}&element=${encodeURIComponent(selected.name)}`}
                   className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-zinc-700 hover:bg-zinc-800 px-3 py-2 text-xs font-medium text-zinc-200 transition"
                 >
                   <ShieldCheck className="h-3.5 w-3.5" /> Link to NCR Quality Liens

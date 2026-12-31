@@ -5,6 +5,7 @@ import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import Link from "next/link";
 import { ArrowLeft, FileText, Receipt, TrendingUp } from "lucide-react";
 import { XlsxRaBillImporter } from "@/components/finance/XlsxRaBillImporter";
+import { TallyPrimeSyncPanel } from "@/components/finance/TallyPrimeSyncPanel";
 
 export default function ZeroGhostRaBillsPage() {
   const { publishScreenContext } = useQuadmaxDrawer();
@@ -39,6 +40,8 @@ export default function ZeroGhostRaBillsPage() {
       </div>
 
       <XlsxRaBillImporter />
+
+      <TallyPrimeSyncPanel />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Link href="/finance/measurement-book" className="rounded-3xl bg-zinc-900/75 hover:bg-zinc-900 border border-white/10 p-5 space-y-2 transition">
