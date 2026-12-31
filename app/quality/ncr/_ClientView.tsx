@@ -83,6 +83,7 @@ export default function NcrRegisterClientView() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | NcrStatus>("ALL");
   const [showForm, setShowForm] = useState(false);
+  const [deepLinkBanner, setDeepLinkBanner] = useState<string | null>(null);
   const [sealing, setSealing] = useState(false);
   const { publishScreenContext } = useQuadmaxDrawer();
 
@@ -108,7 +109,19 @@ export default function NcrRegisterClientView() {
   const [toast, setToast] = useState<{ msg: string; tone: Tone } | null>(null);
 
   const [zoneOrElement, setZoneOrElement] = useState("");
-  const [severity, setSeverity] = useState<NcrSeverity>("MAJOR");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const gid = params.get("globalId")?.trim();
+    const elem = params.get("element")?.trim();
+    if (gid || elem) {
+      const label = [elem, gid ? `[IFC:${gid}]` : ""].filter(Boolean).join(" ");
+      setZoneOrElement(label);
+      setShowForm(true);
+      setDeepLinkBanner(`Linked from 3D BIM / QOS: ${label}`);
+    }
+  }, []);  const [severity, setSeverity] = useState<NcrSeverity>("MAJOR");
   const [summary, setSummary] = useState("");
   const [contractorRep, setContractorRep] = useState("");
   const [withholdingInr, setWithholdingInr] = useState("0");

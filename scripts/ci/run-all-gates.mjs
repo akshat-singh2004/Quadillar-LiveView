@@ -61,17 +61,18 @@ const GATES = [
   { id: "G48", label: "Phase 46: Stage 2 Clear Joint, Matte Post-Exit Raft, Bloom Fix & Container-Query HUD (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase46-stage2-matte-raft-and-microscreen-hud.cjs"] },
   { id: "G49", label: "Phase 47: Real Production .IFC WASM Twin & 5-Pillar Cockpit Fortress (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase47-real-ifc-wasm-and-5pillar-cockpit.cjs"] },
   { id: "G50", label: "Phase 48: Bi-Directional TallyPrime Port-9000 Bridge & .IFC OPFS Cache (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase48-tally-bridge-and-ifc-opfs-cache.cjs"] },
-  { id: "G51", label: "Edge Gateway Pilot Shift Simulation", cmd: nodeCmd, args: ["scripts/edge/choke-point-gateway.mjs", "--pilot-sim", "--allow-demo-key"] },
-  { id: "G52", label: "Edge Choke-Point Adapter Dry-Run", cmd: nodeCmd, args: ["scripts/edge/adapters/choke-point-adapter.mjs", "--dry-run"] },
-  { id: "G53", label: "v5.9.6 Multi-Project Contagion & Ripple", cmd: nodeCmd, args: ["scripts/ci/test-v596-multi-project-ripple.mjs"] },
-  { id: "G54", label: "v5.9.5 10x Scale & DEFLATE BSA-63", cmd: nodeCmd, args: ["scripts/ci/test-v595-10x-scale.mjs"] },
-  { id: "G55", label: "v5.9.0 Reconciliation Grid Stress", cmd: nodeCmd, args: ["scripts/ci/test-v590-reconciliation-grid.mjs"] },
-  { id: "G56", label: "v5.9.3 Tier-1 RA Bill & Tally XML Parity", cmd: nodeCmd, args: ["scripts/ci/test-v592-ra-bill-backtest.mjs"] },
-  { id: "G57", label: "v5.7.0 RLS Immutability & Route Auth", cmd: nodeCmd, args: ["scripts/ci/test-v570-swarm-security.mjs"] },
-  { id: "G58", label: "UI-Trails Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-ui-trails.mjs"] },
-  { id: "G59", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
-  { id: "G60", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
-  { id: "G61", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
+  { id: "G51", label: "Phase 49: Dual-Mode LiDAR/3DCP QOS Defect Frequency & 3D-NCR Loop (10 Checks)", cmd: nodeCmd, args: ["scripts/ci/test-phase49-qos-lidar-3dcp-and-ncr-3d-loop.cjs"] },
+  { id: "G52", label: "Edge Gateway Pilot Shift Simulation", cmd: nodeCmd, args: ["scripts/edge/choke-point-gateway.mjs", "--pilot-sim", "--allow-demo-key"] },
+  { id: "G53", label: "Edge Choke-Point Adapter Dry-Run", cmd: nodeCmd, args: ["scripts/edge/adapters/choke-point-adapter.mjs", "--dry-run"] },
+  { id: "G54", label: "v5.9.6 Multi-Project Contagion & Ripple", cmd: nodeCmd, args: ["scripts/ci/test-v596-multi-project-ripple.mjs"] },
+  { id: "G55", label: "v5.9.5 10x Scale & DEFLATE BSA-63", cmd: nodeCmd, args: ["scripts/ci/test-v595-10x-scale.mjs"] },
+  { id: "G56", label: "v5.9.0 Reconciliation Grid Stress", cmd: nodeCmd, args: ["scripts/ci/test-v590-reconciliation-grid.mjs"] },
+  { id: "G57", label: "v5.9.3 Tier-1 RA Bill & Tally XML Parity", cmd: nodeCmd, args: ["scripts/ci/test-v592-ra-bill-backtest.mjs"] },
+  { id: "G58", label: "v5.7.0 RLS Immutability & Route Auth", cmd: nodeCmd, args: ["scripts/ci/test-v570-swarm-security.mjs"] },
+  { id: "G59", label: "UI-Trails Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-ui-trails.mjs"] },
+  { id: "G60", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
+  { id: "G61", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
+  { id: "G62", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
 ];
 
 const startedAt = Date.now();
@@ -114,7 +115,7 @@ try {
   if (drain.delivered !== 2 || drain.interlocks !== 1 || drain.retained !== 0) {
     throw new Error(`Edge spool failed clean drain on reconnect: ${JSON.stringify(drain)}`);
   }
-  console.log(`[GATE PASS] G62 :: Edge Spool Outage Survival & Reconnect Drain (503->2 retained, 200+422->0 retained)`);
+  console.log(`[GATE PASS] G63 :: Edge Spool Outage Survival & Reconnect Drain (503->2 retained, 200+422->0 retained)`);
 } finally {
   fs.rmSync(spool, { force: true });
 }

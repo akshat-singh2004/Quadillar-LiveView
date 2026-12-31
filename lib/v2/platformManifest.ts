@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.7.0";
+export const PLATFORM_VERSION = "11.8.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 62,
-  phaseChecksCount: 483,
+  ciGateCount: 63,
+  phaseChecksCount: 493,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v118_qos_lidar_3dcp_defect_frequency_and_3d_ncr_closed_loop",
+    label: "Dual-Mode Drone LiDAR & 3DCP Slic3r QOS Defect Frequency Engine + Closed-Loop 3D IFC GlobalId <-> NCR Lien Sync",
+    status: "LIVE",
+    detail:
+      "Built lib/v2/qosDefectFrequencyEngine.ts & /api/v2/qos-audit evaluating IS 456 Table 20 Drone LiDAR deviations and 3DCP Slic3r nozzle-drift/cold-joint tolerances with contractor/zone/defect recurrence frequency tracking and >=3 repeat-offender escalation; closed the 3D loop by auto-prefilling /quality/ncr from clicked IFC GlobalIds and highlighting active open NCR GlobalIds directly inside RealIfcProductionViewer (63 CI gates / 493 checks).",
+  },
   {
     id: "v117_bidirectional_tallyprime_port9000_bridge_and_ifc_opfs_cache",
     label: "Bi-Directional TallyPrime Port-9000 XML Bridge, On-Prem Workstation Relay & Browser OPFS .IFC Persistence",
@@ -445,6 +452,15 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v11.8.0",
+    tag: "STABLE • LIVE",
+    title: "Dual-Mode Drone LiDAR & 3DCP Slic3r QOS Frequency Engine + 3D-NCR Loop (63 CI Gates)",
+    items: [
+      "Shipped lib/v2/qosDefectFrequencyEngine.ts & fail-closed /api/v2/qos-audit scoring traditional RCC Drone LiDAR CSVs (IS 456 Table 20) and 3D Concrete Printing Slic3r layer-drift/cold-joint logs with contractor/zone defect frequency escalation.",
+      "Closed the 3D spatial-to-commercial loop: /quality/ncr auto-prefills from ?globalId=&element= deep-links and RealIfcProductionViewer highlights open NCR GlobalIds live in crimson alongside IDS 1.0 holds.",
+    ],
+  },
   {
     version: "v11.7.0",
     tag: "STABLE • LIVE",

@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
+import { loadFieldRegister } from "@/lib/v2/fieldLogClient";
 import type { IfcIdsAuditResult } from "@/lib/v2/ifcIdsEngine";
 import {
   clearCachedIfcFile,
@@ -52,6 +53,24 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
   const [idsAudit, setIdsAudit] = useState<IfcIdsAuditResult | null>(null);
   const [idsLoading, setIdsLoading] = useState(false);
   const [idsNotice, setIdsNotice] = useState<string | null>(null);
+  const [ncrLinkedGlobalIds, setNcrLinkedGlobalIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    let alive = true;
+    loadFieldRegister<{ id: string; status?: string; zoneOrElement?: string; summary?: string }>("NCR", projectName, [])
+      .then((rows) => {
+        if (!alive || !Array.isArray(rows)) return;
+        const gids = new Set<string>();
+        for (const r of rows) {
+          if (r.status && r.status !== "OPEN") continue;
+          const hay = `${r.zoneOrElement || ""} ${r.summary || ""}`;
+          for (const m of hay.matchAll(/\[IFC:([^\]]+)\]/g)) gids.add(m[1].trim());
+        }
+        setNcrLinkedGlobalIds(Array.from(gids));
+      })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [projectName]);
   const [cachedMeta, setCachedMeta] = useState<CachedIfcRecord | null>(null);
 
   useEffect(() => {
@@ -67,11 +86,9 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
   }, [xrayShell]);
 
   const violationGlobalIds = useMemo(() => {
-    if (!idsAudit?.idsAudit?.violationsSample) return [];
-    return Array.from(
-      new Set(idsAudit.idsAudit.violationsSample.map((v) => v.globalId).filter(Boolean))
-    );
-  }, [idsAudit]);
+    const ids = (idsAudit?.idsAudit?.violationsSample || []).map((v) => v.globalId).filter(Boolean);
+    return Array.from(new Set([...ids, ...ncrLinkedGlobalIds]));
+  }, [idsAudit, ncrLinkedGlobalIds]);
 
   useEffect(() => {
     engineRef.current?.setViolations(violationGlobalIds, violationsOnly);
