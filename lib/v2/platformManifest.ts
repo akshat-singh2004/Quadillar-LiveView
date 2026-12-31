@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.5.0";
+export const PLATFORM_VERSION = "11.6.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 60,
-  phaseChecksCount: 463,
+  ciGateCount: 61,
+  phaseChecksCount: 473,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v116_real_ifc_wasm_twin_and_5pillar_flagship_cockpit",
+    label: "Real Production .IFC WASM 3D Digital Twin, Always-On QuadMax Command Rail, Sensor-Cluster Sentinel & 3D Leader-Stem Parity",
+    status: "LIVE",
+    detail:
+      "Built lib/bim/realIfcThreeLoader.ts & components/bim/RealIfcProductionViewer.tsx using single-threaded /wasm/web-ifc.wasm for zero-ghost production .ifc streaming, WebCrypto SHA-256 attestation, GlobalId picking, and live buildingSMART IDS 1.0 hold highlighting; unified the always-on Antigravity QuadMax rail (Chat | Signals + SENSOR_CLUSTER stream + launch auto-briefing settings), 60fps MasterplanScrollFrame, Dark/Light glass /projects & Universal OS shell, 2-line 3D leader-stem pins, and /sandbox/workspace 4-tower parity (61 CI gates / 473 checks).",
+  },
   {
     id: "v115_stage2_clean_joint_matte_raft_bloom_fix_and_container_query_microscreen_hud",
     label: "Stage 2 Non-Swallowing Joint Strip, Matte Post-Exit Foundation Raft, Bloom Glare Fix & Container-Query Micro-Screen HUD",
@@ -431,6 +438,15 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v11.6.0",
+    tag: "STABLE • LIVE",
+    title: "Real Production .IFC WASM 3D Twin & 5-Pillar Flagship Cockpit (61 CI Gates)",
+    items: [
+      "Enabled real client .ifc (IFC2X3/IFC4) WebGL streaming in production /site/digital-twin via local web-ifc WASM with SHA-256 attestation, GlobalId picking, buildingSMART IDS 1.0 hold highlighting, and strict Zero-Ghost tenant isolation.",
+      "Shipped the persistent Antigravity QuadMax Command Rail (Chat | Signals switcher, live SENSOR_CLUSTER sentinel alerts, 0-project onboarding, ambient prompts & /settings launch auto-briefing), 60fps MasterplanScrollFrame, 2-line 3D leader-stem callouts, and /sandbox/workspace 4-tower campus parity.",
+    ],
+  },
   {
     version: "v11.5.0",
     tag: "CURRENT • LIVE",

@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ProjectLifecycleTimelapse } from "@/components/demo/ProjectLifecycleTimelapse";
+import { RealIfcProductionViewer } from "@/components/bim/RealIfcProductionViewer";
 import { isSandboxMode } from "@/lib/sandbox/mode";
 import { useActiveProject } from "@/context/ProjectContext";
 import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
@@ -383,55 +384,13 @@ export default function DigitalTwinBimPage() {
     [streamState.runId]
   );
 
-  // Strict Production Zero-Ghost Gate (theme-aware)
+  // Strict Production Zero-Ghost Gate + Real web-ifc WASM 3D Twin Loader
   if (!isCanonicalSandbox) {
     return (
-      <div
-        className={`min-h-[calc(100vh-4rem)] p-8 flex items-center justify-center ${
-          isDark ? "bg-zinc-950 text-zinc-100" : "bg-slate-50 text-zinc-900"
-        }`}
-      >
-        <div
-          className={`max-w-xl w-full rounded-xl border p-6 space-y-4 ${
-            isDark ? "border-zinc-800 bg-zinc-900/70" : "border-zinc-200 bg-white shadow-sm"
-          }`}
-        >
-          <div className={`text-xs uppercase tracking-widest ${isDark ? "text-zinc-400" : "text-zinc-500"}`}>
-            Zero-Ghost Spatial Gate • Production Workspace
-          </div>
-          <h1 className="text-xl font-semibold tracking-tight">
-            No Attested 3D BIM Asset Uploaded for {activeProjObj?.name || "Active Project"}
-          </h1>
-          <p className={`text-sm leading-relaxed ${isDark ? "text-zinc-400" : "text-zinc-600"}`}>
-            Production Digital Twin strictly enforces tenant isolation and never falls back to sample models.
-            Upload a SHA-256 hashed <code className="font-mono">.ifc</code>,{" "}
-            <code className="font-mono">.rvt</code>, or <code className="font-mono">.dwg</code> via the
-            Direct-to-S3 Multipart Pipeline (up to 2,048 MB) to bind GlobalIds, NCR holds, and RA billing.
-          </p>
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              href="/console"
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                isDark
-                  ? "bg-zinc-100 text-zinc-950 hover:bg-white"
-                  : "bg-zinc-900 text-white hover:bg-zinc-800"
-              }`}
-            >
-              Open Direct-to-S3 BIM Uploader
-            </Link>
-            <Link
-              href="/quality/ncr"
-              className={`px-4 py-2 rounded-lg border text-sm transition ${
-                isDark
-                  ? "border-zinc-700 text-zinc-200 hover:bg-zinc-800"
-                  : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
-              }`}
-            >
-              View NCR Quality Liens
-            </Link>
-          </div>
-        </div>
-      </div>
+      <RealIfcProductionViewer
+        projectName={activeProjObj?.name || "Active Project"}
+        isDark={isDark}
+      />
     );
   }
 
