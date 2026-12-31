@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "11.8.0";
+export const PLATFORM_VERSION = "11.9.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 63,
-  phaseChecksCount: 493,
+  ciGateCount: 64,
+  phaseChecksCount: 503,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v119_qos_dual_mode_workbench_and_ifc_direct_s3_ledger_seal",
+    label: "Dual-Mode LiDAR/3DCP QOS Frequency Workbench & 1-Click Production .IFC Direct-to-S3 Ledger Archival",
+    status: "LIVE",
+    detail:
+      "Mounted components/quality/QosDualModeAuditPanel.tsx on /quality/scan-vs-bim wired to /api/v2/qos-audit for real Drone LiDAR (IS 456 Table 20) and 3DCP Slic3r CSV audits, contractor/zone/defect repeat-offender frequency matrices, 1-click Raise NCR (?globalId=) deep-links, and QuadMax escalation; wired uploadLargeBimDirectToS3 into RealIfcProductionViewer for chunked S3 upload with live URN and ledgerEntryId provenance receipts (64 CI gates / 503 checks).",
+  },
   {
     id: "v118_qos_lidar_3dcp_defect_frequency_and_3d_ncr_closed_loop",
     label: "Dual-Mode Drone LiDAR & 3DCP Slic3r QOS Defect Frequency Engine + Closed-Loop 3D IFC GlobalId <-> NCR Lien Sync",
@@ -452,6 +459,15 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v11.9.0",
+    tag: "STABLE • LIVE",
+    title: "Phase 50 Milestone: Dual-Mode QOS Workbench & 1-Click .IFC S3 Ledger Seal (64 CI Gates)",
+    items: [
+      "Mounted QosDualModeAuditPanel on /quality/scan-vs-bim for real Drone LiDAR & 3DCP Slic3r CSV tolerance audits, contractor/zone repeat-offender escalation (>=3 holds), 1-click Raise NCR GlobalId handoff, and QuadMax escalation.",
+      "Wired Direct-to-S3 multipart archival (uploadLargeBimDirectToS3) inside RealIfcProductionViewer so inspected production .ifc models seal directly to S3 + the immutable project ledger with live chunk progress and URN receipts.",
+    ],
+  },
   {
     version: "v11.8.0",
     tag: "STABLE • LIVE",

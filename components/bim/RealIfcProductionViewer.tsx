@@ -11,9 +11,15 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  Upload,
 } from "lucide-react";
 import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import { loadFieldRegister } from "@/lib/v2/fieldLogClient";
+import {
+  uploadLargeBimDirectToS3,
+  type DirectS3UploadOutcome,
+  type DirectS3UploadProgress,
+} from "@/lib/v2/directS3Client";
 import type { IfcIdsAuditResult } from "@/lib/v2/ifcIdsEngine";
 import {
   clearCachedIfcFile,
@@ -40,6 +46,7 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<RealIfcEngineHandle | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const loadedFileRef = useRef<File | null>(null);
 
   const [loadingFile, setLoadingFile] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +60,10 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
   const [idsAudit, setIdsAudit] = useState<IfcIdsAuditResult | null>(null);
   const [idsLoading, setIdsLoading] = useState(false);
   const [idsNotice, setIdsNotice] = useState<string | null>(null);
+  const [s3Uploading, setS3Uploading] = useState(false);
+  const [s3Progress, setS3Progress] = useState<DirectS3UploadProgress | null>(null);
+  const [s3Receipt, setS3Receipt] = useState<DirectS3UploadOutcome | null>(null);
+  const [s3Error, setS3Error] = useState<string | null>(null);
   const [ncrLinkedGlobalIds, setNcrLinkedGlobalIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -133,6 +144,10 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
           isDark ? "dark" : "light"
         );
         engineRef.current = handle;
+        loadedFileRef.current = file;
+        setS3Receipt(null);
+        setS3Error(null);
+        setS3Progress(null);
         setSummary(loaded);
         if (loaded.elements.length > 0) {
           setSelected(loaded.elements[0]);
@@ -252,6 +267,36 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
             {loadingFile ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <FileUp className="h-3.5 w-3.5" />}
             {summary ? "Load Another .IFC" : "Inspect Local .IFC in WebGL"}
           </button>
+          {summary && (
+            <button
+              type="button"
+              disabled={s3Uploading}
+              onClick={async () => {
+                if (!loadedFileRef.current) return;
+                setS3Uploading(true);
+                setS3Error(null);
+                setS3Receipt(null);
+                try {
+                  const outcome = await uploadLargeBimDirectToS3(loadedFileRef.current, (prog) => {
+                    setS3Progress(prog);
+                  });
+                  setS3Receipt(outcome);
+                } catch (err) {
+                  setS3Error(err instanceof Error ? err.message : "Direct-to-S3 BIM archival failed.");
+                } finally {
+                  setS3Uploading(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 px-3 py-2 text-xs font-semibold text-white cursor-pointer transition"
+            >
+              {s3Uploading ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Upload className="h-3.5 w-3.5" />
+              )}
+              {s3Uploading && s3Progress ? `Sealing ${s3Progress.percent}%` : "Seal to S3 + Ledger"}
+            </button>
+          )}
           <Link
             href="/console"
             className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
@@ -269,6 +314,28 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
         <div className="mx-5 mt-3 rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-2.5 text-xs text-red-300 flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <span>{error}</span>
+        </div>
+      )}
+
+      {s3Error && (
+        <div className="mx-5 mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{s3Error}</span>
+        </div>
+      )}
+
+      {s3Receipt && (
+        <div className="mx-5 mt-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200 flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 shrink-0" />
+            Sealed to Direct S3 ({s3Receipt.totalParts} part{s3Receipt.totalParts === 1 ? "" : "s"}) · URN{" "}
+            <code className="font-mono">{s3Receipt.urn.slice(0, 20)}…</code>
+          </span>
+          {s3Receipt.ledgerEntryId && (
+            <span className="font-mono text-[11px] text-emerald-300">
+              Ledger Entry: {s3Receipt.ledgerEntryId}
+            </span>
+          )}
         </div>
       )}
 
