@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "12.1.0";
+export const PLATFORM_VERSION = "12.2.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 66,
-  phaseChecksCount: 523,
+  ciGateCount: 67,
+  phaseChecksCount: 533,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v122_playwright_headless_e2e_field_to_erp_suite",
+    label: "Playwright Headless Chromium E2E Verification Suite (Field-to-3D-to-ERP & PROD Auth Wall)",
+    status: "LIVE",
+    detail:
+      "Shipped tests/e2e/v12-field-to-erp.spec.ts, remote-safe playwright.config.ts, and cross-platform scripts/e2e/run-v12-e2e.mjs (npm run e2e:v12) verifying zero uncaught pageerror exceptions across /quality/ncr (?globalId= prefill, VoiceToNcrCaptureBar, .BCFZIP), /quality/scan-vs-bim (LiDAR/3DCP QOS), /finance/ra-bills (TallyPrime Port-9000), /site/digital-twin, and PROD fail-closed /login redirects + 401 API parity (67 CI gates / 533 checks).",
+  },
   {
     id: "v121_bcf_revit_navisworks_3surface_export_and_node24_parity",
     label: "3-Surface BCF 3.0 (.bcfzip) Revit/Navisworks Exporter & Node 24.x PROD/DEMO Runtime Parity",
@@ -473,6 +480,15 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v12.2.0",
+    tag: "STABLE • LIVE",
+    title: "Playwright Headless Chromium E2E Verification Suite (67 CI Gates / 533 Checks)",
+    items: [
+      "Added 6-spec headless Chromium E2E suite (tests/e2e/v12-field-to-erp.spec.ts) and cross-platform npm run e2e:v12 runner validating zero page errors across NCR Voice/.BCFZIP/?globalId=, QOS LiDAR/3DCP, TallyPrime RA Bills, 3D Digital Twin, and PROD 401 + /login?next= auth walls.",
+      "Updated playwright.config.ts to skip local webServer boot on remote live targets via PLAYWRIGHT_SKIP_WEBSERVER=1.",
+    ],
+  },
   {
     version: "v12.1.0",
     tag: "STABLE • LIVE",

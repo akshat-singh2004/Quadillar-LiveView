@@ -13,7 +13,8 @@
     "edge:adapter:dry": "node scripts/edge/adapters/choke-point-adapter.mjs --dry-run",
     "verify:live": "node scripts/ci/verify-live-surfaces.mjs",
     "audit:clashes": "node scripts/ci/audit-spatial-clashes.mjs",
-    "pilot:audit": "node scripts/pilot-shadow-audit.cjs"
+    "pilot:audit": "node scripts/pilot-shadow-audit.cjs",
+    "e2e:v12": "node scripts/e2e/run-v12-e2e.mjs"
   },
   "dependencies": {
     "@google-cloud/storage": "^9.0.0",
