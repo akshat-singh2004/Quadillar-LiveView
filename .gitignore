@@ -67,3 +67,8 @@ docs/blender-previews/
 *.blend1
 
 pilot-audits/
+
+.vercel
+.env*
+test-results/
+playwright-report/
