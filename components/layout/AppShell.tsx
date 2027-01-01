@@ -123,7 +123,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
       <div className="flex-1 min-w-0 flex flex-col min-h-screen">
         <UnifiedHeader />
         <OfflineSyncBanner />
-        <main className="flex-1 min-w-0 w-full relative">
+        <main className="flex-1 min-w-0 w-full relative pb-[calc(4.75rem+env(safe-area-inset-bottom))] lg:pb-0">
           <PageLevelErrorBoundary>
             <Suspense fallback={<PageSuspenseFallback />}>{children}</Suspense>
           </PageLevelErrorBoundary>

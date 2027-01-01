@@ -1,3 +1,8 @@
+import { buildZipDeflate, buildZipStore as buildZipStoreRaw, type ZipStoreEntry } from "@/lib/v2/zipCore";
+export function buildZipStore(entries: ZipStoreEntry[], options?: { compress?: boolean }): Buffer {
+  if (options?.compress === false) return buildZipStoreRaw(entries);
+  return buildZipDeflate(entries.map((e) => ({ name: e.name, data: e.content })));
+}
 import type { RaBillCascadeResult } from "@/lib/v2/cpwdBillingEngine";
 import zlib from "node:zlib";
 
@@ -228,63 +233,7 @@ const CRC_TABLE = (() => {
   return tbl;
 })();
 
-function crc32(buf: Buffer): number {
-  let c = 0xffffffff;
-  for (let i = 0; i < buf.length; i++) c = CRC_TABLE[(c ^ buf[i]) & 0xff] ^ (c >>> 8);
-  return (c ^ 0xffffffff) >>> 0;
-}
 
-export function buildZipStore(entries: Array<{ name: string; content: Buffer }>): Buffer {
-  const localParts: Buffer[] = [];
-  const centralParts: Buffer[] = [];
-  let offset = 0;
-  for (const entry of entries) {
-    const nameBuf = Buffer.from(entry.name, "utf8");
-    const dataBuf = entry.content;
-    const crc = crc32(dataBuf);
-    let method = 0;
-    let payloadBuf = dataBuf;
-    if (dataBuf.length >= 64) {
-      const deflated = zlib.deflateRawSync(dataBuf, { level: 6 });
-      if (deflated.length < dataBuf.length) {
-        method = 8;
-        payloadBuf = deflated;
-      }
-    }
-    const lh = Buffer.alloc(30);
-    lh.writeUInt32LE(0x04034b50, 0);
-    lh.writeUInt16LE(20, 4);
-    lh.writeUInt16LE(0x0800, 6);
-    lh.writeUInt16LE(method, 8);
-    lh.writeUInt32LE(crc, 14);
-    lh.writeUInt32LE(payloadBuf.length, 18);
-    lh.writeUInt32LE(dataBuf.length, 22);
-    lh.writeUInt16LE(nameBuf.length, 26);
-    localParts.push(lh, nameBuf, payloadBuf);
-
-    const ch = Buffer.alloc(46);
-    ch.writeUInt32LE(0x02014b50, 0);
-    ch.writeUInt16LE(20, 4);
-    ch.writeUInt16LE(20, 6);
-    ch.writeUInt16LE(0x0800, 8);
-    ch.writeUInt16LE(method, 10);
-    ch.writeUInt32LE(crc, 16);
-    ch.writeUInt32LE(payloadBuf.length, 20);
-    ch.writeUInt32LE(dataBuf.length, 24);
-    ch.writeUInt16LE(nameBuf.length, 28);
-    ch.writeUInt32LE(offset, 42);
-    centralParts.push(ch, nameBuf);
-    offset += lh.length + nameBuf.length + payloadBuf.length;
-  }
-  const centralDir = Buffer.concat(centralParts);
-  const eocd = Buffer.alloc(22);
-  eocd.writeUInt32LE(0x06054b50, 0);
-  eocd.writeUInt16LE(entries.length, 8);
-  eocd.writeUInt16LE(entries.length, 10);
-  eocd.writeUInt32LE(centralDir.length, 12);
-  eocd.writeUInt32LE(offset, 16);
-  return Buffer.concat([...localParts, centralDir, eocd]);
-}
 
 function colRef(c: number): string {
   let s = "";

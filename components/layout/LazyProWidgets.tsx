@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
+import { Sparkles } from "lucide-react";
 import {
   QUADMAX_OPEN_EVENT,
   readQuadmaxConfig,
@@ -66,12 +67,40 @@ export function LazyQuadmaxWidgets() {
     };
   }, []);
 
-  // Also mount if user previously enabled or opened drawer
   useEffect(() => {
     const cfg = readQuadmaxConfig();
     if (cfg.enabled) setMounted(true);
   }, []);
 
-  if (!mounted) return null;
+  const handleLaunchPreview = () => {
+    setMounted(true);
+    window.setTimeout(() => {
+      window.dispatchEvent(
+        new CustomEvent(QUADMAX_OPEN_EVENT, {
+          detail: {
+            prompt:
+              "Summarize live QCT-HQ-01 escrow holds, Floor 5 NCRs, and RA Bill #06 release readiness.",
+          },
+        })
+      );
+    }, 120);
+  };
+
+  if (!mounted) {
+    return (
+      <div className="fixed bottom-5 right-5 z-40">
+        <button
+          type="button"
+          onClick={handleLaunchPreview}
+          data-quadmax-demo-launcher="true"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-zinc-700/90 bg-zinc-950/95 px-4 py-2 text-[13px] font-medium text-zinc-100 shadow-2xl backdrop-blur-md hover:border-zinc-500 hover:bg-zinc-900 transition cursor-pointer"
+        >
+          <Sparkles className="h-4 w-4 text-emerald-400 shrink-0" />
+          <span>Ask Quadmax AI</span>
+        </button>
+      </div>
+    );
+  }
+
   return <QuadmaxOperationsAssistant mode="overlay" />;
 }

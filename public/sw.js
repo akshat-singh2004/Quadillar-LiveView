@@ -1,10 +1,5 @@
-const CACHE_NAME = "quadillar-liveview-pwa-v44";
-const OFFLINE_SHELL_URLS = [
-  "/site/dpr",
-  "/finance/measurement-book",
-  "/console",
-  "/manifest.webmanifest",
-];
+const CACHE_NAME = "quadillar-liveview-pwa-v45";
+const OFFLINE_SHELL_URLS = ["/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -29,27 +24,33 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
+  // Strict exact-pathname navigation matching: never substitute another route's HTML (prevents React #418)
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+          if (res.ok && res.type === "basic") {
+            const clone = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
+          }
           return res;
         })
         .catch(async () => {
-          const cached = await caches.match(req);
-          return cached || (await caches.match("/site/dpr")) || Response.error();
+          const exactCached = await caches.match(req, { ignoreSearch: false });
+          return exactCached || Response.error();
         })
     );
     return;
   }
 
+  // Static asset stale-while-revalidate (skip Next.js RSC data requests)
+  if (url.searchParams.has("_rsc")) return;
+
   event.respondWith(
     caches.match(req).then((cached) => {
       const net = fetch(req)
         .then((res) => {
-          if (res.ok) {
+          if (res.ok && res.type === "basic") {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((c) => c.put(req, clone)).catch(() => {});
           }

@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "12.2.0";
+export const PLATFORM_VERSION = "12.3.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 67,
-  phaseChecksCount: 533,
+  ciGateCount: 68,
+  phaseChecksCount: 543,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v123_trilevel_ergonomics_sw_hardening_and_zip_core",
+    label: "Tri-Level Overhaul: Shared ZIP Core, Strict SW Route Integrity, Role-Adaptive Chrome & Quadmax Demo Launcher",
+    status: "LIVE",
+    detail:
+      "L1 unified CRC32/ZIP packaging in lib/v2/zipCore.ts; L2 hardened public/sw.js (v45) to eliminate cross-route /site/dpr hydration hijacks (React #418), enabled sandbox-only 6-role perspective preview (?role=), tightened 3D-to-video sync lock to 0.12s, and upgraded cinema voices; L3 shipped role-adaptive MobileFieldDock, 44px 3-slot mobile header, active-section Sidebar accordion, RA Bill escrow progress bar, non-overlapping 3D gate controls, and 1-click Quadmax AI demo preview (68 CI gates / 543 checks).",
+  },
   {
     id: "v122_playwright_headless_e2e_field_to_erp_suite",
     label: "Playwright Headless Chromium E2E Verification Suite (Field-to-3D-to-ERP & PROD Auth Wall)",
@@ -480,6 +487,16 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v12.3.0",
+    tag: "STABLE • LIVE",
+    title: "Tri-Level Code, Connectivity & Multi-Persona Ergonomics Overhaul (68 CI Gates / 543 Checks)",
+    items: [
+      "L1: Consolidated duplicate CRC32/ZIP packers across bcf3Engine, ledgerExporters, and bcfZipExporter into shared lib/v2/zipCore.ts.",
+      "L2: Hardened public/sw.js (v45) with strict exact-pathname caching (killing React #418 cross-route fallback), enabled sandbox-only 6-role preview + Architect/QA /quality/scan-vs-bim access, and tightened 3D-video sync to 0.12s.",
+      "L3: Shipped role-adaptive MobileFieldDock + AppShell safe-zone, 3-slot 44px mobile header, active-section Sidebar accordion, matte non-wrapping Scan-vs-BIM nav, live RA Bill escrow progress bar, and visible Quadmax AI preview launcher on /sandbox.",
+    ],
+  },
   {
     version: "v12.2.0",
     tag: "STABLE • LIVE",

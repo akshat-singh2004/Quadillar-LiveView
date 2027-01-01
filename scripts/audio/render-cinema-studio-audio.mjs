@@ -20,23 +20,25 @@ const mod = new Module("cinemaStoryBeats.ts");
 mod._compile(compiled, path.join(ROOT, "lib/demo/cinemaStoryBeats.ts"));
 const story = mod.exports;
 
-const NARRATOR_VOICE = "en-IN-PrabhatNeural";
-const QUADMAX_VOICE = "en-IN-NeerjaNeural";
-const FIELD_VOICE_EN = "en-IN-PrabhatNeural";
-const FIELD_VOICE_HI = "hi-IN-MadhurNeural";
+// Expressive modern multilingual neural voices (replaces flat legacy dictation voice)
+const NARRATOR_VOICE = process.env.CINEMA_NARRATOR_VOICE || "en-US-AndrewMultilingualNeural";
+const QUADMAX_VOICE = process.env.CINEMA_QUADMAX_VOICE || "en-US-AvaMultilingualNeural";
+const FIELD_VOICE_EN = process.env.CINEMA_FIELD_VOICE_EN || "en-IN-NeerjaNeural";
+const FIELD_VOICE_HI = process.env.CINEMA_FIELD_VOICE_HI || "hi-IN-SwaraNeural";
+const LEGACY_FALLBACK_VOICE = "en-IN-PrabhatNeural";
 
 const jobs = [];
 for (const b of story.CINEMA_STORY_BEATS) {
-  jobs.push({ rel: `en/${b.id}.mp3`, voice: NARRATOR_VOICE, fallback: "en-IN-NeerjaNeural", rate: "+2%", text: b.ttsLineEn });
+  jobs.push({ rel: `en/${b.id}.mp3`, voice: NARRATOR_VOICE, fallback: LEGACY_FALLBACK_VOICE, rate: "+2%", text: b.ttsLineEn });
   jobs.push({ rel: `hinglish/${b.id}.mp3`, voice: FIELD_VOICE_HI, fallback: NARRATOR_VOICE, rate: "+1%", text: b.ttsLineHinglish });
 }
 
 for (const key of ["b1-after", "gate-after"]) {
-  jobs.push({ rel: `en/${key}.mp3`, voice: NARRATOR_VOICE, fallback: "en-IN-NeerjaNeural", rate: "+2%", text: story.TTS_EXTRA_LINES_EN[key] });
+  jobs.push({ rel: `en/${key}.mp3`, voice: NARRATOR_VOICE, fallback: LEGACY_FALLBACK_VOICE, rate: "+2%", text: story.TTS_EXTRA_LINES_EN[key] });
   jobs.push({ rel: `hinglish/${key}.mp3`, voice: FIELD_VOICE_HI, fallback: NARRATOR_VOICE, rate: "+1%", text: story.TTS_EXTRA_LINES_HINGLISH[key] });
 }
 
-jobs.push({ rel: "en/quadmax-q.mp3", voice: NARRATOR_VOICE, fallback: "en-IN-NeerjaNeural", rate: "+2%", text: story.TTS_EXTRA_LINES_EN["quadmax-q"] });
+jobs.push({ rel: "en/quadmax-q.mp3", voice: NARRATOR_VOICE, fallback: LEGACY_FALLBACK_VOICE, rate: "+2%", text: story.TTS_EXTRA_LINES_EN["quadmax-q"] });
 jobs.push({ rel: "en/quadmax-a.mp3", voice: QUADMAX_VOICE, fallback: NARRATOR_VOICE, rate: "+2%", text: story.TTS_EXTRA_LINES_EN["quadmax-a"] });
 jobs.push({ rel: "hinglish/quadmax-q.mp3", voice: FIELD_VOICE_HI, fallback: NARRATOR_VOICE, rate: "+1%", text: story.TTS_EXTRA_LINES_HINGLISH["quadmax-q"] });
 jobs.push({ rel: "hinglish/quadmax-a.mp3", voice: QUADMAX_VOICE, fallback: FIELD_VOICE_HI, rate: "+1%", text: story.TTS_EXTRA_LINES_HINGLISH["quadmax-a"] });

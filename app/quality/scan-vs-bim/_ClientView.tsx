@@ -412,12 +412,11 @@ export default function ScanVsBimDeviationPage() {
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Link href="/" className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-xs rounded-lg transition">← COMMAND CENTER</Link>
-          <Link href="/site/digital-twin" className="px-3 py-1.5 bg-cyan-950/80 hover:bg-cyan-900 border border-cyan-500/50 text-cyan-300 text-xs rounded-lg transition">🏛️ 3D BIM TWIN</Link>
-          <Link href="/quality/governance-hub" className="px-3 py-1.5 bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-300 text-xs rounded-lg transition">🛡️ GOVERNANCE HUB</Link>
-          <Link href="/quality/ncr" className="px-3 py-1.5 bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-300 text-xs rounded-lg transition">⚠️ NCR LIENS</Link>
-          <Link href="/quality/pour-cards" className="px-3 py-1.5 bg-amber-950/80 hover:bg-amber-900 border border-amber-500/50 text-amber-300 text-xs rounded-lg transition">🧪 POUR CARDS</Link>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link href="/console" className="inline-flex min-h-[36px] items-center px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-200 text-xs font-medium rounded-xl transition whitespace-nowrap shrink-0">← Console</Link>
+          <Link href="/site/digital-twin" className="inline-flex min-h-[36px] items-center px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-100 text-xs font-medium rounded-xl transition whitespace-nowrap shrink-0">3D BIM Twin</Link>
+          <Link href="/quality/ncr" className="inline-flex min-h-[36px] items-center px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-200 text-xs font-medium rounded-xl transition whitespace-nowrap shrink-0">NCR Holds</Link>
+          <Link href="/quality/governance-hub" className="inline-flex min-h-[36px] items-center px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/90 text-zinc-200 text-xs font-medium rounded-xl transition whitespace-nowrap shrink-0">Governance Hub</Link>
         </div>
       </div>
 

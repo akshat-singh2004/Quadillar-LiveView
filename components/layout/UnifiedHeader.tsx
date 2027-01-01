@@ -45,26 +45,26 @@ export function UnifiedHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-30 min-h-[52px] border-b border-white/[0.08] bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-md [transform:translateZ(0)] ql-safe-x sm:px-5 flex items-center justify-between gap-2 select-none">
-      {/* Left: Sidebar Toggle + Project Switcher + Sandbox Pill */}
-      <div className="flex items-center gap-2 min-w-0 flex-1">
+    <header className="sticky top-0 z-30 min-h-[56px] border-b border-white/[0.08] bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-md [transform:translateZ(0)] ql-safe-x sm:px-5 flex items-center justify-between gap-2.5 select-none">
+      {/* Left: 44px Mobile Menu Toggle + Spacious Project Switcher + Desktop Sandbox Pill */}
+      <div className="flex items-center gap-2.5 min-w-0 flex-1">
         <button
           type="button"
           onClick={handleToggleSidebar}
-          className="ql-touch-target flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.08] bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
+          className="ql-touch-target flex h-11 w-11 lg:h-9 lg:w-9 items-center justify-center rounded-xl border border-white/[0.09] bg-zinc-900/75 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
           title={isExpanded ? "Collapse sidebar" : "Expand sidebar"}
           aria-label="Toggle sidebar"
         >
           <PanelLeft className="h-4 w-4" />
         </button>
 
-        <div className="flex items-center gap-2 h-9 px-2.5 rounded-xl border border-white/[0.08] bg-zinc-900/70 min-w-0 max-w-[180px] sm:max-w-[320px] xl:max-w-[380px]">
-          <Building2 className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
+        <div className="flex items-center gap-2 h-11 lg:h-9 px-3 rounded-xl border border-white/[0.09] bg-zinc-900/75 min-w-0 flex-1 sm:flex-initial sm:min-w-[220px] sm:max-w-[340px] xl:max-w-[380px]">
+          <Building2 className="h-4 w-4 text-zinc-400 shrink-0" />
           <select
             aria-label="Select Active Project"
             value={activeProject.projectId}
             onChange={(e) => selectProject(e.target.value)}
-            className="w-full min-w-0 bg-transparent text-xs font-medium text-zinc-100 focus:outline-none truncate cursor-pointer"
+            className="w-full min-w-0 bg-transparent text-[13px] font-medium text-zinc-100 focus:outline-none truncate cursor-pointer"
           >
             {allProjects.map((p) => (
               <option key={p.projectId} value={p.projectId} className="bg-zinc-950 text-zinc-100">
@@ -75,46 +75,49 @@ export function UnifiedHeader() {
         </div>
 
         {sandbox && (
-          <div className="ql-hide-micro inline-flex items-center gap-1.5 h-7 px-2 sm:px-2.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-[11px] font-medium text-amber-300 shrink-0">
+          <div className="ql-hide-micro hidden lg:inline-flex items-center gap-1.5 h-9 pl-3 pr-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-medium text-amber-300 shrink-0">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-            <span className="hidden sm:inline">Sandbox</span>
+            <span>Sandbox</span>
             <button
               type="button"
               onClick={handleResetSandbox}
               title="Reset local sandbox state"
               aria-label="Reset sandbox"
-              className="ml-0.5 text-amber-300/80 hover:text-amber-100 transition cursor-pointer"
+              className="flex h-7 w-7 items-center justify-center rounded-lg text-amber-300/90 hover:bg-amber-500/20 hover:text-amber-100 transition cursor-pointer"
             >
-              <RotateCcw className="h-3 w-3" />
+              <RotateCcw className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
       </div>
 
-      {/* Right: Command Search + Quadmax + Role + Theme + Session */}
-      <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      {/* Right: Strict 3-Slot Mobile Chrome (Search + Quadmax); Full Utility Strip on Desktop */}
+      <div className="flex items-center gap-2 shrink-0">
         <button
           type="button"
           onClick={handleOpenSearch}
           title="Quick jump (Ctrl+K)"
           aria-label="Quick search"
-          className="inline-flex items-center gap-2 h-8 px-2.5 rounded-lg border border-zinc-800/90 bg-zinc-900/70 text-xs text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 h-11 w-11 lg:h-9 lg:w-auto lg:px-3 rounded-xl border border-zinc-800/90 bg-zinc-900/75 text-[13px] text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
         >
-          <Search className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">Jump…</span>
-          <kbd className="hidden md:inline rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+          <Search className="h-4 w-4 shrink-0" />
+          <span className="hidden lg:inline">Jump…</span>
+          <kbd className="hidden lg:inline rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
             ⌘K
           </kbd>
         </button>
 
-        <QuadmaxQuickLauncher compact />
+        <div className="hidden sm:flex items-center">
+          <QuadmaxQuickLauncher compact />
+        </div>
 
         {canPreviewRoles ? (
           <select
             aria-label="Active Role View"
+            data-role-switcher="true"
             value={roleId}
             onChange={(e) => setRole(e.target.value)}
-            className="hidden lg:block h-8 max-w-[140px] rounded-lg border border-zinc-800/90 bg-zinc-900/70 px-2 text-xs text-zinc-300 focus:outline-none cursor-pointer"
+            className="hidden lg:block h-9 max-w-[168px] rounded-xl border border-zinc-800/90 bg-zinc-900/75 px-2.5 text-[13px] text-zinc-200 focus:outline-none cursor-pointer"
           >
             {ROLES.map((r) => (
               <option key={r.id} value={r.id} className="bg-zinc-950 text-zinc-100">
@@ -123,7 +126,7 @@ export function UnifiedHeader() {
             ))}
           </select>
         ) : (
-          <span className="hidden lg:inline-flex items-center h-8 px-2.5 rounded-lg border border-zinc-800/90 bg-zinc-900/50 text-xs text-zinc-400">
+          <span className="hidden lg:inline-flex items-center h-9 px-3 rounded-xl border border-zinc-800/90 bg-zinc-900/50 text-[13px] text-zinc-300">
             {rolePolicy.shortLabel}
           </span>
         )}
@@ -133,9 +136,9 @@ export function UnifiedHeader() {
           onClick={toggleTheme}
           title={theme === "dark" ? "Switch to light surface" : "Switch to matte dark surface"}
           aria-label="Toggle theme"
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-800/90 bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer"
+          className="hidden lg:flex h-9 w-9 items-center justify-center rounded-xl border border-zinc-800/90 bg-zinc-900/75 text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
         >
-          {theme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+          {theme === "dark" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
         </button>
 
         {authUser ? (
@@ -144,9 +147,9 @@ export function UnifiedHeader() {
             onClick={() => void signOut()}
             title={`Signed in as ${authUser.email || authUser.id} — Click to sign out`}
             aria-label="Sign out"
-            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-zinc-800/90 bg-zinc-900/70 text-xs text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer"
+            className="hidden lg:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border border-zinc-800/90 bg-zinc-900/75 text-[13px] text-zinc-200 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
           >
-            <span className="hidden sm:inline max-w-[84px] truncate font-medium">
+            <span className="max-w-[96px] truncate font-medium">
               {authUser.appRole || "Account"}
             </span>
             <LogOut className="h-3.5 w-3.5 text-zinc-400 shrink-0" />
@@ -154,7 +157,7 @@ export function UnifiedHeader() {
         ) : (
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-zinc-100 hover:bg-white text-xs font-semibold text-zinc-950 transition"
+            className="hidden lg:inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl bg-zinc-100 hover:bg-white text-[13px] font-semibold text-zinc-950 transition whitespace-nowrap shrink-0"
           >
             <LogIn className="h-3.5 w-3.5 shrink-0" />
             <span>Sign in</span>

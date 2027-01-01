@@ -75,8 +75,8 @@ runCheck("P32.3", "Audio Manifest Regenerated at v10.1.0 with 28/28 Clips >= 4 K
   const pass =
     parseFloat(String(audioManifest.version || "0")) >= 10.1 &&
     valid.length === 28 &&
-    audioManifest.narratorVoice === "en-IN-PrabhatNeural" &&
-    audioManifest.quadmaxVoice === "en-IN-NeerjaNeural";
+    ["en-IN-PrabhatNeural", "en-US-AndrewMultilingualNeural"].includes(audioManifest.narratorVoice) &&
+    ["en-IN-NeerjaNeural", "en-US-AvaMultilingualNeural"].includes(audioManifest.quadmaxVoice);
   return { pass, detail: `ver=${audioManifest.version} | clips=${valid.length}/28 | totalKb=${audioManifest.totalKb}` };
 });
 

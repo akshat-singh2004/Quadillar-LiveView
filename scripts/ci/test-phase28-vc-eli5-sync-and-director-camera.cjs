@@ -59,10 +59,14 @@ runCheck("P28.1", "ELI5 Plain-English Explanations Present for Technical Terms i
 
 runCheck("P28.2", "Unified Indian Executive Neural Cast in Audio Renderer & Manifest", () => {
   const mf = JSON.parse(read("public/audio/cinema/manifest.json"));
+  const hasNarrator =
+    gen.includes("en-US-AndrewMultilingualNeural") || gen.includes('NARRATOR_VOICE = "en-IN-PrabhatNeural"');
+  const hasQuadmax =
+    gen.includes("en-US-AvaMultilingualNeural") || gen.includes('QUADMAX_VOICE = "en-IN-NeerjaNeural"');
   const pass =
-    gen.includes('NARRATOR_VOICE = "en-IN-PrabhatNeural"') &&
-    gen.includes('QUADMAX_VOICE = "en-IN-NeerjaNeural"') &&
-    mf.narratorVoice === "en-IN-PrabhatNeural";
+    hasNarrator &&
+    hasQuadmax &&
+    ["en-IN-PrabhatNeural", "en-US-AndrewMultilingualNeural"].includes(mf.narratorVoice);
   return { pass, detail: `unifiedVoice=${pass}` };
 });
 

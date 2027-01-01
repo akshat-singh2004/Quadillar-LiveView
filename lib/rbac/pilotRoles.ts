@@ -39,6 +39,7 @@ export const PILOT_ROLE_POLICIES: Record<PilotRoleId, PilotRolePolicy> = {
     allowedRoutes: [
       "/",
       "/site/digital-twin",
+      "/quality/scan-vs-bim",
       "/site/360-tour",
       "/voice",
       "/site/dpr",
@@ -98,6 +99,7 @@ export const PILOT_ROLE_POLICIES: Record<PilotRoleId, PilotRolePolicy> = {
     allowedRoutes: [
       "/",
       "/site/digital-twin",
+      "/quality/scan-vs-bim",
       "/voice",
       "/site/dpr",
       "/safety/ptw",

@@ -606,7 +606,7 @@ export default function DigitalTwinBimPage() {
           <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-col gap-2 pointer-events-none">
             <div className="flex justify-center">
               <div
-                className={`pointer-events-auto inline-flex flex-wrap items-center justify-center gap-1 rounded-full border px-2 py-1.5 backdrop-blur-xl shadow-lg ${
+                className={`pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 rounded-full border px-2 py-1.5 backdrop-blur-xl shadow-lg ${
                   isDark
                     ? "border-zinc-700/80 bg-zinc-950/90 text-zinc-200"
                     : "border-zinc-300 bg-white/95 text-zinc-800"

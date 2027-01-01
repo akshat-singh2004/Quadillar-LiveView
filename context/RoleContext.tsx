@@ -70,8 +70,8 @@ export function RoleProvider({ children }: { children: ReactNode }) {
   const [project, setProjectState] = useState<ProjectContextData>(EMPTY_PROJECT);
   const [authUser, setAuthUser] = useState<AuthSessionUser | null>(null);
 
-  // Zero client-side role spoofing in v3 Zero-Trust mode
-  const canPreviewRoles = false;
+  // Zero client-side role spoofing in PROD; sandbox showcase allows live 6-perspective preview
+  const canPreviewRoles = isSandboxMode();
 
   useEffect(() => {
     let active = true;
@@ -83,6 +83,15 @@ export function RoleProvider({ children }: { children: ReactNode }) {
           project_name: "Quadillar ConTech Headquarters",
           tier: "COMMERCIAL",
         });
+        if (typeof window !== "undefined") {
+          const params = new URLSearchParams(window.location.search);
+          const requested = params.get("role") || window.sessionStorage.getItem("quadillar:sandbox-role");
+          if (requested) {
+            const mappedId = mapAuthAppRoleToPilotRole(requested);
+            const match = ROLES.find((r) => r.id === mappedId || r.id === requested.toUpperCase());
+            if (match) setRoleState(match);
+          }
+        }
         return;
       }
       try {
@@ -157,8 +166,21 @@ export function RoleProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const setRole = (_r: any) => {
-    // Role is cryptographically locked to the verified server cookie
+  const setRole = (nextRole: any) => {
+    if (!isSandboxMode()) {
+      // Role is cryptographically locked to the verified server cookie in production
+      return;
+    }
+    const rawId = typeof nextRole === "string" ? nextRole : nextRole?.id;
+    if (!rawId) return;
+    const mappedId = mapAuthAppRoleToPilotRole(String(rawId));
+    const match = ROLES.find((r) => r.id === String(rawId).toUpperCase() || r.id === mappedId);
+    if (match) {
+      setRoleState(match);
+      if (typeof window !== "undefined") {
+        window.sessionStorage.setItem("quadillar:sandbox-role", match.id);
+      }
+    }
   };
 
   const setRoleId = (id: any) => setRole(id);

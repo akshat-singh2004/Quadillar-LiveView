@@ -218,7 +218,7 @@ export function ProjectLifecycleTimelapse({
     const span = Math.max(0.001, beat.tEnd - beat.tStart);
     const localU = Math.max(0, Math.min(1, (progress - beat.tStart) / span));
     const targetSec = localU * vid.duration;
-    if (Math.abs(vid.currentTime - targetSec) > 0.75) {
+    if (Math.abs(vid.currentTime - targetSec) > 0.12) {
       vid.currentTime = targetSec;
     }
   }, [activeVideoClip, beat.tEnd, beat.tStart, progress]);
@@ -231,6 +231,14 @@ export function ProjectLifecycleTimelapse({
     beatCompletedIdRef.current = null;
     lastUiSyncMsRef.current = performance.now();
     engineRef.current?.setProgress(clamped);
+    const vid = videoRef.current;
+    if (vid && Number.isFinite(vid.duration) && vid.duration > 0) {
+      const span = Math.max(0.001, beat.tEnd - beat.tStart);
+      const localU = Math.max(0, Math.min(1, (clamped - beat.tStart) / span));
+      try {
+        vid.currentTime = localU * vid.duration;
+      } catch {}
+    }
     setProgress(clamped);
   }, []);
 
