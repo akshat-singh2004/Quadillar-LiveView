@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   FileSpreadsheet,
   Loader2,
   ShieldCheck,
@@ -12,6 +13,8 @@ import {
   Upload,
 } from "lucide-react";
 import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
+import { downloadBcf3Package } from "@/lib/v2/bcfExportClient";
+import type { BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import type {
   QosAuditReport,
   QosCaptureMode,
@@ -85,6 +88,8 @@ export function QosDualModeAuditPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<QosAuditReport | null>(null);
+  const [bcfBusy, setBcfBusy] = useState(false);
+  const [bcfNotice, setBcfNotice] = useState<string | null>(null);
 
   const handleFilePicked = async (file: File) => {
     setError(null);
@@ -268,6 +273,47 @@ export function QosDualModeAuditPanel() {
               </div>
             </div>
           </div>
+
+          {report.defectsSample.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs">
+              <span className="text-sky-100">
+                {bcfNotice || `${report.defectsSample.length} QOS tolerance finding${report.defectsSample.length === 1 ? "" : "s"} ready for Revit / Navisworks BCF 3.0 handoff.`}
+              </span>
+              <button
+                type="button"
+                disabled={bcfBusy}
+                onClick={async () => {
+                  setBcfBusy(true);
+                  setBcfNotice(null);
+                  try {
+                    const topics: BcfTopicInput[] = report.defectsSample.slice(0, 100).map((d) => ({
+                      title: `${d.elementTag}: ${d.defectType} (${d.measuredDeltaMm}mm / ${d.toleranceMm}mm)`,
+                      description: `QOS ${report.mode} audit finding | Zone: ${d.zone} | Contractor: ${d.contractor} | Rec. Lien: INR ${d.recommendedLienInr} | Report SHA-256: ${report.reportSha256}`,
+                      topicType: d.severity === "NCR_HOLD" ? "Error" : "Warning",
+                      topicStatus: "Open",
+                      priority: d.severity === "NCR_HOLD" ? "Critical" : "High",
+                      assignedTo: d.contractor,
+                      labels: [report.mode, d.zone, d.defectType],
+                      ifcGlobalIds: [d.globalId],
+                      highlightHex: d.severity === "NCR_HOLD" ? "EF4444" : "F59E0B",
+                    }));
+                    const res = await downloadBcf3Package(topics);
+                    setBcfNotice(
+                      res.ok
+                        ? `Exported ${res.topicCount} QOS viewpoints to ${res.fileName} (BCF ${res.bcfVersion}${res.sha256 ? ` · SHA ${res.sha256.slice(0, 12)}` : ""})`
+                        : res.error
+                    );
+                  } finally {
+                    setBcfBusy(false);
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 disabled:opacity-50 px-3 py-1.5 text-[11px] font-semibold text-white cursor-pointer transition shrink-0"
+              >
+                {bcfBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Download className="w-3.5 h-3.5" />}
+                Export QOS .BCFZIP
+              </button>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
             <FrequencyTable title="By Contractor" buckets={report.byContractor} />

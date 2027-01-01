@@ -5,12 +5,12 @@
  * /deck, /changelog, /manual, and verified in CI by check-manifest-sync.mjs.
  */
 
-export const PLATFORM_VERSION = "12.0.0";
+export const PLATFORM_VERSION = "12.1.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 65,
-  phaseChecksCount: 513,
+  ciGateCount: 66,
+  phaseChecksCount: 523,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,
   connectedPushLatency: "1–3s connected push",
@@ -71,6 +71,13 @@ export interface ManifestRail {
 }
 
 export const RECENT_CORE_RAILS: ManifestRail[] = [
+  {
+    id: "v121_bcf_revit_navisworks_3surface_export_and_node24_parity",
+    label: "3-Surface BCF 3.0 (.bcfzip) Revit/Navisworks Exporter & Node 24.x PROD/DEMO Runtime Parity",
+    status: "LIVE",
+    detail:
+      "Shipped lib/v2/bcfExportClient.ts wired to fail-closed /api/v2/bcf-export across /quality/ncr, RealIfcProductionViewer (/site/digital-twin), and QosDualModeAuditPanel (/quality/scan-vs-bim) so open NCR, Voice-to-NCR, IDS 1.0, and Drone LiDAR/3DCP holds export as SHA-256-sealed .bcfzip archives ready for Revit and Navisworks; pinned package.json engines.node=24.x for PROD/DEMO runtime parity (66 CI gates / 523 checks).",
+  },
   {
     id: "v120_hinglish_voice_to_ncr_and_live_3d_ncr_hydration",
     label: "v12.0.0 Hinglish Voice-to-NCR Intake (Sarvam Saaras V4) & Live 3D IFC NCR Lien Hydration",
@@ -466,6 +473,15 @@ export interface ShippedReleaseNote {
 }
 
 export const RECENT_SHIPPED_RELEASES: ShippedReleaseNote[] = [
+  {
+    version: "v12.1.0",
+    tag: "STABLE • LIVE",
+    title: "3-Surface BCF 3.0 Revit/Navisworks Exporter & Node 24.x Runtime Parity (66 CI Gates)",
+    items: [
+      "Added 1-click BCF 3.0 (.bcfzip) downloads wired to /api/v2/bcf-export across /quality/ncr, RealIfcProductionViewer, and QosDualModeAuditPanel with [IFC:GlobalId] extraction and X-Quadillar-SHA256 verification receipts.",
+      "Pinned engines.node=24.x in package.json to eliminate Node 24.x vs 26.x runtime drift between www.quadillarcontech.me and demo.quadillarcontech.me.",
+    ],
+  },
   {
     version: "v12.0.0",
     tag: "MAJOR • LIVE",

@@ -10,12 +10,15 @@ import {
   Loader2,
   Search,
   ShieldCheck,
+  Download,
   Sparkles,
   Upload,
 } from "lucide-react";
 import { useActiveProject } from "@/context/ProjectContext";
 import { useQuadmaxDrawer } from "@/context/QuadmaxDrawerContext";
 import { loadFieldRegister } from "@/lib/v2/fieldLogClient";
+import { downloadBcf3Package } from "@/lib/v2/bcfExportClient";
+import type { BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import {
   uploadLargeBimDirectToS3,
   type DirectS3UploadOutcome,
@@ -67,6 +70,9 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
   const [s3Progress, setS3Progress] = useState<DirectS3UploadProgress | null>(null);
   const [s3Receipt, setS3Receipt] = useState<DirectS3UploadOutcome | null>(null);
   const [s3Error, setS3Error] = useState<string | null>(null);
+  const [bcfExporting, setBcfExporting] = useState(false);
+  const [bcfNotice, setBcfNotice] = useState<string | null>(null);
+  const [bcfError, setBcfError] = useState<string | null>(null);
   const [ncrLinkedGlobalIds, setNcrLinkedGlobalIds] = useState<string[]>([]);
 
   useEffect(() => {
@@ -301,6 +307,50 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
               {s3Uploading && s3Progress ? `Sealing ${s3Progress.percent}%` : "Seal to S3 + Ledger"}
             </button>
           )}
+          {summary && (violationGlobalIds.length > 0 || selected) && (
+            <button
+              type="button"
+              disabled={bcfExporting}
+              onClick={async () => {
+                setBcfExporting(true);
+                setBcfError(null);
+                setBcfNotice(null);
+                try {
+                  const holdSet = new Set(violationGlobalIds);
+                  const holdElements = summary.elements.filter((el) => holdSet.has(el.globalId));
+                  const targetElements = (holdElements.length > 0 ? holdElements : selected ? [selected] : []).slice(0, 100);
+                  const topics: BcfTopicInput[] = targetElements.map((el) => ({
+                    title: `${el.ifcClass}: ${el.name}`,
+                    description: `Exported from Quadillar 3D WASM Twin (${summary.fileName}). IFC GlobalId: ${el.globalId}${holdSet.has(el.globalId) ? " [ACTIVE IDS/NCR HOLD]" : ""}`,
+                    topicType: holdSet.has(el.globalId) ? "Error" : "Request",
+                    topicStatus: "Open",
+                    priority: holdSet.has(el.globalId) ? "Critical" : "Normal",
+                    labels: [el.ifcClass, holdSet.has(el.globalId) ? "HOLD" : "INSPECTION"],
+                    ifcGlobalIds: [el.globalId],
+                    highlightHex: holdSet.has(el.globalId) ? "EF4444" : "0EA5E9",
+                  }));
+                  const res = await downloadBcf3Package(topics);
+                  if (res.ok) {
+                    setBcfNotice(
+                      `Exported ${res.topicCount} 3D viewpoint${res.topicCount === 1 ? "" : "s"} to ${res.fileName} (BCF ${res.bcfVersion}${res.sha256 ? ` · SHA-256 ${res.sha256.slice(0, 14)}…` : ""})`
+                    );
+                  } else {
+                    setBcfError(res.error);
+                  }
+                } finally {
+                  setBcfExporting(false);
+                }
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 disabled:opacity-50 px-3 py-2 text-xs font-semibold text-sky-200 cursor-pointer transition"
+            >
+              {bcfExporting ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Download className="h-3.5 w-3.5" />
+              )}
+              {bcfExporting ? "Exporting BCF…" : "Export .BCFZIP"}
+            </button>
+          )}
           <Link
             href="/console"
             className={`rounded-lg border px-3 py-2 text-xs font-medium transition ${
@@ -340,6 +390,20 @@ export function RealIfcProductionViewer({ projectName, isDark }: RealIfcProducti
               Ledger Entry: {s3Receipt.ledgerEntryId}
             </span>
           )}
+        </div>
+      )}
+
+      {bcfError && (
+        <div className="mx-5 mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200 flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 shrink-0" />
+          <span>{bcfError}</span>
+        </div>
+      )}
+
+      {bcfNotice && (
+        <div className="mx-5 mt-3 rounded-xl border border-sky-500/35 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200 flex items-center gap-2">
+          <CheckCircle2 className="h-4 w-4 shrink-0" />
+          <span>{bcfNotice}</span>
         </div>
       )}
 

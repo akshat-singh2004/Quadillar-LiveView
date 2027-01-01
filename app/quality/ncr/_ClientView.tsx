@@ -23,7 +23,9 @@ import {
   labelClass,
   type Tone,
 } from "@/components/ui/primitives";
-import { Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Download, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { downloadBcf3Package, extractIfcGlobalIds } from "@/lib/v2/bcfExportClient";
+import type { BcfTopicInput } from "@/lib/v2/bcf3Engine";
 import { VoiceToNcrCaptureBar } from "@/components/quality/VoiceToNcrCaptureBar";
 
 type NcrSeverity = "MINOR" | "MAJOR" | "CRITICAL";
@@ -86,6 +88,7 @@ export default function NcrRegisterClientView() {
   const [showForm, setShowForm] = useState(false);
   const [deepLinkBanner, setDeepLinkBanner] = useState<string | null>(null);
   const [sealing, setSealing] = useState(false);
+  const [exportingBcf, setExportingBcf] = useState(false);
   const { publishScreenContext } = useQuadmaxDrawer();
 
   useEffect(() => {
@@ -275,7 +278,48 @@ export default function NcrRegisterClientView() {
     }
   };
 
-  const upvGrade = selected ? gradeUpv(selected.upvKmPerSec) : null;
+  const handleExportBcf = async () => {
+    const sourceList = filtered.filter((r) => r.status === "OPEN");
+    const targetRecords = (sourceList.length > 0 ? sourceList : filtered).slice(0, 100);
+    if (targetRecords.length === 0 || exportingBcf) return;
+    setExportingBcf(true);
+    try {
+      const topics: BcfTopicInput[] = targetRecords.map((r) => ({
+        title: `${r.ncrNo}: ${r.zoneOrElement}`,
+        description: `${r.summary} | Contractor: ${r.contractorRep} | Withholding: ${fmtInr(r.withholdingInr)}${r.sha256 ? ` | SHA-256: ${r.sha256}` : ""}`,
+        topicType: "Error",
+        topicStatus:
+          r.status === "VERIFIED_CLOSED"
+            ? "Closed"
+            : r.status === "REMEDIATED"
+              ? "Resolved"
+              : "Open",
+        priority:
+          r.severity === "CRITICAL"
+            ? "Critical"
+            : r.severity === "MAJOR"
+              ? "High"
+              : "Normal",
+        assignedTo: r.contractorRep,
+        labels: ["NCR", r.severity, r.status],
+        ifcGlobalIds: extractIfcGlobalIds(`${r.zoneOrElement} ${r.summary}`),
+        highlightHex: r.severity === "CRITICAL" ? "EF4444" : "F59E0B",
+      }));
+      const res = await downloadBcf3Package(topics);
+      if (res.ok) {
+        setToast({
+          msg: `Exported ${res.topicCount} NCR${res.topicCount === 1 ? "" : "s"} to ${res.fileName} (BCF ${res.bcfVersion}${res.sha256 ? ` · SHA ${res.sha256.slice(0, 10)}` : ""})`,
+          tone: "good",
+        });
+      } else {
+        setToast({ msg: res.error, tone: "danger" });
+      }
+    } finally {
+      setExportingBcf(false);
+    }
+  };
+
+    const upvGrade = selected ? gradeUpv(selected.upvKmPerSec) : null;
 
   return (
     <PageShell
@@ -290,14 +334,25 @@ export default function NcrRegisterClientView() {
         ) : undefined
       }
       action={
-        <button
-          type="button"
-          onClick={() => setShowForm(true)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3.5 py-2 text-xs font-semibold text-zinc-950 transition cursor-pointer"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          New NCR
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={exportingBcf || filtered.length === 0}
+            onClick={() => void handleExportBcf()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 disabled:opacity-45 px-3 py-2 text-xs font-medium text-zinc-100 transition cursor-pointer"
+          >
+            <Download className="h-3.5 w-3.5" />
+            {exportingBcf ? "Exporting…" : "Export .BCFZIP"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-100 hover:bg-white px-3.5 py-2 text-xs font-semibold text-zinc-950 transition cursor-pointer"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            New NCR
+          </button>
+        </div>
       }
     >
       <StatStrip
