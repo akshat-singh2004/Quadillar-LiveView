@@ -47,6 +47,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        <style id="ql-critical-surface" dangerouslySetInnerHTML={{ __html: "html{background:#09090b;color:#f4f4f5}html.ql-theme-light{background:#f5f5f7;color:#1d1d1f}body{margin:0;background:inherit;color:inherit}" }} />
         <script
           dangerouslySetInnerHTML={{
             __html: `(function(){try{var t=localStorage.getItem("ql_ui_surface_theme");var r=document.documentElement;if(t==="light"){r.classList.add("ql-theme-light");r.classList.remove("dark");}else{r.classList.add("dark");r.classList.remove("ql-theme-light");}}catch(e){}})();`,
@@ -55,7 +56,7 @@ export default function RootLayout({
       </head>
       <body className="font-sans min-h-[100dvh] bg-[#09090B] text-zinc-100 antialiased overflow-x-clip">
         <RootChromeGate>{children}</RootChromeGate>
-        <Analytics />
+        {process.env.VERCEL === "1" && <Analytics />}
       </body>
     </html>
   );

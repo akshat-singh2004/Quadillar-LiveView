@@ -68,7 +68,7 @@ export const DEFAULT_QUADMAX_CONFIG: QuadmaxUserConfig = {
   alwaysDockedDesktop: true,
   autoBriefOnLaunch: "urgent_only",
   ambientIdlePrompts: true,
-  autoExpandOnCritical: true,
+  autoExpandOnCritical: false,
   responseStyle: "executive",
   signalSeverityFilter: "all",
 };

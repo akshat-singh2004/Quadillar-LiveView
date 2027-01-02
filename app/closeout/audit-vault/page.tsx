@@ -216,9 +216,12 @@ export default function Section65BAuditVaultPage() {
               <Fingerprint className="w-6 h-6 text-emerald-400" />
               <span>BSA Section 63 Electronic Audit Vault &amp; Merkle Ledger</span>
             </h1>
-            <p className="text-xs text-zinc-400 mt-0.5 font-sans">
-              Scope: <strong className="text-zinc-200">{project?.project_name || 'Active Contract'}</strong> • Cryptographically sealed evidence dossiers admissible in High Court &amp; Arbitral Tribunals.
-            </p>
+            <div className="mt-1 space-y-0.5 font-sans text-xs text-zinc-400">
+              <div className="truncate">
+                Scope: <strong className="text-zinc-200">{project?.project_name || 'Active Contract'}</strong>
+              </div>
+              <p>Cryptographically sealed evidence dossiers admissible in High Court &amp; Arbitral Tribunals.</p>
+            </div>
           </div>
 
           <div className="flex items-center gap-3">

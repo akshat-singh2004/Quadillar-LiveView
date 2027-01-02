@@ -112,9 +112,9 @@ export function ProjectArtifactGate({
   children: ReactNode;
 }) {
   const [manifest, setManifest] = useState<ProjectReadinessManifest | null>(
-    () => cachedManifest?.data ?? null
+    () => cachedManifest?.data ?? (isSandboxMode() ? buildSandboxReadinessManifest() : null)
   );
-  const [loading, setLoading] = useState<boolean>(!cachedManifest);
+  const [loading, setLoading] = useState<boolean>(() => !cachedManifest && !isSandboxMode());
   const [refreshing, setRefreshing] = useState<boolean>(false);
   const [uploadingGate, setUploadingGate] = useState<ArtifactGateKey | null>(null);
   const [sandboxPreviewLock, setSandboxPreviewLock] = useState(false);

@@ -471,7 +471,7 @@ export default function InteractiveCdeCanvasPage() {
               /* CASE 3: ZERO SELECTION IDLE HINT */
               <div className="p-6 bg-zinc-900/20 border border-zinc-800 text-center space-y-2 rounded">
                 <Compass className="w-8 h-8 text-zinc-500 mx-auto" />
-                <h4 className="text-xs font-bold text-zinc-300 uppercase">Interactive Drawing Canvas</h4>
+                <h2 className="text-xs font-bold text-zinc-300 uppercase">Interactive Drawing Canvas</h2>
                 <p className="text-[11px] text-zinc-500 font-sans">
                   Click any coordinate centroid on the GFC layout to drop an RFI, defect notice, or pre-pour hold-gate.
                 </p>

@@ -182,6 +182,7 @@ export default function ZeroGhostPriceEscalationPage() {
               </div>
               <button
                 type="button"
+                aria-label="Remove price escalation item"
                 onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))}
                 className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer"
               >

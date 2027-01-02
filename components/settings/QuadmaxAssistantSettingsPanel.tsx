@@ -580,6 +580,7 @@ export function QuadmaxAssistantSettingsPanel({
             <div className="flex items-center gap-2">
               <Mic className="h-3.5 w-3.5 text-zinc-400" />
               <select
+                aria-label="QuadMax assistant option"
                 value={config.voiceLanguage}
                 onChange={(e) =>
                   updateConfig({

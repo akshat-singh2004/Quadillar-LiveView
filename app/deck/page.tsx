@@ -1127,10 +1127,14 @@ export default function InteractiveDeckPage() {
               type="button"
               onClick={() => setSlide(i)}
               aria-label={t}
-              className={`h-1.5 rounded-full transition-all cursor-pointer ${
-                slide === i ? "w-6 bg-zinc-100" : "w-1.5 bg-zinc-700 hover:bg-zinc-500"
-              }`}
-            />
+              className="inline-flex h-6 min-w-6 items-center justify-center px-1 cursor-pointer"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-all ${
+                  slide === i ? "w-6 bg-zinc-100" : "w-1.5 bg-zinc-700 hover:bg-zinc-500"
+                }`}
+              />
+            </button>
           ))}
         </div>
 

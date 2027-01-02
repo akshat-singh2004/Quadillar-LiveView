@@ -126,6 +126,7 @@ export default function ZeroGhostConcreteMaturityPage() {
               </div>
               <button
                 type="button"
+                aria-label="Remove maturity interval"
                 onClick={() => setIntervals((p) => p.filter((_, i) => i !== idx))}
                 className="min-h-[36px] px-3 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer"
               >

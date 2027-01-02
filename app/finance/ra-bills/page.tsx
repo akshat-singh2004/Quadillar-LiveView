@@ -111,7 +111,7 @@ export default function ZeroGhostRaBillsPage() {
           data-ra-progress-strip="true"
           className="rounded-2xl border border-zinc-800/90 bg-zinc-950/75 p-4 space-y-3"
         >
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
             <div className="flex items-center gap-2 text-[13px] font-medium text-zinc-200">
               <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
               <span>
@@ -139,13 +139,13 @@ export default function ZeroGhostRaBillsPage() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <span className="text-xs text-zinc-400">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-1">
+            <span className="text-xs text-zinc-400 min-w-0 flex-1 truncate">
               {stats.count > 0
                 ? `${stats.releasedPct}% cleared for RTGS · ${stats.heldPct}% protected under NCR/Clause 42 hold`
                 : "Import an Excel RA Bill below or certify live IS 1200 measurements to populate escrow progress."}
             </span>
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <Link
                 href="/finance/measurement-book"
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-zinc-100 hover:bg-white px-3.5 py-1.5 text-xs font-semibold text-zinc-950 transition whitespace-nowrap"

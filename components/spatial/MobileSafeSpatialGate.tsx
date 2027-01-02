@@ -30,14 +30,14 @@ export function MobileSafeSpatialGate({
 
   if (isMobile === null) {
     return (
-      <div className="min-h-[50vh] rounded-xl bg-zinc-950 p-6 text-xs font-mono text-zinc-400">
+      <div className="min-h-[210px] md:min-h-[100dvh] rounded-xl bg-zinc-950 p-6 text-xs font-mono text-zinc-400">
         Detecting viewport…
       </div>
     );
   }
 
   return (
-    <div className="p-3 space-y-3">
+    <div className="p-3 space-y-3 min-h-[210px]">
       <div className="rounded-xl border border-zinc-800 bg-zinc-900/90 p-4 space-y-3">
         <div>
           <div className="text-[11px] font-mono uppercase tracking-wider text-sky-400">

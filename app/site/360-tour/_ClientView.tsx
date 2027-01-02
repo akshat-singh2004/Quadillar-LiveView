@@ -628,6 +628,7 @@ export default function VolumetricRealityTourPage() {
               <span className="text-slate-300 font-bold">REALITY MESH ({realityBlendPct}%)</span>
               <input
                 type="range"
+                aria-label="Reality mesh to BIM wireframe blend percentage"
                 min="10"
                 max="100"
                 value={realityBlendPct}

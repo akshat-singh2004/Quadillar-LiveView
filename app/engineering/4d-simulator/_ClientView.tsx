@@ -100,6 +100,8 @@ export default function FourDSimulatorPage() {
                 setIsPlaying(false);
                 setCurrentWeek(1);
               }}
+              type="button"
+              aria-label="Reset 4D simulator timeline"
               className="p-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded"
             >
               <RotateCcw className="w-4 h-4" />
@@ -161,7 +163,7 @@ export default function FourDSimulatorPage() {
                         p.status === "COMPLETE"
                           ? "bg-emerald-950 text-emerald-400 border-emerald-800"
                           : p.status === "IN_PROGRESS"
-                          ? "bg-cyan-950 text-cyan-400 border-cyan-800 animate-pulse"
+                          ? "bg-cyan-950 text-cyan-300 border-cyan-800"
                           : "bg-zinc-900 text-zinc-500 border-zinc-800"
                       }`}>
                         {p?.status?.replace(/_/g, " ")}

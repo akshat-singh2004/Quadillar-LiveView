@@ -11,7 +11,15 @@ import dynamic from "next/dynamic";
 
 const QuadmaxOperationsAssistant = dynamic(
   () => import("@/components/quadmax/QuadmaxOperationsAssistant"),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="hidden lg:block w-12 shrink-0 border-l border-zinc-800/90 bg-[#09090B]"
+      />
+    ),
+  }
 );
 import { AlertCircle, RefreshCw } from "lucide-react";
 

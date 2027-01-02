@@ -352,6 +352,7 @@ export default function OfflineFirstFieldDprPage() {
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Field Observation / Progress Summary</label>
           <textarea
+            aria-label="Field observation and progress summary"
             rows={2}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}

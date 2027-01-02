@@ -159,7 +159,8 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
       }
       const savedOpen = localStorage.getItem(OPEN_STORAGE_KEY);
       const cfg = readQuadmaxConfig();
-      if (window.innerWidth >= 1280 && (savedOpen === "1" || (savedOpen === null && cfg.alwaysDockedDesktop))) {
+      const isPublicLanding = window.location.pathname === "/sandbox";
+      if (window.innerWidth >= 1280 && !isPublicLanding && savedOpen === "1" && cfg.alwaysDockedDesktop !== false) {
         setOpenState(true);
       }
     } catch {

@@ -83,7 +83,7 @@ export function UnifiedHeader() {
               onClick={handleResetSandbox}
               title="Reset local sandbox state"
               aria-label="Reset sandbox"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-amber-300/90 hover:bg-amber-500/20 hover:text-amber-100 transition cursor-pointer"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-amber-300/90 hover:bg-amber-500/20 hover:text-amber-100 transition cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -97,7 +97,7 @@ export function UnifiedHeader() {
           type="button"
           onClick={handleOpenSearch}
           title="Quick jump (Ctrl+K)"
-          aria-label="Quick search"
+          aria-label="Jump… Quick search"
           className="inline-flex items-center justify-center gap-1.5 h-11 w-11 lg:h-9 lg:w-9 xl:w-auto xl:px-3 rounded-xl border border-zinc-800/90 bg-zinc-900/75 text-[13px] text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
         >
           <Search className="h-4 w-4 shrink-0" />

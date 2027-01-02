@@ -9,7 +9,7 @@ import { QosDualModeAuditPanel } from "@/components/quality/QosDualModeAuditPane
 const HeavySpatialView = dynamic(() => import("./_ClientView"), {
   ssr: false,
   loading: () => (
-    <div className="flex min-h-[65vh] flex-col items-center justify-center gap-3 bg-zinc-950 text-xs font-mono text-zinc-400">
+    <div className="flex min-h-[210px] md:min-h-[100dvh] flex-col items-center justify-center gap-3 bg-zinc-950 text-xs font-mono text-zinc-400">
       <QuadillarLogo size={56} mode="loader" className="text-zinc-200" />
       <span>Loading LiDAR Scan vs BIM Deviation…</span>
     </div>

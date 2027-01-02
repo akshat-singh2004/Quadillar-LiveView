@@ -10,7 +10,15 @@ import { AppShell } from "@/components/layout/AppShell";
 
 const DockedQuadmaxRail = dynamic(
   () => import("@/components/quadmax/QuadmaxOperationsAssistant"),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        aria-hidden="true"
+        className="hidden lg:block w-12 shrink-0 border-l border-zinc-800/90 bg-[#09090B]"
+      />
+    ),
+  }
 );
 import { GovernorProvider } from "@/context/GovernorContext";
 import { SwRegistrar } from "@/components/offline/SwRegistrar";

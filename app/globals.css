@@ -924,7 +924,7 @@ html.ql-theme-light {
 .ql-mkt-dark-band .text-white { color: #ffffff !important; }
 .ql-mkt-dark-band .text-zinc-300 { color: #d4d4d8 !important; }
 .ql-mkt-dark-band .text-zinc-400 { color: #a1a1aa !important; }
-.ql-mkt-dark-band .text-zinc-500 { color: #71717a !important; }
+.ql-mkt-dark-band .text-zinc-500 { color: #a1a1aa !important; }
 .ql-mkt-dark-band .text-emerald-300 { color: #6ee7b7 !important; }
 .ql-mkt-dark-band .text-emerald-400 { color: #34d399 !important; }
 .ql-mkt-dark-band .text-amber-300 { color: #fcd34d !important; }
@@ -1483,14 +1483,28 @@ html.ql-theme-light .ql-cinema-oled-shield .bg-black,
   border-color: rgba(255, 255, 255, 0.09) !important;
 }
 
-/* SPHERE WCAG AA CONTRAST FLOOR */
+/* SPHERE DEFINITIVE CONTRAST & SURFACE TOKENS */
 html.ql-theme-light body {
   background-color: #f5f5f7;
   color: #1d1d1f;
 }
+
+/* Dark theme WCAG AA floor (automatically yields inside white/light printable certificates) */
 html.dark .text-zinc-500,
 :root:not(.ql-theme-light) .text-zinc-500 {
-  color: #93939f;
+  color: #a1a1aa;
+}
+html.dark .text-slate-500,
+:root:not(.ql-theme-light) .text-slate-500 {
+  color: #94a3b8;
+}
+html.dark :is(.bg-white, .bg-zinc-50, .bg-slate-50) .text-zinc-500,
+:root:not(.ql-theme-light) :is(.bg-white, .bg-zinc-50, .bg-slate-50) .text-zinc-500 {
+  color: #52525b;
+}
+html.dark :is(.bg-white, .bg-zinc-50, .bg-slate-50) .text-slate-500,
+:root:not(.ql-theme-light) :is(.bg-white, .bg-zinc-50, .bg-slate-50) .text-slate-500 {
+  color: #475569;
 }
 html.dark .bg-emerald-600:not(:hover),
 :root:not(.ql-theme-light) .bg-emerald-600:not(:hover) {
@@ -1501,24 +1515,7 @@ html.dark .text-rose-500\/80,
   color: #fb7185;
 }
 
-/* SPHERE PHASE-2 CONTRAST HARDENING */
-html.dark .text-slate-500,
-:root:not(.ql-theme-light) .text-slate-500 {
-  color: #94a3b8;
-}
-html.dark .bg-white .text-zinc-500,
-html.dark .bg-zinc-50 .text-zinc-500,
-:root:not(.ql-theme-light) .bg-white .text-zinc-500,
-:root:not(.ql-theme-light) .bg-zinc-50 .text-zinc-500 {
-  color: #52525b;
-}
-html.dark .bg-white .text-slate-500,
-html.dark .bg-zinc-50 .text-slate-500,
-:root:not(.ql-theme-light) .bg-white .text-slate-500,
-:root:not(.ql-theme-light) .bg-zinc-50 .text-slate-500 {
-  color: #475569;
-}
-/* Light theme: fix pale-text-on-pale-rose and un-overridden dark translucent cards */
+/* Light theme WCAG AA overrides (protects dark marketing bands & cinema OLED stage) */
 .ql-theme-light .text-rose-100,
 .ql-theme-light .text-red-100 {
   color: #881337 !important;
@@ -1533,12 +1530,12 @@ html.dark .bg-zinc-50 .text-slate-500,
 .ql-theme-light .text-cyan-100 {
   color: #0c4a6e !important;
 }
-.ql-theme-light [class*="bg-black/"]:not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *) {
-  background-color: #f1f5f9 !important;
+.ql-theme-light .text-violet-300,
+.ql-theme-light .text-violet-400 {
+  color: #5b21b6 !important;
 }
-.ql-theme-light .text-zinc-400,
-.ql-theme-light .text-zinc-500 {
-  color: #3f3f46 !important;
+.ql-theme-light [class*="bg-black/"]:not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *):not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *) {
+  background-color: #f1f5f9 !important;
 }
 .ql-theme-light .bg-emerald-600,
 .ql-theme-light .bg-emerald-600 * {
@@ -1547,25 +1544,21 @@ html.dark .bg-zinc-50 .text-slate-500,
 .ql-theme-light .bg-emerald-600:not(:hover) {
   background-color: #047857 !important;
 }
-
-/* SPHERE ZERO-62 OVERRIDES */
-.ql-theme-light .ql-mkt-dark-band,
-.ql-theme-light .ql-mkt-dark-band * {
-  color: revert-layer;
+.ql-theme-light .ql-mkt-dark-band .text-white {
+  color: #ffffff !important;
 }
-.ql-theme-light .ql-mkt-dark-band .text-zinc-500,
-.ql-theme-light .ql-mkt-dark-band .text-zinc-400 {
+.ql-theme-light .ql-mkt-dark-band .text-zinc-300 {
+  color: #d4d4d8 !important;
+}
+.ql-theme-light .ql-mkt-dark-band .text-zinc-400,
+.ql-theme-light .ql-mkt-dark-band .text-zinc-500 {
   color: #a1a1aa !important;
 }
-.ql-theme-light .text-violet-300,
-.ql-theme-light .text-violet-400 {
-  color: #5b21b6 !important;
+
+/* SPHERE LIGHT-MODE FINAL TOKENS */
+.ql-theme-light .bg-zinc-900\/65:not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *):not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *) {
+  background-color: #ffffff !important;
 }
-.ql-theme-light :not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *):not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *).text-zinc-400,
-.ql-theme-light :not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *):not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *).text-zinc-500 {
-  color: #3f3f46 !important;
-}
-html.dark :not(.bg-white):not(.bg-zinc-50) > .text-zinc-500,
-:root:not(.ql-theme-light) :not(.bg-white):not(.bg-zinc-50) > .text-zinc-500 {
-  color: #a1a1aa;
+.ql-theme-light .text-emerald-500:not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *):not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *) {
+  color: #047857 !important;
 }

@@ -121,6 +121,8 @@ export default function LiveEvmScurvePage() {
             />
           </label>
           <button
+            type="button"
+            aria-label="Refresh EVM S-curve"
             onClick={() => void loadLiveEvm()}
             className="min-h-[42px] px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-zinc-100 cursor-pointer"
           >

@@ -50,6 +50,7 @@ export default function PersistedMeasurementBookPage() {
     effectiveReleaseDecision?: string;
     blockingInterlocks: Array<{ code: string; domain: string; severity: string; summary: string; clearsWith: string }>;
   } | null>(null);
+  const [initialSyncDone, setInitialSyncDone] = useState<boolean>(false);
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [latestEntry, setLatestEntry] = useState<LedgerEntryMetadata | null>(null);
@@ -84,12 +85,19 @@ export default function PersistedMeasurementBookPage() {
           return typeof prior === "number" ? { ...row, previousBilledQty: prior } : row;
         })
       );
-    } catch {}
+    } catch {} finally {
+      setInitialSyncDone(true);
+    }
   }, []);
 
   useEffect(() => {
     void refreshLedger();
   }, [refreshLedger]);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setInitialSyncDone(true), 1200);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const addEntry = () => {
     setEntries((prev) => [
@@ -163,6 +171,14 @@ export default function PersistedMeasurementBookPage() {
   };
 
   const persistedRaBills = (ledger?.entries || []).filter((e) => e.entryType === "RA_BILL").reverse();
+
+  if (!initialSyncDone) {
+    return (
+      <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-3 bg-zinc-950 text-xs font-mono text-zinc-400">
+        <span>Loading IS 1200 Electronic Measurement Book (e-MB)…</span>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-[100dvh] p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-5 pb-24 lg:pb-10">
