@@ -146,7 +146,7 @@ export default function ZeroGhostClause42ReconciliationPage() {
                   <input aria-label="Field input" type="number" step="0.5" value={it.penalMultiplier ?? 2} onChange={(e) => updateItem(idx, { penalMultiplier: Number(e.target.value) || 2 })} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
                 </div>
               </div>
-              <button type="button" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">
+              <button type="button" aria-label="Remove material item" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>

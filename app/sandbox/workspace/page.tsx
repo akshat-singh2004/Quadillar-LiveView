@@ -212,7 +212,7 @@ const SANDBOX_MODULES = [
 
 export default function SandboxDemoWorkspacePage() {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("ALL");
-  const [showCampusTwin, setShowCampusTwin] = useState<boolean>(true);
+  const [showCampusTwin, setShowCampusTwin] = useState<boolean>(false);
   const { askQuadmax } = useQuadmaxDrawer();
   const liveSandbox = isSandboxMode();
 

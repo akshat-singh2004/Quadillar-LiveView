@@ -230,6 +230,8 @@ export default function Section65BAuditVaultPage() {
               <span>Seal New BSA-63 Dossier</span>
             </button>
             <button
+              type="button"
+              aria-label="Refresh statutory dossiers"
               onClick={() => void loadDossiers()}
               className="p-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded"
             >

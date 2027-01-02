@@ -88,10 +88,21 @@ async function auditRoute(browser, route, vp, theme) {
     };
 
     const controls = Array.from(document.querySelectorAll("button, a[href], select, input:not([type='hidden'])")).filter(isVis);
+    const getFixedHost = (el) => {
+      let cur = el;
+      while (cur && cur.nodeType === 1) {
+        const st = getComputedStyle(cur);
+        if (st.position === "fixed" || st.position === "sticky") return cur;
+        cur = cur.parentElement;
+      }
+      return null;
+    };
     const boxes = controls.map((el) => {
       const r = el.getBoundingClientRect();
       const label = String(el.innerText || el.getAttribute("aria-label") || el.tagName).replace(/\s+/g, " ").trim().slice(0, 32);
-      return { label, x: r.x, y: r.y, w: r.width, h: r.height };
+      const fixedHost = getFixedHost(el);
+      const isNavDock = Boolean(fixedHost && (fixedHost.tagName === "NAV" || fixedHost.tagName === "HEADER" || fixedHost.tagName === "ASIDE"));
+      return { el, label, x: r.x, y: r.y, w: r.width, h: r.height, fixedHost, isNavDock };
     });
 
     const overlaps = [];
@@ -99,6 +110,9 @@ async function auditRoute(browser, route, vp, theme) {
       for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i];
         const b = boxes[j];
+        if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        // Skip normal scroll-under overlap between a fixed/sticky nav chrome (header/bottom dock) and scrolling body content
+        if (a.fixedHost !== b.fixedHost && ((a.isNavDock && !b.fixedHost) || (b.isNavDock && !a.fixedHost))) continue;
         const xOv = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
         const yOv = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
         if (xOv > 4 && yOv > 4) {

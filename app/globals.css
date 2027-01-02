@@ -1500,3 +1500,50 @@ html.dark .text-rose-500\/80,
 :root:not(.ql-theme-light) .text-rose-500\/80 {
   color: #fb7185;
 }
+
+/* SPHERE PHASE-2 CONTRAST HARDENING */
+html.dark .text-slate-500,
+:root:not(.ql-theme-light) .text-slate-500 {
+  color: #94a3b8;
+}
+html.dark .bg-white .text-zinc-500,
+html.dark .bg-zinc-50 .text-zinc-500,
+:root:not(.ql-theme-light) .bg-white .text-zinc-500,
+:root:not(.ql-theme-light) .bg-zinc-50 .text-zinc-500 {
+  color: #52525b;
+}
+html.dark .bg-white .text-slate-500,
+html.dark .bg-zinc-50 .text-slate-500,
+:root:not(.ql-theme-light) .bg-white .text-slate-500,
+:root:not(.ql-theme-light) .bg-zinc-50 .text-slate-500 {
+  color: #475569;
+}
+/* Light theme: fix pale-text-on-pale-rose and un-overridden dark translucent cards */
+.ql-theme-light .text-rose-100,
+.ql-theme-light .text-red-100 {
+  color: #881337 !important;
+}
+.ql-theme-light .text-amber-100 {
+  color: #78350f !important;
+}
+.ql-theme-light .text-emerald-100 {
+  color: #065f46 !important;
+}
+.ql-theme-light .text-sky-100,
+.ql-theme-light .text-cyan-100 {
+  color: #0c4a6e !important;
+}
+.ql-theme-light [class*="bg-black/"]:not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *) {
+  background-color: #f1f5f9 !important;
+}
+.ql-theme-light .text-zinc-400,
+.ql-theme-light .text-zinc-500 {
+  color: #3f3f46 !important;
+}
+.ql-theme-light .bg-emerald-600,
+.ql-theme-light .bg-emerald-600 * {
+  color: #ffffff !important;
+}
+.ql-theme-light .bg-emerald-600:not(:hover) {
+  background-color: #047857 !important;
+}

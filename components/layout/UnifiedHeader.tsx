@@ -47,7 +47,7 @@ export function UnifiedHeader() {
   return (
     <header className="sticky top-0 z-30 min-h-[56px] border-b border-white/[0.08] bg-[#09090B]/96 lg:bg-[#09090B]/90 lg:backdrop-blur-md [transform:translateZ(0)] ql-safe-x sm:px-5 flex items-center justify-between gap-2.5 select-none">
       {/* Left: 44px Mobile Menu Toggle + Spacious Project Switcher + Desktop Sandbox Pill */}
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
         <button
           type="button"
           onClick={handleToggleSidebar}
@@ -58,7 +58,7 @@ export function UnifiedHeader() {
           <PanelLeft className="h-4 w-4" />
         </button>
 
-        <div className="flex items-center gap-2 h-11 lg:h-9 px-3 rounded-xl border border-white/[0.09] bg-zinc-900/75 min-w-0 flex-1 sm:flex-initial sm:min-w-[220px] sm:max-w-[340px] xl:max-w-[380px]">
+        <div className="flex items-center gap-2 h-11 lg:h-9 px-3 rounded-xl border border-white/[0.09] bg-zinc-900/75 min-w-0 flex-1 max-w-[280px] xl:max-w-[340px]">
           <Building2 className="h-4 w-4 text-zinc-400 shrink-0" />
           <select
             aria-label="Select Active Project"
@@ -75,7 +75,7 @@ export function UnifiedHeader() {
         </div>
 
         {sandbox && (
-          <div className="ql-hide-micro hidden lg:inline-flex items-center gap-1.5 h-9 pl-3 pr-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-medium text-amber-300 shrink-0">
+          <div className="ql-hide-micro hidden xl:inline-flex items-center gap-1.5 h-9 pl-2.5 pr-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-medium text-amber-300 shrink-0">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
             <span>Sandbox</span>
             <button
@@ -98,11 +98,11 @@ export function UnifiedHeader() {
           onClick={handleOpenSearch}
           title="Quick jump (Ctrl+K)"
           aria-label="Quick search"
-          className="inline-flex items-center justify-center gap-2 h-11 w-11 lg:h-9 lg:w-auto lg:px-3 rounded-xl border border-zinc-800/90 bg-zinc-900/75 text-[13px] text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 h-11 w-11 lg:h-9 lg:w-9 xl:w-auto xl:px-3 rounded-xl border border-zinc-800/90 bg-zinc-900/75 text-[13px] text-zinc-300 hover:text-zinc-100 hover:bg-zinc-800 transition cursor-pointer shrink-0"
         >
           <Search className="h-4 w-4 shrink-0" />
-          <span className="hidden lg:inline">Jump…</span>
-          <kbd className="hidden lg:inline rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
+          <span className="hidden xl:inline">Jump…</span>
+          <kbd className="hidden 2xl:inline rounded bg-zinc-800 px-1.5 py-0.5 font-mono text-[11px] text-zinc-400">
             ⌘K
           </kbd>
         </button>
@@ -117,7 +117,7 @@ export function UnifiedHeader() {
             data-role-switcher="true"
             value={roleId}
             onChange={(e) => setRole(e.target.value)}
-            className="hidden lg:block h-9 max-w-[168px] rounded-xl border border-zinc-800/90 bg-zinc-900/75 px-2.5 text-[13px] text-zinc-200 focus:outline-none cursor-pointer"
+            className="hidden lg:block h-9 max-w-[138px] xl:max-w-[168px] rounded-xl border border-zinc-800/90 bg-zinc-900/75 px-2.5 text-[13px] text-zinc-200 focus:outline-none cursor-pointer"
           >
             {ROLES.map((r) => (
               <option key={r.id} value={r.id} className="bg-zinc-950 text-zinc-100">

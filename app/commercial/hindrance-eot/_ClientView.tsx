@@ -169,7 +169,7 @@ export default function ZeroGhostHindranceEotPage() {
                 <input aria-label="Field input" type="checkbox" checked={h.onCriticalPath} onChange={(e) => updateH(idx, { onCriticalPath: e.target.checked })} />
                 Critical Path
               </label>
-              <button type="button" onClick={() => setHindrances((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">
+              <button type="button" aria-label="Remove hindrance record" onClick={() => setHindrances((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">
                 <Trash2 className="w-4 h-4" />
               </button>
             </div>

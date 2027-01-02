@@ -78,16 +78,16 @@ function detectCurrentAppTheme(): CinemaThemeMode {
   return "dark";
 }
 
-function toneHex(tone: "info" | "warn" | "hold" | "ok"): string {
+function toneHex(tone: "info" | "warn" | "hold" | "ok", isLight = false): string {
   switch (tone) {
     case "hold":
-      return "#dc2626";
+      return isLight ? "#b91c1c" : "#f87171";
     case "warn":
-      return "#d97706";
+      return isLight ? "#b45309" : "#fbbf24";
     case "ok":
-      return "#059669";
+      return isLight ? "#047857" : "#34d399";
     default:
-      return "#0284c7";
+      return isLight ? "#0369a1" : "#38bdf8";
   }
 }
 
@@ -998,9 +998,9 @@ export function ProjectLifecycleTimelapse({
           </span>
         </div>
 
-        <div className="ql-cinema-controls-dock flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="ql-cinema-controls-dock flex flex-wrap items-center gap-2 shrink-0">
           <div
-            className="ql-touch-target inline-flex items-center h-9 rounded-xl p-0.5 text-[11px] font-mono font-semibold"
+            className="inline-flex items-center h-9 rounded-xl p-0.5 text-[11px] font-mono font-semibold shrink-0 whitespace-nowrap"
             style={{
               backgroundColor: isLight ? "#f1f5f9" : "#151922",
               border: `1px solid ${isLight ? "#cbd5e1" : "rgba(255,255,255,0.1)"}`,
@@ -1021,7 +1021,7 @@ export function ProjectLifecycleTimelapse({
                   title={opt.id === "en" ? "English Studio Audio" : "Hinglish Studio Audio"}
                   className="h-full px-2.5 rounded-[10px] cursor-pointer transition inline-flex items-center justify-center"
                   style={{
-                    backgroundColor: active ? "#0284c7" : "transparent",
+                    backgroundColor: active ? "#0369a1" : "transparent",
                     color: active ? "#ffffff" : isLight ? "#475569" : "#a1a1aa",
                   }}
                 >
@@ -1051,8 +1051,8 @@ export function ProjectLifecycleTimelapse({
             aria-label={`Playback speed ${tempo}x`}
             className="ql-touch-target tabular-nums h-9 px-3 rounded-xl inline-flex items-center justify-center text-[11px] font-mono font-semibold cursor-pointer transition"
             style={{
-              backgroundColor: tempo !== 1 ? "#0284c7" : isLight ? "#f8fafc" : "#151922",
-              border: `1px solid ${tempo !== 1 ? "#0284c7" : isLight ? "#e2e8f0" : "rgba(255,255,255,0.1)"}`,
+              backgroundColor: tempo !== 1 ? "#0369a1" : isLight ? "#f8fafc" : "#151922",
+              border: `1px solid ${tempo !== 1 ? "#0369a1" : isLight ? "#e2e8f0" : "rgba(255,255,255,0.1)"}`,
               color: tempo !== 1 ? "#ffffff" : isLight ? "#334155" : "#e4e4e7",
             }}
           >
@@ -1084,7 +1084,7 @@ export function ProjectLifecycleTimelapse({
               backgroundColor: autoplayBlocked
                 ? "#d97706"
                 : narratorEnabled && volumeLevel > 0
-                  ? "#0284c7"
+                  ? "#0369a1"
                   : isLight
                     ? "#f8fafc"
                     : "#151922",
@@ -1172,7 +1172,7 @@ export function ProjectLifecycleTimelapse({
                   border: `1px solid ${isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.12)"}`,
                 }}
               >
-                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: toneHex(beat.tone) }} />
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: toneHex(beat.tone, isLight) }} />
                 <span className="truncate">{beat.stageBadge}</span>
                 <span className="ql-viewport-pct-chip opacity-60 shrink-0">•</span>
                 <span className="ql-viewport-pct-chip shrink-0">{stamp.physicalPct}% Built</span>
@@ -1274,7 +1274,7 @@ export function ProjectLifecycleTimelapse({
             >
               <div
                 className="h-full transition-all duration-150"
-                style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone) }}
+                style={{ width: `${beatProgressPct}%`, backgroundColor: toneHex(beat.tone, isLight) }}
               />
             </div>
           </div>
@@ -1287,7 +1287,7 @@ export function ProjectLifecycleTimelapse({
             {[
               { step: "01 • SITE SEES", value: beat.signalFlow.caught, accent: "#0ea5e9" },
               { step: "02 • ENGINE CHECKS", value: beat.signalFlow.checked, accent: "#f59e0b" },
-              { step: "03 • OUTCOME", value: beat.signalFlow.updated, accent: toneHex(beat.tone) },
+              { step: "03 • OUTCOME", value: beat.signalFlow.updated, accent: toneHex(beat.tone, isLight) },
             ].map((item) => (
               <div
                 key={item.step}
@@ -1323,7 +1323,7 @@ export function ProjectLifecycleTimelapse({
                 borderLeft: `3px solid ${
                   liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
                     ? "#0284c7"
-                    : toneHex(beat.tone)
+                    : toneHex(beat.tone, isLight)
                 }`,
               }}
             >
@@ -1334,7 +1334,7 @@ export function ProjectLifecycleTimelapse({
                     color:
                       liveTranscript?.source === "INGRESS" || liveTranscript?.source === "QUADMAX_A"
                         ? "#0284c7"
-                        : toneHex(beat.tone),
+                        : toneHex(beat.tone, isLight),
                   }}
                 >
                   {liveTranscript?.source === "INGRESS" ? (
@@ -1359,7 +1359,7 @@ export function ProjectLifecycleTimelapse({
                   )}
                 </span>
 
-                <span className="shrink-0" style={{ color: "#64748b" }}>
+                <span className="shrink-0" style={{ color: isLight ? "#475569" : "#94a3b8" }}>
                   {liveTranscript?.speaking ? "● Synced Voice Live" : "Synced Captions"}
                 </span>
               </div>
