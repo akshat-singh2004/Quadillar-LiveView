@@ -18,8 +18,10 @@
     "qa:sphere": "node scripts/qa/sphere-runner.mjs",
     "qa:unlighthouse": "npx unlighthouse --ci",
     "qa:knip": "npx knip",
-    "qa:lost-pixel": "npx lost-pixel",
-    "qa:agents": "npx playwright init-agents --loop=vscode"
+    "qa:lost-pixel": "npm run qa:visual",
+    "qa:agents": "npx playwright init-agents --loop=vscode",
+    "qa:visual": "npx playwright test tests/e2e/visual-baselines.spec.ts --project=\"Desktop Chrome\"",
+    "qa:visual:update": "npx playwright test tests/e2e/visual-baselines.spec.ts --project=\"Desktop Chrome\" --update-snapshots"
   },
   "dependencies": {
     "@google-cloud/storage": "^9.0.0",
