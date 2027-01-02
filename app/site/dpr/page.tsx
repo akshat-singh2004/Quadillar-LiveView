@@ -247,7 +247,7 @@ export default function OfflineFirstFieldDprPage() {
           Zero-Friction Hindi / Hinglish Field-to-Escrow Intake (WhatsApp-Style)
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
-          <input
+          <input aria-label="Field input"
             value={hinglishText}
             onChange={(e) => setHinglishText(e.target.value)}
             placeholder="e.g. Basement B2 Column C14 mein honeycombing mila, 95000 hold lagao"
@@ -319,7 +319,7 @@ export default function OfflineFirstFieldDprPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Capture Type</label>
-            <select
+            <select aria-label="Select option"
               value={captureType}
               onChange={(e) => setCaptureType(e.target.value as OfflineCaptureType)}
               className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white"
@@ -332,15 +332,15 @@ export default function OfflineFirstFieldDprPage() {
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Zone / Element Ref</label>
-            <input value={zoneRef} onChange={(e) => setZoneRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
+            <input aria-label="Field input" value={zoneRef} onChange={(e) => setZoneRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Active Crew Count</label>
-            <input type="number" value={workforceCount} onChange={(e) => setWorkforceCount(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={workforceCount} onChange={(e) => setWorkforceCount(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-rose-300 mb-1">NCR Escrow Lien (₹ — NCR Only)</label>
-            <input
+            <input aria-label="Field input"
               type="number"
               disabled={captureType !== "NCR_DEFECT"}
               value={withholdingLienInr}

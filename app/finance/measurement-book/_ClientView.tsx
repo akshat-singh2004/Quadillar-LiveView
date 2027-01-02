@@ -256,7 +256,7 @@ export default function PersistedMeasurementBookPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <h2 className="text-sm font-semibold text-white">IS 1200 Measurement Entries</h2>
-            <input
+            <input aria-label="Field input"
               value={raBillNumber}
               onChange={(e) => setRaBillNumber(e.target.value)}
               className="px-2.5 py-1 rounded-lg bg-zinc-950 border border-white/10 text-xs font-mono text-sky-300"
@@ -276,39 +276,39 @@ export default function PersistedMeasurementBookPage() {
             <div key={idx} className="rounded-2xl bg-black/35 border border-white/10 p-3 grid grid-cols-2 md:grid-cols-5 lg:grid-cols-11 gap-2 items-end text-xs">
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">BOQ</label>
-                <input value={e.boqCode} onChange={(ev) => updateEntry(idx, { boqCode: ev.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono text-xs" />
+                <input aria-label="Field input" value={e.boqCode} onChange={(ev) => updateEntry(idx, { boqCode: ev.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono text-xs" />
               </div>
               <div className="col-span-2">
                 <label className="block text-[10px] text-zinc-400 mb-1">Description</label>
-                <input value={e.description} onChange={(ev) => updateEntry(idx, { description: ev.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
+                <input aria-label="Field input" value={e.description} onChange={(ev) => updateEntry(idx, { description: ev.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Nos</label>
-                <input type="number" value={e.nos} onChange={(ev) => updateEntry(idx, { nos: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" value={e.nos} onChange={(ev) => updateEntry(idx, { nos: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">L (m)</label>
-                <input type="number" step="0.01" value={e.lengthM ?? 1} onChange={(ev) => updateEntry(idx, { lengthM: Number(ev.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" step="0.01" value={e.lengthM ?? 1} onChange={(ev) => updateEntry(idx, { lengthM: Number(ev.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">B (m)</label>
-                <input type="number" step="0.01" value={e.breadthM ?? 1} onChange={(ev) => updateEntry(idx, { breadthM: Number(ev.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" step="0.01" value={e.breadthM ?? 1} onChange={(ev) => updateEntry(idx, { breadthM: Number(ev.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">D (m)</label>
-                <input type="number" step="0.01" value={e.depthM ?? 1} onChange={(ev) => updateEntry(idx, { depthM: Number(ev.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" step="0.01" value={e.depthM ?? 1} onChange={(ev) => updateEntry(idx, { depthM: Number(ev.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Deduct</label>
-                <input type="number" step="0.01" value={e.deductionQty ?? 0} onChange={(ev) => updateEntry(idx, { deductionQty: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" step="0.01" value={e.deductionQty ?? 0} onChange={(ev) => updateEntry(idx, { deductionQty: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-sky-300 mb-1">Prev Qty (Locked)</label>
-                <input type="number" step="0.01" value={e.previousBilledQty ?? 0} onChange={(ev) => updateEntry(idx, { previousBilledQty: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-sky-500/30 text-sky-200 tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" step="0.01" value={e.previousBilledQty ?? 0} onChange={(ev) => updateEntry(idx, { previousBilledQty: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-sky-500/30 text-sky-200 tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Rate (₹)</label>
-                <input type="number" value={e.rateInr} onChange={(ev) => updateEntry(idx, { rateInr: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" value={e.rateInr} onChange={(ev) => updateEntry(idx, { rateInr: Number(ev.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <button
                 type="button"
@@ -324,31 +324,31 @@ export default function PersistedMeasurementBookPage() {
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 pt-2 border-t border-white/10 text-xs">
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">10CA/CC Add (₹)</label>
-            <input type="number" value={escalationAddedInr} onChange={(e) => setEscalationAddedInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={escalationAddedInr} onChange={(e) => setEscalationAddedInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">GST (%)</label>
-            <input type="number" value={gstPct} onChange={(e) => setGstPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={gstPct} onChange={(e) => setGstPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Retention (%)</label>
-            <input type="number" value={retentionPct} onChange={(e) => setRetentionPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={retentionPct} onChange={(e) => setRetentionPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">TDS 194C (%)</label>
-            <input type="number" value={tdsPct} onChange={(e) => setTdsPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={tdsPct} onChange={(e) => setTdsPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">BOCW Cess (%)</label>
-            <input type="number" value={labourCessPct} onChange={(e) => setLabourCessPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={labourCessPct} onChange={(e) => setLabourCessPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Mob. Adv (₹)</label>
-            <input type="number" value={mobilizationRecoveryInr} onChange={(e) => setMobilizationRecoveryInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={mobilizationRecoveryInr} onChange={(e) => setMobilizationRecoveryInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-rose-300 mb-1">NCR / Cl.42 Hold (₹)</label>
-            <input type="number" value={ncrHoldInr} onChange={(e) => setNcrHoldInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-rose-500/40 text-rose-200 tabular-nums" />
+            <input aria-label="Field input" type="number" value={ncrHoldInr} onChange={(e) => setNcrHoldInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-rose-500/40 text-rose-200 tabular-nums" />
           </div>
         </div>
       </section>

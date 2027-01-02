@@ -111,23 +111,23 @@ export default function ZeroGhostHindranceEotPage() {
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Contract Value (₹)</label>
-            <input type="number" value={contractValueInr} onChange={(e) => setContractValueInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={contractValueInr} onChange={(e) => setContractValueInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Original Duration (d)</label>
-            <input type="number" value={originalDurationDays} onChange={(e) => setOriginalDurationDays(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={originalDurationDays} onChange={(e) => setOriginalDurationDays(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Actual/Forecast (d)</label>
-            <input type="number" value={actualOrForecastDurationDays} onChange={(e) => setActualOrForecastDurationDays(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={actualOrForecastDurationDays} onChange={(e) => setActualOrForecastDurationDays(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">LD Rate (%/day)</label>
-            <input type="number" step="0.01" value={ldRatePerDayPct} onChange={(e) => setLdRatePerDayPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" step="0.01" value={ldRatePerDayPct} onChange={(e) => setLdRatePerDayPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Prolongation (₹/day)</label>
-            <input type="number" value={prolongationCostPerDayInr} onChange={(e) => setProlongationCostPerDayInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={prolongationCostPerDayInr} onChange={(e) => setProlongationCostPerDayInr(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
         </div>
 
@@ -143,30 +143,30 @@ export default function ZeroGhostHindranceEotPage() {
             <div key={idx} className="rounded-2xl bg-black/35 border border-white/10 p-3 grid grid-cols-2 lg:grid-cols-8 gap-2 items-end text-xs">
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">ID</label>
-                <input value={h.id} onChange={(e) => updateH(idx, { id: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono text-xs" />
+                <input aria-label="Field input" value={h.id} onChange={(e) => updateH(idx, { id: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono text-xs" />
               </div>
               <div className="col-span-2">
                 <label className="block text-[10px] text-zinc-400 mb-1">Event Title</label>
-                <input value={h.title} onChange={(e) => updateH(idx, { title: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
+                <input aria-label="Field input" value={h.title} onChange={(e) => updateH(idx, { title: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Start Day</label>
-                <input type="number" value={h.startDay} onChange={(e) => updateH(idx, { startDay: Number(e.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" value={h.startDay} onChange={(e) => updateH(idx, { startDay: Number(e.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">End Day</label>
-                <input type="number" value={h.endDay} onChange={(e) => updateH(idx, { endDay: Number(e.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" value={h.endDay} onChange={(e) => updateH(idx, { endDay: Number(e.target.value) || 1 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Attribution</label>
-                <select value={h.attribution} onChange={(e) => updateH(idx, { attribution: e.target.value as HindranceAttribution })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs">
+                <select aria-label="Select option" value={h.attribution} onChange={(e) => updateH(idx, { attribution: e.target.value as HindranceAttribution })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs">
                   <option value="EMPLOYER_COMPENSABLE">Employer (Time+₹)</option>
                   <option value="FORCE_MAJEURE_EXCUSABLE">Force Majeure (Time)</option>
                   <option value="CONTRACTOR_CULPABLE">Contractor Culpable</option>
                 </select>
               </div>
               <label className="flex items-center gap-1.5 text-[11px] text-zinc-200 pb-2 cursor-pointer">
-                <input type="checkbox" checked={h.onCriticalPath} onChange={(e) => updateH(idx, { onCriticalPath: e.target.checked })} />
+                <input aria-label="Field input" type="checkbox" checked={h.onCriticalPath} onChange={(e) => updateH(idx, { onCriticalPath: e.target.checked })} />
                 Critical Path
               </label>
               <button type="button" onClick={() => setHindrances((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">

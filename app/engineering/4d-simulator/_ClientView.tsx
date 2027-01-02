@@ -187,7 +187,7 @@ export default function FourDSimulatorPage() {
             <div className="border-b border-zinc-800 pb-3 flex justify-between items-center">
               <div>
                 <span className="text-[10px] uppercase text-cyan-400 font-bold">Spatial Simulation Telemetry</span>
-                <h3 className="text-sm font-bold text-white mt-0.5">{SIM_PHASES[activePhaseIndex].name}</h3>
+                <h2 className="text-sm font-bold text-white mt-0.5">{SIM_PHASES[activePhaseIndex].name}</h2>
               </div>
             </div>
 

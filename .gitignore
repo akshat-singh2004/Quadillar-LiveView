@@ -72,3 +72,4 @@ pilot-audits/
 .env*
 test-results/
 playwright-report/
+.unlighthouse/

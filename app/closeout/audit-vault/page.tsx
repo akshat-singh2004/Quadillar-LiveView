@@ -469,7 +469,7 @@ export default function Section65BAuditVaultPage() {
               <form onSubmit={(e) => e.preventDefault()} className="space-y-3 text-xs">
                 <div>
                   <label className="text-[10px] text-neutral-400 uppercase block mb-1">Dossier Legal Title *</label>
-                  <input
+                  <input aria-label="e.g. Master IPC 01 & Turnstile Audit Pack"
                     type="text"
                     required
                     placeholder="e.g. Master IPC 01 & Turnstile Audit Pack"
@@ -481,7 +481,7 @@ export default function Section65BAuditVaultPage() {
 
                 <div>
                   <label className="text-[10px] text-neutral-400 uppercase block mb-1">Certifying Officer Name *</label>
-                  <input
+                  <input aria-label="Field input"
                     type="text"
                     required
                     value={officerName}
@@ -492,7 +492,7 @@ export default function Section65BAuditVaultPage() {
 
                 <div>
                   <label className="text-[10px] text-neutral-400 uppercase block mb-1">Designation &amp; Legal Authority</label>
-                  <input
+                  <input aria-label="Field input"
                     type="text"
                     value={officerRole}
                     onChange={(e) => setOfficerRole(e.target.value)}

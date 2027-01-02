@@ -92,7 +92,7 @@ export default function IfcIdsAuditCard() {
           <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
             Current GFC Model (.ifc)
           </label>
-          <input
+          <input aria-label="Field input"
             required
             type="file"
             accept=".ifc"
@@ -104,7 +104,7 @@ export default function IfcIdsAuditCard() {
           <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
             Previous Revision (.ifc — Optional Diff)
           </label>
-          <input
+          <input aria-label="Field input"
             type="file"
             accept=".ifc"
             onChange={(e) => setPrevFile(e.target.files?.[0] || null)}

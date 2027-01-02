@@ -76,19 +76,19 @@ export default function ZeroGhostConcreteMaturityPage() {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Element Ref</label>
-            <input value={elementRef} onChange={(e) => setElementRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
+            <input aria-label="Field input" value={elementRef} onChange={(e) => setElementRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Design Grade fck (MPa)</label>
-            <input type="number" value={targetGradeMpa} onChange={(e) => setTargetGradeMpa(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={targetGradeMpa} onChange={(e) => setTargetGradeMpa(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Datum Temp T₀ (°C)</label>
-            <input type="number" value={datumTempC} onChange={(e) => setDatumTempC(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={datumTempC} onChange={(e) => setDatumTempC(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
           <div>
             <label className="block text-[10px] text-zinc-400 mb-1">Stripping Target (% fck)</label>
-            <input type="number" value={strippingThresholdPct} onChange={(e) => setStrippingThresholdPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Field input" type="number" value={strippingThresholdPct} onChange={(e) => setStrippingThresholdPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
         </div>
 
@@ -108,7 +108,7 @@ export default function ZeroGhostConcreteMaturityPage() {
             <div key={idx} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end rounded-2xl bg-black/35 border border-white/10 p-3">
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Mean Concrete Temp (°C)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={row.tempC}
                   onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, tempC: Number(e.target.value) || 0 } : r)))}
@@ -117,7 +117,7 @@ export default function ZeroGhostConcreteMaturityPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Duration (Hours)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={row.durationHours}
                   onChange={(e) => setIntervals((p) => p.map((r, i) => (i === idx ? { ...r, durationHours: Number(e.target.value) || 0 } : r)))}

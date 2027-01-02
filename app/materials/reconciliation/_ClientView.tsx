@@ -115,35 +115,35 @@ export default function ZeroGhostClause42ReconciliationPage() {
             <div key={idx} className="rounded-2xl bg-black/35 border border-white/10 p-3 grid grid-cols-2 lg:grid-cols-8 gap-2 items-end text-xs">
               <div className="col-span-2 lg:col-span-1">
                 <label className="block text-[10px] text-zinc-400 mb-1">Material</label>
-                <input value={it.material} onChange={(e) => updateItem(idx, { material: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
+                <input aria-label="Field input" value={it.material} onChange={(e) => updateItem(idx, { material: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">CPWD Class</label>
-                <select value={it.category || "CEMENT"} onChange={(e) => updateItem(idx, { category: e.target.value as Clause42Category })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs">
+                <select aria-label="Select option" value={it.category || "CEMENT"} onChange={(e) => updateItem(idx, { category: e.target.value as Clause42Category })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs">
                   {CATEGORIES.map((c) => <option key={c.code} value={c.code}>{c.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Unit</label>
-                <input value={it.unit} onChange={(e) => updateItem(idx, { unit: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
+                <input aria-label="Field input" value={it.unit} onChange={(e) => updateItem(idx, { unit: e.target.value })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Theoretical</label>
-                <input type="number" step="0.01" value={it.theoreticalQty} onChange={(e) => updateItem(idx, { theoreticalQty: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" step="0.01" value={it.theoreticalQty} onChange={(e) => updateItem(idx, { theoreticalQty: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Actual Issued</label>
-                <input type="number" step="0.01" value={it.actualIssuedQty} onChange={(e) => updateItem(idx, { actualIssuedQty: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" step="0.01" value={it.actualIssuedQty} onChange={(e) => updateItem(idx, { actualIssuedQty: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Issue Rate (₹)</label>
-                <input type="number" value={it.issueRateInr} onChange={(e) => updateItem(idx, { issueRateInr: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                <input aria-label="Field input" type="number" value={it.issueRateInr} onChange={(e) => updateItem(idx, { issueRateInr: Number(e.target.value) || 0 })} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Var % / Mult</label>
                 <div className="grid grid-cols-2 gap-1">
-                  <input type="number" step="0.5" value={it.permissibleVarPct ?? 3} onChange={(e) => updateItem(idx, { permissibleVarPct: Number(e.target.value) || 0 })} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
-                  <input type="number" step="0.5" value={it.penalMultiplier ?? 2} onChange={(e) => updateItem(idx, { penalMultiplier: Number(e.target.value) || 2 })} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                  <input aria-label="Field input" type="number" step="0.5" value={it.permissibleVarPct ?? 3} onChange={(e) => updateItem(idx, { permissibleVarPct: Number(e.target.value) || 0 })} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
+                  <input aria-label="Field input" type="number" step="0.5" value={it.penalMultiplier ?? 2} onChange={(e) => updateItem(idx, { penalMultiplier: Number(e.target.value) || 2 })} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs" />
                 </div>
               </div>
               <button type="button" onClick={() => setItems((prev) => prev.filter((_, i) => i !== idx))} className="min-h-[36px] rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 flex items-center justify-center cursor-pointer">

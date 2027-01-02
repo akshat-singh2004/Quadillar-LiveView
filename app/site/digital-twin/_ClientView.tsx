@@ -571,7 +571,7 @@ export default function DigitalTwinBimPage() {
                 }`}
               >
                 <span>{d.label}</span>
-                <input
+                <input aria-label="Field input"
                   type="checkbox"
                   checked={visibleDisciplines[d.id]}
                   onChange={() => handleToggleDiscipline(d.id)}

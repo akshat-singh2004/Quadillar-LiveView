@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "scripts/**/*.{js,mjs,cjs,ts}"
+  ],
+  "project": [
+    "app/**/*.{ts,tsx}",
+    "components/**/*.{ts,tsx}",
+    "lib/**/*.{ts,tsx}",
+    "context/**/*.{ts,tsx}"
+  ],
+  "ignore": [
+    "test-results/**",
+    ".unlighthouse/**",
+    "public/**"
+  ]
+}

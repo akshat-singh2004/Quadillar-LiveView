@@ -273,7 +273,7 @@ export default function SiteGisAndCraneRadarPage() {
                 <span className="text-slate-400">Live Slewing Azimuth:</span>
                 <span className="text-cyan-400 font-bold">{azimuth.toFixed(1)}°</span>
               </div>
-              <input
+              <input aria-label="Field input"
                 type="range"
                 min="0"
                 max="360"

@@ -287,7 +287,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   Anemometer Cutoff Velocity (km/h)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   step="0.1"
                   value={settings.anemometer_cutoff_kmh}
@@ -302,7 +302,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   Gust Sustain Window (Seconds)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={settings.anemometer_gust_sustain_sec}
                   onChange={(e) => updateSetting("anemometer_gust_sustain_sec", parseInt(e.target.value, 10) || 0)}
@@ -319,7 +319,7 @@ export default function SystemSettingsConsole() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] text-zinc-400 uppercase">Min Oxygen (O₂ % Vol)</label>
-                  <input
+                  <input aria-label="Field input"
                     type="number"
                     step="0.1"
                     value={settings.confined_space_o2_min}
@@ -329,7 +329,7 @@ export default function SystemSettingsConsole() {
                 </div>
                 <div>
                   <label className="text-[10px] text-zinc-400 uppercase">Max Oxygen (O₂ % Vol)</label>
-                  <input
+                  <input aria-label="Field input"
                     type="number"
                     step="0.1"
                     value={settings.confined_space_o2_max}
@@ -341,7 +341,7 @@ export default function SystemSettingsConsole() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[10px] text-zinc-400 uppercase">LEL Max (% Flammability)</label>
-                  <input
+                  <input aria-label="Field input"
                     type="number"
                     step="0.1"
                     value={settings.confined_space_lel_max}
@@ -351,7 +351,7 @@ export default function SystemSettingsConsole() {
                 </div>
                 <div>
                   <label className="text-[10px] text-zinc-400 uppercase">H₂S Max (PPM Toxic Ceiling)</label>
-                  <input
+                  <input aria-label="Field input"
                     type="number"
                     step="0.1"
                     value={settings.confined_space_h2s_max_ppm}
@@ -370,7 +370,7 @@ export default function SystemSettingsConsole() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="text-[10px] text-zinc-400 uppercase">Max Scrap Ceiling (%)</label>
-                  <input
+                  <input aria-label="Field input"
                     type="number"
                     step="0.1"
                     value={settings.rebar_scrap_ceiling_pct}
@@ -380,7 +380,7 @@ export default function SystemSettingsConsole() {
                 </div>
                 <div>
                   <label className="text-[10px] text-zinc-400 uppercase">Design Rebar Grade</label>
-                  <input
+                  <input aria-label="Field input"
                     type="text"
                     value={settings.default_rebar_grade}
                     onChange={(e) => updateSetting("default_rebar_grade", e.target.value)}
@@ -389,7 +389,7 @@ export default function SystemSettingsConsole() {
                 </div>
                 <div>
                   <label className="text-[10px] text-zinc-400 uppercase">Unit Weight Formula Divisor</label>
-                  <input
+                  <input aria-label="Field input"
                     type="number"
                     step="0.1"
                     value={settings.nominal_bar_factor}
@@ -415,7 +415,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   Sanctioned Budget at Completion / BAC (₹ INR)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={settings.sanctioned_bac_inr}
                   onChange={(e) => updateSetting("sanctioned_bac_inr", parseFloat(e.target.value) || 0)}
@@ -429,7 +429,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   Statutory Retention Deduction (% per RA Bill)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   step="0.1"
                   value={settings.retention_deduction_pct}
@@ -448,7 +448,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   Mandatory Snag Clearance Rate for TOC Release (%)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   step="0.1"
                   value={settings.toc_snag_threshold_pct}
@@ -460,7 +460,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   Defects Liability Period / DLP (Calendar Days)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={settings.defects_liability_days}
                   onChange={(e) => updateSetting("defects_liability_days", parseInt(e.target.value, 10) || 0)}
@@ -471,7 +471,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   e-MB Laser Variance Tolerance (%)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   step="0.1"
                   value={settings.emb_tolerance_variance_pct}
@@ -493,7 +493,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Poll Frequency (Seconds)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={settings.argus_sync_interval_sec}
                   onChange={(e) => updateSetting("argus_sync_interval_sec", parseInt(e.target.value, 10) || 0)}
@@ -502,7 +502,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div className="flex items-center justify-between pt-2">
                 <span className="text-zinc-300">Auto-Revoke Height PTW</span>
-                <input
+                <input aria-label="Field input"
                   type="checkbox"
                   checked={settings.argus_auto_revoke_ptw}
                   onChange={(e) => updateSetting("argus_auto_revoke_ptw", e.target.checked)}
@@ -520,7 +520,7 @@ export default function SystemSettingsConsole() {
                 <label className="text-[10px] text-zinc-400 uppercase">
                   Crane Exclusion Buffer (Meters)
                 </label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   step="0.5"
                   value={settings.aegis_crane_buffer_m}
@@ -537,7 +537,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Daily Shift Start Cutoff</label>
-                <input
+                <input aria-label="Field input"
                   type="time"
                   value={settings.hermes_shift_start_time}
                   onChange={(e) => updateSetting("hermes_shift_start_time", e.target.value)}
@@ -546,7 +546,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Statutory OT Multiplier</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   step="0.1"
                   value={settings.hermes_ot_rate_multiplier}
@@ -568,7 +568,7 @@ export default function SystemSettingsConsole() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Merkle Tree Batch Cadence</label>
-                <select
+                <select aria-label="Select option"
                   value={settings.merkle_batch_interval}
                   onChange={(e) => updateSetting("merkle_batch_interval", e.target.value)}
                   className="mt-1 w-full border border-zinc-800 bg-zinc-950 px-3 py-2 text-white outline-none focus:border-cyan-500"
@@ -580,7 +580,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Hash Standard</label>
-                <input
+                <input aria-label="Field input"
                   type="text"
                   disabled
                   value={settings.hash_algorithm}
@@ -589,7 +589,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Certifying Authority Title</label>
-                <input
+                <input aria-label="Field input"
                   type="text"
                   value={settings.certifying_authority_name}
                   onChange={(e) => updateSetting("certifying_authority_name", e.target.value)}
@@ -598,7 +598,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Legal Custody Designation</label>
-                <input
+                <input aria-label="Field input"
                   type="text"
                   value={settings.certifying_authority_designation}
                   onChange={(e) => updateSetting("certifying_authority_designation", e.target.value)}
@@ -619,7 +619,7 @@ export default function SystemSettingsConsole() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">RERA Registration Reference</label>
-                <input
+                <input aria-label="e.g. UPRERAPRJ123456"
                   type="text"
                   placeholder="e.g. UPRERAPRJ123456"
                   value={settings.rera_registration_no}
@@ -629,7 +629,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">State Authority</label>
-                <input
+                <input aria-label="Field input"
                   type="text"
                   value={settings.rera_jurisdiction}
                   onChange={(e) => updateSetting("rera_jurisdiction", e.target.value)}
@@ -638,7 +638,7 @@ export default function SystemSettingsConsole() {
               </div>
               <div>
                 <label className="text-[10px] text-zinc-400 uppercase">Municipal Clearinghouse</label>
-                <input
+                <input aria-label="Field input"
                   type="text"
                   value={settings.local_municipal_authority}
                   onChange={(e) => updateSetting("local_municipal_authority", e.target.value)}
@@ -670,7 +670,7 @@ export default function SystemSettingsConsole() {
                 </p>
               </div>
               <label className="relative inline-flex items-center cursor-pointer">
-                <input
+                <input aria-label="Field input"
                   type="checkbox"
                   checked={settings.strict_ground_truth_mode}
                   onChange={(e) => updateSetting("strict_ground_truth_mode", e.target.checked)}

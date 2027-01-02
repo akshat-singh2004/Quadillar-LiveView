@@ -53,7 +53,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="font-sans min-h-[100dvh] bg-[#F5F5F7] text-[#1D1D1F] antialiased overflow-x-clip">
+      <body className="font-sans min-h-[100dvh] bg-[#09090B] text-zinc-100 antialiased overflow-x-clip">
         <RootChromeGate>{children}</RootChromeGate>
         <Analytics />
       </body>

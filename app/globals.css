@@ -1482,3 +1482,21 @@ html.ql-theme-light .ql-cinema-oled-shield .bg-black,
 .dark .ql-os-surface .border-black\/10 {
   border-color: rgba(255, 255, 255, 0.09) !important;
 }
+
+/* SPHERE WCAG AA CONTRAST FLOOR */
+html.ql-theme-light body {
+  background-color: #f5f5f7;
+  color: #1d1d1f;
+}
+html.dark .text-zinc-500,
+:root:not(.ql-theme-light) .text-zinc-500 {
+  color: #93939f;
+}
+html.dark .bg-emerald-600:not(:hover),
+:root:not(.ql-theme-light) .bg-emerald-600:not(:hover) {
+  background-color: #047857;
+}
+html.dark .text-rose-500\/80,
+:root:not(.ql-theme-light) .text-rose-500\/80 {
+  color: #fb7185;
+}

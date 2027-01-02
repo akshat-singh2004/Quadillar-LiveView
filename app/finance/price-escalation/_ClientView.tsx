@@ -130,7 +130,7 @@ export default function ZeroGhostPriceEscalationPage() {
             <div key={idx} className="rounded-2xl bg-black/35 border border-white/10 p-3 grid grid-cols-2 lg:grid-cols-7 gap-2 items-end text-xs">
               <div className="col-span-2 lg:col-span-1">
                 <label className="block text-[10px] text-zinc-400 mb-1">Material</label>
-                <input
+                <input aria-label="Field input"
                   value={it.material}
                   onChange={(e) => updateItem(idx, { material: e.target.value })}
                   className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs"
@@ -138,7 +138,7 @@ export default function ZeroGhostPriceEscalationPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Unit</label>
-                <input
+                <input aria-label="Field input"
                   value={it.unit}
                   onChange={(e) => updateItem(idx, { unit: e.target.value })}
                   className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs"
@@ -146,7 +146,7 @@ export default function ZeroGhostPriceEscalationPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Quantity (Q)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={it.quantity}
                   onChange={(e) => updateItem(idx, { quantity: Number(e.target.value) || 0 })}
@@ -155,7 +155,7 @@ export default function ZeroGhostPriceEscalationPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Base Rate (₹)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={it.baseRateInr}
                   onChange={(e) => updateItem(idx, { baseRateInr: Number(e.target.value) || 0 })}
@@ -164,7 +164,7 @@ export default function ZeroGhostPriceEscalationPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Base WPI (CI₀)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={it.baseIndex}
                   onChange={(e) => updateItem(idx, { baseIndex: Number(e.target.value) || 0 })}
@@ -173,7 +173,7 @@ export default function ZeroGhostPriceEscalationPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Current WPI (CI)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   value={it.currentIndex}
                   onChange={(e) => updateItem(idx, { currentIndex: Number(e.target.value) || 0 })}
@@ -195,14 +195,14 @@ export default function ZeroGhostPriceEscalationPage() {
       {/* Clause 10CC Indices */}
       <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 space-y-3">
         <label className="flex items-center gap-2 text-sm font-semibold text-white cursor-pointer">
-          <input type="checkbox" checked={enable10Cc} onChange={(e) => setEnable10Cc(e.target.checked)} />
+          <input aria-label="Field input" type="checkbox" checked={enable10Cc} onChange={(e) => setEnable10Cc(e.target.checked)} />
           Include Clause 10CC (0.85 × W Material / Labour / POL Escalation)
         </label>
         {enable10Cc && (
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
             <div className="col-span-2 lg:col-span-5">
               <label className="block text-[10px] text-zinc-400 mb-1">Gross Work Value W (₹)</label>
-              <input
+              <input aria-label="Field input"
                 type="number"
                 value={workValueInr}
                 onChange={(e) => setWorkValueInr(e.target.value)}
@@ -211,32 +211,32 @@ export default function ZeroGhostPriceEscalationPage() {
             </div>
             <div>
               <label className="block text-[10px] text-zinc-400 mb-1">Material Xm (%)</label>
-              <input type="number" value={materialPct} onChange={(e) => setMaterialPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+              <input aria-label="Field input" type="number" value={materialPct} onChange={(e) => setMaterialPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
             </div>
             <div>
               <label className="block text-[10px] text-zinc-400 mb-1">Mat Base / Curr</label>
               <div className="grid grid-cols-2 gap-1">
-                <input type="number" value={materialBase} onChange={(e) => setMaterialBase(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
-                <input type="number" value={materialCurr} onChange={(e) => setMaterialCurr(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+                <input aria-label="Field input" type="number" value={materialBase} onChange={(e) => setMaterialBase(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+                <input aria-label="Field input" type="number" value={materialCurr} onChange={(e) => setMaterialCurr(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
               </div>
             </div>
             <div>
               <label className="block text-[10px] text-zinc-400 mb-1">Labour Yl (%)</label>
-              <input type="number" value={labourPct} onChange={(e) => setLabourPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+              <input aria-label="Field input" type="number" value={labourPct} onChange={(e) => setLabourPct(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
             </div>
             <div>
               <label className="block text-[10px] text-zinc-400 mb-1">Lab Base / Curr</label>
               <div className="grid grid-cols-2 gap-1">
-                <input type="number" value={labourBase} onChange={(e) => setLabourBase(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
-                <input type="number" value={labourCurr} onChange={(e) => setLabourCurr(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+                <input aria-label="Field input" type="number" value={labourBase} onChange={(e) => setLabourBase(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+                <input aria-label="Field input" type="number" value={labourCurr} onChange={(e) => setLabourCurr(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
               </div>
             </div>
             <div>
               <label className="block text-[10px] text-zinc-400 mb-1">POL Zp% / Base / Curr</label>
               <div className="grid grid-cols-3 gap-1">
-                <input type="number" value={polPct} onChange={(e) => setPolPct(e.target.value)} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
-                <input type="number" value={polBase} onChange={(e) => setPolBase(e.target.value)} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
-                <input type="number" value={polCurr} onChange={(e) => setPolCurr(e.target.value)} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+                <input aria-label="Field input" type="number" value={polPct} onChange={(e) => setPolPct(e.target.value)} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+                <input aria-label="Field input" type="number" value={polBase} onChange={(e) => setPolBase(e.target.value)} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+                <input aria-label="Field input" type="number" value={polCurr} onChange={(e) => setPolCurr(e.target.value)} className="w-full px-1.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
               </div>
             </div>
           </div>

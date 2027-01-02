@@ -110,7 +110,7 @@ export default function LiveEvmScurvePage() {
           <label className="min-h-[42px] px-4 py-2 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
             {uploading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
             Load P6 .XER / .CSV
-            <input
+            <input aria-label="Field input"
               type="file"
               accept=".xer,.csv,text/csv,text/plain"
               onChange={(e) => {

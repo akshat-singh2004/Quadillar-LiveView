@@ -246,7 +246,7 @@ export function NotificationChannelsPanel() {
               </p>
             </div>
             <label className="inline-flex items-center cursor-pointer shrink-0">
-              <input
+              <input aria-label="Field input"
                 type="checkbox"
                 checked={prefs.devicePushEnabled}
                 onChange={(e) => {
@@ -294,7 +294,7 @@ export function NotificationChannelsPanel() {
                 Audit manifests, RA Bill HTTP 422 holds, and daily DPR digests sent to your inbox.
               </p>
             </div>
-            <input
+            <input aria-label="Field input"
               type="checkbox"
               checked={prefs.emailEnabled}
               onChange={(e) => updatePrefs({ emailEnabled: e.target.checked })}
@@ -303,7 +303,7 @@ export function NotificationChannelsPanel() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2">
-            <input
+            <input aria-label="Field input"
               type="email"
               value={prefs.emailAddress}
               onChange={(e) => updatePrefs({ emailAddress: e.target.value })}
@@ -335,7 +335,7 @@ export function NotificationChannelsPanel() {
                 Works over 2G cellular when mobile data is dead on site. Best for critical holds.
               </p>
             </div>
-            <input
+            <input aria-label="Field input"
               type="checkbox"
               checked={prefs.smsEnabled}
               onChange={(e) => updatePrefs({ smsEnabled: e.target.checked })}
@@ -344,7 +344,7 @@ export function NotificationChannelsPanel() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2">
-            <input
+            <input aria-label="Field input"
               type="tel"
               value={prefs.smsPhone}
               onChange={(e) => updatePrefs({ smsPhone: e.target.value })}
@@ -376,7 +376,7 @@ export function NotificationChannelsPanel() {
                 Pre-enroll your WhatsApp number for automated site alerts & Hinglish update threads via Meta Cloud API.
               </p>
             </div>
-            <input
+            <input aria-label="Field input"
               type="checkbox"
               checked={prefs.whatsappEnabled}
               onChange={(e) => updatePrefs({ whatsappEnabled: e.target.checked })}
@@ -385,7 +385,7 @@ export function NotificationChannelsPanel() {
           </div>
 
           <div className="flex flex-col sm:flex-row gap-2">
-            <input
+            <input aria-label="Field input"
               type="tel"
               value={prefs.whatsappPhone}
               onChange={(e) => updatePrefs({ whatsappPhone: e.target.value })}
@@ -428,7 +428,7 @@ export function NotificationChannelsPanel() {
                   : "border-zinc-800/80 bg-zinc-950 opacity-75"
               }`}
             >
-              <input
+              <input aria-label="Field input"
                 type="checkbox"
                 checked={prefs.triggers[t.key]}
                 onChange={() => toggleTrigger(t.key)}
@@ -480,7 +480,7 @@ export function NotificationChannelsPanel() {
           <div className="flex items-center justify-between">
             <span className="font-mono uppercase text-[11px] text-zinc-400">Quiet Hours (IST)</span>
             <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer">
-              <input
+              <input aria-label="Field input"
                 type="checkbox"
                 checked={prefs.quietHoursEnabled}
                 onChange={(e) => updatePrefs({ quietHoursEnabled: e.target.checked })}
@@ -490,7 +490,7 @@ export function NotificationChannelsPanel() {
             </label>
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono">
-            <input
+            <input aria-label="Field input"
               type="time"
               disabled={!prefs.quietHoursEnabled}
               value={prefs.quietStart}
@@ -498,7 +498,7 @@ export function NotificationChannelsPanel() {
               className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-xs text-white disabled:opacity-40"
             />
             <span className="text-zinc-500">to</span>
-            <input
+            <input aria-label="Field input"
               type="time"
               disabled={!prefs.quietHoursEnabled}
               value={prefs.quietEnd}
@@ -506,7 +506,7 @@ export function NotificationChannelsPanel() {
               className="rounded border border-zinc-800 bg-zinc-950 px-2 py-1 text-xs text-white disabled:opacity-40"
             />
             <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer">
-              <input
+              <input aria-label="Field input"
                 type="checkbox"
                 checked={prefs.bypassQuietForCritical}
                 onChange={(e) => updatePrefs({ bypassQuietForCritical: e.target.checked })}

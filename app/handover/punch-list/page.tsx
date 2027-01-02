@@ -297,7 +297,7 @@ export default function PunchListAndHandoverPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-[10px] text-zinc-500 uppercase block mb-1">Defect Discipline</label>
-                <select
+                <select aria-label="Select option"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
                   className="w-full bg-zinc-950 border border-zinc-800 px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -312,7 +312,7 @@ export default function PunchListAndHandoverPage() {
 
               <div>
                 <label className="text-[10px] text-zinc-500 uppercase block mb-1">GFC Grid Coordinate</label>
-                <input
+                <input aria-label="e.g. Grid B2 / Suite 01 Entryway"
                   type="text"
                   required
                   placeholder="e.g. Grid B2 / Suite 01 Entryway"
@@ -324,7 +324,7 @@ export default function PunchListAndHandoverPage() {
 
               <div>
                 <label className="text-[10px] text-zinc-500 uppercase block mb-1">Assigned Trade Package</label>
-                <input
+                <input aria-label="e.g. Royal Woodworkers & Interiors"
                   type="text"
                   required
                   placeholder="e.g. Royal Woodworkers & Interiors"
@@ -337,7 +337,7 @@ export default function PunchListAndHandoverPage() {
 
             <div>
               <label className="text-[10px] text-zinc-500 uppercase block mb-1">Defect Observation Remarks</label>
-              <input
+              <input aria-label="e.g. Acoustic perimeter seal missing on conference door jamb; touch-up paint required."
                 type="text"
                 required
                 placeholder="e.g. Acoustic perimeter seal missing on conference door jamb; touch-up paint required."

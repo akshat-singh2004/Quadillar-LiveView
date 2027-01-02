@@ -184,7 +184,7 @@ export default async function VariationsPage() {
       {voList.length === 0 ? (
         <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-10 text-center space-y-3">
           <FileDiff className="w-10 h-10 text-zinc-500 mx-auto" />
-          <h3 className="text-sm font-bold text-white uppercase">No Variation Orders or BOQ Deviations Logged</h3>
+          <h2 className="text-sm font-bold text-white uppercase">No Variation Orders or BOQ Deviations Logged</h2>
           <p className="text-zinc-500 font-sans text-xs max-w-md mx-auto">
             Scope is executing cleanly within the original tender BOQ envelope for [{projectId || "active project"}].
           </p>

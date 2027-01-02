@@ -428,7 +428,7 @@ export default function FieldVoiceIntakePage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <select
+            <select aria-label="Select option"
               value={projectId}
               onChange={(e) => {
                 setProjectId(e.target.value);
@@ -548,7 +548,7 @@ export default function FieldVoiceIntakePage() {
                 <label className="flex items-center justify-center gap-1.5 px-2.5 py-2.5 rounded-xl border border-zinc-800 bg-zinc-950/60 text-xs font-medium text-zinc-200 hover:border-cyan-500/40 cursor-pointer transition">
                   <Paperclip className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                   <span className="truncate">{challanFileName || "Challan"}</span>
-                  <input
+                  <input aria-label="Field input"
                     type="file"
                     accept="image/*"
                     capture="environment"
@@ -656,7 +656,7 @@ export default function FieldVoiceIntakePage() {
               <div className="px-4 py-3 border-t border-zinc-800/70 grid grid-cols-3 gap-2 text-[11px] bg-zinc-950/40">
                 <label className="space-y-1">
                   <span className="text-zinc-500 font-mono">Role</span>
-                  <select
+                  <select aria-label="Select option"
                     value={role}
                     onChange={(e) => {
                       const next = e.target.value as "SITE_ENGINEER" | "DIRECTOR";
@@ -671,7 +671,7 @@ export default function FieldVoiceIntakePage() {
                 </label>
                 <label className="space-y-1">
                   <span className="text-zinc-500 font-mono">PIN</span>
-                  <input
+                  <input aria-label="Field input"
                     type="password"
                     value={pin}
                     onChange={(e) => setPin(e.target.value)}
@@ -680,7 +680,7 @@ export default function FieldVoiceIntakePage() {
                 </label>
                 <label className="space-y-1">
                   <span className="text-zinc-500 font-mono">Locale</span>
-                  <select
+                  <select aria-label="Select option"
                     value={speechLang}
                     onChange={(e) => setSpeechLang(e.target.value as "hi-IN" | "en-IN")}
                     className="w-full px-2 py-1 rounded-md bg-zinc-900 border border-zinc-800 font-mono text-zinc-200"

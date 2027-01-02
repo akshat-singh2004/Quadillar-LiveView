@@ -526,10 +526,10 @@ export default function LoginAndVerificationPage() {
           </div>
           <div>
             <div className="font-semibold text-[15px] tracking-tight">Quadillar LiveView</div>
-            <div className="text-[11px] text-black/50">Universal Construction Governance OS</div>
+            <div className="text-[11px] text-black/70">Universal Construction Governance OS</div>
           </div>
         </div>
-        <div className="hidden sm:flex text-[11px] text-black/50 items-center gap-1.5">
+        <div className="hidden sm:flex text-[11px] text-black/70 items-center gap-1.5">
           <Lock className="w-3.5 h-3.5" /> Verified Identity Required
         </div>
       </div>
@@ -1002,7 +1002,7 @@ export default function LoginAndVerificationPage() {
                         {selectedDesignation.label}
                       </div>
                       <p className="text-black/65 leading-relaxed">{selectedDesignation.workspaceSummary}</p>
-                      <div className="text-[11px] text-black/50 pt-1">
+                      <div className="text-[11px] text-black/70 pt-1">
                         Authority Rail: <strong className="text-black/80">{selectedDesignation.mappedRole}</strong>
                         {selectedDesignation.credentialRequired
                           ? ` • Requires ${selectedDesignation.credentialLabel}`

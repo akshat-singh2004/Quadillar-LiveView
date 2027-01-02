@@ -1,7 +1,9 @@
 import type { MetadataRoute } from "next";
 
+const IS_SANDBOX = process.env.NEXT_PUBLIC_APP_MODE === "sandbox";
 const BASE = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://www.quadillarcontech.me"
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  (IS_SANDBOX ? "https://demo.quadillarcontech.me" : "https://www.quadillarcontech.me")
 ).replace(/\/$/, "");
 
 export default function robots(): MetadataRoute.Robots {

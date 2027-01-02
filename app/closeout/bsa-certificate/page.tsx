@@ -112,7 +112,7 @@ export default function BsaSection63CertificatePage() {
   const violations = dossier?.governorState.violations ?? fallbackSnapshot.violations;
 
   const chainIntact = dossier ? dossier.manifest.integrityStatus === "INTACT" : true;
-  const downloadUrl = `/api/audit/dossier?projectId=${encodeURIComponent(projectId)}&download=1`;
+  const downloadUrl = isSandboxMode() ? "/api/v2/project-ledger/dossier" : `/api/audit/dossier?projectId=${encodeURIComponent(projectId)}&download=1`;
 
   return (
     <div className="min-h-screen bg-zinc-950 print:bg-white text-zinc-100 print:text-black p-3 sm:p-6">

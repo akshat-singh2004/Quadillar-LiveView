@@ -85,11 +85,11 @@ export default function ZeroGhostGeotechSbcPage() {
       <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Footing Ref</label>
-          <input value={footingRef} onChange={(e) => setFootingRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
+          <input aria-label="Field input" value={footingRef} onChange={(e) => setFootingRef(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Shape</label>
-          <select value={footingShape} onChange={(e) => setFootingShape(e.target.value as FootingShape)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white">
+          <select aria-label="Select option" value={footingShape} onChange={(e) => setFootingShape(e.target.value as FootingShape)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white">
             <option value="SQUARE">Square</option>
             <option value="RECTANGULAR">Rectangular</option>
             <option value="STRIP">Strip</option>
@@ -98,39 +98,39 @@ export default function ZeroGhostGeotechSbcPage() {
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Width B (m)</label>
-          <input type="number" step="0.1" value={widthM} onChange={(e) => setWidthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" step="0.1" value={widthM} onChange={(e) => setWidthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Length L (m)</label>
-          <input type="number" step="0.1" value={lengthM} onChange={(e) => setLengthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" step="0.1" value={lengthM} onChange={(e) => setLengthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Depth Df (m)</label>
-          <input type="number" step="0.1" value={depthM} onChange={(e) => setDepthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" step="0.1" value={depthM} onChange={(e) => setDepthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Cohesion c (kPa)</label>
-          <input type="number" value={cohesionKpa} onChange={(e) => setCohesionKpa(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" value={cohesionKpa} onChange={(e) => setCohesionKpa(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Friction Angle φ (°)</label>
-          <input type="number" value={frictionAngleDeg} onChange={(e) => setFrictionAngleDeg(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" value={frictionAngleDeg} onChange={(e) => setFrictionAngleDeg(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Unit Weight γ (kN/m³)</label>
-          <input type="number" step="0.5" value={unitWeightKnM3} onChange={(e) => setUnitWeightKnM3(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" step="0.5" value={unitWeightKnM3} onChange={(e) => setUnitWeightKnM3(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Water Table Dw (m)</label>
-          <input type="number" step="0.1" value={waterTableDepthM} onChange={(e) => setWaterTableDepthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" step="0.1" value={waterTableDepthM} onChange={(e) => setWaterTableDepthM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Factor of Safety</label>
-          <input type="number" step="0.1" value={factorOfSafety} onChange={(e) => setFactorOfSafety(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" step="0.1" value={factorOfSafety} onChange={(e) => setFactorOfSafety(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div className="col-span-2">
           <label className="block text-[10px] text-zinc-400 mb-1">Applied Column Load P (kN — Optional)</label>
-          <input type="number" value={appliedColumnLoadKn} onChange={(e) => setAppliedColumnLoadKn(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Field input" type="number" value={appliedColumnLoadKn} onChange={(e) => setAppliedColumnLoadKn(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
       </section>
 

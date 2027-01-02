@@ -127,7 +127,7 @@ export default function ZeroGhostRebarBbsPage() {
           </Link>
           <label className="min-h-[42px] px-4 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-semibold text-zinc-100 flex items-center gap-1.5 cursor-pointer">
             <Upload className="w-3.5 h-3.5" /> Import BBS .CSV
-            <input
+            <input aria-label="Field input"
               type="file"
               accept=".csv,text/csv"
               onChange={(e) => {
@@ -155,7 +155,7 @@ export default function ZeroGhostRebarBbsPage() {
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
               Rolling / Cut Wastage (%)
             </label>
-            <input
+            <input aria-label="Field input"
               type="number"
               min="0"
               max="15"
@@ -169,7 +169,7 @@ export default function ZeroGhostRebarBbsPage() {
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">
               Fe-550D Steel Rate (₹ / MT)
             </label>
-            <input
+            <input aria-label="Field input"
               type="number"
               min="0"
               step="500"
@@ -195,7 +195,7 @@ export default function ZeroGhostRebarBbsPage() {
             >
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Mark</label>
-                <input
+                <input aria-label="Field input"
                   value={row.barMark}
                   onChange={(e) => updateRow(idx, { barMark: e.target.value })}
                   className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white font-mono text-xs"
@@ -203,7 +203,7 @@ export default function ZeroGhostRebarBbsPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Member</label>
-                <input
+                <input aria-label="Field input"
                   value={row.memberRef}
                   onChange={(e) => updateRow(idx, { memberRef: e.target.value })}
                   className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs"
@@ -211,7 +211,7 @@ export default function ZeroGhostRebarBbsPage() {
               </div>
               <div className="col-span-2 lg:col-span-2">
                 <label className="block text-[10px] text-zinc-400 mb-1">Shape Code</label>
-                <select
+                <select aria-label="Select option"
                   value={row.shapeCode}
                   onChange={(e) => updateRow(idx, { shapeCode: e.target.value as BbsShapeCode })}
                   className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white text-xs"
@@ -225,7 +225,7 @@ export default function ZeroGhostRebarBbsPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Dia (mm)</label>
-                <select
+                <select aria-label="Select option"
                   value={row.diaMm}
                   onChange={(e) => updateRow(idx, { diaMm: Number(e.target.value) })}
                   className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums text-xs"
@@ -239,7 +239,7 @@ export default function ZeroGhostRebarBbsPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Nos</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   min="1"
                   value={row.count}
@@ -249,7 +249,7 @@ export default function ZeroGhostRebarBbsPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Dim A (mm)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   min="0"
                   value={row.dimAMm}
@@ -259,7 +259,7 @@ export default function ZeroGhostRebarBbsPage() {
               </div>
               <div>
                 <label className="block text-[10px] text-zinc-400 mb-1">Dim B (mm)</label>
-                <input
+                <input aria-label="Field input"
                   type="number"
                   min="0"
                   value={row.dimBMm || 0}
@@ -270,7 +270,7 @@ export default function ZeroGhostRebarBbsPage() {
               <div className="flex items-end gap-1.5">
                 <div className="flex-1">
                   <label className="block text-[10px] text-zinc-400 mb-1">C / Cover</label>
-                  <input
+                  <input aria-label="Field input"
                     type="number"
                     min="0"
                     value={row.shapeCode === "STIRRUP_RECT" ? row.coverMm ?? 40 : row.dimCMm || 0}
