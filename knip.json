@@ -13,5 +13,13 @@
     "test-results/**",
     ".unlighthouse/**",
     "public/**"
+  ],
+  "ignoreDependencies": [
+    "gremlins.js",
+    "tailwindcss",
+    "@eslint/eslintrc"
+  ],
+  "ignoreBinaries": [
+    "pbcopy"
   ]
 }

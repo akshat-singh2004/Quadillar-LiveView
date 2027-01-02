@@ -653,7 +653,7 @@ export default function QuadmaxOperationsAssistant({
             }}
             className="relative h-8 w-8 rounded-xl border border-zinc-800 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white flex items-center justify-center transition cursor-pointer"
             title={`Live Site Signals (${filteredSignals.length})`}
-            aria-label="Open Live Site Signals"
+            aria-label={filteredSignals.length > 0 ? `Open Live Site Signals (${filteredSignals.length})` : "Open Live Site Signals"}
           >
             <Bell className="h-3.5 w-3.5" />
             {filteredSignals.length > 0 && (

@@ -553,7 +553,7 @@ export function SignalFusionPanel({
       )}
 
       {data?.fusionDigestSha256 && (
-        <div className="flex items-center justify-between text-[10px] font-mono text-zinc-600 pt-1 border-t border-zinc-900">
+        <div className="flex items-center justify-between text-[10px] font-mono text-zinc-400 pt-1 border-t border-zinc-900">
           <span>QUADILLAR_SIGNAL_FUSION_V1</span>
           <span>SHA-256: {data.fusionDigestSha256.slice(0, 16)}…</span>
         </div>
