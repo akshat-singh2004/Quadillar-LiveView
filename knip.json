@@ -9,11 +9,6 @@
     "lib/**/*.{ts,tsx}",
     "context/**/*.{ts,tsx}"
   ],
-  "ignore": [
-    "test-results/**",
-    ".unlighthouse/**",
-    "public/**"
-  ],
   "ignoreDependencies": [
     "gremlins.js",
     "tailwindcss",
