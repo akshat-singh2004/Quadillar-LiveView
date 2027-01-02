@@ -201,7 +201,7 @@ export default function InteractiveCdeCanvasPage() {
               <button
                 type="button"
                 onClick={() => setZoomScale((z) => Math.max(0.7, z - 0.15))}
-                className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white"
                 title="Zoom Out"
               >
                 <ZoomOut className="w-4 h-4" />
@@ -212,7 +212,7 @@ export default function InteractiveCdeCanvasPage() {
               <button
                 type="button"
                 onClick={() => setZoomScale((z) => Math.min(1.8, z + 0.15))}
-                className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white"
                 title="Zoom In"
               >
                 <ZoomIn className="w-4 h-4" />
@@ -220,7 +220,7 @@ export default function InteractiveCdeCanvasPage() {
               <button
                 type="button"
                 onClick={() => setZoomScale(1)}
-                className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white border-l border-zinc-800 ml-1"
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white border-l border-zinc-800 ml-1"
                 title="Reset View"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
@@ -246,7 +246,7 @@ export default function InteractiveCdeCanvasPage() {
               <span>Click Drawing to Drop Spatial Pin</span>
             </div>
 
-            <div className="overflow-auto max-h-[720px] bg-zinc-950 border border-zinc-800 rounded relative select-none">
+            <div tabIndex={0} role="region" aria-label="Drawing redlines canvas" className="overflow-auto max-h-[720px] bg-zinc-950 border border-zinc-800 rounded relative select-none">
               <div
                 ref={canvasContainerRef}
                 onClick={handleCanvasClick}
@@ -318,7 +318,7 @@ export default function InteractiveCdeCanvasPage() {
                         setPendingCoords(null);
                       }}
                       style={{ left: `${pin.coord_x}%`, top: `${pin.coord_y}%` }}
-                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 flex items-center justify-center font-bold text-[10px] shadow-lg transition ring-4 ${isSelected ? "scale-125 z-30" : "z-20 hover:scale-110"
+                      className={`absolute -translate-x-1/2 -translate-y-1/2 w-9 h-9 sm:w-7 sm:h-7 rounded-full border-2 flex items-center justify-center font-bold text-[10px] shadow-lg transition ring-4 ${isSelected ? "scale-125 z-30" : "z-20 hover:scale-110"
                         } ${isResolved
                           ? "bg-zinc-800 text-zinc-500 border-zinc-600 ring-transparent"
                           : getPinColor(pin.pin_type)

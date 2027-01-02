@@ -9,7 +9,7 @@ export const PLATFORM_VERSION = "12.3.0";
 
 export const PLATFORM_METRICS = {
   iotStreamCount: 13,
-  ciGateCount: 68,
+  ciGateCount: 69,
   phaseChecksCount: 543,
   offlineSurvivalHours: 168,
   maxBimPayloadMb: 2048,

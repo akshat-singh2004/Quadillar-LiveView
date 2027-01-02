@@ -112,7 +112,7 @@ export default function ZoneQrAnchorsPage() {
         <button
           type="button"
           onClick={addCustomAnchor}
-          className="min-h-[42px] rounded-lg bg-sky-600 hover:bg-sky-500 font-bold text-white"
+          className="min-h-[42px] rounded-lg bg-sky-700 hover:bg-sky-600 font-bold text-white"
         >
           + Add Sticker
         </button>

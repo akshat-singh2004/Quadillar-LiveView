@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import Link from "next/link";
 import { Activity, ArrowRight, CheckCircle2, Lock, RotateCcw, ShieldAlert } from "lucide-react";
 
@@ -84,7 +85,7 @@ export function CausalRippleStrip({
 }) {
   const [liveEdges, setLiveEdges] = useState<LiveCausalEdge[] | null>(null);
   const [liveInterventions, setLiveInterventions] = useState<LiveRippleInterventions | null>(null);
-  const [isSandboxTrace, setIsSandboxTrace] = useState(false);
+  const [isSandboxTrace, setIsSandboxTrace] = useState(() => isSandboxMode());
   const [activeScenario, setActiveScenario] = useState<SandboxScenarioKey>("MULTI_CAUSE_CYCLONE");
   const [userPickedScenario, setUserPickedScenario] = useState(false);
 

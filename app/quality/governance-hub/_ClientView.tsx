@@ -598,7 +598,7 @@ export default function GovernanceHubClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] text-slate-900">
+    <div className="ql-gov-hub min-h-screen bg-[#F6F7F9] text-slate-900">
       <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-6 flex flex-col gap-6">
         {/* Top Executive Bar */}
         <header className="bg-white border border-slate-200/90 rounded-2xl px-5 py-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -652,7 +652,7 @@ export default function GovernanceHubClient() {
         {/* Executive KPI Strip */}
         <section className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-600">
               BIM IDS 1.0 Gate
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -669,7 +669,7 @@ export default function GovernanceHubClient() {
           </div>
 
           <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-600">
               PLC + Weighbridge Hold
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -684,7 +684,7 @@ export default function GovernanceHubClient() {
           </div>
 
           <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-600">
               RFC 3161 Legal Notary
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -701,7 +701,7 @@ export default function GovernanceHubClient() {
           </div>
 
           <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-2xs">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-400">
+            <div className="text-[11px] font-medium uppercase tracking-wider text-slate-600">
               Supabase Evidence Sink
             </div>
             <div className="mt-1.5 flex items-baseline gap-2">
@@ -727,7 +727,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3.5">
               <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 3 • buildingSMART IDS 1.0</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 3 • buildingSMART IDS 1.0</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
                     Pre-Upload BIM Compliance Gate
                   </h3>
@@ -746,7 +746,7 @@ export default function GovernanceHubClient() {
               </div>
 
               {idsLoading ? (
-                <div className="text-slate-400 py-6">Loading latest IDS report...</div>
+                <div className="text-slate-600 py-6">Loading latest IDS report...</div>
               ) : !idsReport ? (
                 <div className="text-amber-700 py-4">
                   No IDS report found at <code className="font-mono">/models/latest_ids_compliance.json</code>.
@@ -755,21 +755,21 @@ export default function GovernanceHubClient() {
                 <>
                   <div className="grid grid-cols-3 gap-2.5">
                     <div className="bg-slate-50 border border-slate-200/70 rounded-xl p-2.5">
-                      <div className="text-[10px] text-slate-400 uppercase">IFC Model</div>
+                      <div className="text-[10px] text-slate-600 uppercase">IFC Model</div>
                       <div className="font-semibold text-slate-900 truncate mt-0.5 font-mono">
                         {idsReport.ifc_file}
                       </div>
                       <div className="text-[10px] text-slate-500">{idsReport.ifc_schema}</div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200/70 rounded-xl p-2.5">
-                      <div className="text-[10px] text-slate-400 uppercase">Compliance</div>
+                      <div className="text-[10px] text-slate-600 uppercase">Compliance</div>
                       <div className="font-semibold text-amber-700 mt-0.5 font-mono">
                         {idsReport.compliance_score_pct}% ({idsReport.specifications_passed}/{idsReport.specifications_total})
                       </div>
                       <div className="text-[10px] text-slate-500 truncate">{idsReport.ids_contract}</div>
                     </div>
                     <div className="bg-slate-50 border border-slate-200/70 rounded-xl p-2.5">
-                      <div className="text-[10px] text-slate-400 uppercase">Failing GUIDs</div>
+                      <div className="text-[10px] text-slate-600 uppercase">Failing GUIDs</div>
                       <div className="font-semibold text-rose-600 mt-0.5 font-mono">
                         {idsReport.unique_failing_global_ids_count} Elements
                       </div>
@@ -831,7 +831,7 @@ export default function GovernanceHubClient() {
                     ))}
                   </div>
 
-                  <div className="text-[10px] font-mono text-slate-400 truncate">
+                  <div className="text-[10px] font-mono text-slate-600 truncate">
                     SHA-256: {idsReport.evidence_sha256}
                   </div>
                 </>
@@ -842,7 +842,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3.5">
               <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 4A • NABL ULR + IS 456 Table 11</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 4A • NABL ULR + IS 456 Table 11</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
                     Concrete Cube Lab Anti-Fraud Gate
                   </h3>
@@ -973,7 +973,7 @@ export default function GovernanceHubClient() {
                       ))}
                     </ul>
                   )}
-                  <div className="text-[10px] font-mono text-slate-400 truncate">
+                  <div className="text-[10px] font-mono text-slate-600 truncate">
                     SHA-256: {nablVerdict.evidenceSha256}
                   </div>
                 </div>
@@ -984,7 +984,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3.5">
               <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 4B • Sarvam AI saaras:v4</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 4B • Sarvam AI saaras:v4</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
                     Vernacular Hindi / Hinglish Voice-to-BIM Grounding
                   </h3>
@@ -1062,7 +1062,7 @@ export default function GovernanceHubClient() {
                     ))}
                   </div>
                   <div className="text-[11px] text-slate-500">{voiceResult.bimGrounding.matchReason}</div>
-                  <div className="text-[10px] font-mono text-slate-400 truncate">
+                  <div className="text-[10px] font-mono text-slate-600 truncate">
                     SHA-256: {voiceResult.evidenceSha256}
                   </div>
                 </div>
@@ -1073,7 +1073,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3.5">
               <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 5 • Modal Serverless L4 / T4 GPU</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 5 • Modal Serverless L4 / T4 GPU</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
                     Markerless 3D (MapAnything) & 4K Surface Defect Burst
                   </h3>
@@ -1254,7 +1254,7 @@ export default function GovernanceHubClient() {
                         </div>
                       )}
                       {gpuResult.evidence_sha256 && (
-                        <div className="text-[10px] font-mono text-slate-400 truncate">
+                        <div className="text-[10px] font-mono text-slate-600 truncate">
                           SHA-256: {gpuResult.evidence_sha256}
                         </div>
                       )}
@@ -1277,7 +1277,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3">
               <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 6 • pymodbus TCP</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 6 • pymodbus TCP</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">Batching Plant PLC & Weighbridge</h3>
                 </div>
                 {plcBundle && (
@@ -1287,7 +1287,7 @@ export default function GovernanceHubClient() {
                 )}
               </div>
               {!plcBundle ? (
-                <div className="text-slate-400">Run <code className="font-mono">batching_plc_bridge.py</code> to load live Modbus batches.</div>
+                <div className="text-slate-600">Run <code className="font-mono">batching_plc_bridge.py</code> to load live Modbus batches.</div>
               ) : (
                 <div className="space-y-2.5">
                   {plcBundle.batches.map((b) => (
@@ -1342,7 +1342,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3">
               <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 7 • BSA 2023 Sec. 63</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 7 • BSA 2023 Sec. 63</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">RFC 3161 Trusted Timestamping</h3>
                 </div>
                 <span className="px-2.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 rounded-full border border-slate-200">
@@ -1374,10 +1374,10 @@ export default function GovernanceHubClient() {
                     Digest Bound: <strong>{tsaReceipt.digestBoundInToken ? "YES" : "NO"}</strong> • Nonce:{" "}
                     <strong>{tsaReceipt.nonceBoundInToken ? "YES" : "NO"}</strong> • {tsaReceipt.tsrTokenBytes} B
                   </div>
-                  <div className="text-[10px] font-mono text-slate-400 truncate">
+                  <div className="text-[10px] font-mono text-slate-600 truncate">
                     Artifact: {tsaReceipt.artifactSha256Hex}
                   </div>
-                  <div className="text-[10px] font-mono text-slate-400 truncate">
+                  <div className="text-[10px] font-mono text-slate-600 truncate">
                     Token SHA: {tsaReceipt.tsrTokenSha256}
                   </div>
                   {tsaReceipt.ok && tsaReceipt.tsrBase64 && (
@@ -1403,7 +1403,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3">
               <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 8 • RazorpayX Escrow API</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 8 • RazorpayX Escrow API</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">Fail-Closed Milestone Disbursement</h3>
                 </div>
                 <span className="px-2.5 py-0.5 text-[10px] font-medium bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
@@ -1456,7 +1456,7 @@ export default function GovernanceHubClient() {
                       ))}
                     </ul>
                   )}
-                  <div className="text-[10px] font-mono text-slate-400 truncate">
+                  <div className="text-[10px] font-mono text-slate-600 truncate">
                     Receipt SHA: {escrowReceipt.auditReceiptSha256}
                   </div>
                 </div>
@@ -1476,7 +1476,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3">
               <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 9 • GSTN + ULIP</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 9 • GSTN + ULIP</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">E-Way Bill, VAHAN & FASTag Audit</h3>
                 </div>
                 <span className="px-2.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 rounded-full border border-slate-200">
@@ -1505,7 +1505,7 @@ export default function GovernanceHubClient() {
               <PersistencePill p={ulipPersist} />
 
               {!phase3Bundle?.ewayAudits?.length ? (
-                <div className="text-slate-400">No E-Way/ULIP audits cached yet.</div>
+                <div className="text-slate-600">No E-Way/ULIP audits cached yet.</div>
               ) : (
                 <div className="space-y-2.5">
                   {phase3Bundle.ewayAudits.map((a) => (
@@ -1556,7 +1556,7 @@ export default function GovernanceHubClient() {
             <section className="bg-white border border-slate-200/90 rounded-2xl p-5 shadow-2xs flex flex-col gap-3">
               <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                 <div>
-                  <div className="text-[11px] font-medium text-slate-400">Bit 10 • ChirpStack LoRaWAN</div>
+                  <div className="text-[11px] font-medium text-slate-600">Bit 10 • ChirpStack LoRaWAN</div>
                   <h3 className="text-sm font-semibold text-slate-900 mt-0.5">ASTM C1074 Maturity & Deshuttering</h3>
                 </div>
                 <span className="px-2.5 py-0.5 text-[10px] font-medium bg-slate-100 text-slate-700 rounded-full border border-slate-200">
@@ -1585,7 +1585,7 @@ export default function GovernanceHubClient() {
               <PersistencePill p={loraPersist} />
 
               {!phase3Bundle?.maturityAudits?.length ? (
-                <div className="text-slate-400">No LoRaWAN maturity streams cached yet.</div>
+                <div className="text-slate-600">No LoRaWAN maturity streams cached yet.</div>
               ) : (
                 <div className="space-y-2.5">
                   {phase3Bundle.maturityAudits.map((m) => (
@@ -1635,7 +1635,7 @@ export default function GovernanceHubClient() {
               <div className="space-y-3">
                 <div className="flex items-start justify-between border-b border-slate-100 pb-3">
                   <div>
-                    <div className="text-[11px] font-medium text-slate-400">Bit 11 • buildingSMART BCF 3.0</div>
+                    <div className="text-[11px] font-medium text-slate-600">Bit 11 • buildingSMART BCF 3.0</div>
                     <h3 className="text-sm font-semibold text-slate-900 mt-0.5">
                       Autodesk Revit / Navisworks Issue Pack
                     </h3>

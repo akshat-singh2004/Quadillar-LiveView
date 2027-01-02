@@ -87,41 +87,41 @@ export default function ZeroGhostWindStabilityPage() {
       <section className="rounded-3xl bg-zinc-900/75 border border-white/10 p-4 sm:p-6 grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
         <div className="col-span-2">
           <label className="block text-[10px] text-zinc-400 mb-1">Site Label</label>
-          <input value={siteLabel} onChange={(e) => setSiteLabel(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white" />
+          <input aria-label="Site Label" value={siteLabel} onChange={(e) => setSiteLabel(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Basic Wind Vb (m/s)</label>
-          <input type="number" value={basicWindSpeedMs} onChange={(e) => setBasicWindSpeedMs(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Basic Wind Speed Vb (m/s)" type="number" value={basicWindSpeedMs} onChange={(e) => setBasicWindSpeedMs(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">k1 / k2</label>
           <div className="grid grid-cols-2 gap-1">
-            <input type="number" step="0.05" value={k1} onChange={(e) => setK1(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
-            <input type="number" step="0.05" value={k2} onChange={(e) => setK2(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Probability factor k1" type="number" step="0.05" value={k1} onChange={(e) => setK1(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Terrain and height factor k2" type="number" step="0.05" value={k2} onChange={(e) => setK2(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">k3 / k4</label>
           <div className="grid grid-cols-2 gap-1">
-            <input type="number" step="0.05" value={k3} onChange={(e) => setK3(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
-            <input type="number" step="0.05" value={k4} onChange={(e) => setK4(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Topography factor k3" type="number" step="0.05" value={k3} onChange={(e) => setK3(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+            <input aria-label="Cyclonic importance factor k4" type="number" step="0.05" value={k4} onChange={(e) => setK4(e.target.value)} className="w-full px-2 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
           </div>
         </div>
         <div>
           <label className="block text-[10px] text-rose-300 mb-1">Live Site Gust (m/s)</label>
-          <input type="number" step="0.5" value={siteGustSpeedMs} onChange={(e) => setSiteGustSpeedMs(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-rose-500/40 text-rose-200 tabular-nums" />
+          <input aria-label="Live Site Gust (m/s)" type="number" step="0.5" value={siteGustSpeedMs} onChange={(e) => setSiteGustSpeedMs(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-rose-500/40 text-rose-200 tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Crane Area Ae (m²)</label>
-          <input type="number" value={craneExposedAreaM2} onChange={(e) => setCraneExposedAreaM2(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Crane Exposed Area Ae (m2)" type="number" value={craneExposedAreaM2} onChange={(e) => setCraneExposedAreaM2(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div>
           <label className="block text-[10px] text-zinc-400 mb-1">Mast Height (m)</label>
-          <input type="number" value={mastHeightM} onChange={(e) => setMastHeightM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Mast Height (m)" type="number" value={mastHeightM} onChange={(e) => setMastHeightM(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
         <div className="col-span-2">
           <label className="block text-[10px] text-zinc-400 mb-1">Restoring Moment Mr (kN·m)</label>
-          <input type="number" value={restoringMomentKnm} onChange={(e) => setRestoringMomentKnm(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
+          <input aria-label="Restoring Moment Mr (kN.m)" type="number" value={restoringMomentKnm} onChange={(e) => setRestoringMomentKnm(e.target.value)} className="w-full px-2.5 py-2 rounded-lg bg-zinc-950 border border-white/10 text-white tabular-nums" />
         </div>
       </section>
 

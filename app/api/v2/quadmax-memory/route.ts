@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
         directives: [],
         recentTurns: [],
         upgradePitch:
-          "Upgrade to QuadMax Autopilot to persist personal Jarvis directives and forensic threads across sessions.",
+          "Upgrade to QuadMax Autopilot to persist personal QuadMax directives and forensic threads across sessions.",
       },
       { headers: { "Cache-Control": "no-store" } }
     );
@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         code: "AUTOPILOT_REQUIRED",
-        error: "Persistent stakeholder Jarvis memory requires QuadMax Autopilot.",
+        error: "Persistent stakeholder QuadMax memory requires QuadMax Autopilot.",
       },
       { status: 403 }
     );
@@ -165,7 +165,7 @@ export async function POST(req: NextRequest) {
 
   if (!saved) {
     return NextResponse.json(
-      { ok: false, error: "Could not persist Jarvis memory record." },
+      { ok: false, error: "Could not persist QuadMax memory record." },
       { status: 503 }
     );
   }

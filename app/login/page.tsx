@@ -644,7 +644,7 @@ export default function LoginAndVerificationPage() {
 
                   <div className="relative flex items-center py-0.5">
                     <div className="flex-grow border-t border-black/10" />
-                    <span className="shrink-0 mx-3 text-[11px] font-medium uppercase tracking-wider text-black/40">
+                    <span className="shrink-0 mx-3 text-[11px] font-medium uppercase tracking-wider text-black/70">
                       or sign in with email
                     </span>
                     <div className="flex-grow border-t border-black/10" />
@@ -914,7 +914,7 @@ export default function LoginAndVerificationPage() {
 
                     <div className="relative flex items-center py-0.5">
                       <div className="flex-grow border-t border-black/10" />
-                      <span className="shrink-0 mx-3 text-[11px] font-medium uppercase tracking-wider text-black/40">
+                      <span className="shrink-0 mx-3 text-[11px] font-medium uppercase tracking-wider text-black/70">
                         or register with email
                       </span>
                       <div className="flex-grow border-t border-black/10" />
@@ -1184,7 +1184,7 @@ export default function LoginAndVerificationPage() {
       </main>
 
       {/* Quiet Footer */}
-      <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-black/40">
+      <footer className="max-w-5xl w-full mx-auto text-center text-[11px] text-black/70">
         Tenant-isolated workspaces (verified by automated negative-isolation tests) • Every workspace starts strictly empty until you initialize or join a project. • Support:{" "}
         <a href={supportMailto("Quadillar LiveView Support")} className="underline underline-offset-2 hover:text-black/75 font-mono">
           {SUPPORT_EMAIL}

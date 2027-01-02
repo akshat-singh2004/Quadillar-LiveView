@@ -294,7 +294,7 @@ function buildPortfolioDeterministicSynthesis(params: {
   const q = params.prompt.toLowerCase();
   const scopeMeta = SCOPE_DOMAINS.find((s) => s.id === params.scope) || SCOPE_DOMAINS[0];
 
-  // Jarvis Progressive Sensor Escalation response when user asks about a reported site issue
+  // QuadMax Progressive Sensor Escalation response when user asks about a reported site issue
   if (params.escalationTrace && isFieldIncidentQuery(params.prompt)) {
     const tr = params.escalationTrace;
     const stepLines = tr.steps
@@ -485,7 +485,7 @@ export async function POST(req: NextRequest) {
     const incidentMode = isFieldIncidentQuery(prompt);
     const cacheKey = `${projectId}::${scope}::${agentId}::${prompt.toLowerCase()}`;
 
-    // Bypass cache for live site-incident questions so Jarvis always reads the latest report just submitted
+    // Bypass cache for live site-incident questions so QuadMax always reads the latest report just submitted
     if (!customAgent && !incidentMode) {
       const cached = QUADMAX_TTL_CACHE.get(cacheKey);
       if (cached && cached.expiresAt > Date.now()) {
@@ -628,7 +628,7 @@ export async function POST(req: NextRequest) {
       sensorBlindSpots: sensorAdvisories,
     };
 
-    const systemInstruction = `You are QUADMAX.AI, a crisp, Jarvis-like Construction Operating Kernel.
+    const systemInstruction = `You are QUADMAX.AI, a crisp, precision Construction Operating Kernel.
 Rules:
 1. If progressiveSensorEscalationTrace is present, walk the user cleanly through each sensor tier queried (Live Supabase Field Report -> PTZ Camera -> LiDAR -> Drone/Review), stating the exact confidence % at every step and clearly distinguishing LIVE DB records from SITE SENSOR BUS checks. If finalVerdict is FLAGGED_FOR_ENGINEER_REVIEW, explicitly state that confidence stayed below 85% so the exact spot is flagged for human engineer review rather than guessing.
 2. Call out exact numbers (INR escrow holds, MPa thresholds, mm tolerances) without fluff.

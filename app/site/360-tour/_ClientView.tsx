@@ -286,8 +286,8 @@ export default function VolumetricRealityTourPage() {
         const W = 24, H = 9, D = 13;
         for (let i = 0; i < numPts; i++) {
           const u = rand();
-          let x = (rand() - 0.5) * W;
-          let z = (rand() - 0.5) * D;
+          const x = (rand() - 0.5) * W;
+          const z = (rand() - 0.5) * D;
           let y = 0;
           let rCol = 0.85, gCol = 0.38, bCol = 0.15; // Terracotta
 

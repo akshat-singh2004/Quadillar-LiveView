@@ -1,6 +1,7 @@
 "use client";
 
 import { VANGUARD_CORRELATED_DATASET } from "@/lib/domain/vanguardCorrelatedDataset";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/app/lib/supabase";
 import { useActiveRole } from "@/context/RoleContext";
@@ -46,7 +47,7 @@ export default function PunchListAndHandoverPage() {
 
   const [items, setItems] = useState<PunchItem[]>([...VANGUARD_CORRELATED_DATASET.projectPunchListItems] as any);
   const [toc, setToc] = useState<TocRecord | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !isSandboxMode());
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -215,13 +216,13 @@ export default function PunchListAndHandoverPage() {
               <FileCheck className="w-6 h-6 text-cyan-400" />
               <span>Punch List Register &amp; Taking-Over Certificate (TOC)</span>
             </h1>
-            <p className="text-xs text-zinc-400 mt-0.5 font-sans">
+            <p className="text-xs text-zinc-400 mt-0.5 font-sans line-clamp-2 min-h-[32px] sm:min-h-[18px]">
               Scope: <strong className="text-zinc-200">{project?.project_name || "Active Contract"}</strong> • End-of-job rectification ledger, completion audit, and defects liability bonding.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="bg-zinc-900 border border-zinc-800 p-2.5 font-mono text-xs">
+            <div className="bg-zinc-900 border border-zinc-800 p-2.5 font-mono text-xs min-w-[180px] whitespace-nowrap">
               <span className="text-[10px] text-zinc-500 block uppercase">Closeout Verification Rate</span>
               <strong className="text-emerald-400 text-sm">
                 {totalItems > 0 ? `${Math.round((verifiedCount / totalItems) * 100)}% Cleared` : "NIL / PENDING INSPECTION"}

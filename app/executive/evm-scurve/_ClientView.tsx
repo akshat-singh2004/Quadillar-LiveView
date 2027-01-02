@@ -177,7 +177,7 @@ export default function LiveEvmScurvePage() {
                 Stage escrow budgets are currently ₹0. Allocate stage budgets in the Universal OS or upload a cost-loaded P6 <span className="font-mono">.xer</span> / <span className="font-mono">.csv</span> above to plot the live S-Curve.
               </div>
             ) : (
-              <div className="w-full overflow-x-auto">
+              <div tabIndex={0} role="region" aria-label="Earned value S-curve chart" className="w-full overflow-x-auto">
                 <svg viewBox="0 0 700 280" className="w-full min-w-[540px] h-auto">
                   {[0, 0.25, 0.5, 0.75, 1].map((frac) => {
                     const y = padT + plotH - frac * plotH;

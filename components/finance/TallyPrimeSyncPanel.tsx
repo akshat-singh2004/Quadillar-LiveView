@@ -121,8 +121,8 @@ export function TallyPrimeSyncPanel() {
       data-tally-prime-sync-panel="true"
       className="rounded-3xl bg-zinc-900/80 border border-white/10 p-5 sm:p-6 space-y-4"
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
+      <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3">
+        <div className="space-y-1 min-w-0 flex-1">
           <div className="text-[11px] font-semibold uppercase tracking-wider text-sky-400">
             Bi-Directional ERP Sync • TallyPrime XML-over-HTTP (Port 9000)
           </div>
@@ -134,14 +134,20 @@ export function TallyPrimeSyncPanel() {
             Verify Dr === Cr double-entry parity on certified RA Bills, pull active Tally Ledger Masters, or post directly to TallyPrime port 9000 via the workstation bridge.
           </p>
         </div>
-        {selectedEntryId && (
-          <a
-            href={`/api/v2/project-ledger/export?entryId=${encodeURIComponent(selectedEntryId)}&format=tally-xml`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-2 text-xs font-medium text-zinc-100 transition"
-          >
-            <Download className="w-3.5 h-3.5" /> Download Balanced XML
-          </a>
-        )}
+        <div className="shrink-0 min-h-[34px] flex items-center">
+          {selectedEntryId ? (
+            <a
+              href={`/api/v2/project-ledger/export?entryId=${encodeURIComponent(selectedEntryId)}&format=tally-xml`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 hover:bg-white/10 px-3 py-1.5 text-xs font-medium text-zinc-100 whitespace-nowrap transition"
+            >
+              <Download className="w-3.5 h-3.5" /> Download Balanced XML
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-zinc-400 whitespace-nowrap">
+              <Download className="w-3.5 h-3.5" /> Select Bill for XML
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

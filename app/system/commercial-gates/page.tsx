@@ -401,7 +401,7 @@ export default function CanonicalCommercialGatesPage() {
               <span>Active Payment Holds</span>
               <AlertOctagon className="w-4 h-4 text-rose-400" />
             </div>
-            <div className={`text-2xl font-extrabold mt-2 ${summary.activePaymentHolds > 0 ? "text-rose-400 animate-pulse" : "text-emerald-400"}`}>
+            <div className={`text-2xl font-extrabold mt-2 ${summary.activePaymentHolds > 0 ? "text-rose-400" : "text-emerald-400"}`}>
               {summary.activePaymentHolds} Frozen Gate(s)
             </div>
             <div className="text-[11px] text-zinc-500 mt-1">Freezes RA bill payment release</div>
@@ -545,6 +545,7 @@ export default function CanonicalCommercialGatesPage() {
               </div>
               <div className="flex items-center gap-2">
                 <select
+                  aria-label="Filter commercial interlock gate"
                   value={filterGate}
                   onChange={(e) => setFilterGate(e.target.value)}
                   className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-200 outline-none focus:border-cyan-400 font-mono"
@@ -573,7 +574,7 @@ export default function CanonicalCommercialGatesPage() {
                       <span className="font-bold text-white">{log?.gate_type?.replace(/_/g, " ")}</span>
                       <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${
                         log.is_active_blocker
-                          ? "bg-rose-950 text-rose-400 border border-rose-800/50 animate-pulse"
+                          ? "bg-rose-950 text-rose-200 border border-rose-700"
                           : "bg-cyan-950 text-cyan-400 border border-cyan-800/50"
                       }`}>
                         {log?.action_severity?.replace(/_/g, " ")}

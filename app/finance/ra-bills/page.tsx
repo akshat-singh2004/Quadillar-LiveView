@@ -167,7 +167,7 @@ export default function ZeroGhostRaBillsPage() {
 
       <XlsxRaBillImporter />
 
-      <TallyPrimeSyncPanel />
+      <div className="min-h-[260px]"><TallyPrimeSyncPanel /></div>
     </div>
   );
 }

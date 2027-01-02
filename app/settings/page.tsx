@@ -4,6 +4,7 @@ import { SUPPORT_EMAIL, supportMailto } from "@/lib/brand/contact";
 import { QuadmaxAssistantSettingsPanel } from "@/components/settings/QuadmaxAssistantSettingsPanel";
 
 import React, { useState, useEffect, useTransition } from "react";
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import {
   Shield,
   Wind,
@@ -118,7 +119,7 @@ export default function SystemSettingsConsole() {
 
   const [activeTab, setActiveTab] = useState<SettingsTab>("statutory_hse");
   const [settings, setSettings] = useState<SystemSettingsState>(DEFAULT_SETTINGS);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !isSandboxMode());
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(
     null
   );

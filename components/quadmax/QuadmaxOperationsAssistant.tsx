@@ -683,7 +683,7 @@ export default function QuadmaxOperationsAssistant({
 
   const panelBody = (
     <div className="flex flex-col h-full w-full bg-[#09090B] text-zinc-100">
-      {/* Drawer Header — Separate Jarvis Entity Identity + Tier Pill */}
+      {/* Drawer Header — QuadMax Entity Identity + Tier Pill */}
       <div className="shrink-0 px-3.5 py-3 border-b border-zinc-800/90 flex items-center justify-between gap-2 bg-zinc-950/90">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
@@ -901,7 +901,7 @@ export default function QuadmaxOperationsAssistant({
         </div>
       )}
 
-      {/* Role-Scoped Jarvis Directives Strip (Autopilot persistent memory) */}
+      {/* Role-Scoped QuadMax Directives Strip (Autopilot persistent memory) */}
       <div className="shrink-0 border-b border-zinc-800/80 bg-zinc-950/40">
         <button
           type="button"
@@ -911,7 +911,7 @@ export default function QuadmaxOperationsAssistant({
           <span className="flex items-center gap-1.5">
             <Bookmark className="h-3 w-3 text-sky-400" />
             <span>
-              Jarvis Memory ({jarvisDirectives.length} pinned{jarvisMemoryPersistent ? "" : " • Core session"})
+              QuadMax Memory ({jarvisDirectives.length} pinned{jarvisMemoryPersistent ? "" : " • Core session"})
             </span>
           </span>
           {memoryExpanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
@@ -956,7 +956,7 @@ export default function QuadmaxOperationsAssistant({
                     }}
                     disabled={!directiveDraft.trim()}
                     className="rounded-lg border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 px-2 py-1.5 text-[11px] text-zinc-100 disabled:opacity-40 cursor-pointer"
-                    aria-label="Pin Jarvis Directive"
+                    aria-label="Pin QuadMax Directive"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </button>

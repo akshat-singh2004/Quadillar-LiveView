@@ -78,6 +78,7 @@ const GATES = [
   { id: "G65", label: "Zero-Ghost-Data Guardrail", cmd: nodeCmd, args: ["scripts/ci/check-no-ghost-data.mjs"] },
   { id: "G66", label: "Anti-Overpromise Banned-Claims Scan", cmd: nodeCmd, args: ["scripts/ci/check-banned-claims.mjs"] },
   { id: "G67", label: "Dynamic Website Manifest-Sync Gate", cmd: nodeCmd, args: ["scripts/ci/check-manifest-sync.mjs"] },
+  { id: "G69", label: "Adversarial Half-Info Real-World Case Studies (1,000-Bill CAG, CPWD/SCL, Skyline 423, Hurricane Irma)", cmd: nodeCmd, args: ["scripts/ci/test-g69-half-info-realworld-cases.mjs"] },
 ];
 
 const startedAt = Date.now();

@@ -305,7 +305,7 @@ export function QuadmaxDrawerProvider({ children }: { children: React.ReactNode 
             result: {
               tier: "TIER_3_CLOUD_ENTERPRISE",
               governanceClass: "CLASS_A_AUTO",
-              title: "Restored Jarvis Memory",
+              title: "Restored QuadMax Memory",
               answer: t.content,
               latencyMs: 0,
             },

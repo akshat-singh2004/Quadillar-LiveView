@@ -552,7 +552,23 @@ html.ql-theme-light body,
 .ql-theme-light .bg-cyan-600,
 .ql-theme-light .bg-cyan-600 *,
 .ql-theme-light .bg-sky-600,
-.ql-theme-light .bg-sky-600 * {
+.ql-theme-light .bg-sky-600 *,
+.ql-theme-light .bg-sky-700,
+.ql-theme-light .bg-sky-700 *,
+.ql-theme-light .bg-rose-700,
+.ql-theme-light .bg-rose-700 *,
+.ql-theme-light .bg-emerald-700,
+.ql-theme-light .bg-emerald-700 *,
+.ql-theme-light .bg-cyan-700,
+.ql-theme-light .bg-cyan-700 *,
+.ql-theme-light .bg-blue-700,
+.ql-theme-light .bg-blue-700 *,
+.ql-theme-light .bg-red-700,
+.ql-theme-light .bg-red-700 *,
+.ql-theme-light .bg-indigo-600,
+.ql-theme-light .bg-indigo-600 *,
+.ql-theme-light .bg-indigo-700,
+.ql-theme-light .bg-indigo-700 * {
   color: #ffffff !important;
 }
 .ql-theme-light .bg-emerald-500 {
@@ -1561,4 +1577,104 @@ html.dark .text-rose-500\/80,
 }
 .ql-theme-light .text-emerald-500:not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *):not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *) {
   color: #047857 !important;
+}
+
+/* === ZERO-TOLERANCE SHADE-MERGE & THEME COHESION SHIELD === */
+/* 1. Active sliding pill tabs in light mode: pill inverts to #18181b, so active tab text must be #ffffff */
+.ql-theme-light [role="tab"][aria-selected="true"].text-zinc-950,
+.ql-theme-light [role="tab"][aria-selected="true"].text-zinc-950 * {
+  color: #ffffff !important;
+}
+.ql-theme-light .ql-mkt-dark-band [role="tab"][aria-selected="true"].text-zinc-950,
+.ql-theme-light .ql-mkt-dark-band [role="tab"][aria-selected="true"].text-zinc-950 * {
+  color: #09090b !important;
+}
+
+/* 2. Daylight contrast floor for muted rose, orange, and active rose-950 alert badges */
+.ql-theme-light .text-rose-500\/80 {
+  color: #be123c !important;
+}
+.ql-theme-light .text-orange-400,
+.ql-theme-light .text-orange-300 {
+  color: #c2410c !important;
+}
+.ql-theme-light [class*="bg-rose-950"].text-rose-200,
+.ql-theme-light [class*="bg-rose-950"] .text-rose-200,
+.ql-theme-light [class*="bg-rose-950"].text-rose-400 {
+  color: #9f1239 !important;
+}
+
+/* 3. Governance Hub dark-mode harmonization (eliminates jarring white island + 21 slate-on-white contrast failures) */
+html:not(.ql-theme-light) .ql-gov-hub {
+  background-color: #09090b !important;
+  color: #f4f4f5 !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .bg-white,
+html:not(.ql-theme-light) .ql-gov-hub .bg-slate-50,
+html:not(.ql-theme-light) .ql-gov-hub .bg-slate-100 {
+  background-color: #111114 !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f4f4f5 !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-slate-900,
+html:not(.ql-theme-light) .ql-gov-hub .text-slate-800 {
+  color: #f4f4f5 !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-slate-700,
+html:not(.ql-theme-light) .ql-gov-hub .text-slate-600 {
+  color: #d4d4d8 !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-slate-500,
+html:not(.ql-theme-light) .ql-gov-hub .text-slate-400 {
+  color: #a1a1aa !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .border-slate-200,
+html:not(.ql-theme-light) .ql-gov-hub .border-slate-200\/90,
+html:not(.ql-theme-light) .ql-gov-hub .border-slate-300 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .bg-slate-900 {
+  background-color: #f4f4f5 !important;
+  color: #09090b !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-rose-600,
+html:not(.ql-theme-light) .ql-gov-hub .text-rose-700 {
+  color: #fda4af !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-emerald-600,
+html:not(.ql-theme-light) .ql-gov-hub .text-emerald-700 {
+  color: #6ee7b7 !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-amber-600,
+html:not(.ql-theme-light) .ql-gov-hub .text-amber-700 {
+  color: #fcd34d !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-sky-600,
+html:not(.ql-theme-light) .ql-gov-hub .text-sky-700 {
+  color: #7dd3fc !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-rose-800 {
+  color: #fda4af !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub .text-amber-800,
+html:not(.ql-theme-light) .ql-gov-hub .text-amber-900 {
+  color: #fcd34d !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub [class*="bg-emerald-50"],
+html:not(.ql-theme-light) .ql-gov-hub [class*="bg-emerald-100"] {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub [class*="bg-rose-50"],
+html:not(.ql-theme-light) .ql-gov-hub [class*="bg-rose-100"] {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  border-color: rgba(251, 113, 133, 0.35) !important;
+}
+html:not(.ql-theme-light) .ql-gov-hub [class*="bg-amber-50"],
+html:not(.ql-theme-light) .ql-gov-hub [class*="bg-amber-100"] {
+  background-color: rgba(245, 158, 11, 0.16) !important;
+  border-color: rgba(251, 191, 36, 0.35) !important;
 }

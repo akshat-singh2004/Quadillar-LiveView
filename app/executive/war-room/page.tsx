@@ -173,8 +173,8 @@ export default function ZeroGhostExecutiveWarRoomPage() {
                 : "Manual Sync Mode"}
             </span>
           </div>
-          <CausalRippleStrip edges={data?.causalEdges} interventions={data?.interventions} autoFetch refreshKey={liveSync.pulseCount} />
-          <SignalFusionPanel refreshKey={liveSync.pulseCount} onResolved={() => loadGate({ silent: true })} />
+          <div className="min-h-[148px]"><CausalRippleStrip edges={data?.causalEdges} interventions={data?.interventions} autoFetch refreshKey={liveSync.pulseCount} /></div>
+          <div className="min-h-[120px]"><SignalFusionPanel refreshKey={liveSync.pulseCount} onResolved={() => loadGate({ silent: true })} /></div>
 
           {(data?.reversalChurnAlert || (data?.pendingCreditAdjustmentsInr || 0) > 0 || pendingReversals.length > 0) && (
             <section className="ql-stage-in rounded-2xl bg-[#111113] border border-white/[0.07] p-4 space-y-2.5 text-xs">

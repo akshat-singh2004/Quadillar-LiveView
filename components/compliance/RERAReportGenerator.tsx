@@ -108,9 +108,9 @@ export function RERAReportGenerator({
             <div className="text-[10px] font-mono tracking-widest text-cyan-400 uppercase font-bold">
               Statutory Approvals Timeline • UP RERA Compliance
             </div>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-white uppercase">
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-white uppercase">
               Municipal &amp; Environmental Clearances
-            </h2>
+            </h1>
           </div>
           <button
             type="button"

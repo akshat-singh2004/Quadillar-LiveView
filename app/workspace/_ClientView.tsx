@@ -376,7 +376,7 @@ export default function StudioWorkspacePage() {
                     <label className="text-[10px] text-emerald-400 uppercase font-bold">
                       Existing Project Token (or Generate New for Legacy Site)
                     </label>
-                    <input
+                    <input aria-label="Enter existingTokenInput"
                       type="text"
                       value={existingTokenInput}
                       onChange={(e) => setExistingTokenInput(e.target.value)}
@@ -391,7 +391,7 @@ export default function StudioWorkspacePage() {
                     <label className="text-[10px] text-zinc-400 uppercase font-bold">
                       Project / Building Title
                     </label>
-                    <input
+                    <input aria-label="Enter projectName"
                       type="text"
                       required
                       value={projectName}
@@ -404,7 +404,7 @@ export default function StudioWorkspacePage() {
                     <label className="text-[10px] text-zinc-400 uppercase font-bold">
                       Site Coordinates / Location
                     </label>
-                    <input
+                    <input aria-label="Enter projectLocation"
                       type="text"
                       required
                       value={projectLocation}
@@ -419,7 +419,7 @@ export default function StudioWorkspacePage() {
                     <label className="text-[10px] text-zinc-400 uppercase font-bold">
                       Project Classification
                     </label>
-                    <select
+                    <select aria-label="Select projectType"
                       value={projectType}
                       onChange={(e) => setProjectType(e.target.value)}
                       className="mt-1 w-full bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-zinc-100"
@@ -435,7 +435,7 @@ export default function StudioWorkspacePage() {
                     <label className="text-[10px] text-zinc-400 uppercase font-bold">
                       EPC Baseline (₹ Cr)
                     </label>
-                    <input
+                    <input aria-label="Enter contractCr"
                       type="number"
                       step="0.1"
                       value={contractCr}
@@ -449,7 +449,7 @@ export default function StudioWorkspacePage() {
                     </label>
                     <label className="mt-1 w-full bg-zinc-950 hover:bg-zinc-900 border border-dashed border-zinc-700 rounded-xl px-3 py-2 text-zinc-300 flex items-center justify-between cursor-pointer truncate">
                       <span className="truncate">{bimFileName}</span>
-                      <input
+                      <input aria-label="Workspace field"
                         type="file"
                         accept=".ifc,.glb,.gltf,.rvt"
                         className="hidden"
@@ -513,7 +513,7 @@ export default function StudioWorkspacePage() {
                         key={doc}
                         className="p-2.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-start gap-2.5 cursor-pointer"
                       >
-                        <input
+                        <input aria-label="Workspace field"
                           type="checkbox"
                           checked={Boolean(checkedDocs[doc])}
                           onChange={(e) =>
@@ -527,7 +527,7 @@ export default function StudioWorkspacePage() {
                   </div>
 
                   <label className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/35 flex items-start gap-2.5 cursor-pointer">
-                    <input
+                    <input aria-label="Workspace field"
                       type="checkbox"
                       required
                       checked={tenderEndorsed}
@@ -617,7 +617,7 @@ export default function StudioWorkspacePage() {
                 </div>
 
                 <form onSubmit={handleAddDelegation} className="flex flex-col gap-2.5">
-                  <input
+                  <input aria-label="Enter delegateEmail"
                     type="email"
                     required
                     value={delegateEmail}
@@ -626,7 +626,7 @@ export default function StudioWorkspacePage() {
                     className="bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2 text-zinc-100"
                   />
                   <div className="grid grid-cols-2 gap-2">
-                    <select
+                    <select aria-label="Select delegateDomain"
                       value={delegateDomain}
                       onChange={(e) => setDelegateDomain(e.target.value as ScopeDomainId)}
                       className="bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-zinc-100"
@@ -637,7 +637,7 @@ export default function StudioWorkspacePage() {
                         </option>
                       ))}
                     </select>
-                    <input
+                    <input aria-label="Enter delegateModel"
                       type="text"
                       value={delegateModel}
                       onChange={(e) => setDelegateModel(e.target.value)}
@@ -646,7 +646,7 @@ export default function StudioWorkspacePage() {
                     />
                   </div>
                   <div className="flex gap-2">
-                    <input
+                    <input aria-label="Enter delegateKpi"
                       type="text"
                       value={delegateKpi}
                       onChange={(e) => setDelegateKpi(e.target.value)}
@@ -687,14 +687,14 @@ export default function StudioWorkspacePage() {
                 </div>
 
                 <form onSubmit={handleAddBenchmark} className="grid grid-cols-12 gap-2">
-                  <input
+                  <input aria-label="Enter newBmName"
                     type="text"
                     value={newBmName}
                     onChange={(e) => setNewBmName(e.target.value)}
                     placeholder="Milestone Name"
                     className="col-span-5 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-2 text-zinc-100"
                   />
-                  <input
+                  <input aria-label="Enter newBmRule"
                     type="text"
                     value={newBmRule}
                     onChange={(e) => setNewBmRule(e.target.value)}
@@ -844,7 +844,7 @@ export default function StudioWorkspacePage() {
             <h1 className="text-lg font-bold text-white">Account & Cross-Device Profile Settings</h1>
             <div>
               <label className="text-[10px] text-zinc-400 uppercase font-bold">Principal Name</label>
-              <input
+              <input aria-label="Enter userProfile.fullName"
                 type="text"
                 value={userProfile.fullName}
                 onChange={(e) => setUserProfile({ ...userProfile, fullName: e.target.value })}
@@ -853,7 +853,7 @@ export default function StudioWorkspacePage() {
             </div>
             <div>
               <label className="text-[10px] text-zinc-400 uppercase font-bold">Firm Name</label>
-              <input
+              <input aria-label="Enter userProfile.firmName"
                 type="text"
                 value={userProfile.firmName}
                 onChange={(e) => setUserProfile({ ...userProfile, firmName: e.target.value })}

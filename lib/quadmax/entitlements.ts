@@ -110,7 +110,7 @@ export function resolveStakeholderPersona(rawRole?: string | null): StakeholderP
   if (/(DIRECTOR|OWNER|CEO|CFO|ADMIN|PRINCIPAL|CLIENT|EXECUTIVE|SPONSOR|PMO)/.test(r)) {
     return {
       id: "director",
-      label: "Executive & Portfolio Jarvis",
+      label: "Executive & Portfolio QuadMax",
       focusDirective:
         "Prioritize portfolio risk, net RTGS exposure, defense score, active HTTP 423 blockers, and arbitration readiness.",
       dataBoundaryRule:
@@ -120,7 +120,7 @@ export function resolveStakeholderPersona(rawRole?: string | null): StakeholderP
   if (/(QS|BILLING|COMMERCIAL|FINANCE|ACCOUNT|COST|QUANTITY|CONTRACT)/.test(r)) {
     return {
       id: "qs_billing",
-      label: "Commercial & QS Jarvis",
+      label: "Commercial & QS QuadMax",
       focusDirective:
         "Prioritize IS 1200 e-MB math, BOQ overruns, unsanctioned extra items, CPWD Clause 42/10CA recoveries, and TallyPrime balance.",
       dataBoundaryRule:
@@ -130,7 +130,7 @@ export function resolveStakeholderPersona(rawRole?: string | null): StakeholderP
   if (/(BIM|STRUCTURAL|SEOR|DESIGN|ARCHITECT|MEP|COORD|PLANNING|SCHEDUL)/.test(r)) {
     return {
       id: "bim_structural",
-      label: "Engineering & BIM Jarvis",
+      label: "Engineering & BIM QuadMax",
       focusDirective:
         "Prioritize IFC4X3 IDS 1.0 compliance, BCF 3.0 clashes, IS 2502 rebar BBS, DCMA-14 critical path float, and GFC revisions.",
       dataBoundaryRule:
@@ -140,7 +140,7 @@ export function resolveStakeholderPersona(rawRole?: string | null): StakeholderP
   if (/(SITE|FIELD|ENGINEER|QA|QC|HSE|SAFETY|SUPERVISOR|PM|PROJECT_MANAGER)/.test(r)) {
     return {
       id: "site_engineer",
-      label: "Site Operations Jarvis",
+      label: "Site Operations QuadMax",
       focusDirective:
         "Prioritize pour cards, IS 456 cube stats, ASTM C1074 maturity, IS 875 crane wind limits, PTW holds, and fast field logging.",
       dataBoundaryRule:

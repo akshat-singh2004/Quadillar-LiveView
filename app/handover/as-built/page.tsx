@@ -1,5 +1,6 @@
 "use client";
 
+import { isSandboxMode } from "@/lib/sandbox/mode";
 import React, { useState, useEffect, useRef } from "react";
 import { supabase } from "@/app/lib/supabase";
 import { useActiveRole } from "@/context/RoleContext";
@@ -48,7 +49,7 @@ export default function AsBuiltAimHandoverPage() {
 
     const [models, setModels] = useState<AsBuiltModel[]>([]);
     const [assets, setAssets] = useState<CobieAsset[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(() => !isSandboxMode());
     const [uploading, setUploading] = useState(false);
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -189,12 +190,12 @@ export default function AsBuiltAimHandoverPage() {
                             <Box className="w-6 h-6 text-cyan-400" />
                             <span>As-Built BIM Coordination &amp; COBie Handover</span>
                         </h1>
-                        <p className="text-xs text-zinc-400 mt-0.5 font-sans">
+                        <p className="text-xs text-zinc-400 mt-0.5 font-sans line-clamp-2 min-h-[32px] sm:min-h-[18px]">
                             Scope: <strong className="text-zinc-200">{project?.project_name || "Active Contract"}</strong> • LOD 500 digital twin geometry verification and operations equipment register.
                         </p>
                     </div>
 
-                    <div className="bg-zinc-900 border border-zinc-800 p-2.5 font-mono text-xs">
+                    <div className="bg-zinc-900 border border-zinc-800 p-2.5 font-mono text-xs min-w-[165px] whitespace-nowrap">
                         <span className="text-[10px] text-zinc-500 block uppercase">Commissioned Assets</span>
                         <strong className="text-emerald-400 text-sm">{assets.length} Active Records</strong>
                     </div>
@@ -275,6 +276,7 @@ export default function AsBuiltAimHandoverPage() {
                                 <input
                                     type="text"
                                     required
+                                    aria-label="Asset Tag"
                                     placeholder="e.g. AHU-L02-01"
                                     value={assetTag}
                                     onChange={(e) => setAssetTag(e.target.value)}
@@ -285,6 +287,7 @@ export default function AsBuiltAimHandoverPage() {
                             <div>
                                 <label className="text-[11px] text-zinc-400 uppercase block mb-1">System Trade</label>
                                 <select
+                                    aria-label="System Trade"
                                     value={category}
                                     onChange={(e) => setCategory(e.target.value)}
                                     className="w-full bg-zinc-900 border border-zinc-800 px-2 py-1.5 text-xs text-white"
@@ -301,6 +304,7 @@ export default function AsBuiltAimHandoverPage() {
                                 <label className="text-[11px] text-zinc-400 uppercase block mb-1">Manufacturer</label>
                                 <input
                                     type="text"
+                                    aria-label="Manufacturer"
                                     value={manufacturer}
                                     onChange={(e) => setManufacturer(e.target.value)}
                                     className="w-full bg-zinc-900 border border-zinc-800 px-2 py-1.5 text-xs text-white"
@@ -312,6 +316,7 @@ export default function AsBuiltAimHandoverPage() {
                                 <input
                                     type="text"
                                     required
+                                    aria-label="Spatial Grid"
                                     placeholder="e.g. Grid C2 / AHU Room"
                                     value={gridLoc}
                                     onChange={(e) => setGridLoc(e.target.value)}

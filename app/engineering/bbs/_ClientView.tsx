@@ -343,7 +343,7 @@ export default function ZeroGhostRebarBbsPage() {
             </div>
           </div>
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label="Bar bending schedule table" className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-white/10 text-zinc-400">

@@ -16,8 +16,9 @@ export function useProjectLiveSync(
   const [pulseCount, setPulseCount] = useState<number>(0);
 
   const onPulseRef = useRef(onPulse);
-  onPulseRef.current = onPulse;
-
+  useEffect(() => {
+    onPulseRef.current = onPulse;
+  }, [onPulse]);
   useEffect(() => {
     if (!pulseTopic || !hasSupabaseConfig) {
       setStatus("OFFLINE");

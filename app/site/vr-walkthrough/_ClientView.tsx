@@ -140,6 +140,8 @@ export default function VrWalkthroughPage() {
               </span>
             )}
             <button
+              type="button"
+              aria-label="Refresh VR walkthrough session"
               onClick={() => void loadVRSession()}
               disabled={loading}
               className="p-2 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded transition"
@@ -148,7 +150,7 @@ export default function VrWalkthroughPage() {
             </button>
             <Link
               href="/engineering/4d-simulator"
-              className="px-3.5 py-2 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-bold uppercase rounded flex items-center gap-1.5 transition"
+              className="whitespace-nowrap shrink-0 px-3.5 py-2 bg-cyan-500 hover:bg-cyan-400 text-zinc-950 text-xs font-bold uppercase rounded flex items-center gap-1.5 transition"
             >
               <span>4D Simulator</span>
               <ArrowRight className="w-4 h-4" />

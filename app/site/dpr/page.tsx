@@ -237,7 +237,7 @@ export default function OfflineFirstFieldDprPage() {
         </div>
         <div className="rounded-2xl bg-zinc-900/75 border border-white/10 p-3.5">
           <div className="text-[10px] text-zinc-400 uppercase">PWA Service Worker</div>
-          <div className="text-sm font-semibold text-emerald-300 mt-1">{swReady ? "ACTIVE (168h Window)" : "READY"}</div>
+          <div className="text-sm font-semibold text-emerald-300 mt-1 whitespace-nowrap truncate">{swReady ? "ACTIVE (168h)" : "READY"}</div>
         </div>
       </div>
 

@@ -170,7 +170,7 @@ export default function BsaSection63CertificatePage() {
               aria-label="Select Portfolio Project for Dossier"
               value={selectedProjectId}
               onChange={(e) => handleProjectChange(e.target.value)}
-              className="rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 cursor-pointer"
+              className="w-[220px] sm:w-[270px] truncate rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 cursor-pointer"
             >
               {projects.length === 0 ? (
                 <option value={selectedProjectId}>{selectedProjectId}</option>
@@ -197,7 +197,7 @@ export default function BsaSection63CertificatePage() {
             >
               {simulateTamper ? "Restore Intact Chain" : "Simulate ₹1 Tamper Check"}
             </button>
-            <span className="text-[11px] text-zinc-400">
+            <span className="text-[11px] text-zinc-400 min-w-[140px] whitespace-nowrap">
               {loading ? "Syncing live ledger..." : dossier ? `Mode: ${dossier.storageMode}` : "Fallback"}
             </span>
           </div>
@@ -211,7 +211,7 @@ export default function BsaSection63CertificatePage() {
       </div>
 
       {/* Printable Legal Certificate Document */}
-      <article className="mx-auto max-w-4xl rounded-xl border border-zinc-300 bg-white text-zinc-950 p-6 sm:p-10 shadow-xl print:shadow-none print:border-none print:p-0 space-y-6">
+      <article data-printable-sheet="true" className="mx-auto max-w-4xl rounded-xl border border-zinc-300 bg-white text-zinc-950 p-6 sm:p-10 shadow-xl print:shadow-none print:border-none print:p-0 space-y-6">
         <header className="border-b-2 border-zinc-900 pb-4 text-center space-y-1">
           <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-600">
             THE SCHEDULE [SEE SECTION 63(4)(c)] — BHARATIYA SAKSHYA ADHINIYAM, 2023

@@ -1120,7 +1120,7 @@ export default function InteractiveDeckPage() {
           <span className="ql-hide-micro hidden sm:inline text-zinc-500"> • Use ← / → keys</span>
         </div>
 
-        <div className="ql-hide-micro flex items-center gap-1.5">
+        <div className="ql-hide-micro hidden sm:flex items-center gap-1.5">
           {SLIDE_TITLES.map((t, i) => (
             <button
               key={t}
