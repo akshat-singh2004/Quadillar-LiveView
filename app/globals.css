@@ -1547,3 +1547,25 @@ html.dark .bg-zinc-50 .text-slate-500,
 .ql-theme-light .bg-emerald-600:not(:hover) {
   background-color: #047857 !important;
 }
+
+/* SPHERE ZERO-62 OVERRIDES */
+.ql-theme-light .ql-mkt-dark-band,
+.ql-theme-light .ql-mkt-dark-band * {
+  color: revert-layer;
+}
+.ql-theme-light .ql-mkt-dark-band .text-zinc-500,
+.ql-theme-light .ql-mkt-dark-band .text-zinc-400 {
+  color: #a1a1aa !important;
+}
+.ql-theme-light .text-violet-300,
+.ql-theme-light .text-violet-400 {
+  color: #5b21b6 !important;
+}
+.ql-theme-light :not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *):not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *).text-zinc-400,
+.ql-theme-light :not(.ql-mkt-dark-band):not(.ql-mkt-dark-band *):not(.ql-cinema-oled-shield):not(.ql-cinema-oled-shield *).text-zinc-500 {
+  color: #3f3f46 !important;
+}
+html.dark :not(.bg-white):not(.bg-zinc-50) > .text-zinc-500,
+:root:not(.ql-theme-light) :not(.bg-white):not(.bg-zinc-50) > .text-zinc-500 {
+  color: #a1a1aa;
+}

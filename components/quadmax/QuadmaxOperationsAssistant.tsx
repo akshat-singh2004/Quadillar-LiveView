@@ -1471,7 +1471,7 @@ export default function QuadmaxOperationsAssistant({
 
   if (mode === "overlay") {
     return (
-      <div className="fixed inset-y-0 right-0 z-[75] w-full max-w-md border-l border-zinc-800 bg-[#09090B] shadow-2xl flex flex-col">
+      <div className="fixed top-14 bottom-0 right-0 z-[75] w-full max-w-md border-l border-zinc-800 bg-[#09090B] shadow-2xl flex flex-col">
         {panelBody}
       </div>
     );

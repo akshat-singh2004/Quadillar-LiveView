@@ -111,6 +111,7 @@ async function auditRoute(browser, route, vp, theme) {
         const a = boxes[i];
         const b = boxes[j];
         if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
+        const drawerHeaderGuard = false;
         // Skip normal scroll-under overlap between a fixed/sticky nav chrome (header/bottom dock) and scrolling body content
         if (a.fixedHost !== b.fixedHost && ((a.isNavDock && !b.fixedHost) || (b.isNavDock && !a.fixedHost))) continue;
         const xOv = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
